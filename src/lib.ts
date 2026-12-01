@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useState } from "react";
+
+export type Item = {
+  id: number; type: string; category: string; title: string; placeName: string; postcode: string;
+  lat: number; lng: number; startAt: number; endAt: number; valueLabel: string; savingPence: number;
+  source: string; sourceUrl: string | null; checkedAt: number; sponsored: boolean;
+  distanceMiles: number | null; sourceScore: number | null;
+};
+export type Loc = { lat: number; lng: number; label: string };
+export const DEFAULT_LOC: Loc = { lat: 50.8225, lng: -0.1372, label: "Brighton" };
+
+const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
+const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
+
+export function deviceId() {
+  let id = read<string>("r4l_device", "");
+  if (!id) { id = crypto.randomUUID(); write("r4l_device", id); }
+  return id;
+}
+
+function useStored<T>(key: string, init: T) {
+  const [v, setV] = useState<T>(() => read(key, init));
+  const set = useCallback((n: T | ((p: T) => T)) => setV(p => { const x = typeof n === "function" ? (n as (p: T) => T)(p) : n; write(key, x); return x; }), [key]);
+  return [v, set] as const;
+}
+export const useSaved = () => {
+  const [ids, set] = useStored<number[]>("r4l_saved", []);
+  return { ids, toggle: (id: number) => set(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id])) };
+};
+export const useReported = () => {
+  const [ids, set] = useStored<number[]>("r4l_reported", []);
+  return { ids, add: (id: number) => set(p => (p.includes(id) ? p : [...p, id])) };
+};
+export const useRadius = () => useStored<number>("r4l_radius", 10);
+
+export function useLocation() {
+  const [loc, setLoc] = useStored<Loc>("r4l_loc", DEFAULT_LOC);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const shareGps = () => {
+    if (!navigator.geolocation) { setError("Your browser can't share location."); return; }
+    setBusy(true); setError("");
+    navigator.geolocation.getCurrentPosition(
+      p => { setLoc({ lat: p.coords.latitude, lng: p.coords.longitude, label: "Near you" }); setBusy(false); },
+      () => { setError("Location blocked. Type your postcode instead."); setBusy(false); },
+      { enableHighAccuracy: false, timeout: 10000 }
+    );
+  };
+  const lookupPostcode = async (pc: string) => {
+    setBusy(true); setError("");
+    try {
+      const r = await fetch(`/api/geocode?postcode=${encodeURIComponent(pc)}`);
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Postcode not found");
+      setLoc({ lat: d.lat, lng: d.lng, label: pc.toUpperCase() });
+    } catch (e) { setError(e instanceof Error ? e.message : "Postcode not found"); }
+    setBusy(false);
+  };
+  return { loc, busy, error, shareGps, lookupPostcode };
+}
+
+export function useNow() {
+  const [n, setN] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => { const t = setInterval(() => setN(Math.floor(Date.now() / 1000)), 30000); return () => clearInterval(t); }, []);
+  return n;
+}
+export const formatLeft = (end: number, now: number) => {
+  const s = end - now; if (s <= 0) return "Ended";
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h left` : h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+};
+export const formatAgo = (t: number, now: number) => {
+  const m = Math.max(0, Math.floor((now - t) / 60));
+  return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.floor(m / 60)}h ago` : `${Math.floor(m / 1440)}d ago`;
+};
+export const pounds = (p: number) => `£${(p / 100).toFixed(2)}`;
+
+export async function fetchItems(params: Record<string, string>): Promise<Item[]> {
+  const r = await fetch(`/api/items?${new URLSearchParams(params)}`);
+  if (!r.ok) throw new Error("Could not load offers");
+  return (await r.json()).items;
+}
+export async function report(itemId: number) {
+  await fetch("/api/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId, deviceId: deviceId() }) });
+}

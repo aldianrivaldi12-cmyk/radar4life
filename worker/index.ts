@@ -6,7 +6,7 @@ export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TI
   AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string }
 
 const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL CHECK (type IN ('free','deals','clearance','events')), category TEXT NOT NULL CHECK (category IN ('food','supermarket','tickets','shopping','family','fuel','services')), title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, value_label TEXT NOT NULL DEFAULT '', saving_pence INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', source_url TEXT, checked_at INTEGER NOT NULL, sponsored INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, value_label TEXT NOT NULL DEFAULT '', saving_pence INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', source_url TEXT, checked_at INTEGER NOT NULL, sponsored INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, online INTEGER NOT NULL DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS idx_items_end ON items (end_at)`,
   `CREATE TABLE IF NOT EXISTS reports (item_id INTEGER NOT NULL, device_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (item_id, device_id))`,
   `CREATE TABLE IF NOT EXISTS postcode_cache (postcode TEXT PRIMARY KEY, lat REAL NOT NULL, lng REAL NOT NULL)`,
@@ -22,6 +22,14 @@ const SCHEMA = [
 ];
 let schemaReady: Promise<unknown> | null = null;
 // Columns added after launch. SQLite has no "ADD COLUMN IF NOT EXISTS", so a repeat run is allowed to fail quietly.
+const ITEMS_DEF = `id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, value_label TEXT NOT NULL DEFAULT '', saving_pence INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', source_url TEXT, checked_at INTEGER NOT NULL, sponsored INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, online INTEGER NOT NULL DEFAULT 0`;
+const ITEM_COLS = "id,type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online";
+const INDEXES = [
+  "CREATE INDEX IF NOT EXISTS idx_items_end ON items (end_at)",
+  "CREATE INDEX IF NOT EXISTS idx_items_geo ON items (lat, lng)",
+  "CREATE INDEX IF NOT EXISTS idx_items_created ON items (created_at)",
+  "CREATE INDEX IF NOT EXISTS idx_items_online ON items (online, end_at)",
+];
 const MIGRATIONS = [
   "ALTER TABLE items ADD COLUMN online INTEGER NOT NULL DEFAULT 0",
   "ALTER TABLE submissions ADD COLUMN online INTEGER NOT NULL DEFAULT 0",
@@ -29,12 +37,24 @@ const MIGRATIONS = [
 async function migrate(env: Env) {
   await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q)));
   for (const m of MIGRATIONS) { try { await env.DB.prepare(m).run(); } catch { /* column already there */ } }
-  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_items_online ON items (online, end_at)").run();
+  // Early versions locked type and category with CHECK rules. SQLite cannot drop those, so rebuild the table once.
+  const row = await env.DB.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='items'").first<{ sql: string }>();
+  if (row?.sql?.includes("CHECK")) {
+    await env.DB.batch([
+      env.DB.prepare("DROP INDEX IF EXISTS idx_items_end"), env.DB.prepare("DROP INDEX IF EXISTS idx_items_geo"),
+      env.DB.prepare("DROP INDEX IF EXISTS idx_items_created"), env.DB.prepare("DROP INDEX IF EXISTS idx_items_online"),
+      env.DB.prepare("ALTER TABLE items RENAME TO items_old"),
+      env.DB.prepare(`CREATE TABLE items (${ITEMS_DEF})`),
+      env.DB.prepare(`INSERT INTO items (${ITEM_COLS}) SELECT ${ITEM_COLS} FROM items_old`),
+      env.DB.prepare("DROP TABLE items_old"),
+    ]);
+  }
+  await env.DB.batch(INDEXES.map(q => env.DB.prepare(q)));
 }
 export const ensureSchema = (env: Env) => (schemaReady ??= migrate(env).catch(e => { schemaReady = null; throw e; }));
 
-const TYPES = ["free", "deals", "clearance", "events"];
-const CATS = ["food", "supermarket", "tickets", "shopping", "family", "fuel", "services"];
+const TYPES = ["free", "coupons", "deals", "clearance", "events"];
+const CATS = ["food", "supermarket", "shopping", "fashion", "beauty", "home", "tech", "travel", "entertainment", "tickets", "family", "fuel", "services"];
 const AUTO_HIDE_REPORTS = 3;
 const MIN_ITEMS_FOR_SCORE = 10;
 

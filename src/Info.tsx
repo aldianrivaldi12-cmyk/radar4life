@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { deviceId, navigate } from "./lib";
 
-const TYPE_OPTS = [["free", "Free"], ["deals", "Deal"], ["clearance", "Clearance"], ["events", "Event"]] as const;
-const CAT_OPTS = [["food", "Food"], ["supermarket", "Supermarket"], ["tickets", "Tickets"], ["shopping", "Shopping"], ["family", "Family"], ["fuel", "Fuel"], ["services", "Services"]] as const;
+const TYPE_OPTS = [["free", "Free"], ["coupons", "Coupon / code"], ["deals", "Deal"], ["clearance", "Clearance"], ["events", "Event"]] as const;
+const CAT_OPTS = [["food", "Food"], ["supermarket", "Supermarket"], ["shopping", "Shopping"], ["fashion", "Fashion"], ["beauty", "Beauty"], ["home", "Home"], ["tech", "Tech"], ["travel", "Travel"], ["entertainment", "Entertainment"], ["tickets", "Tickets"], ["family", "Family"], ["fuel", "Fuel"], ["services", "Services"]] as const;
 const DUR_OPTS = [[3600, "1 hour"], [28800, "Today (8h)"], [86400, "24 hours"], [259200, "3 days"], [604800, "7 days"]] as const;
 const ONLINE_DUR_OPTS = [[86400, "24 hours"], [259200, "3 days"], [604800, "7 days"], [1209600, "14 days"], [2592000, "30 days"]] as const;
 
@@ -11,7 +11,7 @@ export function SubmitPage() {
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [err, setErr] = useState("");
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
-  const setOnline = (on: boolean) => setF({ ...f, online: on, type: on && f.type === "events" ? "deals" : f.type, durationSec: on ? 604800 : 28800 });
+  const setOnline = (on: boolean) => setF({ ...f, online: on, type: on && f.type === "events" ? "coupons" : f.type, durationSec: on ? 604800 : 28800 });
   const send = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(""); setState("sending");
     try {
@@ -37,9 +37,9 @@ export function SubmitPage() {
           <label><span>Type</span><select value={f.type} onChange={set("type")}>{TYPE_OPTS.filter(([v]) => !(f.online && v === "events")).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
           <label><span>Category</span><select value={f.category} onChange={set("category")}>{CAT_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         </div>
-        <label><span>What is the offer?</span><input required minLength={5} maxLength={140} placeholder="Free hot drink with any pastry" value={f.title} onChange={set("title")} /></label>
+        <label><span>What is the offer?</span><input required minLength={5} maxLength={140} placeholder="Free sample with any purchase" value={f.title} onChange={set("title")} /></label>
         <label className="check"><input type="checkbox" checked={f.online} onChange={e => setOnline(e.target.checked)} /> <span>This is an online shop offer (no shop visit needed)</span></label>
-        <label><span>{f.online ? "Shop name" : "Place name"}</span><input required maxLength={100} placeholder={f.online ? "Example Store" : "Example Cafe"} value={f.placeName} onChange={set("placeName")} /></label>
+        <label><span>{f.online ? "Shop name" : "Place name"}</span><input required maxLength={100} placeholder={f.online ? "Example Store" : "Example Shop"} value={f.placeName} onChange={set("placeName")} /></label>
         <div className="two">
           {!f.online && <label><span>Postcode</span><input required placeholder="BN1 1AA" autoCapitalize="characters" value={f.postcode} onChange={set("postcode")} /></label>}
           <label><span>{f.online ? "Code or price label" : "Price label"}</span><input maxLength={30} placeholder={f.online ? "Code SAVE10, 50% off" : "Free, 50% off"} value={f.valueLabel} onChange={set("valueLabel")} /></label>

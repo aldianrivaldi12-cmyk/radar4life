@@ -2,8 +2,8 @@ import { geocode, now, type Env } from "./index";
 
 export type Candidate = {
   extId: string;
-  type: "free" | "deals" | "clearance" | "events";
-  category: "food" | "supermarket" | "tickets" | "shopping" | "family" | "fuel" | "services";
+  type: "free" | "coupons" | "deals" | "clearance" | "events";
+  category: "food" | "supermarket" | "shopping" | "fashion" | "beauty" | "home" | "tech" | "travel" | "entertainment" | "tickets" | "family" | "fuel" | "services";
   title: string;
   placeName: string;
   postcode?: string;
@@ -105,7 +105,7 @@ const awin: Adapter = {
         const code: string | null = o?.voucher?.code ?? null;
         out.push({
           extId: String(o.promotionId),
-          type: "deals",
+          type: code ? "coupons" : "deals",
           category: "shopping",
           title: `${shop}: ${String(o.title).trim()}`,
           placeName: shop,

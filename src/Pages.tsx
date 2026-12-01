@@ -6,8 +6,8 @@ import { Card } from "./Card";
 import { Scope } from "./Scope";
 import { type Item, fetchItems, fetchOnline, formatLeft, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
-const TYPES = ["all", "free", "deals", "clearance", "events"];
-const CATS = ["all", "food", "supermarket", "tickets", "shopping", "family", "fuel", "services"];
+const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
+const CATS = ["all", "food", "supermarket", "shopping", "fashion", "beauty", "home", "tech", "travel", "entertainment", "tickets", "family", "fuel", "services"];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 function useOffers(params: Record<string, string>, key: string) {
@@ -288,7 +288,7 @@ export function AdminPage() {
           <label><span>Category</span><select value={f.category} onChange={set("category")}>{CATS.slice(1).map(t => <option key={t} value={t}>{cap(t)}</option>)}</select></label>
         </div>
         <label><span>Title</span><input required placeholder="Free hot drink with any pastry" value={f.title} onChange={set("title")} /></label>
-        <label><span>Place name</span><input required placeholder="Example Cafe" value={f.placeName} onChange={set("placeName")} /></label>
+        <label><span>Place name</span><input required placeholder="Example Shop" value={f.placeName} onChange={set("placeName")} /></label>
         <div className="two">
           <label><span>Postcode</span><input required placeholder="BN1 1AA" value={f.postcode} onChange={set("postcode")} /></label>
           <label><span>Value label</span><input placeholder="Free, 50% off" value={f.valueLabel} onChange={set("valueLabel")} /></label>

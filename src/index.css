@@ -24,3 +24,8 @@ button.pill:disabled{opacity:.5}
 a{color:#0b7a58}
 .navbtn{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);padding:4px 14px;border-radius:12px}
 .navbtn.on{color:#0b7a58;background:var(--accent-soft)}
+.val{align-self:flex-start;white-space:nowrap;height:fit-content;flex:none}
+.type{text-transform:capitalize}
+.panel form{flex:1;min-width:0}
+.panel form input{flex:1;min-width:0;width:100%}
+.panel .row{flex-wrap:wrap}

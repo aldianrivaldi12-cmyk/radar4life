@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { Radar, Map, Globe, Bookmark, Bell } from "lucide-react";
-import { AdminPage, AlertsPage, MapPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
+import { Radar, Map, Globe, Bookmark, Bell, Compass } from "lucide-react";
+import { AdminPage, AlertsPage, BestPage, MapPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
+import { ExplorePage } from "./Explore";
 import { useLocation } from "./lib";
 import { AccountChip, AccountPage } from "./Account";
 import { PrivacyPage, SubmitPage, TermsPage, VenuesPage } from "./Info";
 import "./index.css";
 
-const TABS = [["/", Radar, "Radar"], ["/map", Map, "Map"], ["/online", Globe, "Online"], ["/saved", Bookmark, "Saved"], ["/alerts", Bell, "Alerts"]] as const;
+const TABS = [["/", Radar, "Radar"], ["/explore", Compass, "Explore"], ["/map", Map, "Map"], ["/online", Globe, "Online"], ["/saved", Bookmark, "Saved"], ["/alerts", Bell, "Alerts"]] as const;
 
 export default function App() {
   const [path, setPath] = useState(window.location.pathname);
@@ -17,7 +18,7 @@ export default function App() {
     <div className="wrap">
       <div className="brand"><span className="brandMark" aria-hidden="true" /><h1>Radar4Life</h1><AccountChip /></div>
       <p className="sub">Free and cheap, near you, right now.</p>
-      {path === "/map" ? <MapPage geo={geo} /> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : <RadarPage geo={geo} />}
+      {path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <MapPage geo={geo} /> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : <RadarPage geo={geo} />}
       <footer className="foot">
         <button onClick={() => go("/submit")}>Add an offer</button><span>·</span>
         <button onClick={() => go("/venues")}>For venues</button><span>·</span>

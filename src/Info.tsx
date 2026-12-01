@@ -2,12 +2,12 @@ import { useState } from "react";
 import { deviceId, navigate } from "./lib";
 
 const TYPE_OPTS = [["free", "Free"], ["coupons", "Coupon / code"], ["deals", "Deal"], ["clearance", "Clearance"], ["events", "Event"]] as const;
-const CAT_OPTS = [["food", "Food"], ["supermarket", "Supermarket"], ["shopping", "Shopping"], ["fashion", "Fashion"], ["beauty", "Beauty"], ["home", "Home"], ["tech", "Tech"], ["travel", "Travel"], ["entertainment", "Entertainment"], ["tickets", "Tickets"], ["family", "Family"], ["fuel", "Fuel"], ["services", "Services"]] as const;
+const CAT_OPTS = [["food", "Food"], ["supermarket", "Supermarket"], ["shopping", "Shopping"], ["fashion", "Fashion"], ["beauty", "Beauty"], ["home", "Home"], ["tech", "Tech"], ["travel", "Travel"], ["entertainment", "Entertainment"], ["tickets", "Tickets"], ["family", "Family"], ["fuel", "Fuel"], ["services", "Services"], ["bills", "Bills and subscriptions"], ["community", "Community"], ["freebies", "Free stuff and samples"]] as const;
 const DUR_OPTS = [[3600, "1 hour"], [28800, "Today (8h)"], [86400, "24 hours"], [259200, "3 days"], [604800, "7 days"]] as const;
 const ONLINE_DUR_OPTS = [[86400, "24 hours"], [259200, "3 days"], [604800, "7 days"], [1209600, "14 days"], [2592000, "30 days"]] as const;
 
 export function SubmitPage() {
-  const [f, setF] = useState({ online: new URLSearchParams(window.location.search).get("online") === "1", type: "free", category: "food", title: "", placeName: "", postcode: "", valueLabel: "", durationSec: 28800, sourceUrl: "", contact: "", website: "" });
+  const [f, setF] = useState(() => { const q = new URLSearchParams(window.location.search); const ty = q.get("type") ?? "", ca = q.get("cat") ?? ""; return { online: q.get("online") === "1", type: TYPE_OPTS.some(([v]) => v === ty) ? ty : "free", category: CAT_OPTS.some(([v]) => v === ca) ? ca : "food", title: "", placeName: "", postcode: "", valueLabel: "", durationSec: 28800, sourceUrl: "", contact: "", website: "" }; });
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [err, setErr] = useState("");
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
@@ -133,6 +133,9 @@ export function VenuesPage() {
       <h3>Good to know</h3>
       <p>Only list offers you really honour. People can mark an offer "Not valid?", and offers reported by several people leave the radar automatically.</p>
       <button className="save wide" style={{ marginTop: 14 }} onClick={() => navigate("/submit")}>Add your offer</button>
+      <h3>Claim your shop</h3>
+      <p>Own or run a shop, cafe or venue? Email us from your business address and we will mark your listings as verified, so they go live straight away and show a verified badge.</p>
+      <a className="save wide" style={{ marginTop: 8, textAlign: "center", display: "block" }} href="mailto:hello@radar4life.com?subject=Claim%20my%20shop%20on%20Radar4Life&body=Shop%20name%3A%0AAddress%3A%0AWebsite%20or%20social%20link%3A%0AYour%20name%3A">Claim your shop</a>
       <p className="sub" style={{ marginTop: 10 }}>Questions? hello@radar4life.com</p>
     </div>
   );

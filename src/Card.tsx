@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Coffee, ShoppingBasket, Ticket, ShoppingBag, Baby, Fuel, Wrench, Shirt, Sparkles, Sofa, Laptop, Plane, Clapperboard } from "lucide-react";
+import { Coffee, ShoppingBasket, Ticket, ShoppingBag, Baby, Fuel, Wrench, Shirt, Sparkles, Sofa, Laptop, Plane, Clapperboard, Receipt, Users, Gift } from "lucide-react";
 import { type Item, formatAgo, formatLeft, navigate } from "./lib";
 import { useAccount, vote } from "./account";
+import { CAT_TONE } from "./topics";
 
-const ICONS: Record<string, typeof Coffee> = { food: Coffee, supermarket: ShoppingBasket, tickets: Ticket, shopping: ShoppingBag, fashion: Shirt, beauty: Sparkles, home: Sofa, tech: Laptop, travel: Plane, entertainment: Clapperboard, family: Baby, fuel: Fuel, services: Wrench };
+const ICONS: Record<string, typeof Coffee> = { food: Coffee, supermarket: ShoppingBasket, tickets: Ticket, shopping: ShoppingBag, fashion: Shirt, beauty: Sparkles, home: Sofa, tech: Laptop, travel: Plane, entertainment: Clapperboard, family: Baby, fuel: Fuel, services: Wrench, bills: Receipt, community: Users, freebies: Gift };
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
 
 export function Card({ item, now, saved, reported, active, onSave, onReport }: {
@@ -29,7 +30,7 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
   const tone = left < 3600 ? "hot" : left < 10800 ? "warm" : "cool";
   const C = 2 * Math.PI * 24;
   return (
-    <article className={"offer " + tone + (active ? " active" : "")} id={`offer-${item.id}`}>
+    <article className={"offer " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "")} id={`offer-${item.id}`}>
       <div className="ringTime" aria-hidden="true">
         <svg className="dial" viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" className="trk" /><circle cx="28" cy="28" r="24" className="prg" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} /></svg>
         <Icon size={20} />
@@ -41,13 +42,13 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
         </div>
         <div className="timeLeft">{formatLeft(item.endAt, now)}</div>
         <div className="where">{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? `, ${item.distanceMiles.toFixed(1)} mi away` : ""}</div>
-        <div className="tags">{LABEL[item.type] ?? item.type} · {item.category[0].toUpperCase() + item.category.slice(1)}{item.sponsored ? " · Sponsored" : ""}</div>
+        <div className="tags">{LABEL[item.type] ?? item.type} · {item.category[0].toUpperCase() + item.category.slice(1)}{item.sponsored ? " · Sponsored" : ""}{item.affiliate ? " · Ad" : ""}</div>
         <div className="trust">
           Checked {formatAgo(item.checkedAt, now)} via {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source}</a> : item.source}
           {item.sourceScore != null ? `, ${item.sourceScore}% reliable` : ", new source"}
         </div>
         {votable && (worked > 0 || failed > 0) && <div className="trust">{worked} said it worked{failed > 0 ? `, ${failed} said it did not` : ""}</div>}
-        {item.affiliate && <div className="trust">Affiliate link: we may earn a commission if you buy. It never changes your price.</div>}
+        {item.affiliate && <div className="trust">Ad, affiliate link: we may earn a commission if you buy. It never changes your price.</div>}
         {votable && acct.enabled && (
           <div className="acts votes">
             <button className={"vote" + (mine === "works" ? " picked" : "")} onClick={() => cast("works")} aria-pressed={mine === "works"}>Worked</button>

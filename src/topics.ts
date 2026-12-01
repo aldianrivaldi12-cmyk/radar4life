@@ -1,0 +1,21 @@
+import { Baby, CalendarDays, Fuel, Gift, Plane, Receipt, ShoppingBasket, Shirt, Ticket, Users } from "lucide-react";
+
+// The areas Radar4Life covers. "to" says where a tap goes: the nearby radar, or the online list for things you do on a website.
+export const TOPICS = [
+  { key: "family", tone: "sun", label: "Free for families", blurb: "Free days out, kids eat free, baby and toddler offers", Icon: Baby, to: "/?cat=family" },
+  { key: "community", tone: "violet", label: "Community events", blurb: "Markets, festivals, library and council events", Icon: Users, to: "/?cat=community&type=events" },
+  { key: "freebies", tone: "rose", label: "Free stuff and samples", blurb: "Free samples, giveaways and things neighbours give away", Icon: Gift, to: "/?cat=freebies" },
+  { key: "supermarket", tone: "amber", label: "Supermarket and yellow stickers", blurb: "Reduced food and weekly supermarket deals", Icon: ShoppingBasket, to: "/?cat=supermarket" },
+  { key: "fuel", tone: "coral", label: "Fuel", blurb: "Cheaper petrol and diesel near you", Icon: Fuel, to: "/?cat=fuel" },
+  { key: "bills", tone: "sky", label: "Bills and subscriptions", blurb: "Energy, broadband, mobile and insurance offers", Icon: Receipt, to: "/online?cat=bills" },
+  { key: "travel", tone: "mint", label: "Travel", blurb: "Trains, buses, flights and days out", Icon: Plane, to: "/online?cat=travel" },
+  { key: "fashion", tone: "sand", label: "Shopping and fashion", blurb: "Sales, codes and clearance from UK shops", Icon: Shirt, to: "/online?cat=fashion" },
+  { key: "tickets", tone: "teal", label: "Tickets and events", blurb: "Gigs, shows, sport and attractions", Icon: Ticket, to: "/?cat=tickets" },
+  { key: "entertainment", tone: "lilac", label: "Things to do", blurb: "Cinema, attractions and nights out", Icon: CalendarDays, to: "/?cat=entertainment" },
+] as const;
+
+// Each category borrows one of the topic colours so offers on the radar match the Explore tiles.
+export const CAT_TONE: Record<string, string> = {
+  family: "sun", community: "violet", freebies: "rose", supermarket: "amber", food: "amber", fuel: "coral", bills: "sky", tech: "sky",
+  travel: "mint", fashion: "sand", shopping: "sand", home: "sand", tickets: "teal", services: "teal", entertainment: "lilac", beauty: "rose",
+};

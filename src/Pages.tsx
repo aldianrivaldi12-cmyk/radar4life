@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
-import { BellRing, Check, Globe, ShieldCheck } from "lucide-react";
+import { BellRing, Check, Globe, ShieldCheck, Share2, Tag } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import { Card } from "./Card";
 import { Scope } from "./Scope";
 import { type Item, fetchItems, fetchOnline, formatLeft, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
-const CATS = ["all", "food", "supermarket", "shopping", "fashion", "beauty", "home", "tech", "travel", "entertainment", "tickets", "family", "fuel", "services"];
+const CATS = ["all", "food", "supermarket", "shopping", "fashion", "beauty", "home", "tech", "travel", "entertainment", "tickets", "family", "fuel", "services", "bills", "community", "freebies"];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const qp = (k: string, ok: string[]) => { const v = new URLSearchParams(window.location.search).get(k) ?? ""; return ok.includes(v) ? v : "all"; };
 
 function useOffers(params: Record<string, string>, key: string) {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -27,8 +28,8 @@ function useOffers(params: Record<string, string>, key: string) {
 export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { loc, busy, error, shareGps, lookupPostcode } = geo;
   const [radius, setRadius] = useRadius();
-  const [type, setType] = useState("all");
-  const [cat, setCat] = useState("all");
+  const [type, setType] = useState(() => qp("type", TYPES));
+  const [cat, setCat] = useState(() => qp("cat", CATS));
   const [pc, setPc] = useState("");
   const [activeId, setActiveId] = useState<number | null>(null);
   const saved = useSaved(), reported = useReported(), now = useNow();
@@ -64,6 +65,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             <button className="pill" onClick={() => setRadius(Math.min(50, radius < 5 ? 10 : radius < 25 ? 25 : 50))}>Search wider</button></div>
         </div>
       )}
+      <button className="pill sticker" onClick={() => navigate("/submit?type=clearance&cat=supermarket")}><Tag size={16} /> Spotted a yellow sticker? Tell the radar</button>
       {list.map(i => (
         <Card key={i.id} item={i} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
@@ -83,7 +85,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 export function OnlinePage() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [err, setErr] = useState("");
-  const [cat, setCat] = useState("all");
+  const [cat, setCat] = useState(() => qp("cat", CATS));
   const saved = useSaved(), reported = useReported(), now = useNow();
   useEffect(() => { fetchOnline().then(setItems).catch(e => setErr(e.message)); }, []);
   const list = useMemo(() => (items ?? []).filter(i => cat === "all" || i.category === cat), [items, cat]);
@@ -311,6 +313,35 @@ export function AdminPage() {
             <button className="pill" onClick={() => { if (confirm("Delete this offer?")) api("action", { id: r.id, action: "delete" }).then(refresh); }}>Delete</button>
           </div>
         </div>
+      ))}
+    </>
+  );
+}
+
+// The ten best offers near you right now, ready to share. Offers other people confirmed rank first.
+export function BestPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
+  const { loc } = geo;
+  const [radius] = useRadius();
+  const saved = useSaved(), reported = useReported(), now = useNow();
+  const { items, err } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
+  const top = useMemo(() => [...(items ?? [])]
+    .sort((a, b) => (b.worked - b.failed * 2) - (a.worked - a.failed * 2) || (b.type === "free" ? 1 : 0) - (a.type === "free" ? 1 : 0) || a.endAt - b.endAt)
+    .slice(0, 10), [items]);
+  const share = () => {
+    const text = `Best free and cheap offers near ${loc.label} right now: https://radar4life.com/best`;
+    if (navigator.share) navigator.share({ title: "Radar4Life", text, url: "https://radar4life.com/best" }).catch(() => {});
+    else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+  };
+  return (
+    <>
+      <h2>Best near {loc.label}</h2>
+      <p className="sub">The top offers within {radius} miles. Ones people confirmed come first.</p>
+      <button className="save" onClick={share}><Share2 size={16} /> Share this list</button>
+      {err && <p className="err">{err}</p>}
+      {items === null && !err && <p className="sub">Scanning…</p>}
+      {top.map(i => (
+        <Card key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+          onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
       ))}
     </>
   );

@@ -55,7 +55,7 @@ async function migrate(env: Env) {
 export const ensureSchema = (env: Env) => (schemaReady ??= migrate(env).catch(e => { schemaReady = null; throw e; }));
 
 const TYPES = ["free", "coupons", "deals", "clearance", "events"];
-const CATS = ["food", "supermarket", "shopping", "fashion", "beauty", "home", "tech", "travel", "entertainment", "tickets", "family", "fuel", "services"];
+const CATS = ["food", "supermarket", "shopping", "fashion", "beauty", "home", "tech", "travel", "entertainment", "tickets", "family", "fuel", "services", "bills", "community", "freebies"];
 const AUTO_HIDE_REPORTS = 3;
 const MIN_ITEMS_FOR_SCORE = 10;
 
@@ -180,6 +180,17 @@ async function route(req: Request, env: Env): Promise<Response> {
       await ensureSchema(env);
       const authRes = await handleAuth(req, env, url);
       if (authRes) return authRes;
+      if (p === "/api/stats" && req.method === "GET") {
+        // Public counts for the Explore page. Same "live" rules as the radar; cached for a minute so busy days stay cheap.
+        const t = now();
+        const rows = (await env.DB.prepare(
+          `SELECT category, online, COUNT(*) AS n FROM items i WHERE hidden=0 AND end_at>? AND start_at<=? AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id)<? GROUP BY category, online`
+        ).bind(t, t, AUTO_HIDE_REPORTS).all<{ category: string; online: number; n: number }>()).results;
+        const byCategory: Record<string, { local: number; online: number }> = {};
+        let total = 0, online = 0;
+        for (const r of rows) { (byCategory[r.category] ??= { local: 0, online: 0 })[r.online ? "online" : "local"] += r.n; total += r.n; if (r.online) online += r.n; }
+        return new Response(JSON.stringify({ total, online, local: total - online, byCategory }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=60" } });
+      }
       if (p === "/api/items" && req.method === "GET") {
         const lat = parseFloat(url.searchParams.get("lat") ?? ""), lng = parseFloat(url.searchParams.get("lng") ?? "");
         const radius = parseFloat(url.searchParams.get("radius") ?? "10");

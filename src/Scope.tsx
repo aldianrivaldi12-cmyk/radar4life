@@ -45,7 +45,7 @@ export function Scope({ loc, items, radius, activeId, now, onPick }: {
   }, [items, loc, scale]);
   const soon = items.filter(i => i.endAt - now < 3600).length;
   const active = items.find(i => i.id === activeId) ?? null;
-  const headline = items.length === 0 ? "Quiet around here" : items.length === 1 ? "1 treat nearby" : `${items.length} treats nearby`;
+  const headline = items.length === 0 ? "Quiet around here" : items.length === 1 ? "1 offer nearby" : `${items.length} offers nearby`;
   return (
     <section className="scope" aria-label="Offers around you">
       <div className="scopeTop">

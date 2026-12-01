@@ -68,13 +68,14 @@ export function PrivacyPage() {
       <ul>
         <li><b>Your location.</b> Only if you press the location button, or type a postcode. It is used to show offers near you. Your exact position stays in your browser and is sent to our server only as search numbers for that request. We do not store it.</li>
         <li><b>Saved offers and settings.</b> Stored on your own device (local storage): saved offers, search distance, and a random device code used to stop repeat reports.</li>
+        <li><b>Your account (only if you sign in with Google).</b> Your name, email address and profile photo from Google, a Google account ID, your saved offers, your "worked / did not work" votes, your points and the offers you have sent. Google never gives us your password. We set one essential sign-in cookie (HttpOnly, 30 days) to keep you signed in. You can delete your account and all of this from your profile page at any time.</li>
         <li><b>Reports.</b> When you press "Not valid?", we store the offer number and your random device code.</li>
         <li><b>Offers you send us.</b> The details you type, your optional email, a random device code, and a shortened one-way code made from your internet address. We use these only to check the offer and stop spam. Rejected and approved submissions are deleted after 30 days.</li>
       </ul>
       <h3>What we do not do</h3>
-      <p>We do not use advertising cookies, sell your data, or build profiles of you. We do not use tracking cookies. Our hosting provider, Cloudflare, processes requests to deliver the site and keep it secure.</p>
+      <p>We do not use advertising cookies, sell your data, or build profiles of you. We do not use tracking cookies. The only cookie we set is the sign-in cookie, and only if you sign in. Our hosting provider, Cloudflare, processes requests to deliver the site and keep it secure.</p>
       <h3>Why we may use it (legal basis)</h3>
-      <p>Location and optional email: your consent. Reports and spam checks: our legitimate interest in keeping offers accurate and the service free of abuse.</p>
+      <p>Location and optional email: your consent. Reports and spam checks: our legitimate interest in keeping offers accurate and the service free of abuse. Your account: it is needed to give you the account features you asked for (contract).</p>
       <h3>Your rights</h3>
       <p>You can ask us to access, correct or delete data about you, object to its use, or withdraw consent at any time by emailing hello@radar4life.com. You can clear data held on your device by clearing this site's storage in your browser. You can also complain to the Information Commissioner's Office (ico.org.uk).</p>
       <h3>Links to shops</h3>
@@ -98,6 +99,8 @@ export function TermsPage() {
       <p>Only send offers that are real and that you are allowed to share. Do not send misleading, unlawful or abusive content, or someone else's personal details. We may edit, refuse or remove any offer. By sending it you allow us to show it on Radar4Life.</p>
       <h3>Using the site</h3>
       <p>Do not scrape the site at scale, overload it, or try to break into it. We may block access to protect the service.</p>
+      <h3>Accounts and community</h3>
+      <p>You must be 13 or over to create an account. Do not post offers that are false, misleading or illegal, and do not vote dishonestly or use more than one account to game votes. Points have no cash value. We may remove offers, points or accounts that abuse the service. You can delete your account at any time from your profile page.</p>
       <h3>Affiliate links</h3>
       <p>Some online offers use affiliate links (for example through Awin). If you buy after clicking one, the shop may pay us a commission. It never changes the price you pay, and it does not decide which offers we show. These offers are marked "Affiliate link" in the app.</p>
       <h3>Third-party data</h3>

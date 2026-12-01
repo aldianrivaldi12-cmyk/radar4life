@@ -1,9 +1,10 @@
 import { runCollectors } from "./collector";
 import { notifyAll, pushReady } from "./push";
+import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 
 export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string;
   AWIN_TOKEN?: string;
-  AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string }
+  AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string; GOOGLE_CLIENT_ID?: string }
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, value_label TEXT NOT NULL DEFAULT '', saving_pence INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', source_url TEXT, checked_at INTEGER NOT NULL, sponsored INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, online INTEGER NOT NULL DEFAULT 0)`,
@@ -35,8 +36,8 @@ const MIGRATIONS = [
   "ALTER TABLE submissions ADD COLUMN online INTEGER NOT NULL DEFAULT 0",
 ];
 async function migrate(env: Env) {
-  await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q)));
-  for (const m of MIGRATIONS) { try { await env.DB.prepare(m).run(); } catch { /* column already there */ } }
+  await env.DB.batch([...SCHEMA, ...AUTH_SCHEMA].map(q => env.DB.prepare(q)));
+  for (const m of [...MIGRATIONS, ...AUTH_MIGRATIONS]) { try { await env.DB.prepare(m).run(); } catch { /* column already there */ } }
   // Early versions locked type and category with CHECK rules. SQLite cannot drop those, so rebuild the table once.
   const row = await env.DB.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='items'").first<{ sql: string }>();
   if (row?.sql?.includes("CHECK")) {
@@ -75,17 +76,24 @@ export async function geocode(env: Env, raw: string) {
   const hit = await env.DB.prepare("SELECT lat,lng FROM postcode_cache WHERE postcode=?").bind(pc).first<{ lat: number; lng: number }>();
   if (hit) return hit;
   const r = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(pc)}`);
-  if (!r.ok) throw new Error("Postcode not found");
+  if (!r.ok) throw new Safe("Postcode not found");
   const d = (await r.json()) as { result?: { latitude: number; longitude: number } };
-  if (!d.result) throw new Error("Postcode not found");
+  if (!d.result) throw new Safe("Postcode not found");
   const out = { lat: d.result.latitude, lng: d.result.longitude };
   await env.DB.prepare("INSERT OR REPLACE INTO postcode_cache (postcode,lat,lng) VALUES (?,?,?)").bind(pc, out.lat, out.lng).run();
   return out;
 }
 
-function isAdmin(req: Request, env: Env) {
+async function isAdmin(req: Request, env: Env) {
   const t = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  return !!env.ADMIN_TOKEN && !!t && t === env.ADMIN_TOKEN;
+  if (!env.ADMIN_TOKEN || !t) return false;
+  // Only wrong guesses count. After 20 wrong tries in 15 minutes the address is blocked, even for the right token.
+  const key = `adm:${await ipKey(req)}`;
+  const row = await env.DB.prepare("SELECT n FROM rate_limits WHERE k=? AND reset_at>?").bind(key, now()).first<{ n: number }>();
+  if ((row?.n ?? 0) >= 20) throw new Safe("Too many attempts. Try again later.", 429);
+  if (timingSafeEqual(t, env.ADMIN_TOKEN)) return true;
+  await limited(env, key, 20, 900);
+  return false;
 }
 
 type Row = Record<string, any>;
@@ -110,7 +118,7 @@ async function sourceScores(env: Env) {
 // Only reads rows inside the search box, so it stays fast with UK-wide data.
 async function liveItems(env: Env, box?: Box, ids?: number[], online = false) {
   const t = now();
-  let sql = `SELECT i.*, (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) AS report_count FROM items i WHERE i.hidden=0 AND i.end_at>? AND i.start_at<=?`;
+  let sql = `SELECT i.*, (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) AS report_count, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='works') AS worked, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='failed') AS failed FROM items i WHERE i.hidden=0 AND i.end_at>? AND i.start_at<=?`;
   const args: unknown[] = [t, t];
   if (ids?.length) { sql += ` AND i.id IN (${ids.map(() => "?").join(",")})`; args.push(...ids); }
   else if (online) { sql += ` AND i.online=1`; }
@@ -130,22 +138,48 @@ const DURATIONS = [3600, 8 * 3600, 24 * 3600, 3 * 86400, 7 * 86400];
 const ONLINE_DURATIONS = [24 * 3600, 3 * 86400, 7 * 86400, 14 * 86400, 30 * 86400];
 const MAX_SUBMISSIONS_PER_DAY = 5;
 
+// Turns a reviewed submission into a live offer, marks it approved and rewards the person who sent it.
+async function publishSubmission(env: Env, sub: Row) {
+  const g = sub.online ? { lat: 0, lng: 0 } : await geocode(env, sub.postcode); // online offers have no place: 0,0 is far outside every search box
+  const t = now();
+  await env.DB.prepare(
+    `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online) VALUES (?,?,?,?,?,?,?,?,?,?,0,'community',?,?,0,0,?,?)`
+  ).bind(sub.type, sub.category, sub.title, sub.place_name, sub.postcode, g.lat, g.lng, t, t + sub.duration_sec, sub.value_label || "Offer", sub.source_url, t, t, sub.online ? 1 : 0).run();
+  await env.DB.prepare("UPDATE submissions SET status='approved' WHERE id=?").bind(sub.id).run();
+  if (sub.user_id) await addPoints(env, sub.user_id, 10);
+}
+
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, valueLabel: r.value_label, savingPence: r.saving_pence,
   source: r.source, sourceUrl: r.source_url, checkedAt: r.checked_at, sponsored: !!r.sponsored,
-  online: !!r.online, affiliate: r.source === "awin",
+  online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
   sourceScore: score ? score[r.source] ?? null : null,
 });
 
+const API_HEADERS = { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "x-frame-options": "DENY", "cross-origin-resource-policy": "same-origin" };
+const withHeaders = (r: Response) => { const h = new Headers(r.headers); for (const [k, v] of Object.entries(API_HEADERS)) h.set(k, v); return new Response(r.body, { status: r.status, headers: h }); };
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
+    if (!new URL(req.url).pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+    return withHeaders(await route(req, env));
+  },
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil((async () => { await ensureSchema(env); await cleanup(env); await runCollectors(env); await notifyAll(env); })());
+  },
+};
+
+async function route(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const p = url.pathname;
-    if (!p.startsWith("/api/")) return env.ASSETS.fetch(req);
     try {
+      if (p === "/api/health" && req.method === "GET") { await ensureSchema(env); await env.DB.prepare("SELECT 1").first(); return json({ ok: true, at: now() }); }
+      if (req.method !== "GET" && req.method !== "HEAD" && !sameOrigin(req, url)) return json({ error: "Not allowed" }, 403);
       await ensureSchema(env);
+      const authRes = await handleAuth(req, env, url);
+      if (authRes) return authRes;
       if (p === "/api/items" && req.method === "GET") {
         const lat = parseFloat(url.searchParams.get("lat") ?? ""), lng = parseFloat(url.searchParams.get("lng") ?? "");
         const radius = parseFloat(url.searchParams.get("radius") ?? "10");
@@ -164,7 +198,7 @@ export default {
         return json({ items: out });
       }
       if (p === "/api/submit" && req.method === "POST") {
-        const b = (await req.json()) as Row;
+        const b = (await readJson(req)) as Row;
         if (b.website) return json({ ok: true }); // honeypot: bots fill hidden fields, pretend success
         if (!TYPES.includes(b.type) || !CATS.includes(b.category)) return json({ error: "Pick a type and category" }, 400);
         const online = !!b.online;
@@ -183,9 +217,15 @@ export default {
         const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM submissions WHERE created_at>? AND (device_id=? OR ip_hash=?)").bind(since, device, ipHash).first<{ n: number }>();
         if ((recent?.n ?? 0) >= MAX_SUBMISSIONS_PER_DAY) return json({ error: "Thanks! You have sent a lot today. Please try again tomorrow." }, 429);
         if (!online) { try { await geocode(env, pc); } catch { return json({ error: "We could not find that postcode" }, 400); } }
-        await env.DB.prepare(
-          `INSERT INTO submissions (type,category,title,place_name,postcode,value_label,duration_sec,source_url,contact,device_id,ip_hash,status,created_at,online) VALUES (?,?,?,?,?,?,?,?,?,?,?,'pending',?,?)`
-        ).bind(b.type, b.category, title, place.slice(0, 100), pc.toUpperCase(), String(b.valueLabel ?? "").trim().slice(0, 30), Number(b.durationSec), link || null, contact || null, device, ipHash, now(), online ? 1 : 0).run();
+        const who = await currentUser(req, env);
+        const res = await env.DB.prepare(
+          `INSERT INTO submissions (type,category,title,place_name,postcode,value_label,duration_sec,source_url,contact,device_id,ip_hash,status,created_at,online,user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,'pending',?,?,?)`
+        ).bind(b.type, b.category, title, place.slice(0, 100), pc.toUpperCase(), String(b.valueLabel ?? "").trim().slice(0, 30), Number(b.durationSec), link || null, contact || null, device, ipHash, now(), online ? 1 : 0, who?.id ?? null).run();
+        // Trusted members (three approved offers) go live straight away. Everyone else waits in the review queue.
+        if (who && (await isTrusted(env, who.id))) {
+          const sub = await env.DB.prepare("SELECT * FROM submissions WHERE id=?").bind(res.meta.last_row_id).first<Row>();
+          if (sub) { await publishSubmission(env, sub); return json({ ok: true, live: true }); }
+        }
         return json({ ok: true });
       }
       if (p === "/api/push/key" && req.method === "GET") {
@@ -193,7 +233,7 @@ export default {
       }
       if (p === "/api/push/subscribe" && req.method === "POST") {
         if (!pushReady(env)) return json({ error: "Alerts are not switched on yet" }, 503);
-        const b = (await req.json()) as Row;
+        const b = (await readJson(req)) as Row;
         const sub = b.subscription ?? {};
         const lat = Number(b.lat), lng = Number(b.lng), radius = Math.min(Math.max(Number(b.radius) || 10, 1), 30);
         const cats = (Array.isArray(b.cats) ? b.cats : []).filter((c: unknown) => typeof c === "string" && CATS.includes(c));
@@ -209,12 +249,12 @@ export default {
         return json({ ok: true });
       }
       if (p === "/api/push/unsubscribe" && req.method === "POST") {
-        const b = (await req.json()) as { endpoint?: string };
+        const b = (await readJson(req)) as { endpoint?: string };
         if (b.endpoint) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint=?").bind(String(b.endpoint)).run();
         return json({ ok: true });
       }
       if (p === "/api/report" && req.method === "POST") {
-        const b = (await req.json()) as { itemId?: number; deviceId?: string };
+        const b = (await readJson(req)) as { itemId?: number; deviceId?: string };
         if (!b.itemId || !b.deviceId || b.deviceId.length > 64) return json({ error: "Bad request" }, 400);
         await env.DB.prepare("INSERT OR IGNORE INTO reports (item_id,device_id,created_at) VALUES (?,?,?)").bind(b.itemId, b.deviceId, now()).run();
         return json({ ok: true });
@@ -225,7 +265,7 @@ export default {
         return json(await geocode(env, pc));
       }
       if (p.startsWith("/api/admin/")) {
-        if (!isAdmin(req, env)) return json({ error: "Not allowed" }, 401);
+        if (!(await isAdmin(req, env))) return json({ error: "Not allowed" }, 401);
         if (p === "/api/admin/check") return json({ ok: true });
         if (p === "/api/admin/items" && req.method === "GET") {
           const rows = (await env.DB.prepare(
@@ -239,17 +279,12 @@ export default {
           return json({ submissions: rows });
         }
         if (p === "/api/admin/submission" && req.method === "POST") {
-          const b = (await req.json()) as { id?: number; action?: string };
+          const b = (await readJson(req)) as { id?: number; action?: string };
           const sub = b.id ? await env.DB.prepare("SELECT * FROM submissions WHERE id=? AND status='pending'").bind(b.id).first<Row>() : null;
           if (!sub) return json({ error: "Not found" }, 404);
           if (b.action === "reject") { await env.DB.prepare("UPDATE submissions SET status='rejected' WHERE id=?").bind(sub.id).run(); return json({ ok: true }); }
           if (b.action !== "approve") return json({ error: "Bad action" }, 400);
-          const g = sub.online ? { lat: 0, lng: 0 } : await geocode(env, sub.postcode); // online offers have no place: 0,0 is far outside every search box
-          const t = now();
-          await env.DB.prepare(
-            `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online) VALUES (?,?,?,?,?,?,?,?,?,?,0,'community',?,?,0,0,?,?)`
-          ).bind(sub.type, sub.category, sub.title, sub.place_name, sub.postcode, g.lat, g.lng, t, t + sub.duration_sec, sub.value_label || "Offer", sub.source_url, t, t, sub.online ? 1 : 0).run();
-          await env.DB.prepare("UPDATE submissions SET status='approved' WHERE id=?").bind(sub.id).run();
+          await publishSubmission(env, sub);
           return json({ ok: true });
         }
         if (p === "/api/admin/sources" && req.method === "GET") {
@@ -262,7 +297,7 @@ export default {
           return json({ results: await runCollectors(env), push: await notifyAll(env) });
         }
         if (p === "/api/admin/item" && req.method === "POST") {
-          const b = (await req.json()) as Row;
+          const b = (await readJson(req)) as Row;
           if (!TYPES.includes(b.type) || !CATS.includes(b.category)) return json({ error: "Bad type or category" }, 400);
           if (!b.title || !b.placeName || !b.postcode) return json({ error: "Title, place and postcode needed" }, 400);
           const g = await geocode(env, String(b.postcode));
@@ -278,24 +313,24 @@ export default {
           return json({ ok: true });
         }
         if (p === "/api/admin/action" && req.method === "POST") {
-          const b = (await req.json()) as { id?: number; action?: string };
+          const b = (await readJson(req)) as { id?: number; action?: string };
           if (!b.id) return json({ error: "Bad request" }, 400);
           if (b.action === "recheck") {
             await env.DB.prepare("DELETE FROM reports WHERE item_id=?").bind(b.id).run();
             await env.DB.prepare("UPDATE items SET checked_at=? WHERE id=?").bind(now(), b.id).run();
           } else if (b.action === "delete") {
-            await env.DB.prepare("DELETE FROM reports WHERE item_id=?").bind(b.id).run();
-            await env.DB.prepare("DELETE FROM items WHERE id=?").bind(b.id).run();
+            await env.DB.batch([
+              env.DB.prepare("DELETE FROM reports WHERE item_id=?").bind(b.id), env.DB.prepare("DELETE FROM votes WHERE item_id=?").bind(b.id),
+              env.DB.prepare("DELETE FROM saved WHERE item_id=?").bind(b.id), env.DB.prepare("DELETE FROM items WHERE id=?").bind(b.id),
+            ]);
           } else return json({ error: "Bad action" }, 400);
           return json({ ok: true });
         }
       }
       return json({ error: "Not found" }, 404);
     } catch (e) {
-      return json({ error: e instanceof Error ? e.message : "Server error" }, 500);
+      if (e instanceof Safe) return json({ error: e.message }, e.status);
+      console.error("api error", p, e instanceof Error ? e.message : e);
+      return json({ error: "Something went wrong. Please try again." }, 500);
     }
-  },
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil((async () => { await ensureSchema(env); await runCollectors(env); await notifyAll(env); })());
-  },
-};
+}

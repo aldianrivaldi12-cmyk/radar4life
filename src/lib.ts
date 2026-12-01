@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
+import { pushSaved } from "./account";
 
 export type Item = {
   id: number; type: string; category: string; title: string; placeName: string; postcode: string;
   lat: number; lng: number; startAt: number; endAt: number; valueLabel: string; savingPence: number;
   source: string; sourceUrl: string | null; checkedAt: number; sponsored: boolean;
-  distanceMiles: number | null; sourceScore: number | null; online: boolean; affiliate: boolean;
+  distanceMiles: number | null; sourceScore: number | null; online: boolean; affiliate: boolean; worked: number; failed: number;
 };
 export type Loc = { lat: number; lng: number; label: string };
 export const DEFAULT_LOC: Loc = { lat: 50.8225, lng: -0.1372, label: "Brighton" };
@@ -25,7 +26,9 @@ function useStored<T>(key: string, init: T) {
 }
 export const useSaved = () => {
   const [ids, set] = useStored<number[]>("r4l_saved", []);
-  return { ids, toggle: (id: number) => set(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id])) };
+  // Signing in merges this device's list with the account's list in the background, then tells every open list to reload.
+  useEffect(() => { const on = () => set(read<number[]>("r4l_saved", [])); window.addEventListener("r4l-saved", on); return () => window.removeEventListener("r4l-saved", on); }, [set]);
+  return { ids, toggle: (id: number) => { pushSaved(id, !ids.includes(id)); set(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id])); } };
 };
 export const useReported = () => {
   const [ids, set] = useStored<number[]>("r4l_reported", []);

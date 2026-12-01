@@ -119,3 +119,18 @@ a{color:var(--signal-ink)}
 a.save{display:inline-block;text-decoration:none;text-align:center}
 .check{display:flex;align-items:center;gap:8px;flex-direction:row}
 .check input{width:auto;margin:0}
+
+.brand{position:relative}
+.acctBtn{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:14px;font-weight:650;color:var(--ink);cursor:pointer;overflow:hidden}
+.acctBtn img{width:34px;height:34px;border-radius:50%;object-fit:cover;margin:0 -12px}
+.initial{display:grid;place-items:center;width:34px;height:34px;margin:0 -12px;border-radius:50%;background:var(--signal-soft);color:var(--signal-ink);font-weight:700}
+.initial.big{width:56px;height:56px;margin:0;font-size:24px}
+.me{display:flex;align-items:center;gap:14px;margin-bottom:14px}.me img{width:56px;height:56px;border-radius:50%}.me h2{margin:0}
+.bar{height:8px;border-radius:99px;background:var(--line);margin:10px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--signal)}
+.gbtn{margin:14px 0 6px;min-height:44px}
+.fine{color:var(--muted);font-size:13px}
+.err{color:#b3261e;font-size:14px}
+.save.danger{background:#b3261e;color:#fff}
+.vote{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.vote.picked{background:var(--signal-soft);border-color:var(--signal);color:var(--signal-ink)}
+.acts.votes{justify-content:flex-start;gap:8px}

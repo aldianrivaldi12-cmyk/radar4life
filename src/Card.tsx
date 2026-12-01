@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Coffee, ShoppingBasket, Ticket, ShoppingBag, Baby, Fuel, Wrench, Shirt, Sparkles, Sofa, Laptop, Plane, Clapperboard } from "lucide-react";
-import { type Item, formatAgo, formatLeft } from "./lib";
+import { type Item, formatAgo, formatLeft, navigate } from "./lib";
+import { useAccount, vote } from "./account";
 
 const ICONS: Record<string, typeof Coffee> = { food: Coffee, supermarket: ShoppingBasket, tickets: Ticket, shopping: ShoppingBag, fashion: Shirt, beauty: Sparkles, home: Sofa, tech: Laptop, travel: Plane, entertainment: Clapperboard, family: Baby, fuel: Fuel, services: Wrench };
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
@@ -10,6 +11,16 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
 }) {
   const Icon = ICONS[item.category] ?? ShoppingBag;
   const [copied, setCopied] = useState(false);
+  const acct = useAccount();
+  const [counts, setCounts] = useState<{ worked: number; failed: number } | null>(null);
+  const [voteErr, setVoteErr] = useState("");
+  const mine = acct.votes[item.id];
+  const votable = item.online || item.type === "coupons";
+  const worked = counts?.worked ?? item.worked, failed = counts?.failed ?? item.failed;
+  const cast = async (r: "works" | "failed") => {
+    if (!acct.user) { navigate("/me"); return; }
+    try { setCounts(await vote(item.id, r)); setVoteErr(""); } catch (e) { setVoteErr(e instanceof Error ? e.message : "Could not save your vote"); }
+  };
   const code = /^code\s+(\S+)/i.exec(item.valueLabel)?.[1];
   const copy = () => { try { navigator.clipboard.writeText(code!).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); } catch { /* clipboard blocked */ } };
   const total = Math.max(1, item.endAt - item.startAt);
@@ -35,7 +46,15 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
           Checked {formatAgo(item.checkedAt, now)} via {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source}</a> : item.source}
           {item.sourceScore != null ? `, ${item.sourceScore}% reliable` : ", new source"}
         </div>
+        {votable && (worked > 0 || failed > 0) && <div className="trust">{worked} said it worked{failed > 0 ? `, ${failed} said it did not` : ""}</div>}
         {item.affiliate && <div className="trust">Affiliate link: we may earn a commission if you buy. It never changes your price.</div>}
+        {votable && acct.enabled && (
+          <div className="acts votes">
+            <button className={"vote" + (mine === "works" ? " picked" : "")} onClick={() => cast("works")} aria-pressed={mine === "works"}>Worked</button>
+            <button className={"vote" + (mine === "failed" ? " picked" : "")} onClick={() => cast("failed")} aria-pressed={mine === "failed"}>Did not work</button>
+          </div>
+        )}
+        {voteErr && <div className="trust" role="alert">{voteErr}</div>}
         <div className="acts">
           {code && <button className="ghost" onClick={copy}>{copied ? "Copied" : `Copy ${code}`}</button>}
           {item.online && item.sourceUrl && <a className="save" href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}

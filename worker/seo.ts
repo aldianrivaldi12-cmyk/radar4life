@@ -21,7 +21,7 @@ function structured(path: string, city: City | null, items: SeoItem[]) {
     blocks.push({ "@context": "https://schema.org", "@type": "Organization", name: "Radar4Life", url: site + "/", logo: site + "/icon-512.png" });
     blocks.push({ "@context": "https://schema.org", "@type": "WebSite", name: "Radar4Life", url: site + "/" });
   }
-  const events = items.filter(i => !i.online && (i.type === "events" || i.type === "free") && i.start_at > 0 && i.end_at > i.start_at && i.postcode && i.postcode !== "-");
+  const events = items.filter(i => !i.online && (i.type === "events" || i.type === "free") && i.start_at > 0 && i.end_at > i.start_at);
   if (events.length) {
     blocks.push({
       "@context": "https://schema.org", "@type": "ItemList", name: city ? `Free and cheap things in ${city.name}` : "Free and cheap things near you",
@@ -30,7 +30,7 @@ function structured(path: string, city: City | null, items: SeoItem[]) {
         item: {
           "@type": "Event", name: i.title, startDate: iso(i.start_at), endDate: iso(i.end_at),
           eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-          location: { "@type": "Place", name: i.place_name, address: { "@type": "PostalAddress", postalCode: i.postcode, addressCountry: "GB" } },
+          location: { "@type": "Place", name: i.place_name, address: { "@type": "PostalAddress", ...(i.postcode && i.postcode !== "-" ? { postalCode: i.postcode } : { streetAddress: i.place_name }), addressCountry: "GB" } },
           ...(i.type === "free" ? { isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "GBP", availability: "https://schema.org/InStock", url: i.source_url || site + path } } : {}),
         },
       })),

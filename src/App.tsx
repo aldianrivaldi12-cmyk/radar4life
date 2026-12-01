@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Radar, Map, Bookmark, Bell } from "lucide-react";
 import { AdminPage, AlertsPage, MapPage, RadarPage, SavedPage } from "./Pages";
 import { useLocation } from "./lib";
-import { PrivacyPage, SubmitPage, TermsPage } from "./Info";
+import { PrivacyPage, SubmitPage, TermsPage, VenuesPage } from "./Info";
 import "./index.css";
 
 const TABS = [["/", Radar, "Radar"], ["/map", Map, "Map"], ["/saved", Bookmark, "Saved"], ["/alerts", Bell, "Alerts"]] as const;
@@ -16,9 +16,10 @@ export default function App() {
     <div className="wrap">
       <div className="brand"><span className="brandMark" aria-hidden="true" /><h1>Radar4Life</h1></div>
       <p className="sub">Free and cheap, near you, right now.</p>
-      {path === "/map" ? <MapPage geo={geo} /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : <RadarPage geo={geo} />}
+      {path === "/map" ? <MapPage geo={geo} /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : <RadarPage geo={geo} />}
       <footer className="foot">
         <button onClick={() => go("/submit")}>Add an offer</button><span>·</span>
+        <button onClick={() => go("/venues")}>For venues</button><span>·</span>
         <button onClick={() => go("/privacy")}>Privacy</button><span>·</span>
         <button onClick={() => go("/terms")}>Terms</button>
       </footer>

@@ -83,3 +83,5 @@ export async function fetchItems(params: Record<string, string>): Promise<Item[]
 export async function report(itemId: number) {
   await fetch("/api/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId, deviceId: deviceId() }) });
 }
+
+export function navigate(p: string) { window.history.pushState({}, "", p); window.dispatchEvent(new PopStateEvent("popstate")); window.scrollTo(0, 0); }

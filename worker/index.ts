@@ -1,6 +1,7 @@
 import { runCollectors } from "./collector";
+import { notifyAll, pushReady } from "./push";
 
-export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string }
+export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string }
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL CHECK (type IN ('free','deals','clearance','events')), category TEXT NOT NULL CHECK (category IN ('food','supermarket','tickets','shopping','family','fuel','services')), title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, value_label TEXT NOT NULL DEFAULT '', saving_pence INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', source_url TEXT, checked_at INTEGER NOT NULL, sponsored INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
@@ -13,6 +14,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_ext_item ON ext_map (item_id)`,
   `CREATE TABLE IF NOT EXISTS submissions (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, value_label TEXT NOT NULL DEFAULT '', duration_sec INTEGER NOT NULL, source_url TEXT, contact TEXT, device_id TEXT NOT NULL, ip_hash TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_sub_status ON submissions (status, created_at)`,
+  `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, radius REAL NOT NULL, cats TEXT NOT NULL DEFAULT '', last_sent_at INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS push_sent (endpoint TEXT NOT NULL, item_id INTEGER NOT NULL, PRIMARY KEY (endpoint, item_id))`,
   `CREATE TABLE IF NOT EXISTS source_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, ran_at INTEGER NOT NULL, fetched INTEGER NOT NULL DEFAULT 0, saved INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0, error TEXT)`,
 ];
 let schemaReady: Promise<unknown> | null = null;
@@ -27,7 +30,7 @@ const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 export const now = () => Math.floor(Date.now() / 1000);
 
-function miles(lat1: number, lng1: number, lat2: number, lng2: number) {
+export function miles(lat1: number, lng1: number, lat2: number, lng2: number) {
   const R = 3958.8, rad = (d: number) => (d * Math.PI) / 180;
   const dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
@@ -143,6 +146,31 @@ export default {
         ).bind(b.type, b.category, title, place.slice(0, 100), pc.toUpperCase(), String(b.valueLabel ?? "").trim().slice(0, 30), Number(b.durationSec), link || null, contact || null, device, ipHash, now()).run();
         return json({ ok: true });
       }
+      if (p === "/api/push/key" && req.method === "GET") {
+        return json({ enabled: pushReady(env), key: pushReady(env) ? env.VAPID_PUBLIC : null });
+      }
+      if (p === "/api/push/subscribe" && req.method === "POST") {
+        if (!pushReady(env)) return json({ error: "Alerts are not switched on yet" }, 503);
+        const b = (await req.json()) as Row;
+        const sub = b.subscription ?? {};
+        const lat = Number(b.lat), lng = Number(b.lng), radius = Math.min(Math.max(Number(b.radius) || 10, 1), 30);
+        const cats = (Array.isArray(b.cats) ? b.cats : []).filter((c: unknown) => typeof c === "string" && CATS.includes(c));
+        const ep = String(sub.endpoint ?? "");
+        if (!/^https:\/\/[^\s]{10,600}$/.test(ep) || !sub.keys?.p256dh || !sub.keys?.auth) return json({ error: "Bad subscription" }, 400);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 49 || lat > 62 || lng < -9 || lng > 3) return json({ error: "Choose a UK location first" }, 400);
+        const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_subs").first<{ n: number }>();
+        if ((count?.n ?? 0) > 50000) return json({ error: "Alerts are full right now" }, 503);
+        await env.DB.prepare(
+          `INSERT INTO push_subs (endpoint,p256dh,auth,lat,lng,radius,cats,last_sent_at,created_at) VALUES (?,?,?,?,?,?,?,0,?)
+           ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, lat=excluded.lat, lng=excluded.lng, radius=excluded.radius, cats=excluded.cats`
+        ).bind(ep, String(sub.keys.p256dh).slice(0, 200), String(sub.keys.auth).slice(0, 100), lat, lng, radius, cats.join(","), now()).run();
+        return json({ ok: true });
+      }
+      if (p === "/api/push/unsubscribe" && req.method === "POST") {
+        const b = (await req.json()) as { endpoint?: string };
+        if (b.endpoint) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint=?").bind(String(b.endpoint)).run();
+        return json({ ok: true });
+      }
       if (p === "/api/report" && req.method === "POST") {
         const b = (await req.json()) as { itemId?: number; deviceId?: string };
         if (!b.itemId || !b.deviceId || b.deviceId.length > 64) return json({ error: "Bad request" }, 400);
@@ -189,7 +217,7 @@ export default {
           return json({ sources: rows });
         }
         if (p === "/api/admin/collect" && req.method === "POST") {
-          return json({ results: await runCollectors(env) });
+          return json({ results: await runCollectors(env), push: await notifyAll(env) });
         }
         if (p === "/api/admin/item" && req.method === "POST") {
           const b = (await req.json()) as Row;
@@ -226,6 +254,6 @@ export default {
     }
   },
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil((async () => { await ensureSchema(env); await runCollectors(env); })());
+    ctx.waitUntil((async () => { await ensureSchema(env); await runCollectors(env); await notifyAll(env); })());
   },
 };

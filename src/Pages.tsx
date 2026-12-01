@@ -4,7 +4,7 @@ import { BellRing, Check, ShieldCheck } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import { Card } from "./Card";
 import { Scope } from "./Scope";
-import { type Item, fetchItems, formatLeft, pounds, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
+import { type Item, fetchItems, formatLeft, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const TYPES = ["all", "free", "deals", "clearance", "events"];
 const CATS = ["all", "food", "supermarket", "tickets", "shopping", "family", "fuel", "services"];
@@ -56,7 +56,14 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
       {err && <p className="err">{err}</p>}
       {items === null && !err && <p className="sub">Scanning…</p>}
-      {items !== null && list.length === 0 && <p className="sub">Nothing live within {radius} miles right now. Increase the radius or check back soon.</p>}
+      {items !== null && list.length === 0 && (
+        <div className="panel">
+          <b>Nothing live within {radius} miles right now</b>
+          <p className="sub" style={{ margin: "4px 0 10px" }}>Try a bigger distance. Know a free or cheap offer nearby? Add it and help your neighbours.</p>
+          <div className="row"><button className="save" onClick={() => navigate("/submit")}>Add an offer</button>
+            <button className="pill" onClick={() => setRadius(Math.min(50, radius < 5 ? 10 : radius < 25 ? 25 : 50))}>Search wider</button></div>
+        </div>
+      )}
       {list.map(i => (
         <Card key={i.id} item={i} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
@@ -117,18 +124,73 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   return (<><h2>Map</h2><div ref={el} className="map" /></>);
 }
 
-export function AlertsPage() {
+const b64ToBytes = (s: string) => { const pad = "=".repeat((4 - (s.length % 4)) % 4); const raw = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
+
+export function AlertsPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [cats, setCats] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("r4l_alert_cats") || "[]"); } catch { return []; } });
-  const toggle = (c: string) => setCats(p => { const n = p.includes(c) ? p.filter(x => x !== c) : [...p, c]; try { localStorage.setItem("r4l_alert_cats", JSON.stringify(n)); } catch { /* ignore */ } return n; });
+  const [radius] = useRadius();
+  const [state, setState] = useState<"checking" | "off" | "on" | "unsupported" | "needsInstall" | "denied" | "soon">("checking");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+
+  const currentSub = async () => { const reg = await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null; };
+  useEffect(() => {
+    (async () => {
+      if (!supported) { setState(ios && !standalone ? "needsInstall" : "unsupported"); return; }
+      const k = await fetch("/api/push/key").then(r => r.json()).catch(() => ({ enabled: false }));
+      if (!k.enabled) { setState("soon"); return; }
+      if (Notification.permission === "denied") { setState("denied"); return; }
+      setState((await currentSub()) ? "on" : "off");
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const save = async (sub: PushSubscription, c: string[]) => {
+    const r = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), lat: geo.loc.lat, lng: geo.loc.lng, radius, cats: c }) });
+    if (!r.ok) throw new Error((await r.json()).error || "Could not save alerts");
+  };
+  const toggle = (c: string) => setCats(p => {
+    const n = p.includes(c) ? p.filter(x => x !== c) : [...p, c];
+    try { localStorage.setItem("r4l_alert_cats", JSON.stringify(n)); } catch { /* ignore */ }
+    if (state === "on") currentSub().then(s => s && save(s, n)).catch(() => {});
+    return n;
+  });
+  const turnOn = async () => {
+    setBusy(true); setMsg("");
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") { setState(perm === "denied" ? "denied" : "off"); return; }
+      const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
+      const { key } = await fetch("/api/push/key").then(r => r.json());
+      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) }));
+      await save(sub, cats); setState("on");
+    } catch (e) { setMsg(e instanceof Error ? e.message : "Could not turn on alerts"); } finally { setBusy(false); }
+  };
+  const turnOff = async () => {
+    setBusy(true);
+    try { const s = await currentSub(); if (s) { await fetch("/api/push/unsubscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: s.endpoint }) }); await s.unsubscribe(); } setState("off"); }
+    finally { setBusy(false); }
+  };
+
   return (
     <>
       <h2>Alerts</h2>
       <div className="hero2">
         <div className="heroIcon"><BellRing size={26} /></div>
         <b>Get a nudge when something good appears</b>
-        <p>Alerts are not live yet. Pick what you care about now and we will use it when they launch. Nothing is sent to you today.</p>
+        <p>{state === "on" ? `Alerts are on for offers within ${radius} mi of ${geo.loc.label}.` : "We send a short notification when a new offer appears near you. At most one every 30 minutes. No marketing."}</p>
+        {state === "off" && <button className="save" onClick={turnOn} disabled={busy}>{busy ? "Turning on…" : "Turn on alerts"}</button>}
+        {state === "on" && <button className="pill" onClick={turnOff} disabled={busy}>Turn off alerts</button>}
+        {state === "needsInstall" && <p className="sub">On iPhone, first add Radar4Life to your Home Screen: tap Share, then Add to Home Screen. Open it from there to turn on alerts.</p>}
+        {state === "denied" && <p className="sub">Notifications are blocked for this site. Allow them in your browser settings, then come back.</p>}
+        {state === "unsupported" && <p className="sub">This browser cannot receive alerts. Try Chrome or Safari on your phone.</p>}
+        {state === "soon" && <p className="sub">Alerts are being switched on. Check back soon.</p>}
+        {msg && <div className="err" role="alert">{msg}</div>}
       </div>
-      <p className="sub" style={{ margin: "14px 2px 8px" }}>{cats.length ? `${cats.length} selected` : "Choose categories"}</p>
+      <p className="sub" style={{ margin: "14px 2px 8px" }}>{cats.length ? `${cats.length} selected` : "All categories. Pick some to narrow it down."}</p>
       <div className="pickGrid">
         {CATS.slice(1).map(c => (
           <button key={c} className={"pick" + (cats.includes(c) ? " on" : "")} aria-pressed={cats.includes(c)} onClick={() => toggle(c)}>
@@ -136,6 +198,7 @@ export function AlertsPage() {
           </button>
         ))}
       </div>
+      <p className="sub" style={{ margin: "14px 2px" }}>Alerts use the location and distance you set on the Radar page. Your location is only used to match offers.</p>
     </>
   );
 }

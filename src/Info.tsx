@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { deviceId } from "./lib";
+import { deviceId, navigate } from "./lib";
 
 const TYPE_OPTS = [["free", "Free"], ["deals", "Deal"], ["clearance", "Clearance"], ["events", "Event"]] as const;
 const CAT_OPTS = [["food", "Food"], ["supermarket", "Supermarket"], ["tickets", "Tickets"], ["shopping", "Shopping"], ["family", "Family"], ["fuel", "Fuel"], ["services", "Services"]] as const;
@@ -99,6 +99,31 @@ export function TermsPage() {
       <p>Nothing here limits rights you have by law. Otherwise, the service is provided as is, and we are not responsible for losses from relying on an offer, to the extent the law allows.</p>
       <h3>Contact</h3>
       <p>hello@radar4life.com</p>
+    </div>
+  );
+}
+
+export function VenuesPage() {
+  return (
+    <div className="doc">
+      <h2>Got a free or cheap offer? Get found.</h2>
+      <p className="sub">Radar4Life puts your offer in front of people nearby, right when it matters. It is free to list.</p>
+      <h3>What you get</h3>
+      <ul>
+        <li>Your offer shows on a live radar and map for people within walking distance.</li>
+        <li>Your name, address and link are shown on every listing.</li>
+        <li>People can turn on alerts, so they hear about new offers near them.</li>
+      </ul>
+      <h3>How to list</h3>
+      <ul>
+        <li>Fill in the short form: what the offer is, where, and how long it lasts.</li>
+        <li>Add a link to your website or social post if you can. Offers with proof go live fastest.</li>
+        <li>We check every offer, usually within a day, then it appears.</li>
+      </ul>
+      <h3>Good to know</h3>
+      <p>Only list offers you really honour. People can mark an offer "Not valid?", and offers reported by several people leave the radar automatically.</p>
+      <button className="save wide" style={{ marginTop: 14 }} onClick={() => navigate("/submit")}>Add your offer</button>
+      <p className="sub" style={{ marginTop: 10 }}>Questions? hello@radar4life.com</p>
     </div>
   );
 }

@@ -20,5 +20,9 @@
     "crons": [
       "*/30 * * * *"
     ]
+  },
+  "vars": {
+    "VAPID_PUBLIC": "BFMyIYrWiEXy-aKVIQ38zjP82zp9IYUj0BcCnGrk8ft5AYlqmRWlGOzfhV0ABvNC1sIkDdXHgY7CEgr3dBo0-9M",
+    "VAPID_SUBJECT": "mailto:hello@radar4life.com"
   }
 }

@@ -11,7 +11,22 @@ Sentry.init({
   tracesSampleRate: 0.1,
   // Keep personal data out: no user info, cookies, headers, bodies or URL query strings (they carry location).
   dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false, stackFrameVariables: false },
+  // A tab opened before a deploy asks for a file that no longer exists; that is handled by the reload below.
+  ignoreErrors: [/not a valid JavaScript MIME type/i, /dynamically imported module/i, /Importing a module script failed/i],
 })
+
+// After a deploy, an open page can request an old hashed file that is gone. Reload once to pick up the new build.
+const STALE = /not a valid JavaScript MIME type|dynamically imported module|Importing a module script failed/i
+function reloadOnce() {
+  try {
+    const last = Number(sessionStorage.getItem('r4l-reload') || 0)
+    if (Date.now() - last < 30000) return
+    sessionStorage.setItem('r4l-reload', String(Date.now()))
+  } catch { /* storage unavailable: still reload once per page load */ }
+  location.reload()
+}
+window.addEventListener('vite:preloadError', e => { e.preventDefault(); reloadOnce() })
+window.addEventListener('unhandledrejection', e => { if (STALE.test(String((e.reason && e.reason.message) || e.reason))) reloadOnce() })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

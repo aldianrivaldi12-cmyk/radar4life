@@ -2,6 +2,7 @@
   "name": "radar4life",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "binding": "ASSETS",
     "directory": "./dist",
@@ -23,6 +24,7 @@
   },
   "vars": {
     "VAPID_PUBLIC": "BFMyIYrWiEXy-aKVIQ38zjP82zp9IYUj0BcCnGrk8ft5AYlqmRWlGOzfhV0ABvNC1sIkDdXHgY7CEgr3dBo0-9M",
-    "VAPID_SUBJECT": "mailto:hello@radar4life.com"
+    "VAPID_SUBJECT": "mailto:hello@radar4life.com",
+    "SENTRY_DSN": "https://cc7affe8b19358deda37ae47652658c5@o4512494125252608.ingest.de.sentry.io/4512528677273680"
   }
 }

@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/cloudflare";
 import { runCollectors } from "./collector";
 import { OA_SCHEMA } from "./openactive";
 import { notifyAll, pushReady } from "./push";
@@ -5,6 +6,7 @@ import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isT
 
 export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string;
   TICKTS_ON?: string;
+  SENTRY_DSN?: string;
   AWIN_TOKEN?: string;
   AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string; GOOGLE_CLIENT_ID?: string }
 
@@ -164,7 +166,7 @@ const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number |
 const API_HEADERS = { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "x-frame-options": "DENY", "cross-origin-resource-policy": "same-origin" };
 const withHeaders = (r: Response) => { const h = new Headers(r.headers); for (const [k, v] of Object.entries(API_HEADERS)) h.set(k, v); return new Response(r.body, { status: r.status, headers: h }); };
 
-export default {
+const handler = {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (!new URL(req.url).pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     return withHeaders(await route(req, env));
@@ -348,3 +350,12 @@ async function route(req: Request, env: Env): Promise<Response> {
       return json({ error: "Something went wrong. Please try again." }, 500);
     }
 }
+
+export default Sentry.withSentry(
+  (env: Env) => ({
+    dsn: env.SENTRY_DSN,
+    tracesSampleRate: 0.1,
+    dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false, stackFrameVariables: false },
+  }),
+  handler,
+);

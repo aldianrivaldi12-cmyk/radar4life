@@ -24,7 +24,7 @@ export default function App() {
   const go = (p: string) => { window.history.pushState({}, "", p); setPath(p); window.scrollTo(0, 0); };
   return (
     <div className="wrap">
-      <div className="brand"><span className="brandMark" aria-hidden="true" /><h1>Radar4Life</h1><AccountChip /></div>
+      <div className="brand"><img className="brandLogo" src="/logo-mark.svg" alt="" width="36" height="36" /><h1>Radar4Life</h1><AccountChip /></div>
       <p className="sub">Free and cheap, near you, right now.</p>
       {path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : <RadarPage geo={geo} />}
       <Onboarding />

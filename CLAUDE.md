@@ -1,0 +1,31 @@
+# Radar4Life (radar4life.com)
+
+UK-wide radar for free, cheap, coupons, deals, clearance and events near you and online. Separate from UK Food Spot.
+
+## Owner
+- Indonesian chef in the UK, works mostly from his iPhone. Reply in Indonesian, short.
+- Jobs he must do himself go in a tickable checklist.
+- Deliver PDFs or images, not Docs or Design artifacts (he cannot open them on iPhone).
+
+## Rules
+- Emails stay drafts. Never send anything without his approval.
+- Never enter passwords, keys or secrets on his behalf.
+- Research current facts and terms before deciding. Respect robots.txt and data licences.
+- Never get stuck: if one route is blocked, find another and say what changed.
+- Outreach must read like a real person wrote it, not a bot.
+- Check the work before reporting: build, test, and verify in production when possible. Say plainly what is not verified.
+
+## Stack
+- Vite + React + TS in src/. Cloudflare Worker in worker/ (index, auth, collector, push, openactive, seo). D1 binding DB. Cron every 30 min.
+- `erasableSyntaxOnly` and `verbatimModuleSyntax` are on. The app tsc does not check worker/; use `npx wrangler deploy --dry-run`.
+- Push to main auto-deploys to Cloudflare Workers in about 3 minutes.
+- New city: add it to src/cities.ts and to `run_worker_first` in wrangler.jsonc.
+- Keep the Search Console verification file.
+
+## Data sources
+- OpenActive (RPDE) feeds in worker/openactive.ts: Open Sessions, GoodGym. Only free, UK items. Keep the credits in the footer (CC BY 4.0).
+- Not allowed or not usable: Upshot (robots), Ents24 and Skiddle (non-commercial), Culture24 (terms unconfirmed).
+
+## Privacy
+- Analytics are anonymous counters in D1. No cookies, IP or device id.
+- Google OAuth app stays in Testing for now.

@@ -1,0 +1,65 @@
+// Puts real, crawlable content (heading, list of live offers, structured data) into the HTML of the home page and city pages.
+// React replaces this content as soon as the app starts, so people see the normal app; crawlers that do not run JavaScript see the offers.
+import { CITIES, type City } from "../src/cities";
+
+export const SEO_ROUTES = ["/", ...CITIES.map(c => "/" + c.slug)];
+export type SeoItem = { id: number; type: string; category: string; title: string; place_name: string; postcode: string; start_at: number; end_at: number; value_label: string; source_url: string | null; online: number };
+
+export const seoCity = (path: string): City | null => CITIES.find(c => path === "/" + c.slug) ?? null;
+export const seoPath = (pathname: string) => (pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname);
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const ldJson = (o: unknown) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`;
+const WHEN = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (sec: number) => WHEN.format(new Date(sec * 1000));
+const iso = (sec: number) => new Date(sec * 1000).toISOString();
+
+function structured(path: string, city: City | null, items: SeoItem[]) {
+  const site = "https://radar4life.com";
+  const blocks: unknown[] = [];
+  if (path === "/") {
+    blocks.push({ "@context": "https://schema.org", "@type": "Organization", name: "Radar4Life", url: site + "/", logo: site + "/icon-512.png" });
+    blocks.push({ "@context": "https://schema.org", "@type": "WebSite", name: "Radar4Life", url: site + "/" });
+  }
+  const events = items.filter(i => !i.online && (i.type === "events" || i.type === "free") && i.start_at > 0 && i.end_at > i.start_at && i.postcode && i.postcode !== "-");
+  if (events.length) {
+    blocks.push({
+      "@context": "https://schema.org", "@type": "ItemList", name: city ? `Free and cheap things in ${city.name}` : "Free and cheap things near you",
+      itemListElement: events.map((i, n) => ({
+        "@type": "ListItem", position: n + 1,
+        item: {
+          "@type": "Event", name: i.title, startDate: iso(i.start_at), endDate: iso(i.end_at),
+          eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+          location: { "@type": "Place", name: i.place_name, address: { "@type": "PostalAddress", postalCode: i.postcode, addressCountry: "GB" } },
+          ...(i.type === "free" ? { isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "GBP", availability: "https://schema.org/InStock", url: i.source_url || site + path } } : {}),
+        },
+      })),
+    });
+  }
+  return blocks.map(ldJson).join("");
+}
+
+function body(path: string, city: City | null, items: SeoItem[]) {
+  const h1 = city ? `Free and cheap things in ${city.name} today` : "Free and cheap offers near you across the UK";
+  const intro = city
+    ? `A live radar of free events, sessions, coupons, deals and clearance in and around ${city.name}. Offers show where they came from and when they were last checked.`
+    : "A live radar of free events, community sessions, coupons, deals and clearance across the UK. Offers show where they came from and when they were last checked.";
+  const list = items.length
+    ? `<ul>${items.map(i => `<li><b>${esc(i.title)}</b>, ${esc(i.online ? "online" : i.place_name)}${i.value_label ? `, ${esc(i.value_label)}` : ""}. ${i.start_at > 0 ? `${esc(when(i.start_at))}` : ""}</li>`).join("")}</ul>`
+    : "<p>Open the radar to see what is live near you right now.</p>";
+  const others = CITIES.filter(c => c.slug !== city?.slug).map(c => `<a href="/${c.slug}">${esc(c.name)}</a>`).join(" · ");
+  return `<section id="seo-content"><h1>${esc(h1)}</h1><p>${esc(intro)}</p>${list}<p>Other cities: ${others}</p><p><a href="/online">Online offers</a> · <a href="/how-we-are-paid">How we are paid</a> · <a href="/about">About</a></p></section>`;
+}
+
+export function withSeo(res: Response, path: string, items: SeoItem[]): Response {
+  const city = seoCity(path);
+  const head = structured(path, city, items);
+  const out = new HTMLRewriter()
+    .on("div#root", { element(e) { e.append(body(path, city, items), { html: true }); } })
+    .on("head", { element(e) { if (head) e.append(head, { html: true }); } })
+    .transform(res);
+  const headers = new Headers(out.headers);
+  headers.delete("etag");
+  headers.set("cache-control", "public, max-age=300");
+  return new Response(out.body, { status: out.status, headers });
+}

@@ -25,6 +25,7 @@ function reloadOnce() {
   } catch { /* storage unavailable: still reload once per page load */ }
   location.reload()
 }
+if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { /* optional */ }) })
 window.addEventListener('vite:preloadError', e => { e.preventDefault(); reloadOnce() })
 window.addEventListener('unhandledrejection', e => { if (STALE.test(String((e.reason && e.reason.message) || e.reason))) reloadOnce() })
 

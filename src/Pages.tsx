@@ -23,6 +23,15 @@ export function useOffers(params: Record<string, string>, key: string) {
   return { items, err };
 }
 
+function Skeleton() {
+  return (
+    <div role="status" aria-live="polite" aria-busy="true">
+      <span className="srOnly">Scanning for offers near you</span>
+      {[0, 1, 2].map(i => <div key={i} className="skel" aria-hidden="true"><i /><div><b /><b /><b /></div></div>)}
+    </div>
+  );
+}
+
 export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { loc, busy, error, shareGps, lookupPostcode } = geo;
   const [radius, setRadius] = useRadius();
@@ -41,11 +50,11 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       }} /></Suspense>
       <div className="panel">
         <div className="row"><b>{loc.label}</b>
-          <select value={radius} onChange={e => setRadius(Number(e.target.value))}>{[1, 3, 5, 10, 25, 50].map(r => <option key={r} value={r}>{r} mi</option>)}</select></div>
+          <select aria-label="Search distance" value={radius} onChange={e => setRadius(Number(e.target.value))}>{[1, 3, 5, 10, 25, 50].map(r => <option key={r} value={r}>{r} mi</option>)}</select></div>
         <div className="row" style={{ marginTop: 8 }}>
           <button className="pill" onClick={shareGps} disabled={busy}>Use my location</button>
           <form style={{ display: "flex", gap: 6 }} onSubmit={e => { e.preventDefault(); if (pc.trim()) lookupPostcode(pc.trim()); }}>
-            <input value={pc} onChange={e => setPc(e.target.value)} placeholder="Postcode" size={9} />
+            <input aria-label="Postcode" autoComplete="postal-code" value={pc} onChange={e => setPc(e.target.value)} placeholder="Postcode" size={9} />
             <button className="pill" type="submit" disabled={busy}>Go</button>
           </form>
         </div>
@@ -54,7 +63,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <div className="seg">{TYPES.map(t => <button key={t} className={"pill" + (t === type ? " on" : "")} onClick={() => setType(t)}>{cap(t)}</button>)}</div>
       <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
       {err && <p className="err">{err}</p>}
-      {items === null && !err && <p className="sub">Scanning…</p>}
+      {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (
         <div className="panel empty">
           <svg className="sadBlob" viewBox="0 0 80 80" width="84" height="84" aria-hidden="true"><circle cx="40" cy="44" r="26" fill="none" stroke="#19d38e" strokeWidth="2" strokeDasharray="4 6" opacity=".6" /><circle cx="40" cy="44" r="15" fill="#19d38e" /><ellipse cx="34" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><ellipse cx="46" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><path d="M33.5 52q6.5-5 13 0" fill="none" stroke="#06121f" strokeWidth="2" strokeLinecap="round" /><path d="M50 36q3 4 0 7" fill="#7be8c2" opacity=".8" /></svg>
@@ -94,7 +103,7 @@ export function OnlinePage() {
       <p className="sub">Deals from UK online shops. These work anywhere in the UK, so distance does not matter.</p>
       <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
       {err && <p className="err">{err}</p>}
-      {items === null && !err && <p className="sub">Scanning…</p>}
+      {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (
         <div className="panel">
           <b>No online offers live right now</b>
@@ -120,7 +129,13 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <h2>Saved</h2>
       {total > 0 && <div className="panel">You could save <b>{pounds(total)}</b> with these.</div>}
       {err && <p className="err">{err}</p>}
-      {saved.ids.length === 0 && <p className="sub">Tap Save on any offer to keep it here.</p>}
+      {saved.ids.length === 0 && (
+        <div className="panel empty">
+          <b>Nothing saved yet</b>
+          <p className="sub" style={{ margin: "4px 0 10px" }}>Tap Save on any offer to keep it here and see what you could save.</p>
+          <button className="save" onClick={() => navigate("/")}>Find offers near me</button>
+        </div>
+      )}
       {saved.ids.length > 0 && items && items.length === 0 && <p className="sub">Your saved offers have ended.</p>}
       {(items ?? []).map(i => (
         <Card key={i.id} item={i} now={now} saved reported={reported.ids.includes(i.id)}

@@ -8,7 +8,10 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application",
     "run_worker_first": [
-      "/api/*"
+      "/api/*",
+      "/",
+      "/brighton*", "/london*", "/manchester*", "/birmingham*", "/bristol*",
+      "/leeds*", "/liverpool*", "/glasgow*", "/edinburgh*", "/cardiff*"
     ]
   },
   "d1_databases": [

@@ -344,3 +344,20 @@ button.pill.on{background:var(--signal);color:#04281c;border-color:var(--signal)
 /* data credit (OpenActive, CC BY 4.0) */
 .credit{margin:6px 16px 90px;text-align:center;font-size:11px;color:var(--muted);opacity:.85}
 .credit a{color:inherit;text-decoration:underline}
+
+/* skip link, screen-reader text, link-style buttons, footer wrap */
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--signal);color:#06121f;padding:10px 14px;border-radius:10px;font-weight:650;text-decoration:none}
+.skip:focus{top:10px}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+main:focus{outline:none}
+.linkBtn{background:none;border:0;padding:0;color:#7be8c2;font:inherit;text-decoration:underline;cursor:pointer}
+.foot{flex-wrap:wrap;justify-content:center;row-gap:4px}
+/* loading skeleton */
+.skel{display:flex;gap:12px;align-items:center;padding:14px;margin:10px 0;border-radius:20px;border:1px solid var(--line);background:var(--card)}
+.skel i{flex:none;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.08)}
+.skel div{flex:1;display:grid;gap:8px}
+.skel b{display:block;height:11px;border-radius:6px;background:rgba(255,255,255,.08)}
+.skel b:nth-child(1){width:70%}.skel b:nth-child(2){width:45%}.skel b:nth-child(3){width:60%}
+.skel i,.skel b{animation:skel 1.3s ease-in-out infinite}
+@keyframes skel{0%,100%{opacity:.45}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.skel i,.skel b{animation:none}}

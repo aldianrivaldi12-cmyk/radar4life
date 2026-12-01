@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/cloudflare";
 import { runCollectors } from "./collector";
 import { OA_SCHEMA } from "./openactive";
 import { notifyAll, pushReady } from "./push";
+import { SEO_ROUTES, type SeoItem, seoCity, seoPath, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 
 export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string;
@@ -24,6 +25,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, radius REAL NOT NULL, cats TEXT NOT NULL DEFAULT '', last_sent_at INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS push_sent (endpoint TEXT NOT NULL, item_id INTEGER NOT NULL, PRIMARY KEY (endpoint, item_id))`,
   `CREATE TABLE IF NOT EXISTS source_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, ran_at INTEGER NOT NULL, fetched INTEGER NOT NULL DEFAULT 0, saved INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0, error TEXT)`,
+  `CREATE TABLE IF NOT EXISTS hits (day TEXT NOT NULL, path TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))`,
+  `CREATE TABLE IF NOT EXISTS outs (day TEXT NOT NULL, source TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, source))`,
   ...OA_SCHEMA,
 ];
 let schemaReady: Promise<unknown> | null = null;
@@ -166,10 +169,31 @@ const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number |
 const API_HEADERS = { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "x-frame-options": "DENY", "cross-origin-resource-policy": "same-origin" };
 const withHeaders = (r: Response) => { const h = new Headers(r.headers); for (const [k, v] of Object.entries(API_HEADERS)) h.set(k, v); return new Response(r.body, { status: r.status, headers: h }); };
 
+// Offers shown in the plain HTML of the home page and city pages (read by search engines).
+async function seoItems(env: Env, path: string): Promise<SeoItem[]> {
+  await ensureSchema(env);
+  const t = now();
+  const city = seoCity(path);
+  const cols = "id,type,category,title,place_name,postcode,start_at,end_at,value_label,source_url,online";
+  const live = `hidden=0 AND end_at>? AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=items.id)<${AUTO_HIDE_REPORTS}`;
+  if (city) {
+    const r = 15, dLng = r / (69 * Math.max(Math.cos((city.lat * Math.PI) / 180), 0.2));
+    return (await env.DB.prepare(`SELECT ${cols} FROM items WHERE ${live} AND online=0 AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? ORDER BY start_at ASC LIMIT 15`)
+      .bind(t, city.lat - r / 69, city.lat + r / 69, city.lng - dLng, city.lng + dLng).all<SeoItem>()).results;
+  }
+  return (await env.DB.prepare(`SELECT ${cols} FROM items WHERE ${live} ORDER BY start_at ASC LIMIT 12`).bind(t).all<SeoItem>()).results;
+}
+
 const handler = {
   async fetch(req: Request, env: Env): Promise<Response> {
-    if (!new URL(req.url).pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
-    return withHeaders(await route(req, env));
+    const u = new URL(req.url);
+    if (u.pathname.startsWith("/api/")) return withHeaders(await route(req, env));
+    const path = seoPath(u.pathname);
+    const seo = req.method === "GET" && SEO_ROUTES.includes(path);
+    // City pages live at /city/index.html; asking for the trailing-slash path avoids a redirect, so /city stays the one address.
+    const res = await env.ASSETS.fetch(seo && path !== "/" ? new Request(new URL(path + "/", u), req) : req);
+    if (!seo || res.status !== 200) return res;
+    try { return withSeo(res, path, await seoItems(env, path)); } catch (e) { Sentry.captureException(e); return res; }
   },
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil((async () => { await ensureSchema(env); await cleanup(env); await runCollectors(env); await notifyAll(env); })());
@@ -185,6 +209,21 @@ async function route(req: Request, env: Env): Promise<Response> {
       await ensureSchema(env);
       const authRes = await handleAuth(req, env, url);
       if (authRes) return authRes;
+      if ((p === "/api/hit" || p === "/api/out") && req.method === "POST") {
+        // Counts only: one number per day per page (or per offer source). No cookie, no IP address, no device code.
+        if (/bot|crawl|spider|headless|preview/i.test(req.headers.get("user-agent") ?? "")) return json({ ok: true });
+        const b = (await readJson(req)) as Row;
+        const day = new Date().toISOString().slice(0, 10);
+        if (p === "/api/hit") {
+          const raw = String(b.path ?? "").slice(0, 60).replace(/\/+$/, "") || "/";
+          const known = ["/", "/explore", "/best", "/map", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", ...SEO_ROUTES];
+          await env.DB.prepare("INSERT INTO hits (day,path,n) VALUES (?,?,1) ON CONFLICT(day,path) DO UPDATE SET n=n+1").bind(day, known.includes(raw) ? raw : "other").run();
+        } else {
+          const src = /^[a-z0-9_-]{1,30}$/.test(String(b.source ?? "")) ? String(b.source) : "other";
+          await env.DB.prepare("INSERT INTO outs (day,source,n) VALUES (?,?,1) ON CONFLICT(day,source) DO UPDATE SET n=n+1").bind(day, src).run();
+        }
+        return json({ ok: true });
+      }
       if (p === "/api/stats" && req.method === "GET") {
         // Public counts for the Explore page. Same "live" rules as the radar; cached for a minute so busy days stay cheap.
         const t = now();

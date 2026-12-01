@@ -70,6 +70,7 @@ export function PrivacyPage() {
         <li><b>Saved offers and settings.</b> Stored on your own device (local storage): saved offers, search distance, and a random device code used to stop repeat reports.</li>
         <li><b>Your account (only if you sign in with Google).</b> Your name, email address and profile photo from Google, a Google account ID, your saved offers, your "worked / did not work" votes, your points and the offers you have sent. Google never gives us your password. We set one essential sign-in cookie (HttpOnly, 30 days) to keep you signed in. You can delete your account and all of this from your profile page at any time.</li>
         <li><b>Reports.</b> When you press "Not valid?", we store the offer number and your random device code.</li>
+        <li><b>Visit counts.</b> We add one to a daily total for the page you opened, and one for each outbound offer link you open. No cookie, internet address or device code is stored with these totals.</li>
         <li><b>Offers you send us.</b> The details you type, your optional email, a random device code, and a shortened one-way code made from your internet address. We use these only to check the offer and stop spam. Rejected and approved submissions are deleted after 30 days.</li>
       </ul>
       <h3>What we do not do</h3>
@@ -137,6 +138,68 @@ export function VenuesPage() {
       <p>Own or run a shop, cafe or venue? Email us from your business address and we will mark your listings as verified, so they go live straight away and show a verified badge.</p>
       <a className="save wide" style={{ marginTop: 8, textAlign: "center", display: "block" }} href="mailto:hello@radar4life.com?subject=Claim%20my%20shop%20on%20Radar4Life&body=Shop%20name%3A%0AAddress%3A%0AWebsite%20or%20social%20link%3A%0AYour%20name%3A">Claim your shop</a>
       <p className="sub" style={{ marginTop: 10 }}>Questions? hello@radar4life.com</p>
+    </div>
+  );
+}
+
+export function AboutPage() {
+  return (
+    <div className="doc">
+      <h2>About Radar4Life</h2>
+      <p className="sub">Free and cheap, near you, right now.</p>
+      <h3>What it is</h3>
+      <p>Radar4Life is a live radar of free and cheap things across the UK: free events and community sessions, coupons, deals and clearance. You see what is on near you, when it ends, and where the information came from.</p>
+      <h3>Why we built it</h3>
+      <p>Good offers are scattered across shop windows, social posts, council pages and apps, and many have ended by the time you find them. We bring them into one place and remove them when they end.</p>
+      <h3>How we keep it honest</h3>
+      <ul>
+        <li>Every offer shows its source and when it was last checked.</li>
+        <li>You can mark an offer "Not valid?". Offers reported by several people leave the radar automatically.</li>
+        <li>Paid or affiliate offers are always labelled. See <button className="linkBtn" onClick={() => navigate("/how-we-are-paid")}>how we are paid</button>.</li>
+      </ul>
+      <h3>Where the data comes from</h3>
+      <p>Free sessions come from open data published under a Creative Commons licence by Open Sessions (London Sport) and GoodGym. Other offers come from event and shop partners, and from people who send them in. Credits are at the bottom of every page.</p>
+      <h3>Get in touch</h3>
+      <p><button className="linkBtn" onClick={() => navigate("/contact")}>Contact us</button> to list a venue, report a problem or ask a question.</p>
+    </div>
+  );
+}
+
+export function HowPaidPage() {
+  return (
+    <div className="doc">
+      <h2>How Radar4Life is paid</h2>
+      <p className="sub">Last updated {UPDATED}</p>
+      <p>Radar4Life is free to use. There are no ads from ad networks and we do not sell your data. Here is how we earn money, so you can judge our recommendations for yourself.</p>
+      <h3>Affiliate links</h3>
+      <p>Some online offers link to a shop through an affiliate network such as Awin. If you buy after clicking, the shop may pay us a commission. It never changes the price you pay. These offers are marked "Ad" and say "affiliate link" on the card.</p>
+      <h3>Sponsored listings</h3>
+      <p>A shop or venue may pay to have an offer promoted. Sponsored offers are marked "Sponsored".</p>
+      <h3>What money does not do</h3>
+      <ul>
+        <li>It does not decide the order. Offers are sorted by distance and by when they end.</li>
+        <li>It does not remove reports. If an offer is not valid, anyone can say so.</li>
+        <li>Free community offers and open data are never hidden to make room for paid ones.</li>
+      </ul>
+      <h3>Questions</h3>
+      <p>Ask us at hello@radar4life.com.</p>
+    </div>
+  );
+}
+
+export function ContactPage() {
+  return (
+    <div className="doc">
+      <h2>Contact</h2>
+      <p className="sub">We read every message.</p>
+      <h3>General questions and feedback</h3>
+      <p><a href="mailto:hello@radar4life.com">hello@radar4life.com</a></p>
+      <h3>An offer is wrong or has ended</h3>
+      <p>Tap "Not valid?" on the offer. That is the fastest way, and it removes the offer once several people agree.</p>
+      <h3>List your venue or offer</h3>
+      <p>Use <button className="linkBtn" onClick={() => navigate("/submit")}>Add an offer</button>, or read <button className="linkBtn" onClick={() => navigate("/venues")}>for venues</button>.</p>
+      <h3>Your data</h3>
+      <p>To see, correct or delete data about you, email us. Details are in the <button className="linkBtn" onClick={() => navigate("/privacy")}>privacy policy</button>.</p>
     </div>
   );
 }

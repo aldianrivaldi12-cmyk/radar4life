@@ -4,9 +4,9 @@ import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } fro
 import { cityFor } from "./cities";
 import { Onboarding } from "./Onboarding";
 import { ExplorePage } from "./Explore";
-import { useLocation } from "./lib";
+import { trackView, useLocation } from "./lib";
 import { AccountChip, AccountPage } from "./Account";
-import { PrivacyPage, SubmitPage, TermsPage, VenuesPage } from "./Info";
+import { AboutPage, ContactPage, HowPaidPage, PrivacyPage, SubmitPage, TermsPage, VenuesPage } from "./Info";
 import "./index.css";
 
 const MapPage = lazy(() => import("./MapPage").then(m => ({ default: m.MapPage })));
@@ -20,24 +20,31 @@ export default function App() {
   const city = cityFor(path);
   const geo = city ? { ...real, loc: { lat: city.lat, lng: city.lng, label: city.name } } : real;
   useEffect(() => { if (city) document.title = `Free and cheap things in ${city.name} today | Radar4Life`; }, [city]);
+  useEffect(() => { trackView(path); }, [path]);
   useEffect(() => { const on = () => setPath(clean(window.location.pathname)); window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
   const go = (p: string) => { window.history.pushState({}, "", p); setPath(p); window.scrollTo(0, 0); };
   return (
     <div className="wrap">
+      <a className="skip" href="#main">Skip to content</a>
       <div className="brand"><img className="brandLogo" src="/logo-mark.svg" alt="" width="36" height="36" /><h1>Radar4Life</h1><AccountChip /></div>
       <p className="sub">Free and cheap, near you, right now.</p>
-      {path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : <RadarPage geo={geo} />}
+      <main id="main" tabIndex={-1}>
+      {path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : <RadarPage geo={geo} />}
+      </main>
       <Onboarding />
       <footer className="foot">
         <button onClick={() => go("/submit")}>Add an offer</button><span>·</span>
         <button onClick={() => go("/venues")}>For venues</button><span>·</span>
+        <button onClick={() => go("/about")}>About</button><span>·</span>
+        <button onClick={() => go("/how-we-are-paid")}>How we are paid</button><span>·</span>
+        <button onClick={() => go("/contact")}>Contact</button><span>·</span>
         <button onClick={() => go("/privacy")}>Privacy</button><span>·</span>
         <button onClick={() => go("/terms")}>Terms</button>
       </footer>
       <p className="credit">Free session data: <a href="https://openactive.opensessions.io/" target="_blank" rel="noopener noreferrer">Open Sessions</a> (London Sport), <a href="https://www.goodgym.org/api/openactive/" target="_blank" rel="noopener noreferrer">GoodGym</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
-      <nav className="nav">
+      <nav className="nav" aria-label="Main">
         {TABS.map(([p, Icon, label]) => (
-          <button key={p} className={"navbtn" + (path === p ? " on" : "")} onClick={() => go(p)}><Icon size={22} /><span>{label}</span></button>
+          <button key={p} className={"navbtn" + (path === p ? " on" : "")} aria-current={path === p ? "page" : undefined} onClick={() => go(p)}><Icon size={22} /><span>{label}</span></button>
         ))}
       </nav>
     </div>

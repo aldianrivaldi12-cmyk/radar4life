@@ -13,6 +13,11 @@ export const DEFAULT_LOC: Loc = { lat: 50.8225, lng: -0.1372, label: "Brighton" 
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
+// Anonymous counts: one number per day per page, and per offer source for outbound clicks. Nothing personal is sent.
+const ping = (url: string, body: unknown) => { try { fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => { /* counting is best effort */ }); } catch { /* ignore */ } };
+export const trackView = (path: string) => ping("/api/hit", { path });
+export const trackOut = (source: string) => ping("/api/out", { source });
+
 export function deviceId() {
   let id = read<string>("r4l_device", "");
   if (!id) { id = crypto.randomUUID(); write("r4l_device", id); }

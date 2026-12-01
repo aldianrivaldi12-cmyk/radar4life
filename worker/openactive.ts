@@ -13,6 +13,7 @@ import type { Candidate } from "./collector";
 export const OA_FEEDS = [
   { id: "os-series", url: "https://opensessions.io/api/rpde/session-series" },
   { id: "os-events", url: "https://opensessions.io/api/rpde/events" },
+  { id: "gg-events", url: "https://www.goodgym.org/api/openactive/events" }, // GoodGym, CC BY 4.0
 ];
 
 const OA_PAGES = 12;      // pages followed per run (initial sync resumes from the saved cursor next run)

@@ -61,6 +61,7 @@ export function Scope({ loc, items, radius, activeId, now, onPick, onRadius }: {
       <div className="hunt">
         <div ref={el} className="huntMap" />
         <div className="sweep" aria-hidden="true" />
+        <a className="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer noopener">© OpenStreetMap</a>
         <div className="vig" aria-hidden="true" />
         <div className="zoomRow" role="group" aria-label="Scan distance">
           {[1, 3, 5, 10, 25, 50].map(r => <button key={r} className={r === radius ? "on" : ""} onClick={() => onRadius(r)}>{r}</button>)}<span>mi</span>

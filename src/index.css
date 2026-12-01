@@ -317,3 +317,13 @@ button.pill.on{background:var(--signal);color:#04281c;border-color:var(--signal)
 .zoomRow span{font-size:11px;color:var(--muted);padding:0 8px 0 4px}
 .k3,.k4{bottom:58px}
 .legend{flex-wrap:nowrap;gap:6px}.legend span{gap:2px}.legend u{font-size:11px}
+
+/* calmer map + quieter radar */
+.huntMap .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) saturate(.25) brightness(.5) contrast(.8)}
+.sweep{background:conic-gradient(from 0deg,rgba(25,211,142,0) 0deg,rgba(25,211,142,0) 318deg,rgba(25,211,142,.1) 356deg,rgba(150,255,210,.38) 360deg);animation-duration:6s}
+.cx,.cy{background:rgba(25,211,142,.07)}
+.k{opacity:.45;width:16px;height:16px;border-width:1.5px}
+.vig{background:radial-gradient(circle at 50% 50%,transparent 38%,rgba(6,13,24,.9) 100%)}
+.osm{position:absolute;z-index:6;left:12px;bottom:6px;font-size:9px;color:rgba(255,255,255,.4);text-decoration:none}
+.k3{left:10px}.k3,.k4{bottom:10px}
+.zoomRow{bottom:24px}

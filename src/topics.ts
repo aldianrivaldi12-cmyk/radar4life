@@ -19,3 +19,12 @@ export const CAT_TONE: Record<string, string> = {
   family: "sun", community: "violet", freebies: "rose", supermarket: "amber", food: "amber", fuel: "coral", bills: "sky", tech: "sky",
   travel: "mint", fashion: "sand", shopping: "sand", home: "sand", tickets: "teal", services: "teal", entertainment: "lilac", beauty: "rose",
 };
+
+// Photos from Unsplash for four tiles (free licence, credited on the Explore page).
+const U = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=720&q=70`;
+export const PHOTOS: Record<string, string> = {
+  family: U("1759678595341-fb3d4412c55b"),
+  community: U("1552912470-ee2e96439539"),
+  travel: U("1635388244110-d43e1c8ff208"),
+  tickets: U("1470229722913-7c0e2dbbafd3"),
+};

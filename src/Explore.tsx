@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Star } from "lucide-react";
-import { TOPICS } from "./topics";
+import { TOPICS, PHOTOS } from "./topics";
 import { navigate } from "./lib";
 
 type Stats = { total: number; online: number; local: number; byCategory: Record<string, { local: number; online: number }> };
@@ -26,7 +26,7 @@ export function ExplorePage() {
       </button>
       <div className="topics">
         {TOPICS.map(({ key, tone, label, blurb, Icon, to }, i) => (
-          <button key={key} className={`topic t-${tone}${i === 0 || i === 5 ? " wide" : ""}`} onClick={() => navigate(to)}>
+          <button key={key} className={`topic t-${tone}${i === 0 || i === 5 ? " wide" : ""}${PHOTOS[key] ? " photo" : ""}`} style={PHOTOS[key] ? { backgroundImage: `linear-gradient(180deg,rgba(11,22,38,.15) 0%,rgba(11,22,38,.78) 100%),url(${PHOTOS[key]})` } : undefined} onClick={() => navigate(to)}>
             <span className="tIcon"><Icon size={22} /></span>
             <em><b>{s ? n(key) : ""}</b>{s ? " live" : ""}</em>
             <strong>{label}</strong>
@@ -34,6 +34,7 @@ export function ExplorePage() {
           </button>
         ))}
       </div>
+      <p className="credit">Photos from Unsplash</p>
     </>
   );
 }

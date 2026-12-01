@@ -1,5 +1,14 @@
 interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string }
 
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL CHECK (type IN ('free','deals','clearance','events')), category TEXT NOT NULL CHECK (category IN ('food','supermarket','tickets','shopping','family','fuel','services')), title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, value_label TEXT NOT NULL DEFAULT '', saving_pence INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', source_url TEXT, checked_at INTEGER NOT NULL, sponsored INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_items_end ON items (end_at)`,
+  `CREATE TABLE IF NOT EXISTS reports (item_id INTEGER NOT NULL, device_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (item_id, device_id))`,
+  `CREATE TABLE IF NOT EXISTS postcode_cache (postcode TEXT PRIMARY KEY, lat REAL NOT NULL, lng REAL NOT NULL)`,
+];
+let schemaReady: Promise<unknown> | null = null;
+const ensureSchema = (env: Env) => (schemaReady ??= env.DB.batch(SCHEMA.map(q => env.DB.prepare(q))).catch(e => { schemaReady = null; throw e; }));
+
 const TYPES = ["free", "deals", "clearance", "events"];
 const CATS = ["food", "supermarket", "tickets", "shopping", "family", "fuel", "services"];
 const AUTO_HIDE_REPORTS = 3;
@@ -69,6 +78,7 @@ export default {
     const p = url.pathname;
     if (!p.startsWith("/api/")) return env.ASSETS.fetch(req);
     try {
+      await ensureSchema(env);
       if (p === "/api/items" && req.method === "GET") {
         const lat = parseFloat(url.searchParams.get("lat") ?? ""), lng = parseFloat(url.searchParams.get("lng") ?? "");
         const radius = parseFloat(url.searchParams.get("radius") ?? "10");

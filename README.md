@@ -10,4 +10,4 @@ npm install, then npm run build, then npx wrangler dev (needs a .dev.vars file w
 - Build command: npm run build
 - Deploy command: npx wrangler deploy
 - Secret to set in the dashboard: ADMIN_TOKEN (used to log in at /admin)
-- D1 binding DB is already declared in wrangler.jsonc (database radar4life).
+- D1 binding DB is declared without an id in wrangler.jsonc: Wrangler creates the radar4life database on first deploy, and the Worker creates its tables on first request.

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Card } from "./Card";
+import { Scope } from "./Scope";
 import { type Item, fetchItems, formatLeft, pounds, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const TYPES = ["all", "free", "deals", "clearance", "events"];
@@ -28,11 +29,16 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [type, setType] = useState("all");
   const [cat, setCat] = useState("all");
   const [pc, setPc] = useState("");
+  const [activeId, setActiveId] = useState<number | null>(null);
   const saved = useSaved(), reported = useReported(), now = useNow();
   const { items, err } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
   const list = useMemo(() => (items ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
   return (
     <>
+      <Scope loc={loc} items={list} radius={radius} activeId={activeId} onPick={id => {
+        setActiveId(id);
+        document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+      }} />
       <div className="panel">
         <div className="row"><b>{loc.label}</b>
           <select value={radius} onChange={e => setRadius(Number(e.target.value))}>{[1, 3, 5, 10, 25, 50].map(r => <option key={r} value={r}>{r} mi</option>)}</select></div>
@@ -49,9 +55,9 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
       {err && <p className="err">{err}</p>}
       {items === null && !err && <p className="sub">Scanning…</p>}
-      {items !== null && list.length === 0 && <p className="sub">Nothing live within {radius} miles right now. Try a bigger radius.</p>}
+      {items !== null && list.length === 0 && <p className="sub">Nothing live within {radius} miles right now. Increase the radius or check back soon.</p>}
       {list.map(i => (
-        <Card key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+        <Card key={i.id} item={i} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
       ))}
     </>

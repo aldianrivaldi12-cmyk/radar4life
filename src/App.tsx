@@ -13,8 +13,8 @@ export default function App() {
   const go = (p: string) => { window.history.pushState({}, "", p); setPath(p); window.scrollTo(0, 0); };
   return (
     <div className="wrap">
-      <h1>Radar<b>4</b>Life</h1>
-      <p className="sub">Free &amp; cheap, near you, right now.</p>
+      <div className="brand"><span className="brandMark" aria-hidden="true" /><h1>Radar4Life</h1></div>
+      <p className="sub">Free and cheap, near you, right now.</p>
       {path === "/map" ? <MapPage geo={geo} /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage /> : path === "/admin" ? <AdminPage /> : <RadarPage geo={geo} />}
       <nav className="nav">
         {TABS.map(([p, Icon, label]) => (

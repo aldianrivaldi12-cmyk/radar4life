@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
+import { BellRing, Check, ShieldCheck } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import { Card } from "./Card";
 import { Scope } from "./Scope";
@@ -60,6 +61,14 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         <Card key={i.id} item={i} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
       ))}
+      <aside className="trustNote">
+        <ShieldCheck size={22} />
+        <div>
+          <b>How Radar4Life works</b>
+          <p>Every offer shows where it came from and when it was last checked. If something is out of date, tap "Not valid?". Offers hidden by three separate reports leave the radar automatically.</p>
+          <p>Your location stays on your phone. We use it to find nearby offers and we don't save it.</p>
+        </div>
+      </aside>
     </>
   );
 }
@@ -93,9 +102,10 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     if (!el.current) return;
     const map = L.map(el.current).setView([geo.loc.lat, geo.loc.lng], 12);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(map);
-    L.circleMarker([geo.loc.lat, geo.loc.lng], { radius: 8, color: "#101828", fillColor: "#101828", fillOpacity: 1 }).addTo(map).bindPopup("You");
+    L.circleMarker([geo.loc.lat, geo.loc.lng], { radius: 8, color: "#ffffff", weight: 3, fillColor: "#0f1b2d", fillOpacity: 1 }).addTo(map).bindPopup("You");
     for (const i of items ?? []) {
-      const m = L.circleMarker([i.lat, i.lng], { radius: 9, color: "#12b886", fillColor: "#12b886", fillOpacity: 0.85 }).addTo(map);
+      const col = ({ free: "#1fc98b", deals: "#4c9bff", clearance: "#ff9a3d", events: "#a67bff" } as Record<string, string>)[i.type] ?? "#1fc98b";
+      const m = L.circleMarker([i.lat, i.lng], { radius: 10, color: "#ffffff", weight: 3, fillColor: col, fillOpacity: 1 }).addTo(map);
       const d = document.createElement("div");
       const b = document.createElement("b"); b.textContent = i.title;
       const s = document.createElement("div"); s.textContent = `${i.placeName} · ${formatLeft(i.endAt, now)}`;
@@ -113,9 +123,18 @@ export function AlertsPage() {
   return (
     <>
       <h2>Alerts</h2>
-      <div className="panel">Push alerts are <b>coming soon</b>. Choose what you want and we will use it when alerts launch. Nothing is sent yet.</div>
-      <div className="chips" style={{ flexWrap: "wrap" }}>
-        {CATS.slice(1).map(c => <button key={c} className={"pill" + (cats.includes(c) ? " on" : "")} onClick={() => toggle(c)}>{cap(c)}</button>)}
+      <div className="hero2">
+        <div className="heroIcon"><BellRing size={26} /></div>
+        <b>Get a nudge when something good appears</b>
+        <p>Alerts are not live yet. Pick what you care about now and we will use it when they launch. Nothing is sent to you today.</p>
+      </div>
+      <p className="sub" style={{ margin: "14px 2px 8px" }}>{cats.length ? `${cats.length} selected` : "Choose categories"}</p>
+      <div className="pickGrid">
+        {CATS.slice(1).map(c => (
+          <button key={c} className={"pick" + (cats.includes(c) ? " on" : "")} aria-pressed={cats.includes(c)} onClick={() => toggle(c)}>
+            {cats.includes(c) && <Check size={16} strokeWidth={3} />}{cap(c)}
+          </button>
+        ))}
       </div>
     </>
   );
@@ -156,17 +175,23 @@ export function AdminPage() {
     <>
       <h2>Add offer</h2>
       <form className="panel form" onSubmit={submit}>
-        <select value={f.type} onChange={set("type")}>{TYPES.slice(1).map(t => <option key={t} value={t}>{cap(t)}</option>)}</select>
-        <select value={f.category} onChange={set("category")}>{CATS.slice(1).map(t => <option key={t} value={t}>{cap(t)}</option>)}</select>
-        <input required placeholder="Title" value={f.title} onChange={set("title")} />
-        <input required placeholder="Place name" value={f.placeName} onChange={set("placeName")} />
-        <input required placeholder="Postcode" value={f.postcode} onChange={set("postcode")} />
-        <input placeholder="Value label (Free, 50% off)" value={f.valueLabel} onChange={set("valueLabel")} />
-        <input placeholder="Saving in £ (optional)" inputMode="decimal" value={f.savingPounds} onChange={set("savingPounds")} />
-        <input placeholder="Source (e.g. venue website)" value={f.source} onChange={set("source")} />
-        <input placeholder="Source link (optional)" value={f.sourceUrl} onChange={set("sourceUrl")} />
-        <select value={f.dur} onChange={e => setF({ ...f, dur: Number(e.target.value) })}>{PRESETS.map(([l, s]) => <option key={s} value={s}>Ends in {l}</option>)}</select>
-        <button className="pill on" type="submit">Add offer</button>{msg && <div className="sub">{msg}</div>}
+        <div className="two">
+          <label><span>Type</span><select value={f.type} onChange={set("type")}>{TYPES.slice(1).map(t => <option key={t} value={t}>{cap(t)}</option>)}</select></label>
+          <label><span>Category</span><select value={f.category} onChange={set("category")}>{CATS.slice(1).map(t => <option key={t} value={t}>{cap(t)}</option>)}</select></label>
+        </div>
+        <label><span>Title</span><input required placeholder="Free hot drink with any pastry" value={f.title} onChange={set("title")} /></label>
+        <label><span>Place name</span><input required placeholder="Example Cafe" value={f.placeName} onChange={set("placeName")} /></label>
+        <div className="two">
+          <label><span>Postcode</span><input required placeholder="BN1 1AA" value={f.postcode} onChange={set("postcode")} /></label>
+          <label><span>Value label</span><input placeholder="Free, 50% off" value={f.valueLabel} onChange={set("valueLabel")} /></label>
+        </div>
+        <div className="two">
+          <label><span>Saving in £</span><input placeholder="Optional" inputMode="decimal" value={f.savingPounds} onChange={set("savingPounds")} /></label>
+          <label><span>Ends in</span><select value={f.dur} onChange={e => setF({ ...f, dur: Number(e.target.value) })}>{PRESETS.map(([l, sec]) => <option key={sec} value={sec}>{l}</option>)}</select></label>
+        </div>
+        <label><span>Source</span><input placeholder="Where you found it, e.g. venue website" value={f.source} onChange={set("source")} /></label>
+        <label><span>Source link</span><input placeholder="Optional" value={f.sourceUrl} onChange={set("sourceUrl")} /></label>
+        <button className="save wide" type="submit">Add offer</button>{msg && <div className="sub" role="status">{msg}</div>}
       </form>
       <h2>Latest</h2>
       {rows.map(r => (

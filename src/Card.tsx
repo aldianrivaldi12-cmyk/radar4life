@@ -25,7 +25,8 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
           {item.valueLabel && <span className="valueBig">{item.valueLabel}</span>}
         </div>
         <div className="timeLeft">{formatLeft(item.endAt, now)}</div>
-        <div className="where">{LABEL[item.type]} {item.category}{item.sponsored ? ", sponsored" : ""} at {item.placeName}{item.distanceMiles != null ? `, ${item.distanceMiles.toFixed(1)} mi away` : ""}</div>
+        <div className="where">{item.placeName}{item.distanceMiles != null ? `, ${item.distanceMiles.toFixed(1)} mi away` : ""}</div>
+        <div className="tags">{LABEL[item.type]} · {item.category[0].toUpperCase() + item.category.slice(1)}{item.sponsored ? " · Sponsored" : ""}</div>
         <div className="trust">
           Checked {formatAgo(item.checkedAt, now)} via {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source}</a> : item.source}
           {item.sourceScore != null ? `, ${item.sourceScore}% reliable` : ", new source"}

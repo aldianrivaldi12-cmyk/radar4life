@@ -88,3 +88,25 @@ a{color:var(--signal-ink)}
 .navbtn.on span{display:inline}
 @media (prefers-reduced-motion:reduce){.brandMark::before,.ripple,.bob,.you b{animation:none}.ripple{opacity:.4;transform:scale(1)}.r2,.r3{display:none}.bubble{animation:none;opacity:1}.offer,.prg{transition:none}}
 .bubble:hover,.bubble.on{z-index:3}.bubble:focus-visible{z-index:3;border-radius:50%}
+.card{background:var(--card);border-radius:20px;padding:14px 16px;margin-top:10px;box-shadow:0 1px 0 var(--line),0 10px 20px -16px rgba(15,27,45,.25)}
+.card b{font-size:17px;letter-spacing:-.01em}
+.meta{color:var(--muted);font-size:14px;margin-top:2px}
+.sub{color:var(--muted)}
+.form label{display:flex;flex-direction:column;gap:5px;min-width:0}
+.form label>span{font-size:13px;font-weight:650;color:var(--muted)}
+.form input,.form select{width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.save.wide{width:100%;padding:13px;font-size:16px;background:var(--signal);color:#04281c;margin-top:4px}
+.trustNote{display:flex;gap:12px;margin:22px 2px 0;padding:16px;border-radius:20px;background:rgba(255,255,255,.7);border:1px solid var(--line);color:var(--signal-ink)}
+.trustNote svg{flex:none;margin-top:2px}
+.trustNote b{color:var(--ink);font-size:15px}
+.trustNote p{margin:6px 0 0;font-size:13.5px;color:var(--muted);line-height:1.45}
+.hero2{background:linear-gradient(160deg,#e4f8ef,#e3efff);border-radius:26px;padding:20px;text-align:left}
+.hero2 b{display:block;font-size:20px;letter-spacing:-.02em;line-height:1.2;margin-top:12px}
+.hero2 p{margin:8px 0 0;color:var(--muted);font-size:15px}
+.heroIcon{width:52px;height:52px;border-radius:50%;background:#fff;color:var(--signal-ink);display:grid;place-items:center;box-shadow:0 8px 16px -8px rgba(31,201,139,.7)}
+.pickGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:14px 10px;font-size:16px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+.pick.on{background:var(--signal-soft);border-color:var(--signal);color:var(--signal-ink)}
+@media (prefers-reduced-motion:reduce){.pick{transition:none}}
+.tags{color:var(--muted);font-size:13px;margin-top:2px}

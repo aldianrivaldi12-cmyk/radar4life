@@ -15,7 +15,7 @@ export const OA_FEEDS = [
   { id: "os-events", url: "https://opensessions.io/api/rpde/events" },
 ];
 
-const OA_PAGES = 4;       // pages followed per run (initial sync resumes from the saved cursor next run)
+const OA_PAGES = 12;      // pages followed per run (initial sync resumes from the saved cursor next run)
 const OA_WINDOW_DAYS = 5; // show sessions starting within this many days
 const OA_MAX_OUT = 100;   // candidates handed to the pipeline per run
 const UA = "Radar4Life/1.0 (hello@radar4life.com)";
@@ -135,16 +135,23 @@ async function syncFeed(env: Env, feed: { id: string; url: string }, t: number) 
     if (!r.ok) throw new Error(`${feed.id}: HTTP ${r.status}`);
     const d = (await r.json()) as any;
     const items: any[] = Array.isArray(d?.items) ? d.items : [];
-    const stmts: D1PreparedStatement[] = [];
+    // Deleted or unusable items are removed with one DELETE per 90 keys, upserts go in the same batch round trips.
+    const dels: string[] = [];
+    const ups: D1PreparedStatement[] = [];
     for (const it of items) {
       if (!it || it.id === undefined || it.id === null) continue;
-      const key = `${feed.id}:${it.id}`;
       const row = it.state === "deleted" ? null : parseItem(feed.id, String(it.id), it.data);
-      if (!row) { stmts.push(env.DB.prepare("DELETE FROM oa_series WHERE key=?").bind(key)); continue; }
-      stmts.push(env.DB.prepare(
+      if (!row) { dels.push(`${feed.id}:${it.id}`); continue; }
+      ups.push(env.DB.prepare(
         "INSERT OR REPLACE INTO oa_series (key,title,place,postcode,lat,lng,url,sched,start_at,end_at,family,updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"
       ).bind(row.key, row.title, row.place, row.postcode, row.lat, row.lng, row.url, row.sched ? JSON.stringify(row.sched) : null, row.start_at, row.end_at, row.family, t));
     }
+    const stmts: D1PreparedStatement[] = [];
+    for (let i = 0; i < dels.length; i += 90) {
+      const part = dels.slice(i, i + 90);
+      stmts.push(env.DB.prepare(`DELETE FROM oa_series WHERE key IN (${part.map(() => "?").join(",")})`).bind(...part));
+    }
+    stmts.push(...ups);
     for (let i = 0; i < stmts.length; i += 100) await env.DB.batch(stmts.slice(i, i + 100));
     let next = "";
     try { const n = new URL(String(d?.next ?? ""), url); if (n.origin === origin) next = n.toString(); } catch { /* bad next */ }

@@ -3,6 +3,7 @@ import { notifyAll, pushReady } from "./push";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 
 export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string;
+  TICKTS_ON?: string;
   AWIN_TOKEN?: string;
   AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string; GOOGLE_CLIENT_ID?: string }
 

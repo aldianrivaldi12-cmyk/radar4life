@@ -121,7 +121,53 @@ const awin: Adapter = {
   },
 };
 
-export const ADAPTERS: Adapter[] = [ticketmaster, awin];
+/* ---------- tickts.co.uk (public syndication feed, no key) ---------- */
+// Their developer page invites listing sites to pull GET /api/v1/feed/events, but states no reuse terms.
+// Off until TICKTS_ON=1 is set, after confirming terms with tickts. Never re-pulls everything: uses `since`.
+// Field names follow their published example; anything missing is skipped, never guessed.
+const tickts: Adapter = {
+  name: "tickts",
+  enabled: env => env.TICKTS_ON === "1",
+  async fetch(env) {
+    void env;
+    const out: Candidate[] = [];
+    const t = now();
+    const day = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
+    let url: string | null = `https://tickts.co.uk/api/v1/feed/events?country=GB&per_page=200&from=${day(t)}&to=${day(t + 14 * 86400)}`;
+    for (let page = 0; url && page < 10; page++) {
+      const r: Response = await fetch(url, { headers: { accept: "application/json", "user-agent": "Radar4Life/1.0 (hello@radar4life.com)" } });
+      if (r.status === 429) throw new Error("tickts rate limit reached");
+      if (!r.ok) throw new Error(`tickts HTTP ${r.status}`);
+      const d = (await r.json()) as any;
+      for (const e of d?.data ?? []) {
+        if (e.status && e.status !== "on_sale" && e.status !== "scheduled" && e.status !== "published") continue;
+        const price = e?.tickets?.cheapest;
+        const cur = e?.tickets?.currency ?? "GBP";
+        if (typeof price !== "number" || cur !== "GBP" || price > 10) continue;
+        const start = e.start_at ? Math.floor(Date.parse(e.start_at) / 1000) : 0;
+        const v = e.venue ?? {};
+        const lat = parseFloat(v.lat), lng = parseFloat(v.lng);
+        if (!start || !e.id || !e.title || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+        out.push({
+          extId: String(e.id),
+          type: "events",
+          category: "tickets",
+          title: String(e.title),
+          placeName: String(v.name ?? "Venue"),
+          postcode: v.postcode,
+          lat, lng,
+          endAt: start + 3 * 3600,
+          valueLabel: price === 0 ? "Free" : `From £${price.toFixed(price % 1 ? 2 : 0)}`,
+          sourceUrl: e.date_url ?? e.url,
+        });
+      }
+      url = d?.meta?.next ?? null;
+    }
+    return out;
+  },
+};
+
+export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts];
 
 /* ---------- Pipeline: clean, de-duplicate, save ---------- */
 async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "skipped"> {

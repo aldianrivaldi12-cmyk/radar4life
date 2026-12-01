@@ -22,3 +22,7 @@ const BODY: Record<string, string> = {
 export function charSvg(type: string, size = 40) {
   return `<svg class="ch ch-${type}" width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true">${BODY[type] ?? BODY.free}</svg>`;
 }
+
+export function charSvgColored(type: string, color: string, size = 400) {
+  return charSvg(type, size).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g, color);
+}

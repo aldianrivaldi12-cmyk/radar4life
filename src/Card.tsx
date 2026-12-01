@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { type Item, formatAgo, formatLeft, navigate } from "./lib";
 import { useAccount, vote } from "./account";
+import { Share2 } from "lucide-react";
 import { charSvg } from "./chars";
+import { shareOffer } from "./share";
 import { CAT_TONE } from "./topics";
 
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
@@ -57,6 +59,7 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
         <div className="acts">
           {code && <button className="ghost" onClick={copy}>{copied ? "Copied" : `Copy ${code}`}</button>}
           {item.online && item.sourceUrl && <a className="save" href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
+          <button className="ghost" onClick={() => { shareOffer(item, now).catch(() => { /* share cancelled or unsupported */ }); }} aria-label="Share this offer"><Share2 size={15} /> Share</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>
           <button className={"save" + (saved ? " on" : "")} onClick={onSave}>{saved ? "Saved" : "Save"}</button>
         </div>

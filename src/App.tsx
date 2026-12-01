@@ -1,24 +1,33 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Radar, Map, Globe, Bookmark, Bell, Compass } from "lucide-react";
-import { AdminPage, AlertsPage, BestPage, MapPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
+import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
+import { cityFor } from "./cities";
+import { Onboarding } from "./Onboarding";
 import { ExplorePage } from "./Explore";
 import { useLocation } from "./lib";
 import { AccountChip, AccountPage } from "./Account";
 import { PrivacyPage, SubmitPage, TermsPage, VenuesPage } from "./Info";
 import "./index.css";
 
+const MapPage = lazy(() => import("./MapPage").then(m => ({ default: m.MapPage })));
+
 const TABS = [["/", Radar, "Radar"], ["/explore", Compass, "Explore"], ["/map", Map, "Map"], ["/online", Globe, "Online"], ["/saved", Bookmark, "Saved"], ["/alerts", Bell, "Alerts"]] as const;
 
 export default function App() {
-  const [path, setPath] = useState(window.location.pathname);
-  const geo = useLocation();
-  useEffect(() => { const on = () => setPath(window.location.pathname); window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
+  const clean = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
+  const [path, setPath] = useState(clean(window.location.pathname));
+  const real = useLocation();
+  const city = cityFor(path);
+  const geo = city ? { ...real, loc: { lat: city.lat, lng: city.lng, label: city.name } } : real;
+  useEffect(() => { if (city) document.title = `Free and cheap things in ${city.name} today | Radar4Life`; }, [city]);
+  useEffect(() => { const on = () => setPath(clean(window.location.pathname)); window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
   const go = (p: string) => { window.history.pushState({}, "", p); setPath(p); window.scrollTo(0, 0); };
   return (
     <div className="wrap">
       <div className="brand"><span className="brandMark" aria-hidden="true" /><h1>Radar4Life</h1><AccountChip /></div>
       <p className="sub">Free and cheap, near you, right now.</p>
-      {path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <MapPage geo={geo} /> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : <RadarPage geo={geo} />}
+      {path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : <RadarPage geo={geo} />}
+      <Onboarding />
       <footer className="foot">
         <button onClick={() => go("/submit")}>Add an offer</button><span>·</span>
         <button onClick={() => go("/venues")}>For venues</button><span>·</span>

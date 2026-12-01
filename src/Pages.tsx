@@ -1,17 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import L from "leaflet";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { BellRing, Check, Globe, ShieldCheck, Share2, Tag } from "lucide-react";
-import "leaflet/dist/leaflet.css";
 import { Card } from "./Card";
-import { Scope } from "./Scope";
-import { type Item, fetchItems, fetchOnline, formatLeft, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
+const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
+import { type Item, fetchItems, fetchOnline, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
 const CATS = ["all", "food", "supermarket", "shopping", "fashion", "beauty", "home", "tech", "travel", "entertainment", "tickets", "family", "fuel", "services", "bills", "community", "freebies"];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const qp = (k: string, ok: string[]) => { const v = new URLSearchParams(window.location.search).get(k) ?? ""; return ok.includes(v) ? v : "all"; };
 
-function useOffers(params: Record<string, string>, key: string) {
+export function useOffers(params: Record<string, string>, key: string) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [err, setErr] = useState("");
   const load = () => fetchItems(params).then(i => { setItems(i); setErr(""); }).catch(e => setErr(e.message));
@@ -37,10 +35,10 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const list = useMemo(() => (items ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
   return (
     <>
-      <Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} onRadius={setRadius} onPick={id => {
+      <Suspense fallback={<section className="scope" style={{ minHeight: 420 }} aria-busy="true" />}><Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} onRadius={setRadius} onPick={id => {
         setActiveId(id);
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
-      }} />
+      }} /></Suspense>
       <div className="panel">
         <div className="row"><b>{loc.label}</b>
           <select value={radius} onChange={e => setRadius(Number(e.target.value))}>{[1, 3, 5, 10, 25, 50].map(r => <option key={r} value={r}>{r} mi</option>)}</select></div>
@@ -58,7 +56,8 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       {err && <p className="err">{err}</p>}
       {items === null && !err && <p className="sub">Scanning…</p>}
       {items !== null && list.length === 0 && (
-        <div className="panel">
+        <div className="panel empty">
+          <svg className="sadBlob" viewBox="0 0 80 80" width="84" height="84" aria-hidden="true"><circle cx="40" cy="44" r="26" fill="none" stroke="#19d38e" strokeWidth="2" strokeDasharray="4 6" opacity=".6" /><circle cx="40" cy="44" r="15" fill="#19d38e" /><ellipse cx="34" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><ellipse cx="46" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><path d="M33.5 52q6.5-5 13 0" fill="none" stroke="#06121f" strokeWidth="2" strokeLinecap="round" /><path d="M50 36q3 4 0 7" fill="#7be8c2" opacity=".8" /></svg>
           <b>Nothing live within {radius} miles right now</b>
           <p className="sub" style={{ margin: "4px 0 10px" }}>Try a bigger distance. Know a free or cheap offer nearby? Add it and help your neighbours.</p>
           <div className="row"><button className="save" onClick={() => navigate("/submit")}>Add an offer</button>
@@ -129,30 +128,6 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       ))}
     </>
   );
-}
-
-export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
-  const el = useRef<HTMLDivElement>(null);
-  const now = useNow();
-  const [radius] = useRadius();
-  const { items } = useOffers({ lat: String(geo.loc.lat), lng: String(geo.loc.lng), radius: String(radius) }, `${geo.loc.lat},${geo.loc.lng},${radius}`);
-  useEffect(() => {
-    if (!el.current) return;
-    const map = L.map(el.current).setView([geo.loc.lat, geo.loc.lng], 12);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(map);
-    L.circleMarker([geo.loc.lat, geo.loc.lng], { radius: 8, color: "#ffffff", weight: 3, fillColor: "#0f1b2d", fillOpacity: 1 }).addTo(map).bindPopup("You");
-    for (const i of items ?? []) {
-      const col = ({ free: "#1fc98b", deals: "#4c9bff", clearance: "#ff9a3d", events: "#a67bff" } as Record<string, string>)[i.type] ?? "#1fc98b";
-      const m = L.circleMarker([i.lat, i.lng], { radius: 10, color: "#ffffff", weight: 3, fillColor: col, fillOpacity: 1 }).addTo(map);
-      const d = document.createElement("div");
-      const b = document.createElement("b"); b.textContent = i.title;
-      const s = document.createElement("div"); s.textContent = `${i.placeName} · ${formatLeft(i.endAt, now)}`;
-      d.append(b, s); m.bindPopup(d);
-    }
-    return () => { map.remove(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, geo.loc.lat, geo.loc.lng]);
-  return (<><h2>Map</h2><div ref={el} className="map" /></>);
 }
 
 const b64ToBytes = (s: string) => { const pad = "=".repeat((4 - (s.length % 4)) % 4); const raw = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };

@@ -249,3 +249,40 @@ button.pill.on{background:var(--signal);color:#04281c;border-color:var(--signal)
 .credit{color:#6b7c94}
 .offer .save{background:var(--signal);color:#04281c}
 .offer .save.on{background:transparent;color:var(--signal);box-shadow:inset 0 0 0 1px var(--signal)}
+
+/* hunting radar on a live map */
+.hunt{position:relative;width:100%;aspect-ratio:1;margin-top:6px;border-radius:26px;overflow:hidden;background:#0a1424;isolation:isolate;box-shadow:inset 0 0 0 1px rgba(25,211,142,.25)}
+.huntMap{position:absolute;inset:0;background:#0a1424;z-index:0}
+.huntMap .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) saturate(.5) brightness(.78) contrast(1.05)}
+.huntMap .leaflet-container{background:#0a1424}
+.vig{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 45%,rgba(6,13,24,.85) 100%),radial-gradient(circle at 50% 50%,rgba(25,211,142,.07),transparent 60%)}
+.sweep{position:absolute;left:10px;right:10px;top:10px;bottom:10px;border-radius:50%;z-index:3;pointer-events:none;background:conic-gradient(from 0deg,rgba(25,211,142,0) 0deg,rgba(25,211,142,0) 250deg,rgba(25,211,142,.38) 358deg,rgba(150,255,210,.75) 360deg);animation:spin 4.2s linear infinite;mix-blend-mode:screen;-webkit-mask:radial-gradient(circle,#000 0,#000 98%,transparent 100%);mask:radial-gradient(circle,#000 0,#000 98%,transparent 100%)}
+.cx,.cy{position:absolute;z-index:3;pointer-events:none;background:rgba(25,211,142,.22)}
+.cx{left:0;right:0;top:50%;height:1px}.cy{top:0;bottom:0;left:50%;width:1px}
+.k{position:absolute;z-index:4;width:20px;height:20px;border:2px solid var(--signal);pointer-events:none;opacity:.9}
+.k1{left:10px;top:10px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}.k2{right:10px;top:10px;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
+.k3{left:10px;bottom:10px;border-right:0;border-top:0;border-radius:0 0 0 8px}.k4{right:10px;bottom:10px;border-left:0;border-top:0;border-radius:0 0 8px 0}
+.huntMap .leaflet-marker-icon{overflow:visible;background:none;border:0}
+.meDot{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:#eef2f7;border:3px solid #060d18;box-shadow:0 0 0 7px rgba(238,242,247,.18);animation:breathe 3s ease-in-out infinite}
+.blip{position:absolute;left:-23px;top:-23px;width:46px;height:46px;display:grid;place-items:center;cursor:pointer}
+.blip i{width:15px;height:15px;border-radius:50%;background:var(--c);box-shadow:0 0 14px 3px var(--c);position:relative;z-index:2;transition:transform .2s}
+.blip b{position:absolute;inset:6px;border-radius:50%;border:2px solid var(--c);animation:lock 2.4s ease-out var(--d) infinite}
+.blip.hot i{animation:flick .9s ease-in-out infinite}
+.blip.on i{transform:scale(1.6);box-shadow:0 0 0 4px rgba(255,255,255,.9),0 0 22px 6px var(--c)}
+@keyframes lock{0%{transform:scale(.4);opacity:.95}100%{transform:scale(1.5);opacity:0}}
+@keyframes flick{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.sweep,.blip b,.blip.hot i,.meDot{animation:none}.blip b{opacity:.5}}
+
+/* cute blobs */
+.blip i{width:22px;height:20px;border-radius:50% 50% 46% 46%;display:flex;gap:4px;align-items:center;justify-content:center;animation:hop 2.6s cubic-bezier(.3,.7,.4,1) var(--d) infinite;transform-origin:50% 100%}
+.blip i s{width:5px;height:7px;border-radius:50%;background:#06121f;animation:blink 4s infinite var(--d);position:relative;top:-1px}
+.blip i s::after{content:"";position:absolute;left:1px;top:1px;width:2px;height:2px;border-radius:50%;background:#fff}
+.blip.hot i{animation:hop 1.1s cubic-bezier(.3,.7,.4,1) var(--d) infinite,wob .5s ease-in-out infinite alternate}
+.blip.on i{animation:hop 1.2s cubic-bezier(.3,.7,.4,1) infinite;transform:none;box-shadow:0 0 0 3px #fff,0 0 22px 6px var(--c)}
+.blip.on b{inset:2px;border:2px dashed #fff;animation:spin 3s linear infinite;opacity:.9}
+@keyframes hop{0%,55%,100%{transform:translateY(0) scale(1,1)}62%{transform:translateY(0) scale(1.18,.78)}74%{transform:translateY(-9px) scale(.88,1.15)}88%{transform:translateY(0) scale(1.1,.88)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes wob{from{rotate:-8deg}to{rotate:8deg}}
+.meDot{animation:breathe 3s ease-in-out infinite,none}
+@media (prefers-reduced-motion:reduce){.blip i,.blip i s,.blip.hot i,.blip.on b{animation:none}}
+.huntMap.leaflet-container{background:#0a1424}

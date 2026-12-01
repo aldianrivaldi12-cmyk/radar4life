@@ -37,7 +37,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const list = useMemo(() => (items ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
   return (
     <>
-      <Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} onPick={id => {
+      <Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} onRadius={setRadius} onPick={id => {
         setActiveId(id);
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
       }} />

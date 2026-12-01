@@ -6,11 +6,10 @@ import { type Item, type Loc, formatLeft } from "./lib";
 
 const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 
-export function Scope({ loc, items, radius, activeId, now, onPick }: {
-  loc: Loc; items: Item[]; radius: number; activeId: number | null; now: number; onPick: (id: number) => void;
+export function Scope({ loc, items, radius, activeId, now, onPick, onRadius }: {
+  loc: Loc; items: Item[]; radius: number; activeId: number | null; now: number; onPick: (id: number) => void; onRadius: (r: number) => void;
 }) {
-  const farthest = Math.max(0, ...items.map(i => i.distanceMiles ?? 0));
-  const scale = Math.min(radius, Math.max(0.5, farthest * 1.25));
+  const scale = radius;
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -49,7 +48,7 @@ export function Scope({ loc, items, radius, activeId, now, onPick }: {
 
   const soon = items.filter(i => i.endAt - now < 3600).length;
   const active = items.find(i => i.id === activeId) ?? null;
-  const headline = items.length === 0 ? "Quiet around here" : items.length === 1 ? "1 target nearby" : `${items.length} targets nearby`;
+  const headline = items.length === 0 ? "Quiet around here" : items.length === 1 ? "1 nearby" : `${items.length} nearby`;
   return (
     <section className="scope" aria-label="Offers around you">
       <div className="scopeTop">
@@ -63,6 +62,9 @@ export function Scope({ loc, items, radius, activeId, now, onPick }: {
         <div ref={el} className="huntMap" />
         <div className="sweep" aria-hidden="true" />
         <div className="vig" aria-hidden="true" />
+        <div className="zoomRow" role="group" aria-label="Scan distance">
+          {[1, 3, 5, 10, 25, 50].map(r => <button key={r} className={r === radius ? "on" : ""} onClick={() => onRadius(r)}>{r}</button>)}<span>mi</span>
+        </div>
         <i className="cx" aria-hidden="true" /><i className="cy" aria-hidden="true" />
         <i className="k k1" aria-hidden="true" /><i className="k k2" aria-hidden="true" /><i className="k k3" aria-hidden="true" /><i className="k k4" aria-hidden="true" />
       </div>

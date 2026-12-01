@@ -2,8 +2,23 @@
   "name": "radar4life",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
-  "assets": { "binding": "ASSETS", "directory": "./dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
   "d1_databases": [
-    { "binding": "DB", "database_name": "radar4life" }
-  ]
+    {
+      "binding": "DB",
+      "database_name": "radar4life"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/30 * * * *"
+    ]
+  }
 }

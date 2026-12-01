@@ -286,3 +286,25 @@ button.pill.on{background:var(--signal);color:#04281c;border-color:var(--signal)
 .meDot{animation:breathe 3s ease-in-out infinite,none}
 @media (prefers-reduced-motion:reduce){.blip i,.blip i s,.blip.hot i,.blip.on b{animation:none}}
 .huntMap.leaflet-container{background:#0a1424}
+
+/* characters */
+.blip{width:50px;height:50px;left:-25px;top:-25px}
+.blip .ch{position:relative;z-index:2;color:var(--c);filter:drop-shadow(0 0 7px var(--c));animation:hop 2.6s cubic-bezier(.3,.7,.4,1) var(--d) infinite;transform-origin:50% 100%;overflow:visible}
+.blip .eyes{animation:blink 4s infinite var(--d);transform-box:fill-box;transform-origin:50% 50%}
+.blip.t-deals .ch{animation:swing 2.2s ease-in-out var(--d) infinite;transform-origin:50% 0}
+.blip.t-coupons .ch{animation:sway 2.4s ease-in-out var(--d) infinite}
+.blip.t-clearance .ch{animation:flame .9s ease-in-out var(--d) infinite;transform-origin:50% 100%}
+.blip.t-free .lid{animation:lid 2.6s ease-in-out var(--d) infinite;transform-box:fill-box;transform-origin:50% 100%}
+.blip.hot .ch{animation-duration:1s}
+.blip.on .ch{transform:scale(1.35);filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 12px var(--c))}
+.blip i{display:none}
+@keyframes swing{0%,100%{rotate:-12deg}50%{rotate:12deg}}
+@keyframes sway{0%,100%{rotate:-6deg;translate:0 0}50%{rotate:6deg;translate:0 -3px}}
+@keyframes flame{0%,100%{scale:1 1}30%{scale:.92 1.1}60%{scale:1.06 .94}}
+@keyframes lid{0%,60%,100%{rotate:0deg;translate:0 0}70%{rotate:-14deg;translate:-2px -4px}82%{rotate:6deg;translate:0 -1px}}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend em{display:inline-grid}.legend u{text-decoration:none;color:var(--muted)}
+.chIn{display:grid;place-items:center;color:var(--c)}
+.chIn .ch{overflow:visible;animation:hop 3.4s ease-in-out infinite;transform-origin:50% 100%}
+@media (prefers-reduced-motion:reduce){.blip .ch,.blip .eyes,.blip .lid,.chIn .ch{animation:none}}
+.legend{gap:8px 10px}.legend u{font-size:11.5px}

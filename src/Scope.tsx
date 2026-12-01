@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { charSvg } from "./chars";
 import { type Item, type Loc, formatLeft } from "./lib";
 
-const COLORS: Record<string, string> = { free: "#1fc98b", deals: "#4c9bff", clearance: "#ff9a3d", events: "#a67bff" };
+const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 
 export function Scope({ loc, items, radius, activeId, now, onPick }: {
   loc: Loc; items: Item[]; radius: number; activeId: number | null; now: number; onPick: (id: number) => void;
@@ -36,7 +37,7 @@ export function Scope({ loc, items, radius, activeId, now, onPick }: {
     L.marker([loc.lat, loc.lng], { interactive: false, icon: L.divIcon({ className: "", html: '<i class="meDot"></i>', iconSize: [0, 0] }) }).addTo(g);
     items.forEach((i, n) => {
       const left = i.endAt - now;
-      const html = `<span class="blip${left < 3600 ? " hot" : ""}" style="--c:${COLORS[i.type] ?? "#1fc98b"};--d:${(n % 6) * 0.45}s" data-id="${i.id}"><i><s></s><s></s></i><b></b></span>`;
+      const html = `<span class="blip t-${i.type}${left < 3600 ? " hot" : ""}" style="--c:${COLORS[i.type] ?? "#1fc98b"};--d:${(n % 6) * 0.45}s" data-id="${i.id}">${charSvg(i.type, 38)}<b></b></span>`;
       L.marker([i.lat, i.lng], { icon: L.divIcon({ className: "", html, iconSize: [0, 0] }), keyboard: false, title: i.title })
         .on("click", () => pick.current(i.id)).addTo(g);
     });
@@ -70,7 +71,7 @@ export function Scope({ loc, items, radius, activeId, now, onPick }: {
           : <span>{items.length ? "Tap a glowing dot to lock on" : "Try a bigger radius or check back soon"}</span>}
       </div>
       <div className="legend">
-        {Object.entries(COLORS).map(([k, c]) => <span key={k}><i style={{ background: c }} />{k[0].toUpperCase() + k.slice(1)}</span>)}
+        {Object.entries(COLORS).map(([k, c]) => <span key={k} style={{ color: c }}><em dangerouslySetInnerHTML={{ __html: charSvg(k, 22) }} /><u>{k === "coupons" ? "Coupons" : k[0].toUpperCase() + k.slice(1)}</u></span>)}
       </div>
     </section>
   );

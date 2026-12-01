@@ -1,16 +1,14 @@
 import { useState } from "react";
-import { Coffee, ShoppingBasket, Ticket, ShoppingBag, Baby, Fuel, Wrench, Shirt, Sparkles, Sofa, Laptop, Plane, Clapperboard, Receipt, Users, Gift } from "lucide-react";
 import { type Item, formatAgo, formatLeft, navigate } from "./lib";
 import { useAccount, vote } from "./account";
+import { charSvg } from "./chars";
 import { CAT_TONE } from "./topics";
 
-const ICONS: Record<string, typeof Coffee> = { food: Coffee, supermarket: ShoppingBasket, tickets: Ticket, shopping: ShoppingBag, fashion: Shirt, beauty: Sparkles, home: Sofa, tech: Laptop, travel: Plane, entertainment: Clapperboard, family: Baby, fuel: Fuel, services: Wrench, bills: Receipt, community: Users, freebies: Gift };
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
 
 export function Card({ item, now, saved, reported, active, onSave, onReport }: {
   item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; onSave: () => void; onReport: () => void;
 }) {
-  const Icon = ICONS[item.category] ?? ShoppingBag;
   const [copied, setCopied] = useState(false);
   const acct = useAccount();
   const [counts, setCounts] = useState<{ worked: number; failed: number } | null>(null);
@@ -33,7 +31,7 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
     <article className={"offer " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "")} id={`offer-${item.id}`}>
       <div className="ringTime" aria-hidden="true">
         <svg className="dial" viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" className="trk" /><circle cx="28" cy="28" r="24" className="prg" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} /></svg>
-        <Icon size={20} />
+        <span className="chIn" dangerouslySetInnerHTML={{ __html: charSvg(item.type, 30) }} />
       </div>
       <div className="offerBody">
         <div className="offerHead">

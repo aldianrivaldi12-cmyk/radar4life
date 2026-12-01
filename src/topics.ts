@@ -27,4 +27,10 @@ export const PHOTOS: Record<string, string> = {
   community: U("1552912470-ee2e96439539"),
   travel: U("1635388244110-d43e1c8ff208"),
   tickets: U("1470229722913-7c0e2dbbafd3"),
+  supermarket: U("1583258292688-d0213dc5a3a8"),
+  fuel: U("1695561324569-5e47c76dc0a3"),
+  bills: U("1624258391922-0b3056c471e7"),
+  fashion: U("1441984904996-e0b6ba687e04"),
+  freebies: U("1549465220-1a8b9238cd48"),
+  entertainment: U("1536440136628-849c177e76a1"),
 };

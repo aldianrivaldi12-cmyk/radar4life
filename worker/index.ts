@@ -11,6 +11,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_items_created ON items (created_at)`,
   `CREATE TABLE IF NOT EXISTS ext_map (source TEXT NOT NULL, ext_id TEXT NOT NULL, item_id INTEGER NOT NULL, PRIMARY KEY (source, ext_id))`,
   `CREATE INDEX IF NOT EXISTS idx_ext_item ON ext_map (item_id)`,
+  `CREATE TABLE IF NOT EXISTS submissions (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, value_label TEXT NOT NULL DEFAULT '', duration_sec INTEGER NOT NULL, source_url TEXT, contact TEXT, device_id TEXT NOT NULL, ip_hash TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_sub_status ON submissions (status, created_at)`,
   `CREATE TABLE IF NOT EXISTS source_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, ran_at INTEGER NOT NULL, fetched INTEGER NOT NULL DEFAULT 0, saved INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0, error TEXT)`,
 ];
 let schemaReady: Promise<unknown> | null = null;
@@ -83,6 +85,13 @@ async function liveItems(env: Env, box?: Box, ids?: number[]) {
   return { live, score: await sourceScores(env) };
 }
 
+async function sha(text: string) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join("");
+}
+const DURATIONS = [3600, 8 * 3600, 24 * 3600, 3 * 86400, 7 * 86400];
+const MAX_SUBMISSIONS_PER_DAY = 5;
+
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, valueLabel: r.value_label, savingPence: r.saving_pence,
@@ -111,6 +120,29 @@ export default {
         out.sort((a, b) => (a.distanceMiles ?? 0) - (b.distanceMiles ?? 0) || a.endAt - b.endAt);
         return json({ items: out });
       }
+      if (p === "/api/submit" && req.method === "POST") {
+        const b = (await req.json()) as Row;
+        if (b.website) return json({ ok: true }); // honeypot: bots fill hidden fields, pretend success
+        if (!TYPES.includes(b.type) || !CATS.includes(b.category)) return json({ error: "Pick a type and category" }, 400);
+        const title = String(b.title ?? "").trim(), place = String(b.placeName ?? "").trim(), pc = String(b.postcode ?? "").trim();
+        if (title.length < 5 || title.length > 140) return json({ error: "Title needs 5 to 140 characters" }, 400);
+        if (!place || place.length > 100) return json({ error: "Place name needed" }, 400);
+        if (!DURATIONS.includes(Number(b.durationSec))) return json({ error: "Pick how long it lasts" }, 400);
+        const link = b.sourceUrl ? String(b.sourceUrl).trim() : "";
+        if (link && !/^https:\/\/[^\s]{3,280}$/.test(link)) return json({ error: "Link must start with https://" }, 400);
+        const contact = b.contact ? String(b.contact).trim().slice(0, 120) : "";
+        const device = String(b.deviceId ?? "").slice(0, 64);
+        if (!device) return json({ error: "Bad request" }, 400);
+        const ipHash = await sha(`${req.headers.get("cf-connecting-ip") ?? "?"}|r4l`);
+        const since = now() - 86400;
+        const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM submissions WHERE created_at>? AND (device_id=? OR ip_hash=?)").bind(since, device, ipHash).first<{ n: number }>();
+        if ((recent?.n ?? 0) >= MAX_SUBMISSIONS_PER_DAY) return json({ error: "Thanks! You have sent a lot today. Please try again tomorrow." }, 429);
+        try { await geocode(env, pc); } catch { return json({ error: "We could not find that postcode" }, 400); }
+        await env.DB.prepare(
+          `INSERT INTO submissions (type,category,title,place_name,postcode,value_label,duration_sec,source_url,contact,device_id,ip_hash,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'pending',?)`
+        ).bind(b.type, b.category, title, place.slice(0, 100), pc.toUpperCase(), String(b.valueLabel ?? "").trim().slice(0, 30), Number(b.durationSec), link || null, contact || null, device, ipHash, now()).run();
+        return json({ ok: true });
+      }
       if (p === "/api/report" && req.method === "POST") {
         const b = (await req.json()) as { itemId?: number; deviceId?: string };
         if (!b.itemId || !b.deviceId || b.deviceId.length > 64) return json({ error: "Bad request" }, 400);
@@ -131,6 +163,24 @@ export default {
           ).all<Row>()).results;
           const t = now();
           return json({ items: rows.map(r => ({ ...dto(r), reportCount: r.report_count, live: !r.hidden && r.end_at > t && r.report_count < AUTO_HIDE_REPORTS })) });
+        }
+        if (p === "/api/admin/submissions" && req.method === "GET") {
+          const rows = (await env.DB.prepare(`SELECT id,type,category,title,place_name,postcode,value_label,duration_sec,source_url,contact,created_at FROM submissions WHERE status='pending' ORDER BY created_at ASC LIMIT 100`).all<Row>()).results;
+          return json({ submissions: rows });
+        }
+        if (p === "/api/admin/submission" && req.method === "POST") {
+          const b = (await req.json()) as { id?: number; action?: string };
+          const sub = b.id ? await env.DB.prepare("SELECT * FROM submissions WHERE id=? AND status='pending'").bind(b.id).first<Row>() : null;
+          if (!sub) return json({ error: "Not found" }, 404);
+          if (b.action === "reject") { await env.DB.prepare("UPDATE submissions SET status='rejected' WHERE id=?").bind(sub.id).run(); return json({ ok: true }); }
+          if (b.action !== "approve") return json({ error: "Bad action" }, 400);
+          const g = await geocode(env, sub.postcode);
+          const t = now();
+          await env.DB.prepare(
+            `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,0,'community',?,?,0,0,?)`
+          ).bind(sub.type, sub.category, sub.title, sub.place_name, sub.postcode, g.lat, g.lng, t, t + sub.duration_sec, sub.value_label || "Offer", sub.source_url, t, t).run();
+          await env.DB.prepare("UPDATE submissions SET status='approved' WHERE id=?").bind(sub.id).run();
+          return json({ ok: true });
         }
         if (p === "/api/admin/sources" && req.method === "GET") {
           const rows = (await env.DB.prepare(

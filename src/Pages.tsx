@@ -147,12 +147,13 @@ export function AdminPage() {
   const [ok, setOk] = useState(false);
   const [msg, setMsg] = useState("");
   const [rows, setRows] = useState<(Item & { reportCount: number; live: boolean })[]>([]);
+  const [subs, setSubs] = useState<{ id: number; title: string; place_name: string; postcode: string; value_label: string; type: string; category: string; source_url: string | null; contact: string | null }[]>([]);
   const [f, setF] = useState({ type: "free", category: "food", title: "", placeName: "", postcode: "", valueLabel: "Free", savingPounds: "", source: "manual", sourceUrl: "", dur: 28800 });
   const api = async (path: string, body?: unknown) => {
     const r = await fetch(`/api/admin/${path}`, { method: body ? "POST" : "GET", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
     const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); return d;
   };
-  const refresh = () => api("items").then(d => setRows(d.items)).catch(e => setMsg(e.message));
+  const refresh = () => { api("items").then(d => setRows(d.items)).catch(e => setMsg(e.message)); api("submissions").then(d => setSubs(d.submissions)).catch(() => {}); };
   const login = async () => { try { await api("check"); setOk(true); try { localStorage.setItem("r4l_admin", token); } catch { /* ignore */ } setMsg(""); refresh(); } catch { setMsg("Wrong admin token."); } };
   useEffect(() => { if (token) login(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   const submit = async (e: React.FormEvent) => {
@@ -173,6 +174,21 @@ export function AdminPage() {
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <>
+      {subs.length > 0 && <>
+        <h2>To check ({subs.length})</h2>
+        {subs.map(s => (
+          <div className="card" key={s.id}>
+            <b>{s.title}</b>
+            <div className="meta">{s.place_name} · {s.postcode} · {s.type}/{s.category} · {s.value_label || "-"}</div>
+            {s.source_url && <div className="meta"><a href={s.source_url} target="_blank" rel="noopener noreferrer">Open link</a></div>}
+            {s.contact && <div className="meta">{s.contact}</div>}
+            <div className="row" style={{ marginTop: 8 }}>
+              <button className="pill on" onClick={() => api("submission", { id: s.id, action: "approve" }).then(refresh).catch(e => setMsg(e.message))}>Approve</button>
+              <button className="pill" onClick={() => api("submission", { id: s.id, action: "reject" }).then(refresh)}>Reject</button>
+            </div>
+          </div>
+        ))}
+      </>}
       <h2>Add offer</h2>
       <form className="panel form" onSubmit={submit}>
         <div className="two">

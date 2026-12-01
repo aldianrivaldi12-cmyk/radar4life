@@ -112,6 +112,7 @@ async function cleanup(env: Env) {
     env.DB.prepare("DELETE FROM reports WHERE item_id IN (SELECT id FROM items WHERE end_at<?)").bind(cutoff),
     env.DB.prepare("DELETE FROM items WHERE end_at<?").bind(cutoff),
     env.DB.prepare("DELETE FROM source_runs WHERE ran_at<?").bind(now() - 14 * 86400),
+    env.DB.prepare("DELETE FROM submissions WHERE status!='pending' AND created_at<?").bind(now() - 30 * 86400),
   ]);
 }
 

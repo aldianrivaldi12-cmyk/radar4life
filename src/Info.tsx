@@ -1,0 +1,104 @@
+import { useState } from "react";
+import { deviceId } from "./lib";
+
+const TYPE_OPTS = [["free", "Free"], ["deals", "Deal"], ["clearance", "Clearance"], ["events", "Event"]] as const;
+const CAT_OPTS = [["food", "Food"], ["supermarket", "Supermarket"], ["tickets", "Tickets"], ["shopping", "Shopping"], ["family", "Family"], ["fuel", "Fuel"], ["services", "Services"]] as const;
+const DUR_OPTS = [[3600, "1 hour"], [28800, "Today (8h)"], [86400, "24 hours"], [259200, "3 days"], [604800, "7 days"]] as const;
+
+export function SubmitPage() {
+  const [f, setF] = useState({ type: "free", category: "food", title: "", placeName: "", postcode: "", valueLabel: "", durationSec: 28800, sourceUrl: "", contact: "", website: "" });
+  const [state, setState] = useState<"idle" | "sending" | "done">("idle");
+  const [err, setErr] = useState("");
+  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault(); setErr(""); setState("sending");
+    try {
+      const r = await fetch("/api/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, durationSec: Number(f.durationSec), deviceId: deviceId() }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Something went wrong");
+      setState("done");
+    } catch (er) { setErr(er instanceof Error ? er.message : "Something went wrong"); setState("idle"); }
+  };
+  if (state === "done") return (
+    <>
+      <h2>Thank you!</h2>
+      <div className="panel"><p style={{ margin: 0 }}>We check every offer before it goes live, usually within a day. Offers with a clear link get approved fastest.</p>
+        <button className="save" style={{ marginTop: 12 }} onClick={() => { setF({ ...f, title: "", placeName: "", postcode: "", valueLabel: "", sourceUrl: "" }); setState("idle"); }}>Send another</button></div>
+    </>
+  );
+  return (
+    <>
+      <h2>Know a free or cheap offer?</h2>
+      <p className="sub">Venues and neighbours can add offers here. We check each one before it appears.</p>
+      <form className="panel form" onSubmit={send}>
+        <div className="two">
+          <label><span>Type</span><select value={f.type} onChange={set("type")}>{TYPE_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          <label><span>Category</span><select value={f.category} onChange={set("category")}>{CAT_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        </div>
+        <label><span>What is the offer?</span><input required minLength={5} maxLength={140} placeholder="Free hot drink with any pastry" value={f.title} onChange={set("title")} /></label>
+        <label><span>Place name</span><input required maxLength={100} placeholder="Example Cafe" value={f.placeName} onChange={set("placeName")} /></label>
+        <div className="two">
+          <label><span>Postcode</span><input required placeholder="BN1 1AA" autoCapitalize="characters" value={f.postcode} onChange={set("postcode")} /></label>
+          <label><span>Price label</span><input maxLength={30} placeholder="Free, 50% off" value={f.valueLabel} onChange={set("valueLabel")} /></label>
+        </div>
+        <label><span>How long does it last?</span><select value={f.durationSec} onChange={set("durationSec")}>{DUR_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label><span>Link to the offer (best proof)</span><input type="url" placeholder="https://" value={f.sourceUrl} onChange={set("sourceUrl")} /></label>
+        <label><span>Your email (optional, only if we need to check)</span><input type="email" maxLength={120} placeholder="you@example.com" value={f.contact} onChange={set("contact")} /></label>
+        <input aria-hidden="true" tabIndex={-1} autoComplete="off" name="website" value={f.website} onChange={set("website")} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
+        <button className="save wide" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Send offer"}</button>
+        {err && <div className="err" role="alert">{err}</div>}
+      </form>
+    </>
+  );
+}
+
+const UPDATED = "1 December 2026";
+
+export function PrivacyPage() {
+  return (
+    <div className="doc">
+      <h2>Privacy Policy</h2>
+      <p className="sub">Last updated {UPDATED}</p>
+      <h3>Who we are</h3>
+      <p>Radar4Life ("we") runs radar4life.com. Contact: hello@radar4life.com. For UK GDPR purposes we are the data controller.</p>
+      <h3>What we collect</h3>
+      <ul>
+        <li><b>Your location.</b> Only if you press the location button, or type a postcode. It is used to show offers near you. Your exact position stays in your browser and is sent to our server only as search numbers for that request. We do not store it.</li>
+        <li><b>Saved offers and settings.</b> Stored on your own device (local storage): saved offers, search distance, and a random device code used to stop repeat reports.</li>
+        <li><b>Reports.</b> When you press "Not valid?", we store the offer number and your random device code.</li>
+        <li><b>Offers you send us.</b> The details you type, your optional email, a random device code, and a shortened one-way code made from your internet address. We use these only to check the offer and stop spam. Rejected and approved submissions are deleted after 30 days.</li>
+      </ul>
+      <h3>What we do not do</h3>
+      <p>We do not use advertising cookies, sell your data, or build profiles of you. We do not use tracking cookies. Our hosting provider, Cloudflare, processes requests to deliver the site and keep it secure.</p>
+      <h3>Why we may use it (legal basis)</h3>
+      <p>Location and optional email: your consent. Reports and spam checks: our legitimate interest in keeping offers accurate and the service free of abuse.</p>
+      <h3>Your rights</h3>
+      <p>You can ask us to access, correct or delete data about you, object to its use, or withdraw consent at any time by emailing hello@radar4life.com. You can clear data held on your device by clearing this site's storage in your browser. You can also complain to the Information Commissioner's Office (ico.org.uk).</p>
+      <h3>Changes</h3>
+      <p>If we change this policy we will update the date above.</p>
+    </div>
+  );
+}
+
+export function TermsPage() {
+  return (
+    <div className="doc">
+      <h2>Terms of Use</h2>
+      <p className="sub">Last updated {UPDATED}</p>
+      <h3>What Radar4Life is</h3>
+      <p>Radar4Life is a free guide to offers near you. We gather offers from public sources and from people who send them to us. We are not the seller of any offer.</p>
+      <h3>Offers can change</h3>
+      <p>Offers may end early, run out, or be wrong. Always check with the venue before you travel or buy. Prices and conditions are set by the venue. Fuel prices must be checked at the forecourt. We cannot promise any offer will be available.</p>
+      <h3>Offers you send us</h3>
+      <p>Only send offers that are real and that you are allowed to share. Do not send misleading, unlawful or abusive content, or someone else's personal details. We may edit, refuse or remove any offer. By sending it you allow us to show it on Radar4Life.</p>
+      <h3>Using the site</h3>
+      <p>Do not scrape the site at scale, overload it, or try to break into it. We may block access to protect the service.</p>
+      <h3>Third-party data</h3>
+      <p>Some offers come from third-party sources such as Ticketmaster. Their names and links belong to their owners, and details come from them.</p>
+      <h3>Liability</h3>
+      <p>Nothing here limits rights you have by law. Otherwise, the service is provided as is, and we are not responsible for losses from relying on an offer, to the extent the law allows.</p>
+      <h3>Contact</h3>
+      <p>hello@radar4life.com</p>
+    </div>
+  );
+}

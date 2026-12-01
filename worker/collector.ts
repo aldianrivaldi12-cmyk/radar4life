@@ -1,4 +1,5 @@
 import { geocode, now, type Env } from "./index";
+import { fetchOpenActive } from "./openactive";
 
 export type Candidate = {
   extId: string;
@@ -167,7 +168,15 @@ const tickts: Adapter = {
   },
 };
 
-export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts];
+/* ---------- OpenActive (free community sessions, open data under CC BY 4.0, no key) ---------- */
+// Credit "Open Sessions" (London Sport) is shown in the footer. See worker/openactive.ts.
+const openactive: Adapter = {
+  name: "openactive",
+  enabled: () => true,
+  fetch: env => fetchOpenActive(env, now()),
+};
+
+export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts, openactive];
 
 /* ---------- Pipeline: clean, de-duplicate, save ---------- */
 async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "skipped"> {

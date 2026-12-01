@@ -1,4 +1,5 @@
 import { runCollectors } from "./collector";
+import { OA_SCHEMA } from "./openactive";
 import { notifyAll, pushReady } from "./push";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 
@@ -21,6 +22,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, radius REAL NOT NULL, cats TEXT NOT NULL DEFAULT '', last_sent_at INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS push_sent (endpoint TEXT NOT NULL, item_id INTEGER NOT NULL, PRIMARY KEY (endpoint, item_id))`,
   `CREATE TABLE IF NOT EXISTS source_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, ran_at INTEGER NOT NULL, fetched INTEGER NOT NULL DEFAULT 0, saved INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0, error TEXT)`,
+  ...OA_SCHEMA,
 ];
 let schemaReady: Promise<unknown> | null = null;
 // Columns added after launch. SQLite has no "ADD COLUMN IF NOT EXISTS", so a repeat run is allowed to fail quietly.

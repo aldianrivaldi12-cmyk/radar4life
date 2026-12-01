@@ -1,0 +1,191 @@
+import type { Env } from "./index";
+import type { Candidate } from "./collector";
+
+/*
+  OpenActive: free community sessions published as open data (CC BY 4.0).
+  Feeds follow the RPDE spec (openactive.io/realtime-paged-data-exchange): follow `next` page by page,
+  the last page is the one with empty `items` and a `next` equal to the URL just requested.
+  Because a feed only tells us about CHANGES, recurring sessions are kept in oa_series and the next
+  occurrences are worked out from there on every run.
+  Credit shown in the app footer: "Open Sessions" (London Sport), https://openactive.opensessions.io/
+*/
+
+export const OA_FEEDS = [
+  { id: "os-series", url: "https://opensessions.io/api/rpde/session-series" },
+  { id: "os-events", url: "https://opensessions.io/api/rpde/events" },
+];
+
+const OA_PAGES = 4;       // pages followed per run (initial sync resumes from the saved cursor next run)
+const OA_WINDOW_DAYS = 5; // show sessions starting within this many days
+const OA_MAX_OUT = 100;   // candidates handed to the pipeline per run
+const UA = "Radar4Life/1.0 (hello@radar4life.com)";
+const UK = { minLat: 49.8, maxLat: 61, minLng: -8.7, maxLng: 1.8 };
+
+export const OA_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS oa_cursor (feed TEXT PRIMARY KEY, next TEXT NOT NULL, updated INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS oa_series (key TEXT PRIMARY KEY, title TEXT NOT NULL, place TEXT NOT NULL, postcode TEXT, lat REAL, lng REAL, url TEXT, sched TEXT, start_at INTEGER, end_at INTEGER, family INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)`,
+];
+
+type Sched = { d: number[]; s: string; e: string; from?: string; to?: string };
+export type SeriesRow = {
+  key: string; title: string; place: string; postcode: string | null; lat: number | null; lng: number | null;
+  url: string | null; sched: Sched[] | null; start_at: number | null; end_at: number | null; family: number;
+};
+
+/* ---------- parsing ---------- */
+const first = (v: any) => (Array.isArray(v) ? v[0] : v);
+const str = (v: any) => (typeof v === "string" ? v.trim() : "");
+const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const dayNo = (v: unknown) => DAYS.indexOf(String(v ?? "").split(/[/:#]/).pop()!.toLowerCase());
+const hhmm = (v: unknown) => (/^\d{1,2}:\d{2}/.test(String(v ?? "")) ? String(v).slice(0, 5).padStart(5, "0") : "");
+const dateOnly = (v: unknown) => (/^\d{4}-\d{2}-\d{2}/.test(String(v ?? "")) ? String(v).slice(0, 10) : undefined);
+const epoch = (v: unknown) => { const t = Date.parse(String(v ?? "")); return Number.isFinite(t) ? Math.floor(t / 1000) : 0; };
+
+function isFree(base: any, data: any) {
+  if (data?.isAccessibleForFree === true || base?.isAccessibleForFree === true) return true;
+  const offers = [].concat(data?.offers ?? base?.offers ?? []) as any[];
+  return offers.length > 0 && offers.every(o => o && o.price !== undefined && o.price !== null && Number(o.price) === 0);
+}
+
+/** Turns one RPDE item's data into a row, or null when it is not a free, mappable, UK session. */
+export function parseItem(feed: string, id: string, data: any): SeriesRow | null {
+  if (!data || typeof data !== "object") return null;
+  const base = data.superEvent && typeof data.superEvent === "object" ? data.superEvent : {};
+  if (!isFree(base, data)) return null;
+  const title = (str(data.name) || str(base.name)).slice(0, 140);
+  const loc = first(data.location ?? base.location) ?? {};
+  const place = (str(loc.name) || str(loc?.address?.addressLocality)).slice(0, 100);
+  const postcode = str(loc?.address?.postalCode).toUpperCase() || null;
+  const lat = Number(loc?.geo?.latitude), lng = Number(loc?.geo?.longitude);
+  const hasGeo = Number.isFinite(lat) && Number.isFinite(lng) && lat >= UK.minLat && lat <= UK.maxLat && lng >= UK.minLng && lng <= UK.maxLng;
+  if (!title || !place || (!hasGeo && !postcode)) return null;
+  const url = [str(data.url), str(base.url)].find(u => /^https:\/\//.test(u)) ?? null;
+  const family = /\b(kids?|child(ren)?|famil(y|ies)|toddlers?|babies|baby|junior|youth)\b/i.test(title) ? 1 : 0;
+
+  const sched: Sched[] = [];
+  for (const e of [].concat(data.eventSchedule ?? base.eventSchedule ?? []) as any[]) {
+    const freq = str(e?.repeatFrequency);
+    if (freq && freq !== "P1W") continue; // only weekly patterns are mapped, never guessed
+    const d = ([].concat(e?.byDay ?? []) as unknown[]).map(dayNo).filter(n => n >= 0);
+    const s = hhmm(e?.startTime), en = hhmm(e?.endTime);
+    if (!d.length || !s || !en) continue;
+    sched.push({ d, s, e: en, from: dateOnly(e?.startDate), to: dateOnly(e?.endDate) });
+  }
+  const start = epoch(data.startDate);
+  let end = epoch(data.endDate);
+  if (!sched.length) {
+    if (!start) return null;
+    if (end <= start) end = start + 3600;
+  }
+  return {
+    key: `${feed}:${id}`, title, place, postcode, lat: hasGeo ? lat : null, lng: hasGeo ? lng : null, url,
+    sched: sched.length ? sched : null, start_at: sched.length ? null : start, end_at: sched.length ? null : end, family,
+  };
+}
+
+/* ---------- Europe/London time ---------- */
+const LDN = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+function ldn(sec: number) {
+  const p: Record<string, string> = {};
+  for (const x of LDN.formatToParts(new Date(sec * 1000))) p[x.type] = x.value;
+  const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute);
+  return { y: +p.year, m: +p.month, d: +p.day, offsetMin: Math.round((asUtc - sec * 1000) / 60000) };
+}
+function localToEpoch(y: number, m: number, d: number, hh: number, mm: number) {
+  const guess = Date.UTC(y, m - 1, d, hh, mm) / 1000;
+  let t = guess - ldn(guess).offsetMin * 60;
+  t = guess - ldn(t).offsetMin * 60;
+  return t;
+}
+
+/** Upcoming occurrences of a row between `from` and `from + days`, as {start,end} epoch seconds. */
+export function occurrences(r: SeriesRow, from: number, days: number): { start: number; end: number }[] {
+  const to = from + days * 86400;
+  if (!r.sched) {
+    return r.start_at && r.end_at && r.end_at > from && r.start_at < to ? [{ start: r.start_at, end: r.end_at }] : [];
+  }
+  const out: { start: number; end: number }[] = [];
+  const p0 = ldn(from);
+  const day0 = Date.UTC(p0.y, p0.m - 1, p0.d);
+  for (let k = 0; k <= days; k++) {
+    const dt = new Date(day0 + k * 86400000);
+    const y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate(), dow = dt.getUTCDay();
+    const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    for (const s of r.sched) {
+      if (!s.d.includes(dow) || (s.from && iso < s.from) || (s.to && iso > s.to)) continue;
+      const [sh, sm] = s.s.split(":").map(Number), [eh, em] = s.e.split(":").map(Number);
+      const start = localToEpoch(y, m, d, sh, sm);
+      let end = localToEpoch(y, m, d, eh, em);
+      if (end <= start) end += 86400; // finishes after midnight
+      if (end > from && start < to) out.push({ start, end });
+    }
+  }
+  return out;
+}
+
+/* ---------- RPDE walker ---------- */
+async function syncFeed(env: Env, feed: { id: string; url: string }, t: number) {
+  const saved = await env.DB.prepare("SELECT next FROM oa_cursor WHERE feed=?").bind(feed.id).first<{ next: string }>();
+  let url = saved?.next ?? feed.url;
+  const origin = new URL(feed.url).origin;
+  for (let page = 0; page < OA_PAGES; page++) {
+    const r = await fetch(url, { headers: { accept: "application/json", "user-agent": UA } });
+    if (r.status === 503) throw new Error(`${feed.id}: feed asked us to wait (503)`);
+    if (r.status === 404 || r.status === 410) throw new Error(`${feed.id}: feed gone (${r.status})`);
+    if (!r.ok) throw new Error(`${feed.id}: HTTP ${r.status}`);
+    const d = (await r.json()) as any;
+    const items: any[] = Array.isArray(d?.items) ? d.items : [];
+    const stmts: D1PreparedStatement[] = [];
+    for (const it of items) {
+      if (!it || it.id === undefined || it.id === null) continue;
+      const key = `${feed.id}:${it.id}`;
+      const row = it.state === "deleted" ? null : parseItem(feed.id, String(it.id), it.data);
+      if (!row) { stmts.push(env.DB.prepare("DELETE FROM oa_series WHERE key=?").bind(key)); continue; }
+      stmts.push(env.DB.prepare(
+        "INSERT OR REPLACE INTO oa_series (key,title,place,postcode,lat,lng,url,sched,start_at,end_at,family,updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"
+      ).bind(row.key, row.title, row.place, row.postcode, row.lat, row.lng, row.url, row.sched ? JSON.stringify(row.sched) : null, row.start_at, row.end_at, row.family, t));
+    }
+    for (let i = 0; i < stmts.length; i += 100) await env.DB.batch(stmts.slice(i, i + 100));
+    let next = "";
+    try { const n = new URL(String(d?.next ?? ""), url); if (n.origin === origin) next = n.toString(); } catch { /* bad next */ }
+    if (!next) break; // never follow a link to another site
+    await env.DB.prepare("INSERT OR REPLACE INTO oa_cursor (feed,next,updated) VALUES (?,?,?)").bind(feed.id, next, t).run();
+    if (items.length === 0 && next === url) break; // last page reached
+    url = next;
+  }
+}
+
+/** Syncs the feeds, then lists the free sessions starting soon. One broken feed never blocks the other. */
+export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candidate[]> {
+  const errors: string[] = [];
+  for (const f of OA_FEEDS) {
+    try { await syncFeed(env, f, nowSec); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
+  }
+  const { results } = await env.DB.prepare(
+    "SELECT key,title,place,postcode,lat,lng,url,sched,start_at,end_at,family FROM oa_series WHERE sched IS NOT NULL OR end_at>?"
+  ).bind(nowSec).all<any>();
+  const out: Candidate[] = [];
+  for (const row of results ?? []) {
+    let sched: Sched[] | null = null;
+    try { sched = row.sched ? JSON.parse(row.sched) : null; } catch { continue; }
+    for (const o of occurrences({ ...row, sched }, nowSec, OA_WINDOW_DAYS)) {
+      out.push({
+        extId: `${row.key}:${o.start}`,
+        type: "free",
+        category: row.family ? "family" : "entertainment",
+        title: row.title,
+        placeName: row.place,
+        postcode: row.postcode ?? undefined,
+        lat: row.lat ?? undefined,
+        lng: row.lng ?? undefined,
+        startAt: o.start,
+        endAt: o.end,
+        valueLabel: "Free",
+        sourceUrl: row.url ?? undefined,
+      });
+    }
+  }
+  out.sort((a, b) => (a.startAt ?? 0) - (b.startAt ?? 0));
+  if (errors.length && out.length === 0) throw new Error(errors.join("; "));
+  return out.slice(0, OA_MAX_OUT);
+}

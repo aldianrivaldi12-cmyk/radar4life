@@ -34,6 +34,7 @@ export default function App() {
         <button onClick={() => go("/privacy")}>Privacy</button><span>·</span>
         <button onClick={() => go("/terms")}>Terms</button>
       </footer>
+      <p className="credit">Free session data: <a href="https://openactive.opensessions.io/" target="_blank" rel="noopener noreferrer">Open Sessions</a> (London Sport), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
       <nav className="nav">
         {TABS.map(([p, Icon, label]) => (
           <button key={p} className={"navbtn" + (path === p ? " on" : "")} onClick={() => go(p)}><Icon size={22} /><span>{label}</span></button>

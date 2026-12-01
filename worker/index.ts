@@ -1,7 +1,9 @@
 import { runCollectors } from "./collector";
 import { notifyAll, pushReady } from "./push";
 
-export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string }
+export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string;
+  AWIN_TOKEN?: string;
+  AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string }
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL CHECK (type IN ('free','deals','clearance','events')), category TEXT NOT NULL CHECK (category IN ('food','supermarket','tickets','shopping','family','fuel','services')), title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, value_label TEXT NOT NULL DEFAULT '', saving_pence INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', source_url TEXT, checked_at INTEGER NOT NULL, sponsored INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
@@ -19,7 +21,17 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS source_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, ran_at INTEGER NOT NULL, fetched INTEGER NOT NULL DEFAULT 0, saved INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0, error TEXT)`,
 ];
 let schemaReady: Promise<unknown> | null = null;
-export const ensureSchema = (env: Env) => (schemaReady ??= env.DB.batch(SCHEMA.map(q => env.DB.prepare(q))).catch(e => { schemaReady = null; throw e; }));
+// Columns added after launch. SQLite has no "ADD COLUMN IF NOT EXISTS", so a repeat run is allowed to fail quietly.
+const MIGRATIONS = [
+  "ALTER TABLE items ADD COLUMN online INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE submissions ADD COLUMN online INTEGER NOT NULL DEFAULT 0",
+];
+async function migrate(env: Env) {
+  await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q)));
+  for (const m of MIGRATIONS) { try { await env.DB.prepare(m).run(); } catch { /* column already there */ } }
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_items_online ON items (online, end_at)").run();
+}
+export const ensureSchema = (env: Env) => (schemaReady ??= migrate(env).catch(e => { schemaReady = null; throw e; }));
 
 const TYPES = ["free", "deals", "clearance", "events"];
 const CATS = ["food", "supermarket", "tickets", "shopping", "family", "fuel", "services"];
@@ -76,13 +88,15 @@ async function sourceScores(env: Env) {
 }
 
 // Only reads rows inside the search box, so it stays fast with UK-wide data.
-async function liveItems(env: Env, box?: Box, ids?: number[]) {
+async function liveItems(env: Env, box?: Box, ids?: number[], online = false) {
   const t = now();
   let sql = `SELECT i.*, (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) AS report_count FROM items i WHERE i.hidden=0 AND i.end_at>? AND i.start_at<=?`;
   const args: unknown[] = [t, t];
   if (ids?.length) { sql += ` AND i.id IN (${ids.map(() => "?").join(",")})`; args.push(...ids); }
+  else if (online) { sql += ` AND i.online=1`; }
   else if (box) { sql += ` AND i.lat BETWEEN ? AND ? AND i.lng BETWEEN ? AND ?`; args.push(box.minLat, box.maxLat, box.minLng, box.maxLng); }
-  sql += ` ORDER BY i.end_at ASC LIMIT 500`;
+  if (!ids?.length && !online && !box) sql += ` AND i.online=0`;
+  sql += ` ORDER BY i.end_at ASC LIMIT ${online ? 300 : 500}`;
   const rows = (await env.DB.prepare(sql).bind(...args).all<Row>()).results;
   const live = rows.filter(r => r.report_count < AUTO_HIDE_REPORTS);
   return { live, score: await sourceScores(env) };
@@ -93,13 +107,15 @@ async function sha(text: string) {
   return [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join("");
 }
 const DURATIONS = [3600, 8 * 3600, 24 * 3600, 3 * 86400, 7 * 86400];
+const ONLINE_DURATIONS = [24 * 3600, 3 * 86400, 7 * 86400, 14 * 86400, 30 * 86400];
 const MAX_SUBMISSIONS_PER_DAY = 5;
 
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, valueLabel: r.value_label, savingPence: r.saving_pence,
   source: r.source, sourceUrl: r.source_url, checkedAt: r.checked_at, sponsored: !!r.sponsored,
-  distanceMiles: lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
+  online: !!r.online, affiliate: r.source === "awin",
+  distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
   sourceScore: score ? score[r.source] ?? null : null,
 });
 
@@ -117,6 +133,10 @@ export default {
         const hasLoc = Number.isFinite(lat) && Number.isFinite(lng);
         const r = Math.min(Math.max(radius || 10, 0.5), 60);
         const box = hasLoc ? { minLat: lat - r / 69, maxLat: lat + r / 69, minLng: lng - r / (69 * Math.max(Math.cos((lat * Math.PI) / 180), 0.2)), maxLng: lng + r / (69 * Math.max(Math.cos((lat * Math.PI) / 180), 0.2)) } : undefined;
+        if (url.searchParams.get("online") === "1") {
+          const { live, score } = await liveItems(env, undefined, undefined, true);
+          return json({ items: live.map(x => dto(x, undefined, undefined, score)) });
+        }
         const { live, score } = await liveItems(env, box, ids);
         let out = live.map(x => dto(x, hasLoc ? lat : undefined, hasLoc ? lng : undefined, score));
         if (!ids.length && hasLoc) out = out.filter(i => (i.distanceMiles ?? 0) <= r);
@@ -127,12 +147,14 @@ export default {
         const b = (await req.json()) as Row;
         if (b.website) return json({ ok: true }); // honeypot: bots fill hidden fields, pretend success
         if (!TYPES.includes(b.type) || !CATS.includes(b.category)) return json({ error: "Pick a type and category" }, 400);
-        const title = String(b.title ?? "").trim(), place = String(b.placeName ?? "").trim(), pc = String(b.postcode ?? "").trim();
+        const online = !!b.online;
+        const title = String(b.title ?? "").trim(), place = String(b.placeName ?? "").trim(), pc = online ? "-" : String(b.postcode ?? "").trim();
         if (title.length < 5 || title.length > 140) return json({ error: "Title needs 5 to 140 characters" }, 400);
         if (!place || place.length > 100) return json({ error: "Place name needed" }, 400);
-        if (!DURATIONS.includes(Number(b.durationSec))) return json({ error: "Pick how long it lasts" }, 400);
+        if (!(online ? ONLINE_DURATIONS : DURATIONS).includes(Number(b.durationSec))) return json({ error: "Pick how long it lasts" }, 400);
         const link = b.sourceUrl ? String(b.sourceUrl).trim() : "";
         if (link && !/^https:\/\/[^\s]{3,280}$/.test(link)) return json({ error: "Link must start with https://" }, 400);
+        if (online && !link) return json({ error: "Online offers need a link to the offer" }, 400);
         const contact = b.contact ? String(b.contact).trim().slice(0, 120) : "";
         const device = String(b.deviceId ?? "").slice(0, 64);
         if (!device) return json({ error: "Bad request" }, 400);
@@ -140,10 +162,10 @@ export default {
         const since = now() - 86400;
         const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM submissions WHERE created_at>? AND (device_id=? OR ip_hash=?)").bind(since, device, ipHash).first<{ n: number }>();
         if ((recent?.n ?? 0) >= MAX_SUBMISSIONS_PER_DAY) return json({ error: "Thanks! You have sent a lot today. Please try again tomorrow." }, 429);
-        try { await geocode(env, pc); } catch { return json({ error: "We could not find that postcode" }, 400); }
+        if (!online) { try { await geocode(env, pc); } catch { return json({ error: "We could not find that postcode" }, 400); } }
         await env.DB.prepare(
-          `INSERT INTO submissions (type,category,title,place_name,postcode,value_label,duration_sec,source_url,contact,device_id,ip_hash,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'pending',?)`
-        ).bind(b.type, b.category, title, place.slice(0, 100), pc.toUpperCase(), String(b.valueLabel ?? "").trim().slice(0, 30), Number(b.durationSec), link || null, contact || null, device, ipHash, now()).run();
+          `INSERT INTO submissions (type,category,title,place_name,postcode,value_label,duration_sec,source_url,contact,device_id,ip_hash,status,created_at,online) VALUES (?,?,?,?,?,?,?,?,?,?,?,'pending',?,?)`
+        ).bind(b.type, b.category, title, place.slice(0, 100), pc.toUpperCase(), String(b.valueLabel ?? "").trim().slice(0, 30), Number(b.durationSec), link || null, contact || null, device, ipHash, now(), online ? 1 : 0).run();
         return json({ ok: true });
       }
       if (p === "/api/push/key" && req.method === "GET") {
@@ -193,7 +215,7 @@ export default {
           return json({ items: rows.map(r => ({ ...dto(r), reportCount: r.report_count, live: !r.hidden && r.end_at > t && r.report_count < AUTO_HIDE_REPORTS })) });
         }
         if (p === "/api/admin/submissions" && req.method === "GET") {
-          const rows = (await env.DB.prepare(`SELECT id,type,category,title,place_name,postcode,value_label,duration_sec,source_url,contact,created_at FROM submissions WHERE status='pending' ORDER BY created_at ASC LIMIT 100`).all<Row>()).results;
+          const rows = (await env.DB.prepare(`SELECT id,type,category,title,place_name,postcode,value_label,duration_sec,source_url,contact,created_at,online FROM submissions WHERE status='pending' ORDER BY created_at ASC LIMIT 100`).all<Row>()).results;
           return json({ submissions: rows });
         }
         if (p === "/api/admin/submission" && req.method === "POST") {
@@ -202,11 +224,11 @@ export default {
           if (!sub) return json({ error: "Not found" }, 404);
           if (b.action === "reject") { await env.DB.prepare("UPDATE submissions SET status='rejected' WHERE id=?").bind(sub.id).run(); return json({ ok: true }); }
           if (b.action !== "approve") return json({ error: "Bad action" }, 400);
-          const g = await geocode(env, sub.postcode);
+          const g = sub.online ? { lat: 0, lng: 0 } : await geocode(env, sub.postcode); // online offers have no place: 0,0 is far outside every search box
           const t = now();
           await env.DB.prepare(
-            `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,0,'community',?,?,0,0,?)`
-          ).bind(sub.type, sub.category, sub.title, sub.place_name, sub.postcode, g.lat, g.lng, t, t + sub.duration_sec, sub.value_label || "Offer", sub.source_url, t, t).run();
+            `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online) VALUES (?,?,?,?,?,?,?,?,?,?,0,'community',?,?,0,0,?,?)`
+          ).bind(sub.type, sub.category, sub.title, sub.place_name, sub.postcode, g.lat, g.lng, t, t + sub.duration_sec, sub.value_label || "Offer", sub.source_url, t, t, sub.online ? 1 : 0).run();
           await env.DB.prepare("UPDATE submissions SET status='approved' WHERE id=?").bind(sub.id).run();
           return json({ ok: true });
         }

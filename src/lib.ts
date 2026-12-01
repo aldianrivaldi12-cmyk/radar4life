@@ -4,7 +4,7 @@ export type Item = {
   id: number; type: string; category: string; title: string; placeName: string; postcode: string;
   lat: number; lng: number; startAt: number; endAt: number; valueLabel: string; savingPence: number;
   source: string; sourceUrl: string | null; checkedAt: number; sponsored: boolean;
-  distanceMiles: number | null; sourceScore: number | null;
+  distanceMiles: number | null; sourceScore: number | null; online: boolean; affiliate: boolean;
 };
 export type Loc = { lat: number; lng: number; label: string };
 export const DEFAULT_LOC: Loc = { lat: 50.8225, lng: -0.1372, label: "Brighton" };
@@ -85,3 +85,9 @@ export async function report(itemId: number) {
 }
 
 export function navigate(p: string) { window.history.pushState({}, "", p); window.dispatchEvent(new PopStateEvent("popstate")); window.scrollTo(0, 0); }
+
+export async function fetchOnline(): Promise<Item[]> {
+  const r = await fetch("/api/items?online=1");
+  if (!r.ok) throw new Error("Could not load offers");
+  return (await r.json()).items;
+}

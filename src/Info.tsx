@@ -4,12 +4,14 @@ import { deviceId, navigate } from "./lib";
 const TYPE_OPTS = [["free", "Free"], ["deals", "Deal"], ["clearance", "Clearance"], ["events", "Event"]] as const;
 const CAT_OPTS = [["food", "Food"], ["supermarket", "Supermarket"], ["tickets", "Tickets"], ["shopping", "Shopping"], ["family", "Family"], ["fuel", "Fuel"], ["services", "Services"]] as const;
 const DUR_OPTS = [[3600, "1 hour"], [28800, "Today (8h)"], [86400, "24 hours"], [259200, "3 days"], [604800, "7 days"]] as const;
+const ONLINE_DUR_OPTS = [[86400, "24 hours"], [259200, "3 days"], [604800, "7 days"], [1209600, "14 days"], [2592000, "30 days"]] as const;
 
 export function SubmitPage() {
-  const [f, setF] = useState({ type: "free", category: "food", title: "", placeName: "", postcode: "", valueLabel: "", durationSec: 28800, sourceUrl: "", contact: "", website: "" });
+  const [f, setF] = useState({ online: new URLSearchParams(window.location.search).get("online") === "1", type: "free", category: "food", title: "", placeName: "", postcode: "", valueLabel: "", durationSec: 28800, sourceUrl: "", contact: "", website: "" });
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [err, setErr] = useState("");
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  const setOnline = (on: boolean) => setF({ ...f, online: on, type: on && f.type === "events" ? "deals" : f.type, durationSec: on ? 604800 : 28800 });
   const send = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(""); setState("sending");
     try {
@@ -32,17 +34,18 @@ export function SubmitPage() {
       <p className="sub">Venues and neighbours can add offers here. We check each one before it appears.</p>
       <form className="panel form" onSubmit={send}>
         <div className="two">
-          <label><span>Type</span><select value={f.type} onChange={set("type")}>{TYPE_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          <label><span>Type</span><select value={f.type} onChange={set("type")}>{TYPE_OPTS.filter(([v]) => !(f.online && v === "events")).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
           <label><span>Category</span><select value={f.category} onChange={set("category")}>{CAT_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         </div>
         <label><span>What is the offer?</span><input required minLength={5} maxLength={140} placeholder="Free hot drink with any pastry" value={f.title} onChange={set("title")} /></label>
-        <label><span>Place name</span><input required maxLength={100} placeholder="Example Cafe" value={f.placeName} onChange={set("placeName")} /></label>
+        <label className="check"><input type="checkbox" checked={f.online} onChange={e => setOnline(e.target.checked)} /> <span>This is an online shop offer (no shop visit needed)</span></label>
+        <label><span>{f.online ? "Shop name" : "Place name"}</span><input required maxLength={100} placeholder={f.online ? "Example Store" : "Example Cafe"} value={f.placeName} onChange={set("placeName")} /></label>
         <div className="two">
-          <label><span>Postcode</span><input required placeholder="BN1 1AA" autoCapitalize="characters" value={f.postcode} onChange={set("postcode")} /></label>
-          <label><span>Price label</span><input maxLength={30} placeholder="Free, 50% off" value={f.valueLabel} onChange={set("valueLabel")} /></label>
+          {!f.online && <label><span>Postcode</span><input required placeholder="BN1 1AA" autoCapitalize="characters" value={f.postcode} onChange={set("postcode")} /></label>}
+          <label><span>{f.online ? "Code or price label" : "Price label"}</span><input maxLength={30} placeholder={f.online ? "Code SAVE10, 50% off" : "Free, 50% off"} value={f.valueLabel} onChange={set("valueLabel")} /></label>
         </div>
-        <label><span>How long does it last?</span><select value={f.durationSec} onChange={set("durationSec")}>{DUR_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-        <label><span>Link to the offer (best proof)</span><input type="url" placeholder="https://" value={f.sourceUrl} onChange={set("sourceUrl")} /></label>
+        <label><span>How long does it last?</span><select value={f.durationSec} onChange={set("durationSec")}>{(f.online ? ONLINE_DUR_OPTS : DUR_OPTS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label><span>{f.online ? "Link to the offer (needed)" : "Link to the offer (best proof)"}</span><input type="url" required={f.online} placeholder="https://" value={f.sourceUrl} onChange={set("sourceUrl")} /></label>
         <label><span>Your email (optional, only if we need to check)</span><input type="email" maxLength={120} placeholder="you@example.com" value={f.contact} onChange={set("contact")} /></label>
         <input aria-hidden="true" tabIndex={-1} autoComplete="off" name="website" value={f.website} onChange={set("website")} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
         <button className="save wide" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Send offer"}</button>
@@ -74,6 +77,8 @@ export function PrivacyPage() {
       <p>Location and optional email: your consent. Reports and spam checks: our legitimate interest in keeping offers accurate and the service free of abuse.</p>
       <h3>Your rights</h3>
       <p>You can ask us to access, correct or delete data about you, object to its use, or withdraw consent at any time by emailing hello@radar4life.com. You can clear data held on your device by clearing this site's storage in your browser. You can also complain to the Information Commissioner's Office (ico.org.uk).</p>
+      <h3>Links to shops</h3>
+      <p>When you open an online offer you leave Radar4Life. The shop, and the affiliate network if the link is marked as one, may set their own cookies and have their own privacy policies. We do not control them.</p>
       <h3>Changes</h3>
       <p>If we change this policy we will update the date above.</p>
     </div>
@@ -93,6 +98,8 @@ export function TermsPage() {
       <p>Only send offers that are real and that you are allowed to share. Do not send misleading, unlawful or abusive content, or someone else's personal details. We may edit, refuse or remove any offer. By sending it you allow us to show it on Radar4Life.</p>
       <h3>Using the site</h3>
       <p>Do not scrape the site at scale, overload it, or try to break into it. We may block access to protect the service.</p>
+      <h3>Affiliate links</h3>
+      <p>Some online offers use affiliate links (for example through Awin). If you buy after clicking one, the shop may pay us a commission. It never changes the price you pay, and it does not decide which offers we show. These offers are marked "Affiliate link" in the app.</p>
       <h3>Third-party data</h3>
       <p>Some offers come from third-party sources such as Ticketmaster. Their names and links belong to their owners, and details come from them.</p>
       <h3>Liability</h3>

@@ -14,6 +14,7 @@ export type Candidate = {
   valueLabel: string;
   savingPence?: number;
   sourceUrl?: string;
+  online?: boolean; // no place: shown in the Online section, never in nearby search
 };
 
 export type Adapter = {
@@ -77,18 +78,65 @@ const ticketmaster: Adapter = {
   },
 };
 
-export const ADAPTERS: Adapter[] = [ticketmaster];
+/* ---------- Awin (publisher Offers API: vouchers and promotions from UK online shops) ---------- */
+// Needs a free Awin publisher account. Only shops we have joined return codes and tracking links.
+// Links go through Awin, so these offers are marked as affiliate links in the app.
+const awin: Adapter = {
+  name: "awin",
+  enabled: env => !!env.AWIN_TOKEN && !!env.AWIN_PUBLISHER_ID,
+  async fetch(env) {
+    const out: Candidate[] = [];
+    const t = now();
+    for (let page = 1; page <= 5; page++) {
+      const r = await fetch(`https://api.awin.com/publisher/${encodeURIComponent(env.AWIN_PUBLISHER_ID!)}/promotions`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${env.AWIN_TOKEN}`, "content-type": "application/json" },
+        body: JSON.stringify({ filters: { membership: "joined", regionCodes: ["GB"], status: "active", type: "all" }, pagination: { page, pageSize: 200 } }),
+      });
+      if (r.status === 401 || r.status === 403) throw new Error("Awin token not accepted");
+      if (!r.ok) throw new Error(`Awin HTTP ${r.status}`);
+      const d = (await r.json()) as any;
+      const list: any[] = Array.isArray(d) ? d : d?.data ?? d?.promotions ?? d?.offers ?? [];
+      for (const o of list) {
+        const end = o.endDate ? Math.floor(Date.parse(o.endDate + (String(o.endDate).endsWith("Z") ? "" : "Z")) / 1000) + 86399 : t + 7 * 86400;
+        const shop = String(o?.advertiser?.name ?? "").trim();
+        const link = String(o.urlTracking || o.url || "");
+        if (!o.promotionId || !shop || !String(o.title ?? "").trim() || !/^https:\/\//.test(link)) continue;
+        const code: string | null = o?.voucher?.code ?? null;
+        out.push({
+          extId: String(o.promotionId),
+          type: "deals",
+          category: "shopping",
+          title: `${shop}: ${String(o.title).trim()}`,
+          placeName: shop,
+          online: true,
+          endAt: end,
+          valueLabel: code ? `Code ${code}` : "Online deal",
+          sourceUrl: link,
+        });
+      }
+      if (list.length < 200) break;
+    }
+    return out;
+  },
+};
+
+export const ADAPTERS: Adapter[] = [ticketmaster, awin];
 
 /* ---------- Pipeline: clean, de-duplicate, save ---------- */
 async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "skipped"> {
   const t = now();
   if (!c.title || !c.endAt || c.endAt <= t) return "skipped";
   let lat = c.lat, lng = c.lng, pc = (c.postcode ?? "").toUpperCase().trim();
-  if (lat == null || lng == null || !inUk(lat, lng)) {
-    if (!pc) return "skipped";
-    try { const g = await geocode(env, pc); lat = g.lat; lng = g.lng; } catch { return "skipped"; }
+  const online = !!c.online;
+  if (online) { lat = 0; lng = 0; pc = "-"; }
+  else {
+    if (lat == null || lng == null || !inUk(lat, lng)) {
+      if (!pc) return "skipped";
+      try { const g = await geocode(env, pc); lat = g.lat; lng = g.lng; } catch { return "skipped"; }
+    }
+    if (!inUk(lat!, lng!)) return "skipped";
   }
-  if (!inUk(lat!, lng!)) return "skipped";
   const title = c.title.slice(0, 140), place = c.placeName.slice(0, 100), value = c.valueLabel.slice(0, 30);
   const known = await env.DB.prepare("SELECT item_id FROM ext_map WHERE source=? AND ext_id=?").bind(source, c.extId).first<{ item_id: number }>();
   if (known) {
@@ -97,9 +145,9 @@ async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "
     return "saved";
   }
   const res = await env.DB.prepare(
-    `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?)`
-  ).bind(c.type, c.category, title, place, pc || "-", lat, lng, c.startAt ?? t, c.endAt, value, c.savingPence ?? 0, source, c.sourceUrl ?? null, t, t).run();
+    `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,?)`
+  ).bind(c.type, c.category, title, place, pc || "-", lat, lng, c.startAt ?? t, c.endAt, value, c.savingPence ?? 0, source, c.sourceUrl ?? null, t, t, online ? 1 : 0).run();
   await env.DB.prepare("INSERT OR REPLACE INTO ext_map (source, ext_id, item_id) VALUES (?,?,?)")
     .bind(source, c.extId, res.meta.last_row_id).run();
   return "saved";

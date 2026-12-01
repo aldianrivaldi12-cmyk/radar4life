@@ -115,3 +115,7 @@ a{color:var(--signal-ink)}
 .doc h3{font-size:17px;margin:18px 0 4px;letter-spacing:-.01em}
 .doc p,.doc li{color:#2b3a50;font-size:15px;line-height:1.55;margin:4px 0}
 .doc ul{padding-left:20px;margin:4px 0}
+
+a.save{display:inline-block;text-decoration:none;text-align:center}
+.check{display:flex;align-items:center;gap:8px;flex-direction:row}
+.check input{width:auto;margin:0}

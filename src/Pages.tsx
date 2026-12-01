@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
-import { BellRing, Check, ShieldCheck } from "lucide-react";
+import { BellRing, Check, Globe, ShieldCheck } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import { Card } from "./Card";
 import { Scope } from "./Scope";
-import { type Item, fetchItems, formatLeft, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
+import { type Item, fetchItems, fetchOnline, formatLeft, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const TYPES = ["all", "free", "deals", "clearance", "events"];
 const CATS = ["all", "food", "supermarket", "tickets", "shopping", "family", "fuel", "services"];
@@ -76,6 +76,35 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           <p>Your location stays on your phone. We use it to find nearby offers and we don't save it.</p>
         </div>
       </aside>
+    </>
+  );
+}
+
+export function OnlinePage() {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [err, setErr] = useState("");
+  const [cat, setCat] = useState("all");
+  const saved = useSaved(), reported = useReported(), now = useNow();
+  useEffect(() => { fetchOnline().then(setItems).catch(e => setErr(e.message)); }, []);
+  const list = useMemo(() => (items ?? []).filter(i => cat === "all" || i.category === cat), [items, cat]);
+  return (
+    <>
+      <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Globe size={22} /> Online offers</h2>
+      <p className="sub">Deals from UK online shops. These work anywhere in the UK, so distance does not matter.</p>
+      <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
+      {err && <p className="err">{err}</p>}
+      {items === null && !err && <p className="sub">Scanning…</p>}
+      {items !== null && list.length === 0 && (
+        <div className="panel">
+          <b>No online offers live right now</b>
+          <p className="sub" style={{ margin: "4px 0 10px" }}>Found a good voucher code or sale? Share it with everyone.</p>
+          <button className="save" onClick={() => navigate("/submit?online=1")}>Add an online offer</button>
+        </div>
+      )}
+      {list.map(i => (
+        <Card key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+          onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
+      ))}
     </>
   );
 }

@@ -1,15 +1,31 @@
 import { useState } from "react";
 import { type Item, formatAgo, formatLeft, navigate, trackOut } from "./lib";
 import { useAccount, vote } from "./account";
-import { Share2 } from "lucide-react";
-import { charSvg } from "./chars";
+import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { shareOffer } from "./share";
 import { CAT_TONE } from "./topics";
 
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
+const ICON: Record<string, LucideIcon> = { free: Gift, coupons: Ticket, deals: Tag, clearance: Percent, events: CalendarDays };
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
 
-export function Card({ item, now, saved, reported, active, hero, idx, onSave, onReport }: {
+
+// What kind of place or offer this is, so people can judge it for themselves (like the category line on a map).
+function kindOf(i: Item): string {
+  const t = `${i.title} ${i.valueLabel}`;
+  if (i.online) return "Online";
+  if (/book/i.test(t)) return "Book swap";
+  if (/fridge|food/i.test(t)) return "Community fridge";
+  if (/museum/i.test(t)) return "Museum";
+  if (/galler/i.test(t)) return "Gallery";
+  if (i.source === "goodgym") return "Volunteering";
+  if (i.type === "events") return "Event or session";
+  return i.category[0].toUpperCase() + i.category.slice(1);
+}
+const travel = (mi: number) => (mi <= 1.5 ? `${Math.max(1, Math.round(mi * 20))} min walk` : `${Math.max(3, Math.round(mi * 2.5))} min drive`);
+
+export function Card({ item, now, saved, reported, active, idx, onSave, onReport }: {
   item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; onSave: () => void; onReport: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -29,24 +45,27 @@ export function Card({ item, now, saved, reported, active, hero, idx, onSave, on
   const copy = () => { try { navigator.clipboard.writeText(code!).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); } catch { /* clipboard blocked */ } };
   const left = item.endAt - now;
   const tone = left < 3600 ? "hot" : left < 10800 ? "warm" : "cool";
+  const Icon = ICON[item.type] ?? Tag;
+  const photo = !!item.imageUrl && !photoBad;
   return (
-    <article className={"offer " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (hero ? " feat" : "")} id={`offer-${item.id}`} style={idx !== undefined ? ({ "--n": idx } as React.CSSProperties) : undefined}>
-      {item.imageUrl && !photoBad ? (
-        <img className="thumb" src={item.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setPhotoBad(true)} />
-      ) : (
-        <div className="thumb art" style={{ "--c": ART[item.type] ?? "#1fc98b" } as React.CSSProperties} aria-hidden="true">
-          <span dangerouslySetInnerHTML={{ __html: charSvg(item.type, 40) }} />
-        </div>
-      )}
+    <article className={"offer o3 " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (photo ? " photo" : "") + (open ? " open" : "")} id={`offer-${item.id}`} style={idx !== undefined ? ({ "--n": idx, "--c": ART[item.type] ?? "#1fc98b" } as React.CSSProperties) : ({ "--c": ART[item.type] ?? "#1fc98b" } as React.CSSProperties)}>
+      {photo && <><img className="bg" src={item.imageUrl!} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setPhotoBad(true)} /><div className="shade" /></>}
       <div className="offerBody">
-        <div className="offerHead">
-          <h3>{item.title}</h3>
-          {item.valueLabel && <span className="valueBig">{item.valueLabel}</span>}
+        <div className="o3top">
+          <span className={"lbl lbl-" + item.type}><Icon size={14} aria-hidden="true" />{LABEL[item.type] ?? item.type}</span>
+          <span className="kind">{kindOf(item)}</span>
+          <button className={"bm" + (saved ? " on" : "")} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={19} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>
         </div>
-        <div className="timeLeft">{formatLeft(item.endAt, now)}</div>
-        <div className="where">{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? `, ${item.distanceMiles.toFixed(1)} mi away` : ""}</div>
+        <h3>{item.title}</h3>
+        <div className="o3meta">{item.valueLabel && <b>{item.valueLabel}</b>}<span>{formatLeft(item.endAt, now)}</span></div>
+        <div className="where">{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi · ${travel(item.distanceMiles)}` : ""}</div>
+        <div className="o3act">
+          <button className="o3main" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? "Less" : "Details"}</button>
+          {!item.online && <a className="o3dir" href={`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`} target="_blank" rel="noopener noreferrer"><Navigation size={15} aria-hidden="true" /> Directions</a>}
+          {item.online && item.sourceUrl && <a className="o3dir" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
+        </div>
         {open && <>
-        <div className="tags">{LABEL[item.type] ?? item.type} · {item.category[0].toUpperCase() + item.category.slice(1)}{item.sponsored ? " · Sponsored" : ""}{item.affiliate ? " · Ad" : ""}</div>
+        {(item.sponsored || item.affiliate) && <div className="tags">{item.sponsored ? "Sponsored" : ""}{item.sponsored && item.affiliate ? " · " : ""}{item.affiliate ? "Ad" : ""}</div>}
         <div className="trust">
           Checked {formatAgo(item.checkedAt, now)} via {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source}</a> : item.source}
           {item.sourceScore != null ? `, ${item.sourceScore}% reliable` : ", new source"}
@@ -62,19 +81,12 @@ export function Card({ item, now, saved, reported, active, hero, idx, onSave, on
         {voteErr && <div className="trust" role="alert">{voteErr}</div>}
         <div className="acts">
           {code && <button className="ghost" onClick={copy}>{copied ? "Copied" : `Copy ${code}`}</button>}
-          {!item.online && <a className="web" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([item.placeName, item.postcode && item.postcode !== "-" ? item.postcode : ""].filter(Boolean).join(" "))}`} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}
           {!item.online && item.website && <a className="web" href={item.website} target="_blank" rel="noopener noreferrer nofollow">Visit website</a>}
-          {item.online && item.sourceUrl && <a className="save" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
           <button className="ghost" onClick={() => { shareOffer(item, now).catch(() => { /* share cancelled or unsupported */ }); }} aria-label="Share this offer"><Share2 size={15} /> Share</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>
-          <button className={"save" + (saved ? " on" : "")} onClick={onSave}>{saved ? "Saved" : "Save"}</button>
         </div>
         {item.imageUrl && !photoBad && item.imagePage && <div className="trust"><a href={item.imagePage} target="_blank" rel="noopener noreferrer">{item.imagePage.endsWith("#nearby") ? "Nearby photo" : "Photo"}: Wikimedia Commons</a></div>}
         </>}
-        <div className="acts mini">
-          {!open && <button className={"save" + (saved ? " on" : "")} onClick={onSave}>{saved ? "Saved" : "Save"}</button>}
-          <button className="ghost" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? "Less" : "Details"}</button>
-        </div>
       </div>
     </article>
   );

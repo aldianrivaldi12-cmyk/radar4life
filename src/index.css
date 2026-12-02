@@ -456,3 +456,35 @@ html[data-theme="light"] .exBody h3{margin:0 0 2px;font-size:16px;line-height:1.
 html[data-theme="light"] .exBody .acts{margin-top:8px;flex-wrap:wrap}
 html[data-theme="light"] .exSheet .acts>*{flex:0 0 auto;width:auto;padding:9px 14px;font-size:13px}
 html[data-theme="light"] .exSheet .acts .save.wide{padding:9px 18px}
+
+/* Card v3: one clear label instead of an icon tile, photo as the background, Details as the main action, Save as a small bookmark */
+.offer.o3{position:relative;display:block;overflow:hidden;padding:16px;border-radius:24px;min-height:0;--ink3:var(--ink)}
+.offer.o3 .offerBody{position:relative;z-index:2}
+.offer.o3 .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;transition:opacity .25s}
+.offer.o3 .shade{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(10,20,34,.28) 0%,rgba(10,20,34,.55) 45%,rgba(10,20,34,.86) 100%);transition:opacity .25s}
+.offer.o3.photo{min-height:210px;display:flex;align-items:flex-end;border-color:transparent}
+.offer.o3.photo .offerBody{width:100%}
+.offer.o3 .o3top{display:flex;align-items:center;gap:8px}
+.offer.o3 .lbl{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;letter-spacing:.01em;padding:5px 10px 5px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 22%,#fff);color:#0b3a2a}
+.offer.o3 .lbl-deals{color:#123a78}.offer.o3 .lbl-coupons{color:#6b4a00}.offer.o3 .lbl-clearance{color:#7a3200}.offer.o3 .lbl-events{color:#4a2a80}
+.offer.o3 .kind{font-size:13px;color:var(--muted);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.offer.o3 .bm{margin-left:auto;flex:none;width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(14,26,43,.06);color:var(--ink)}
+.offer.o3 .bm.on{background:var(--em,#0b7a56);color:#fff}
+.offer.o3 h3{margin:10px 0 0;font-size:20px;line-height:1.18;font-weight:650}
+.offer.o3 .o3meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-top:6px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.offer.o3 .o3meta b{font-size:15px;color:var(--em,#0b7a56)}
+.offer.o3 .where{margin-top:4px;font-size:13.5px;color:var(--muted)}
+.offer.o3 .o3act{display:flex;gap:10px;align-items:center;margin-top:12px}
+.offer.o3 .o3main{flex:1;min-height:46px;border:0;border-radius:999px;font-weight:700;font-size:15px;color:#fff;background:linear-gradient(180deg,var(--em2,#14a373),var(--em,#0b7a56));box-shadow:0 10px 20px -12px rgba(11,122,86,.85)}
+.offer.o3 .o3dir{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(14,26,43,.18);color:var(--ink);font-weight:650;font-size:14px;text-decoration:none;background:rgba(255,255,255,.7)}
+.offer.o3 .tags{margin-top:10px}
+/* with a photo: white text on the dark shade, until the card is opened */
+.offer.o3.photo:not(.open) h3,.offer.o3.photo:not(.open) .o3meta,.offer.o3.photo:not(.open) .where,.offer.o3.photo:not(.open) .kind{color:#fff}
+.offer.o3.photo:not(.open) .o3meta b{color:#9df0cd}
+.offer.o3.photo:not(.open) .bm{background:rgba(255,255,255,.2);color:#fff;backdrop-filter:blur(8px)}
+.offer.o3.photo:not(.open) .bm.on{background:var(--em2,#14a373)}
+.offer.o3.photo:not(.open) .o3dir{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.55);backdrop-filter:blur(8px)}
+.offer.o3.photo.open .bg{opacity:.14}.offer.o3.photo.open .shade{opacity:0}
+.offer.o3.photo.open{background:rgba(255,255,255,.94)}
+html[data-theme="light"] .offer.o3{padding:16px;flex-direction:initial}
+html[data-theme="light"] .offer.o3.photo{display:flex}

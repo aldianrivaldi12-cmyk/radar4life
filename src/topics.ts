@@ -57,8 +57,12 @@ export const KIND_PHOTOS: Record<string, string> = {
 
 // What kind of place or offer this is, so people can judge it for themselves (like the category line on a map).
 export function kindOf(i: { title: string; valueLabel: string; online: boolean; source: string; category: string }): string {
-  const t = `${i.title} ${i.valueLabel}`;
+  const t = `${i.title} ${i.valueLabel}`, v = i.valueLabel;
   if (i.online) return "Online";
+  if (/^free books$/i.test(v)) return "Book swap";
+  if (/^free food$/i.test(v)) return "Community fridge";
+  if (/^free items$/i.test(v)) return /free ?shop/i.test(i.title) ? "Free shop" : "Give box";
+  if (/^free to use$/i.test(v)) return "Library";
   if (/book/i.test(t)) return "Book swap";
   if (/fridge|food/i.test(t)) return "Community fridge";
   if (/museum/i.test(t)) return "Museum";
@@ -72,6 +76,9 @@ export const KIND_COLOR: Record<string, [string, string, string]> = {
   "Community fridge": ["#d7f5dc", "#0d5a25", "#22c55e"],
   "Museum": ["#e6dcff", "#432a9a", "#7c3aed"],
   "Gallery": ["#ffd9ec", "#8a1250", "#ec4899"],
+  "Library": ["#dbe8ff", "#1b3f7a", "#3b82f6"],
+  "Give box": ["#ffe0d1", "#8a3410", "#f97316"],
+  "Free shop": ["#fff0b8", "#6e5200", "#eab308"],
   "Volunteering": ["#d1f2f0", "#0a5a58", "#0ea5a4"],
   "Online": ["#dbeafe", "#1e4a99", "#3b82f6"],
 };

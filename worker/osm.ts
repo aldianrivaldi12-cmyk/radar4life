@@ -6,6 +6,8 @@ import type { Candidate } from "./collector";
   - community fridges and food sharing points: amenity=food_sharing
   - museums and galleries with no entrance fee: tourism=museum|gallery + fee=no
   - little free libraries: amenity=public_bookcase
+  - give boxes and free shops: amenity=give_box|freeshop
+  - public lending libraries: amenity=library (named, no fee, not private or institutional)
   One Overpass query per day (public-instance guidance asks for caching and rate limiting). Places never expire,
   so each one gets an end date 45 days ahead that is pushed forward whenever the place is seen again.
   A place that disappears from OpenStreetMap leaves the radar when that date passes.
@@ -30,7 +32,12 @@ const QUERIES = [
   Q('nwr["tourism"="museum"]["fee"="no"]'),
   Q('nwr["tourism"="gallery"]["fee"="no"]'),
   Q('nwr["amenity"="public_bookcase"]'),
+  Q('nwr["amenity"="give_box"]'),
+  Q('nwr["amenity"="freeshop"]'),
+  Q('nwr["amenity"="library"]["name"]["fee"!="yes"]["access"!~"private|customers|permit|no"]'),
 ];
+// Only public lending libraries: not university, college, school, hospital or prison libraries.
+const NOT_PUBLIC_LIBRARY = /universit|college|school|academy|hospital|prison|institute|society|club|museum|church|mobile|toy|tool|seed|reading room/i;
 
 const clean = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
 
@@ -66,6 +73,12 @@ function toCandidate(el: any, end: number): Candidate | null {
   else if (tags.tourism === "museum" || tags.tourism === "gallery") {
     if (!name) return null; // an unnamed museum is not useful to anyone
     title = `${name}: free entry`; category = "entertainment"; value = "Free entry";
+  } else if (tags.amenity === "give_box") { title = name || "Free give box"; category = "community"; value = "Free items"; }
+  else if (tags.amenity === "freeshop") { title = name || "Free shop"; category = "community"; value = "Free items"; }
+  else if (tags.amenity === "library") {
+    if (!name || NOT_PUBLIC_LIBRARY.test(name) || NOT_PUBLIC_LIBRARY.test(clean(tags.operator))) return null;
+    if (!/librar/i.test(name)) return null;
+    title = `${name}: free to use`; category = "community"; value = "Free to use";
   } else return null;
   const street = [clean(tags["addr:housenumber"]), clean(tags["addr:street"])].filter(Boolean).join(" ");
   const town = clean(tags["addr:city"]) || clean(tags["addr:town"]);

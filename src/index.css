@@ -342,3 +342,6 @@ main:focus{outline:none}
 .zoomRow button,.zoomRow span{color:#33445c}
 .zoomRow button.on{color:#06121f}
 .osm{color:#4b5d75}
+.photo.art{display:grid;place-items:center;aspect-ratio:16/9;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 30%,#fff),color-mix(in srgb,var(--c) 10%,#fff))}
+.photo.art .ch{filter:drop-shadow(0 6px 10px rgba(6,18,31,.25))}
+.photo.art{color:var(--c)}

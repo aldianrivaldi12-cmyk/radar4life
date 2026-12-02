@@ -74,3 +74,5 @@ button.pill.on{background:var(--signal);color:#04281c;border-color:var(--signal)
 .zoomRow button,.zoomRow span{color:#93a4bb}
 .zoomRow button.on{color:#06121f}
 .osm{color:#93a4bb}
+.photo.art{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 28%,#0a1424),color-mix(in srgb,var(--c) 8%,#0a1424))}
+.photo.art{color:var(--c)}

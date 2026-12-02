@@ -54,6 +54,7 @@ function photoOf(tags: Record<string, unknown>): { imageUrl: string; imagePage: 
   };
 }
 
+const WD = new Map<string, string>(); // extId -> Wikidata id, from the place's own OpenStreetMap tag
 function toCandidate(el: any, end: number): Candidate | null {
   const tags = el?.tags ?? {};
   const lat = Number(el.lat ?? el.center?.lat), lng = Number(el.lon ?? el.center?.lon);
@@ -69,6 +70,8 @@ function toCandidate(el: any, end: number): Candidate | null {
   const street = [clean(tags["addr:housenumber"]), clean(tags["addr:street"])].filter(Boolean).join(" ");
   const town = clean(tags["addr:city"]) || clean(tags["addr:town"]);
   const place = name || [street, town].filter(Boolean).join(", ") || "See map";
+  const qid = clean(tags.wikidata);
+  if (/^Q\d{1,12}$/.test(qid)) WD.set(`${el.type}/${el.id}`, qid);
   return {
     extId: `${el.type}/${el.id}`,
     type: "free", category, title, placeName: place,
@@ -78,6 +81,37 @@ function toCandidate(el: any, end: number): Candidate | null {
     website: siteOf(tags),
     ...(photoOf(tags) ?? {}),
   };
+}
+
+// Wikidata (CC0) often holds the official website (P856) and a Commons photo (P18) for museums and galleries that
+// OpenStreetMap lacks. Only filled in where OpenStreetMap has nothing. "" = looked, nothing there.
+async function enrichWikidata(batch: Candidate[]) {
+  const todo = batch.filter(c => WD.has(c.extId) && (!c.website || !c.imageUrl));
+  for (let i = 0; i < todo.length; i += 50) {
+    const part = todo.slice(i, i + 50);
+    try {
+      const r = await fetch("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=claims&ids=" + part.map(c => WD.get(c.extId)).join("|"),
+        { headers: { "user-agent": UA } });
+      if (!r.ok) continue;
+      const ents = ((await r.json()) as any)?.entities ?? {};
+      const pick = (claims: any[] | undefined) => (claims ?? []).find(x => x.rank !== "deprecated" && x.mainsnak?.snaktype === "value")?.mainsnak?.datavalue?.value;
+      for (const c of part) {
+        const cl = ents[WD.get(c.extId)!]?.claims ?? {};
+        if (!c.website) {
+          const w = pick(cl.P856);
+          if (typeof w === "string" && /^https?:\/\//i.test(w) && w.length <= 300) c.website = w;
+        }
+        if (!c.imageUrl) {
+          const f = pick(cl.P18);
+          if (typeof f === "string" && f.length >= 3 && f.length <= 200) {
+            const name = f.replace(/ /g, "_");
+            c.imageUrl = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}?width=640`;
+            c.imagePage = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(name)}`;
+          }
+        }
+      }
+    } catch { /* try again on a later run */ }
+  }
 }
 
 // Websites from OpenStreetMap can be long gone. Each new site gets one quick request; only a clear "not found" (404/410)
@@ -169,7 +203,8 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
     const old = seen.get(c.extId);
     if (old === undefined) fresh.push(c);
     // saved again when it is old, or when OpenStreetMap now has a website or photo we have not stored
-    else if ((old.w !== "" && (old.w ?? null) !== (c.website ?? null)) || (old.im !== "" && (old.im ?? null) !== (c.imageUrl ?? null))) changed.push(c);
+    else if ((c.website && old.w !== "" && old.w !== c.website) || (c.imageUrl && old.im !== "" && old.im !== c.imageUrl)
+      || (WD.has(c.extId) && (old.w == null || old.im == null))) changed.push(c); // new tag, or never looked up on Wikidata
     else if (t - old.c > REFRESH_AFTER) stale.push(c);
   }
   // Home market first: places nearest Brighton are saved before the rest of the UK.
@@ -179,6 +214,8 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   const all = [...changed, ...fresh, ...stale]; // places that gained a website or photo come first
   await mark(String(Math.max(0, all.length - BATCH)));
   const out = all.slice(0, BATCH);
+  await enrichWikidata(out);
   await Promise.all([checkPhotos(out), checkSites(out)]);
+  for (const c of out) if (WD.has(c.extId)) { c.website ??= ""; c.imageUrl ??= ""; } // looked up: do not ask again every run
   return out;
 }

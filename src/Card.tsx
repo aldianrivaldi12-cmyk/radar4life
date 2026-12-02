@@ -6,6 +6,7 @@ import { charSvg } from "./chars";
 import { shareOffer } from "./share";
 import { CAT_TONE } from "./topics";
 
+const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
 
 export function Card({ item, now, saved, reported, active, onSave, onReport }: {
@@ -15,6 +16,7 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
   const acct = useAccount();
   const [counts, setCounts] = useState<{ worked: number; failed: number } | null>(null);
   const [voteErr, setVoteErr] = useState("");
+  const [photoBad, setPhotoBad] = useState(false);
   const mine = acct.votes[item.id];
   const votable = item.online || item.type === "coupons";
   const worked = counts?.worked ?? item.worked, failed = counts?.failed ?? item.failed;
@@ -36,11 +38,15 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
         <span className="chIn" dangerouslySetInnerHTML={{ __html: charSvg(item.type, 30) }} />
       </div>
       <div className="offerBody">
-        {item.imageUrl && (
+        {item.imageUrl && !photoBad ? (
           <figure className="photo">
-            <img src={item.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e => { (e.currentTarget.parentElement as HTMLElement).hidden = true; }} />
+            <img src={item.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setPhotoBad(true)} />
             {item.imagePage && <figcaption><a href={item.imagePage} target="_blank" rel="noopener noreferrer">Photo: Wikimedia Commons</a></figcaption>}
           </figure>
+        ) : (
+          <div className="photo art" style={{ "--c": ART[item.type] ?? "#1fc98b" } as React.CSSProperties} aria-hidden="true">
+            <span dangerouslySetInnerHTML={{ __html: charSvg(item.type, 76) }} />
+          </div>
         )}
         <div className="offerHead">
           <h3>{item.title}</h3>
@@ -64,6 +70,7 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
         {voteErr && <div className="trust" role="alert">{voteErr}</div>}
         <div className="acts">
           {code && <button className="ghost" onClick={copy}>{copied ? "Copied" : `Copy ${code}`}</button>}
+          {!item.online && <a className="web" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([item.placeName, item.postcode && item.postcode !== "-" ? item.postcode : ""].filter(Boolean).join(" "))}`} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}
           {!item.online && item.website && <a className="web" href={item.website} target="_blank" rel="noopener noreferrer nofollow">Visit website</a>}
           {item.online && item.sourceUrl && <a className="save" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
           <button className="ghost" onClick={() => { shareOffer(item, now).catch(() => { /* share cancelled or unsupported */ }); }} aria-label="Share this offer"><Share2 size={15} /> Share</button>

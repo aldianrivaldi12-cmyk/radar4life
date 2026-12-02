@@ -32,18 +32,32 @@ export function Scope({ loc, items, radius, activeId, now, onPick, onRadius }: {
     m.setView(c, 12, { animate: false });
     m.fitBounds(c.toBounds(scale * 1609.34 * 2), { padding: [10, 10], animate: false });
     L.circle(c, { radius: scale * 1609.34, interactive: false, color: "#19d38e", weight: 1.2, opacity: .55, dashArray: "4 6", fillOpacity: 0 }).addTo(g);
-    L.circle([loc.lat, loc.lng], { radius: scale * 804.67, interactive: false, color: "#19d38e", weight: 1, opacity: .3, dashArray: "2 7", fillOpacity: 0 }).addTo(g);
     L.marker([loc.lat, loc.lng], { interactive: false, icon: L.divIcon({ className: "", html: '<i class="meDot"></i>', iconSize: [0, 0] }) }).addTo(g);
-    items.forEach((i, n) => {
-      const left = i.endAt - now;
-      const html = `<span class="blip t-${i.type}${left < 3600 ? " hot" : ""}" style="--c:${COLORS[i.type] ?? "#1fc98b"};--d:${(n % 6) * 0.45}s" data-id="${i.id}">${charSvg(i.type, 38)}<b></b></span>`;
-      L.marker([i.lat, i.lng], { icon: L.divIcon({ className: "", html, iconSize: [0, 0] }), keyboard: false, title: i.title })
-        .on("click", () => pick.current(i.id)).addTo(g);
+    // Nearby offers share one bubble with a count, so 30 offers do not turn into 30 characters on top of each other.
+    const CELL = 44, cells = new Map<string, { items: Item[] }>();
+    items.forEach(i => {
+      const pt = m.latLngToContainerPoint([i.lat, i.lng]);
+      const k = `${Math.floor(pt.x / CELL)}:${Math.floor(pt.y / CELL)}`;
+      const cell = cells.get(k);
+      if (cell) cell.items.push(i); else cells.set(k, { items: [i] });
+    });
+    let n = 0;
+    cells.forEach(({ items: group }) => {
+      const first = group.reduce((a, b) => (a.endAt <= b.endAt ? a : b)); // the offer ending soonest represents the group
+      const left = first.endAt - now;
+      const color = COLORS[first.type] ?? "#1fc98b";
+      const ids = group.map(x => x.id).join(",");
+      const lat = group.reduce((t, x) => t + x.lat, 0) / group.length, lng = group.reduce((t, x) => t + x.lng, 0) / group.length;
+      const html = group.length > 1
+        ? `<span class="blip clu" style="--c:${color}" data-id="${first.id}" data-ids="${ids}"><em>${group.length}</em></span>`
+        : `<span class="blip t-${first.type}${left < 3600 ? " hot" : ""}" style="--c:${color};--d:${(n++ % 6) * 0.45}s" data-id="${first.id}" data-ids="${ids}">${charSvg(first.type, 30)}<b></b></span>`;
+      L.marker([lat, lng], { icon: L.divIcon({ className: "", html, iconSize: [0, 0] }), keyboard: false, title: group.length > 1 ? `${group.length} offers here` : first.title })
+        .on("click", () => pick.current(first.id)).addTo(g);
     });
   }, [items, loc, scale, now]);
 
   useEffect(() => {
-    el.current?.querySelectorAll<HTMLElement>(".blip").forEach(b => b.classList.toggle("on", Number(b.dataset.id) === activeId));
+    el.current?.querySelectorAll<HTMLElement>(".blip").forEach(b => b.classList.toggle("on", activeId !== null && (b.dataset.ids ?? "").split(",").includes(String(activeId))));
   }, [activeId, items]);
 
   const soon = items.filter(i => i.endAt - now < 3600).length;
@@ -66,15 +80,14 @@ export function Scope({ loc, items, radius, activeId, now, onPick, onRadius }: {
         <div className="zoomRow" role="group" aria-label="Scan distance">
           {[1, 3, 5, 10, 25, 50].map(r => <button key={r} className={r === radius ? "on" : ""} onClick={() => onRadius(r)}>{r}</button>)}<span>mi</span>
         </div>
-        <i className="cx" aria-hidden="true" /><i className="cy" aria-hidden="true" />
-        <i className="k k1" aria-hidden="true" /><i className="k k2" aria-hidden="true" /><i className="k k3" aria-hidden="true" /><i className="k k4" aria-hidden="true" />
+                <i className="k k1" aria-hidden="true" /><i className="k k2" aria-hidden="true" /><i className="k k3" aria-hidden="true" /><i className="k k4" aria-hidden="true" />
       </div>
       <div className="peek" aria-live="polite">
         {active ? (<><b>{active.title}</b><span>{active.valueLabel ? `${active.valueLabel} · ` : ""}{formatLeft(active.endAt, now)} · {(active.distanceMiles ?? 0).toFixed(1)} mi</span></>)
           : <span>{items.length ? "Tap a glowing dot to lock on" : "Try a bigger radius or check back soon"}</span>}
       </div>
       <div className="legend">
-        {Object.entries(COLORS).map(([k, c]) => <span key={k} style={{ color: c }}><em dangerouslySetInnerHTML={{ __html: charSvg(k, 22) }} /><u>{k === "coupons" ? "Coupons" : k[0].toUpperCase() + k.slice(1)}</u></span>)}
+        {Object.entries(COLORS).filter(([k]) => items.some(i => i.type === k)).map(([k, c]) => <span key={k} style={{ color: c }}><em dangerouslySetInnerHTML={{ __html: charSvg(k, 22) }} /><u>{k === "coupons" ? "Coupons" : k[0].toUpperCase() + k.slice(1)}</u></span>)}
       </div>
     </section>
   );

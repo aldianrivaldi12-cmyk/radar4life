@@ -317,3 +317,11 @@ main:focus{outline:none}
 .blip.clu.on em{box-shadow:0 0 0 3px #fff,0 0 18px var(--c)}
 .k{display:none}
 .sweep{opacity:.6}
+
+/* photo and website on offer cards */
+.photo{margin:0 0 10px;border-radius:18px;overflow:hidden;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.photo img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.photo figcaption{font-size:11px;padding:4px 10px;color:var(--muted)}
+.photo figcaption a{color:inherit}
+.acts{flex-wrap:wrap}
+.acts .web{flex:1 1 100%;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;border:1.5px solid var(--signal-ink);color:var(--signal-ink);background:transparent;font-weight:650;text-decoration:none}

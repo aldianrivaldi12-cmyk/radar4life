@@ -33,6 +33,26 @@ const QUERIES = [
 
 const clean = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
 
+// The place's own website, only http(s), kept short.
+function siteOf(tags: Record<string, unknown>): string | undefined {
+  const raw = clean(tags.website) || clean(tags["contact:website"]);
+  if (!raw) return undefined;
+  const u = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try { const x = new URL(u); return x.hostname.includes(".") && u.length <= 300 ? x.toString() : undefined; } catch { return undefined; }
+}
+// A photo only when the tag points at a file on Wikimedia Commons (free licences). The credit link goes to the file page, which names author and licence.
+function photoOf(tags: Record<string, unknown>): { imageUrl: string; imagePage: string } | null {
+  const tag = clean(tags.wikimedia_commons);
+  const viaImage = /commons\.wikimedia\.org\/wiki\/(File:[^?#]+)/i.exec(clean(tags.image))?.[1];
+  const file = /^File:.{3,200}$/.test(tag) ? tag : viaImage ? decodeURIComponent(viaImage) : "";
+  if (!file) return null;
+  const name = file.slice(5).replace(/ /g, "_");
+  return {
+    imageUrl: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}?width=640`,
+    imagePage: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(name)}`,
+  };
+}
+
 function toCandidate(el: any, end: number): Candidate | null {
   const tags = el?.tags ?? {};
   const lat = Number(el.lat ?? el.center?.lat), lng = Number(el.lon ?? el.center?.lon);
@@ -54,6 +74,8 @@ function toCandidate(el: any, end: number): Candidate | null {
     postcode: clean(tags["addr:postcode"]) || undefined,
     lat, lng, endAt: end, valueLabel: value,
     sourceUrl: `https://www.openstreetmap.org/${el.type}/${el.id}`,
+    website: siteOf(tags),
+    ...(photoOf(tags) ?? {}),
   };
 }
 
@@ -91,19 +113,20 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   if (!ok || !els.length) { await mark("err"); throw new Error(lastErr); }
   if (ok < QUERIES.length) lastErr = `only ${ok} of ${QUERIES.length} queries answered`; // partial data still helps; unseen places simply wait for the next run
 
-  const seen = new Map<string, number>();
-  const rows = await env.DB.prepare("SELECT m.ext_id AS id, i.checked_at AS c FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source='osm'")
-    .all<{ id: string; c: number }>();
-  for (const x of rows.results ?? []) seen.set(x.id, x.c);
+  const seen = new Map<string, { c: number; w: string | null; im: string | null }>();
+  const rows = await env.DB.prepare("SELECT m.ext_id AS id, i.checked_at AS c, i.website AS w, i.image_url AS im FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source='osm'")
+    .all<{ id: string; c: number; w: string | null; im: string | null }>();
+  for (const x of rows.results ?? []) seen.set(x.id, x);
 
   const end = t + KEEP_DAYS * 86400;
   const fresh: Candidate[] = [], stale: Candidate[] = [];
   for (const el of els) {
     const c = toCandidate(el, end);
     if (!c) continue;
-    const c0 = seen.get(c.extId);
-    if (c0 === undefined) fresh.push(c);
-    else if (t - c0 > REFRESH_AFTER) stale.push(c);
+    const old = seen.get(c.extId);
+    if (old === undefined) fresh.push(c);
+    // saved again when it is old, or when OpenStreetMap now has a website or photo we have not stored
+    else if (t - old.c > REFRESH_AFTER || (old.w ?? null) !== (c.website ?? null) || (old.im ?? null) !== (c.imageUrl ?? null)) stale.push(c);
   }
   // Home market first: places nearest Brighton are saved before the rest of the UK.
   const d2 = (c: Candidate) => (c.lat! - 50.83) ** 2 + ((c.lng! + 0.14) * 0.63) ** 2;

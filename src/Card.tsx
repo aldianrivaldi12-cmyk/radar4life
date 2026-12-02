@@ -36,6 +36,12 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
         <span className="chIn" dangerouslySetInnerHTML={{ __html: charSvg(item.type, 30) }} />
       </div>
       <div className="offerBody">
+        {item.imageUrl && (
+          <figure className="photo">
+            <img src={item.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e => { (e.currentTarget.parentElement as HTMLElement).hidden = true; }} />
+            {item.imagePage && <figcaption><a href={item.imagePage} target="_blank" rel="noopener noreferrer">Photo: Wikimedia Commons</a></figcaption>}
+          </figure>
+        )}
         <div className="offerHead">
           <h3>{item.title}</h3>
           {item.valueLabel && <span className="valueBig">{item.valueLabel}</span>}
@@ -58,6 +64,7 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
         {voteErr && <div className="trust" role="alert">{voteErr}</div>}
         <div className="acts">
           {code && <button className="ghost" onClick={copy}>{copied ? "Copied" : `Copy ${code}`}</button>}
+          {!item.online && item.website && <a className="web" href={item.website} target="_blank" rel="noopener noreferrer nofollow">Visit website</a>}
           {item.online && item.sourceUrl && <a className="save" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
           <button className="ghost" onClick={() => { shareOffer(item, now).catch(() => { /* share cancelled or unsupported */ }); }} aria-label="Share this offer"><Share2 size={15} /> Share</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>

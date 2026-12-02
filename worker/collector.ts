@@ -16,6 +16,9 @@ export type Candidate = {
   valueLabel: string;
   savingPence?: number;
   sourceUrl?: string;
+  website?: string;   // the place's own website
+  imageUrl?: string;  // only from sources that allow reuse (Wikimedia Commons, ticketing and affiliate feeds)
+  imagePage?: string; // page that names the author and licence of the image
   online?: boolean; // no place: shown in the Online section, never in nearby search
 };
 
@@ -206,14 +209,14 @@ async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "
   const title = c.title.slice(0, 140), place = c.placeName.slice(0, 100), value = c.valueLabel.slice(0, 30);
   const known = await env.DB.prepare("SELECT item_id FROM ext_map WHERE source=? AND ext_id=?").bind(source, c.extId).first<{ item_id: number }>();
   if (known) {
-    await env.DB.prepare("UPDATE items SET title=?, place_name=?, end_at=?, value_label=?, saving_pence=?, source_url=?, checked_at=? WHERE id=?")
-      .bind(title, place, c.endAt, value, c.savingPence ?? 0, c.sourceUrl ?? null, t, known.item_id).run();
+    await env.DB.prepare("UPDATE items SET title=?, place_name=?, end_at=?, value_label=?, saving_pence=?, source_url=?, website=?, image_url=?, image_page=?, checked_at=? WHERE id=?")
+      .bind(title, place, c.endAt, value, c.savingPence ?? 0, c.sourceUrl ?? null, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, t, known.item_id).run();
     return "saved";
   }
   const res = await env.DB.prepare(
-    `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,?)`
-  ).bind(c.type, c.category, title, place, pc || "-", lat, lng, c.startAt ?? t, c.endAt, value, c.savingPence ?? 0, source, c.sourceUrl ?? null, t, t, online ? 1 : 0).run();
+    `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online,website,image_url,image_page)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,?,?,?,?)`
+  ).bind(c.type, c.category, title, place, pc || "-", lat, lng, c.startAt ?? t, c.endAt, value, c.savingPence ?? 0, source, c.sourceUrl ?? null, t, t, online ? 1 : 0, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null).run();
   await env.DB.prepare("INSERT OR REPLACE INTO ext_map (source, ext_id, item_id) VALUES (?,?,?)")
     .bind(source, c.extId, res.meta.last_row_id).run();
   return "saved";

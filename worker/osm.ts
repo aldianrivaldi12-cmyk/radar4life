@@ -13,7 +13,13 @@ import type { Candidate } from "./collector";
 */
 
 const UA = "Radar4Life/1.0 (hello@radar4life.com)";
-const ENDPOINT = "https://overpass-api.de/api/interpreter";
+// Public Overpass servers, tried in order (the main one is often overloaded): a Britain and Ireland instance first,
+// then the main instance, then private.coffee. See wiki.openstreetmap.org/wiki/Overpass_API for each one's rules.
+const ENDPOINTS = [
+  "https://overpass.atownsend.org.uk/api/interpreter",
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+];
 const KEEP_DAYS = 45;
 const BATCH = 100;           // candidates handed to the pipeline per run (D1 call budget)
 const REFRESH_AFTER = 10 * 86400;
@@ -59,14 +65,20 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
 
   let els: any[];
   try {
-    const r = await fetch(env.OVERPASS_URL || ENDPOINT, {
-      method: "POST",
-      headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded" },
-      body: "data=" + encodeURIComponent(QUERY),
-    });
-    if (r.status === 429 || r.status === 406) throw new Error("Overpass asked us to slow down");
-    if (!r.ok) throw new Error(`Overpass HTTP ${r.status}`);
-    const d = (await r.json()) as any;
+    let d: any = null, lastErr = "no server answered";
+    for (const url of env.OVERPASS_URL ? [env.OVERPASS_URL] : ENDPOINTS) {
+      try {
+        const r = await fetch(url, {
+          method: "POST",
+          headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded" },
+          body: "data=" + encodeURIComponent(QUERY),
+        });
+        if (!r.ok) { lastErr = `Overpass HTTP ${r.status}`; continue; }
+        d = await r.json();
+        break;
+      } catch (e) { lastErr = e instanceof Error ? e.message : String(e); }
+    }
+    if (!d) throw new Error(lastErr);
     els = Array.isArray(d?.elements) ? d.elements : [];
     if (!els.length) throw new Error("Overpass returned no elements");
   } catch (e) {

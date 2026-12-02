@@ -356,3 +356,13 @@ main:focus{outline:none}
 .offer .where{font-size:13px;margin-top:2px}
 .offer .acts.mini{margin-top:8px}
 .offer .acts.mini .save,.offer .acts.mini .ghost{padding:6px 14px;font-size:13px;min-height:0}
+/* smaller everywhere: shorter radar, tighter panels and pills */
+.hunt{aspect-ratio:4/3}
+.scope{padding:12px 10px 10px;border-radius:26px;margin:4px -2px 8px}
+.scopeNum{font-size:24px}.scopeLbl{font-size:13px;margin-top:2px}
+.peek{margin-top:6px;min-height:34px;font-size:13px}
+.legend{margin-top:4px}
+.panel{padding:10px 12px !important;border-radius:20px !important}
+.panel .row select,.panel .pill,.panel input{padding-top:6px;padding-bottom:6px;font-size:14px}
+.seg .pill,.chips .pill{padding:6px 12px;font-size:13px}
+.seg,.chips{gap:6px;padding-bottom:4px}

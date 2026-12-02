@@ -62,6 +62,8 @@ function photoOf(tags: Record<string, unknown>): { imageUrl: string; imagePage: 
 }
 
 const WD = new Map<string, string>(); // extId -> Wikidata id, from the place's own OpenStreetMap tag
+// Each place gets its own end date, 45 to 59 days ahead (fixed per place), so a failed refresh never empties the radar on one day.
+const spread = (extId: string) => { let h = 0; for (const ch of extId) h = (h * 31 + ch.charCodeAt(0)) % 15; return h * 86400; };
 function toCandidate(el: any, end: number): Candidate | null {
   const tags = el?.tags ?? {};
   const lat = Number(el.lat ?? el.center?.lat), lng = Number(el.lon ?? el.center?.lon);
@@ -89,7 +91,7 @@ function toCandidate(el: any, end: number): Candidate | null {
     extId: `${el.type}/${el.id}`,
     type: "free", category, title, placeName: place,
     postcode: clean(tags["addr:postcode"]) || undefined,
-    lat, lng, endAt: end, valueLabel: value,
+    lat, lng, endAt: end + spread(`${el.type}/${el.id}`), valueLabel: value,
     sourceUrl: `https://www.openstreetmap.org/${el.type}/${el.id}`,
     website: siteOf(tags),
     hours: clean(tags.opening_hours).slice(0, 250) || undefined,
@@ -280,6 +282,7 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   // Home market first: places nearest Brighton are saved before the rest of the UK.
   const d2 = (c: Candidate) => (c.lat! - 50.83) ** 2 + ((c.lng! + 0.14) * 0.63) ** 2;
   fresh.sort((a, b) => d2(a) - d2(b));
+  stale.sort((a, b) => (seen.get(a.extId)?.c ?? 0) - (seen.get(b.extId)?.c ?? 0)); // the longest-unseen places are refreshed first
   changed.sort((a, b) => d2(a) - d2(b));
   const all = [...changed, ...fresh, ...stale]; // places that gained a website or photo come first
   await mark(String(Math.max(0, all.length - BATCH)));

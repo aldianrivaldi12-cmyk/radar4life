@@ -206,15 +206,41 @@ const handler = {
       ctx.waitUntil((async () => { await ensureSchema(env); await runCollectors(env, OSM_ADAPTERS); })());
       return;
     }
-    ctx.waitUntil((async () => { await ensureSchema(env); await cleanup(env); await runCollectors(env); await notifyAll(env); })());
+    ctx.waitUntil((async () => { await ensureSchema(env); await cleanup(env); await runCollectors(env); await watchSources(env).catch(e => Sentry.captureException(e)); await notifyAll(env); })());
   },
 };
+
+// Counts only, nothing personal: what each source holds, when it last ran cleanly, and what expires within a week.
+async function sourceHealth(env: Env) {
+  const t = now();
+  const live = await env.DB.prepare("SELECT source, COUNT(*) n, MAX(checked_at) newest, SUM(end_at < ?) soon FROM items WHERE hidden=0 AND end_at>? GROUP BY source").bind(t + 7 * 86400, t).all<{ source: string; n: number; newest: number; soon: number }>();
+  const runs = await env.DB.prepare("SELECT source, MAX(CASE WHEN error IS NULL THEN ran_at END) ok, MAX(ran_at) last FROM source_runs GROUP BY source").all<{ source: string; ok: number | null; last: number }>();
+  const byRun = new Map((runs.results ?? []).map(r => [r.source, r]));
+  return (live.results ?? []).map(r => ({ source: r.source, live: r.n, expiringIn7Days: r.soon, newestCheckAgoHours: Math.round((t - r.newest) / 360) / 10, lastCleanRunAgoHours: byRun.get(r.source)?.ok ? Math.round((t - byRun.get(r.source)!.ok!) / 360) / 10 : null }));
+}
+// Tells Sentry when a source has gone quiet (checked at most every 6 hours), so a silent failure is not found by visitors first.
+async function watchSources(env: Env) {
+  const t = now();
+  const last = await env.DB.prepare("SELECT updated FROM oa_cursor WHERE feed='health_alert'").first<{ updated: number }>();
+  if (last && t - last.updated < 6 * 3600) return;
+  const limit: Record<string, number> = { osm: 36 * 3600, openactive: 6 * 3600 };
+  const quiet = (await sourceHealth(env)).filter(s => limit[s.source] && s.newestCheckAgoHours * 3600 > limit[s.source]);
+  const risky = (await sourceHealth(env)).filter(s => s.live > 0 && s.expiringIn7Days / s.live > 0.5);
+  if (quiet.length || risky.length) {
+    Sentry.captureMessage(`Radar4Life sources need attention: ${[...quiet.map(s => `${s.source} quiet`), ...risky.map(s => `${s.source} mostly expiring in 7 days`)].join(", ")}`, "warning");
+    await env.DB.prepare("INSERT OR REPLACE INTO oa_cursor (feed, next, updated) VALUES ('health_alert', ?, ?)").bind("sent", t).run();
+  }
+}
 
 async function route(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const p = url.pathname;
     try {
-      if (p === "/api/health" && req.method === "GET") { await ensureSchema(env); await env.DB.prepare("SELECT 1").first(); return json({ ok: true, at: now() }); }
+      if (p === "/api/health" && req.method === "GET") {
+        await ensureSchema(env); await env.DB.prepare("SELECT 1").first();
+        if (url.searchParams.get("full") !== "1") return json({ ok: true, at: now() });
+        return json({ ok: true, at: now(), sources: await sourceHealth(env) });
+      }
       if (req.method !== "GET" && req.method !== "HEAD" && !sameOrigin(req, url)) return json({ error: "Not allowed" }, 403);
       await ensureSchema(env);
       const authRes = await handleAuth(req, env, url);

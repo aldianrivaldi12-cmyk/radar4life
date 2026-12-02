@@ -10,7 +10,7 @@ export function setTheme(t: Theme) {
   const old = document.getElementById("darkcss");
   if (t === "dark" && !old) {
     const l = document.createElement("link");
-    l.rel = "stylesheet"; l.id = "darkcss"; l.href = "/dark.css?v=1";
+    l.rel = "stylesheet"; l.id = "darkcss"; l.href = "/dark.css?v=3";
     document.head.appendChild(l);
   }
   if (t === "light" && old) old.remove();

@@ -7,7 +7,7 @@
   if (m) m.setAttribute("content", d ? "#060d18" : "#edf0f5");
   if (d) {
     var l = document.createElement("link");
-    l.rel = "stylesheet"; l.id = "darkcss"; l.href = "/dark.css?v=1";
+    l.rel = "stylesheet"; l.id = "darkcss"; l.href = "/dark.css?v=3";
     document.head.appendChild(l);
   }
 })();

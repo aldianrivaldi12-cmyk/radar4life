@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { charSvg } from "./chars";
 import { type Item, type Loc, formatLeft } from "./lib";
 
-const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
+export const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 
 export function Scope({ loc, items, radius, activeId, now, onPick, onRadius }: {
   loc: Loc; items: Item[]; radius: number; activeId: number | null; now: number; onPick: (id: number) => void; onRadius: (r: number) => void;

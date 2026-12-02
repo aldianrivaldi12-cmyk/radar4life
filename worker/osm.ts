@@ -80,6 +80,26 @@ function toCandidate(el: any, end: number): Candidate | null {
   };
 }
 
+// Websites from OpenStreetMap can be long gone. Each new site gets one quick request; only a clear "not found" (404/410)
+// or a domain that does not answer drops it. Slow, blocked (403/429) or unsure sites are kept. A dropped site is stored as "".
+async function checkSites(batch: Candidate[]) {
+  await Promise.all(batch.filter(c => c.website).map(async c => {
+    const ask = async (method: string) => {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 6000);
+      try { return await fetch(c.website!, { method, redirect: "follow", signal: ctl.signal, headers: { "user-agent": UA } }); }
+      finally { clearTimeout(timer); }
+    };
+    try {
+      let r = await ask("HEAD");
+      if (r.status === 405 || r.status === 501 || r.status === 404) r = await ask("GET"); // some servers refuse HEAD
+      if (r.status === 404 || r.status === 410) c.website = "";
+    } catch (e) {
+      // a timeout is not proof; a refused or unknown domain is
+      if (!(e instanceof Error && e.name === "AbortError")) c.website = "";
+    }
+  }));
+}
+
 // OpenStreetMap tags can point at files that were renamed or deleted on Commons, so every photo is checked with one
 // Commons API call per 50 files before it is saved. A missing file is stored as "" (checked, no photo) so it is not retried each run.
 async function checkPhotos(batch: Candidate[]) {
@@ -149,7 +169,7 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
     const old = seen.get(c.extId);
     if (old === undefined) fresh.push(c);
     // saved again when it is old, or when OpenStreetMap now has a website or photo we have not stored
-    else if ((old.w ?? null) !== (c.website ?? null) || (old.im !== "" && (old.im ?? null) !== (c.imageUrl ?? null))) changed.push(c);
+    else if ((old.w !== "" && (old.w ?? null) !== (c.website ?? null)) || (old.im !== "" && (old.im ?? null) !== (c.imageUrl ?? null))) changed.push(c);
     else if (t - old.c > REFRESH_AFTER) stale.push(c);
   }
   // Home market first: places nearest Brighton are saved before the rest of the UK.
@@ -159,6 +179,6 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   const all = [...changed, ...fresh, ...stale]; // places that gained a website or photo come first
   await mark(String(Math.max(0, all.length - BATCH)));
   const out = all.slice(0, BATCH);
-  await checkPhotos(out);
+  await Promise.all([checkPhotos(out), checkSites(out)]);
   return out;
 }

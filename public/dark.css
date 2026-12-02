@@ -59,3 +59,18 @@ button.pill.on{background:var(--signal);color:#04281c;border-color:var(--signal)
 .offer .save{background:var(--signal);color:#04281c}
 .offer .save.on{background:transparent;color:var(--signal);box-shadow:inset 0 0 0 1px var(--signal)}
 
+
+/* the radar keeps its dark look in the dark theme */
+.hunt{background:#0a1424;box-shadow:inset 0 0 0 1px rgba(25,211,142,.25)}
+.huntMap,.huntMap .leaflet-container,.huntMap.leaflet-container{background:#0a1424}
+.huntMap .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) saturate(.25) brightness(.5) contrast(.8)}
+.vig{background:radial-gradient(circle at 50% 50%,transparent 45%,rgba(6,13,24,.85) 100%)}
+.sweep{opacity:.6}
+.meDot{background:#eef2f7;border:3px solid #060d18;box-shadow:0 0 0 7px rgba(238,242,247,.18)}
+.blip .ch{filter:drop-shadow(0 0 7px var(--c))}
+.blip.clu em{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 26%,transparent),0 0 14px color-mix(in srgb,var(--c) 50%,transparent)}
+.blip.clu.on em{box-shadow:0 0 0 3px #fff,0 0 18px var(--c)}
+.zoomRow{background:rgba(10,20,36,.85);box-shadow:none}
+.zoomRow button,.zoomRow span{color:#93a4bb}
+.zoomRow button.on{color:#06121f}
+.osm{color:#93a4bb}

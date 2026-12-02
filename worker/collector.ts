@@ -184,7 +184,10 @@ const osm: Adapter = {
   fetch: env => fetchOsm(env),
 };
 
-export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts, openactive, osm];
+// Each Worker invocation may make a limited number of subrequests (every D1 query counts), so the heavy
+// OpenStreetMap adapter runs in its own cron invocation (15 and 45 minutes past), apart from the others.
+export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts, openactive];
+export const OSM_ADAPTERS: Adapter[] = [osm];
 
 /* ---------- Pipeline: clean, de-duplicate, save ---------- */
 async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "skipped"> {

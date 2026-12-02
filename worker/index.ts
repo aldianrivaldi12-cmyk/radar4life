@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/cloudflare";
-import { runCollectors } from "./collector";
+import { runCollectors, OSM_ADAPTERS } from "./collector";
 import { OA_SCHEMA } from "./openactive";
 import { notifyAll, pushReady } from "./push";
 import { SEO_ROUTES, type SeoItem, seoCity, seoPath, withSeo } from "./seo";
@@ -196,7 +196,11 @@ const handler = {
     if (!seo || res.status !== 200) return res;
     try { return withSeo(res, path, await seoItems(env, path)); } catch (e) { Sentry.captureException(e); return res; }
   },
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    if (event.cron === "15,45 * * * *") {
+      ctx.waitUntil((async () => { await ensureSchema(env); await runCollectors(env, OSM_ADAPTERS); })());
+      return;
+    }
     ctx.waitUntil((async () => { await ensureSchema(env); await cleanup(env); await runCollectors(env); await notifyAll(env); })());
   },
 };

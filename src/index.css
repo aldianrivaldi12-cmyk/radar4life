@@ -345,3 +345,14 @@ main:focus{outline:none}
 .photo.art{display:grid;place-items:center;aspect-ratio:16/9;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 30%,#fff),color-mix(in srgb,var(--c) 10%,#fff))}
 .photo.art .ch{filter:drop-shadow(0 6px 10px rgba(6,18,31,.25))}
 .photo.art{color:var(--c)}
+
+/* compact card: small picture, short text, details on tap */
+.offer{padding:12px;gap:12px;margin-top:10px;border-radius:20px;align-items:flex-start}
+.offer .thumb{width:72px;height:72px;flex:none;border-radius:16px;object-fit:cover;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.offer .thumb.art{display:grid;place-items:center;aspect-ratio:auto;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 30%,#fff),color-mix(in srgb,var(--c) 10%,#fff));color:var(--c);overflow:hidden}
+.offer h3{font-size:16px;line-height:1.2}
+.offer .valueBig{font-size:12px;padding:3px 9px}
+.offer .timeLeft{font-size:13px;margin-top:2px}
+.offer .where{font-size:13px;margin-top:2px}
+.offer .acts.mini{margin-top:8px}
+.offer .acts.mini .save,.offer .acts.mini .ghost{padding:6px 14px;font-size:13px;min-height:0}

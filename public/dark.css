@@ -76,3 +76,4 @@ button.pill.on{background:var(--signal);color:#04281c;border-color:var(--signal)
 .osm{color:#93a4bb}
 .photo.art{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 28%,#0a1424),color-mix(in srgb,var(--c) 8%,#0a1424))}
 .photo.art{color:var(--c)}
+.offer .thumb.art{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 28%,#0a1424),color-mix(in srgb,var(--c) 8%,#0a1424))}

@@ -140,7 +140,7 @@ async function checkPhotos(batch: Candidate[]) {
   const withPhoto = batch.filter(c => c.imagePage);
   for (let i = 0; i < withPhoto.length; i += 50) {
     const part = withPhoto.slice(i, i + 50);
-    const titleOf = (c: Candidate) => decodeURIComponent(c.imagePage!.split("/wiki/")[1] ?? "").replace(/_/g, " ");
+    const titleOf = (c: Candidate) => decodeURIComponent((c.imagePage!.split("/wiki/")[1] ?? "").replace(/#nearby$/, "")).replace(/_/g, " ");
     try {
       const r = await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&redirects=1&titles=" + encodeURIComponent(part.map(titleOf).join("|")),
         { headers: { "user-agent": UA } });
@@ -154,6 +154,30 @@ async function checkPhotos(batch: Candidate[]) {
       }
     } catch { /* leave the photos as they are; the app hides a broken picture */ }
   }
+}
+
+
+// Many places have no photo of their own. Wikimedia Commons (free licences, author credited on the file page) holds geotagged photos,
+// so a photo taken within 50 m of the place is used and marked "nearby" (the page link ends in #nearby, the app says so).
+// One request per place, so only PHOTO_PER_RUN places are looked up each run. No photo found is stored as "" so it is not asked again.
+const PHOTO_PER_RUN = 40;
+const NOT_A_PHOTO = /map|logo|diagram|plan\b|sign\b|poster|screenshot|flag|coat of arms|\.svg|\.pdf|\.tif|chart|graph|scan|document/i;
+async function enrichNearbyPhotos(batch: Candidate[]) {
+  const todo = batch.filter(c => c.imageUrl === undefined && Number.isFinite(c.lat) && Number.isFinite(c.lng)).slice(0, PHOTO_PER_RUN);
+  await Promise.all(todo.map(async c => {
+    try {
+      const r = await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=geosearch&ggsnamespace=6&ggsradius=50&ggslimit=8"
+        + `&ggscoord=${c.lat}%7C${c.lng}&prop=imageinfo&iiprop=url%7Cmime&iiurlwidth=640`, { headers: { "user-agent": UA } });
+      if (!r.ok) return; // try again next run
+      const d = (await r.json()) as any;
+      const pages = Object.values<any>(d?.query?.pages ?? {}).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+      const pick = pages.find(p => p?.imageinfo?.[0]?.mime === "image/jpeg" && !NOT_A_PHOTO.test(String(p.title)));
+      if (!pick) { c.imageUrl = ""; return; }
+      const name = String(pick.title).replace(/^File:/, "").replace(/ /g, "_");
+      c.imageUrl = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}?width=640`;
+      c.imagePage = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(name)}#nearby`;
+    } catch { /* leave it for the next run */ }
+  }));
 }
 
 // Unnamed fridges and book swaps often have no address, and most places have no postcode tag. postcodes.io (open data, no key)
@@ -224,6 +248,7 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   for (const x of rows.results ?? []) seen.set(x.id, x);
 
   const end = t + KEEP_DAYS * 86400;
+  let photoQuota = PHOTO_PER_RUN;
   const fresh: Candidate[] = [], stale: Candidate[] = [], changed: Candidate[] = [];
   for (const el of els) {
     const c = toCandidate(el, end);
@@ -233,6 +258,7 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
     // saved again when it is old, or when OpenStreetMap now has a website or photo we have not stored
     else if ((c.website && old.w !== "" && old.w !== c.website) || (c.imageUrl && old.im !== "" && old.im !== c.imageUrl)
       || (WD.has(c.extId) && (old.w == null || old.im == null))) changed.push(c); // new tag, or never looked up on Wikidata
+    else if (old.im == null && photoQuota > 0 && t - old.c > 1800) { photoQuota--; changed.push(c); } // never looked for a nearby photo
     else if ((old.pc === "-" || old.pn === "See map") && t - old.c > 6 * 3600) changed.push(c); // no postcode or area yet: fill it in (retried at most every 6 hours)
     else if (t - old.c > REFRESH_AFTER) stale.push(c);
   }
@@ -245,6 +271,7 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   const out = all.slice(0, BATCH);
   await enrichWikidata(out);
   await enrichArea(out);
+  await enrichNearbyPhotos(out);
   await Promise.all([checkPhotos(out), checkSites(out)]);
   for (const c of out) if (WD.has(c.extId)) { c.website ??= ""; c.imageUrl ??= ""; } // looked up: do not ask again every run
   return out;

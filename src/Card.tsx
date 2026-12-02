@@ -69,7 +69,7 @@ export function Card({ item, now, saved, reported, active, hero, idx, onSave, on
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>
           <button className={"save" + (saved ? " on" : "")} onClick={onSave}>{saved ? "Saved" : "Save"}</button>
         </div>
-        {item.imageUrl && !photoBad && item.imagePage && <div className="trust"><a href={item.imagePage} target="_blank" rel="noopener noreferrer">Photo: Wikimedia Commons</a></div>}
+        {item.imageUrl && !photoBad && item.imagePage && <div className="trust"><a href={item.imagePage} target="_blank" rel="noopener noreferrer">{item.imagePage.endsWith("#nearby") ? "Nearby photo" : "Photo"}: Wikimedia Commons</a></div>}
         </>}
         <div className="acts mini">
           {!open && <button className={"save" + (saved ? " on" : "")} onClick={onSave}>{saved ? "Saved" : "Save"}</button>}

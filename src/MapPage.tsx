@@ -1,47 +1,56 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { formatLeft, useLocation, useNow, useRadius, type Item } from "./lib";
-import { useOffers } from "./Pages";
+import { fetchItems, formatLeft, useLocation, useNow, useSaved, type Item } from "./lib";
 import { COLORS } from "./Scope";
+import { charSvg } from "./chars";
 
-// Nearby offers share one numbered bubble; tapping a bubble zooms in on its offers. Single offers are dots with a small card.
-function popupFor(i: Item, now: number) {
-  const d = document.createElement("div");
-  const b = document.createElement("b"); b.textContent = i.title;
-  const s = document.createElement("div"); s.textContent = `${i.placeName} · ${formatLeft(i.endAt, now)}`;
-  d.append(b, s);
-  if (!i.online && i.website) {
-    const a = document.createElement("a");
-    a.href = i.website; a.target = "_blank"; a.rel = "noopener noreferrer nofollow"; a.textContent = "Visit website";
-    a.style.display = "block"; a.style.marginTop = "6px";
-    d.append(a);
-  }
-  return d;
-}
+const TYPES: [string, string][] = [["", "All"], ["free", "Free"], ["events", "Events"], ["deals", "Deals"], ["coupons", "Coupons"]];
+const mapsLink = (i: Item) => `https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}`;
 
+// A map to explore freely: drag or zoom anywhere in the UK and the places in view load. Nearby pins share one numbered bubble;
+// tapping a pin opens a card at the bottom with photo, time left and directions.
 export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const el = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const drawRef = useRef<() => void>(() => {});
   const now = useNow();
-  const [radius] = useRadius();
-  const { items } = useOffers({ lat: String(geo.loc.lat), lng: String(geo.loc.lng), radius: String(radius) }, `${geo.loc.lat},${geo.loc.lng},${radius}`);
+  const saved = useSaved();
+  const [type, setType] = useState("");
+  const [seen, setSeen] = useState<Map<number, Item>>(new Map());
+  const [pick, setPick] = useState<Item | null>(null);
+  const [busy, setBusy] = useState(false);
+  const typeRef = useRef(type); typeRef.current = type;
+  const pickRef = useRef<number | null>(null); pickRef.current = pick?.id ?? null;
+  const itemsRef = useRef<Item[]>([]);
+  itemsRef.current = [...seen.values()].filter(i => !i.online && (!type || i.type === type));
+
+  // Load what is in view (centre and radius of the visible area), merge with what was already loaded.
+  const load = async () => {
+    const map = mapRef.current; if (!map) return;
+    const c = map.getCenter(), b = map.getBounds();
+    const miles = Math.min(60, Math.max(1, c.distanceTo(b.getNorthEast()) / 1609.34));
+    setBusy(true);
+    try {
+      const got = await fetchItems({ lat: String(c.lat), lng: String(c.lng), radius: miles.toFixed(1) });
+      setSeen(prev => { const n = new Map(prev); for (const i of got) n.set(i.id, i); return n; });
+    } catch { /* keep what is already on the map */ } finally { setBusy(false); }
+  };
+
   useEffect(() => {
     if (!el.current) return;
-    const list = (items ?? []).filter(i => !i.online);
-    const map = L.map(el.current, { zoomControl: true });
+    const map = L.map(el.current, { zoomControl: false });
+    mapRef.current = map;
+    L.control.zoom({ position: "topright" }).addTo(map);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(map);
     const you: [number, number] = [geo.loc.lat, geo.loc.lng];
-    L.circleMarker(you, { radius: 8, color: "#ffffff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 }).addTo(map).bindPopup("You");
-    // Show the offers and you, not a fixed zoom with empty sea around them.
-    const bounds = L.latLngBounds([you, ...list.map(i => [i.lat, i.lng] as [number, number])]);
-    if (list.length) map.fitBounds(bounds, { padding: [34, 34], maxZoom: 15, animate: false });
-    else map.setView(you, 13, { animate: false });
-
+    L.circleMarker(you, { radius: 8, color: "#ffffff", weight: 3, fillColor: "#2563eb", fillOpacity: 1, interactive: false }).addTo(map);
+    map.setView(you, 13, { animate: false });
     const layer = L.layerGroup().addTo(map);
     const draw = () => {
       layer.clearLayers();
       const CELL = 46, cells = new Map<string, Item[]>();
-      for (const i of list) {
+      for (const i of itemsRef.current) {
         const p = map.latLngToContainerPoint([i.lat, i.lng]);
         const k = `${Math.floor(p.x / CELL)}:${Math.floor(p.y / CELL)}`;
         const c = cells.get(k); if (c) c.push(i); else cells.set(k, [i]);
@@ -49,20 +58,57 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       cells.forEach(group => {
         const first = group[0], col = COLORS[first.type] ?? "#1fc98b";
         if (group.length === 1) {
-          L.circleMarker([first.lat, first.lng], { radius: 9, color: "#ffffff", weight: 3, fillColor: col, fillOpacity: 1 }).addTo(layer).bindPopup(popupFor(first, now));
+          const on = pickRef.current === first.id;
+          L.circleMarker([first.lat, first.lng], { radius: on ? 12 : 9, color: "#ffffff", weight: 3, fillColor: col, fillOpacity: 1, bubblingMouseEvents: false })
+            .on("click", () => setPick(first)).addTo(layer);
           return;
         }
         const lat = group.reduce((t, x) => t + x.lat, 0) / group.length, lng = group.reduce((t, x) => t + x.lng, 0) / group.length;
         L.marker([lat, lng], {
-          icon: L.divIcon({ className: "", html: `<span class="mapClu" style="--c:${col}">${group.length}</span>`, iconSize: [34, 34], iconAnchor: [17, 17] }),
-          title: `${group.length} offers here`,
-        }).on("click", () => map.fitBounds(L.latLngBounds(group.map(g => [g.lat, g.lng] as [number, number])), { padding: [50, 50], maxZoom: 17 })).addTo(layer);
+          icon: L.divIcon({ className: "", html: `<span class="mapClu" style="--c:${col}">${group.length}</span>`, iconSize: [34, 34], iconAnchor: [17, 17] }), bubblingMouseEvents: false,
+          title: `${group.length} places here`,
+        }).on("click", () => map.fitBounds(L.latLngBounds(group.map(g => [g.lat, g.lng] as [number, number])), { padding: [60, 60], maxZoom: 17 })).addTo(layer);
       });
     };
-    draw();
+    drawRef.current = draw;
+    let t: ReturnType<typeof setTimeout>;
     map.on("zoomend", draw);
-    return () => { map.remove(); };
+    map.on("moveend", () => { clearTimeout(t); t = setTimeout(load, 450); });
+    map.on("click", () => setPick(null));
+    load();
+    return () => { clearTimeout(t); map.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, geo.loc.lat, geo.loc.lng]);
-  return (<><h2>Map</h2><div ref={el} className="map" /></>);
+  }, [geo.loc.lat, geo.loc.lng]);
+
+  useEffect(() => { drawRef.current(); }, [seen, type, pick]);
+
+  const count = itemsRef.current.length;
+  return (
+    <div className="exMapWrap">
+      <div ref={el} className="exMap" />
+      <div className="exChips" role="group" aria-label="Show on map">
+        {TYPES.map(([v, l]) => <button key={v} className={"pill" + (type === v ? " on" : "")} onClick={() => { setType(v); setPick(null); }}>{l}</button>)}
+        <span className="exCount" aria-live="polite">{busy ? "Loading…" : `${count} on map`}</span>
+      </div>
+      <button className="exLocate" aria-label="Back to my location" onClick={() => mapRef.current?.setView([geo.loc.lat, geo.loc.lng], 14)}>◎</button>
+      {pick && (
+        <div className="exSheet" role="dialog" aria-label={pick.title}>
+          {pick.imageUrl ? <img src={pick.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
+            : <div className="exArt" style={{ "--c": COLORS[pick.type] ?? "#1fc98b" } as React.CSSProperties} dangerouslySetInnerHTML={{ __html: charSvg(pick.type, 44) }} />}
+          <div className="exBody">
+            <h3>{pick.title}</h3>
+            <div className="where">{pick.placeName}{pick.distanceMiles != null ? `, ${pick.distanceMiles.toFixed(1)} mi from you` : ""}</div>
+            <div className="timeLeft">{pick.valueLabel ? `${pick.valueLabel} · ` : ""}{formatLeft(pick.endAt, now)}</div>
+            <div className="acts">
+              <a className="save wide" href={mapsLink(pick)} target="_blank" rel="noopener noreferrer">Directions</a>
+              {pick.website && <a className="web" href={pick.website} target="_blank" rel="noopener noreferrer nofollow">Website</a>}
+              <button className={"save" + (saved.ids.includes(pick.id) ? " on" : "")} onClick={() => saved.toggle(pick.id)}>{saved.ids.includes(pick.id) ? "Saved" : "Save"}</button>
+              <button className="ghost" onClick={() => setPick(null)}>Close</button>
+            </div>
+            {pick.imageUrl && pick.imagePage && <div className="trust"><a href={pick.imagePage} target="_blank" rel="noopener noreferrer">{pick.imagePage.endsWith("#nearby") ? "Nearby photo" : "Photo"}: Wikimedia Commons</a></div>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

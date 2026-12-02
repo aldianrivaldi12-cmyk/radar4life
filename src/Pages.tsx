@@ -3,6 +3,7 @@ import { BellRing, Check, Globe, ShieldCheck, Share2, Tag } from "lucide-react";
 import { Card } from "./Card";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
+import { openState } from "./hours";
 import { type Item, fetchItems, fetchOnline, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
@@ -29,6 +30,7 @@ function useFilter(items: Item[] | null, online: boolean) {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState(online ? "soon" : "near");
   const [kind, setKind] = useState("all");
+  const [openOnly, setOpenOnly] = useState(false);
   const kinds = useMemo(() => {
     const m = new Map<string, number>();
     (items ?? []).forEach(i => { const k = kindOf(i); m.set(k, (m.get(k) ?? 0) + 1); });
@@ -36,16 +38,18 @@ function useFilter(items: Item[] | null, online: boolean) {
   }, [items]);
   const apply = (list: Item[]) => {
     const n = q.trim().toLowerCase();
-    const out = list.filter(i => (kind === "all" || kindOf(i) === kind) && (!n || `${i.title} ${i.placeName} ${i.postcode} ${i.valueLabel} ${kindOf(i)} ${i.category}`.toLowerCase().includes(n)));
+    const nowS = Math.floor(Date.now() / 1000);
+    const out = list.filter(i => (!openOnly || openState(i.hours, nowS)?.open === true) && (kind === "all" || kindOf(i) === kind) && (!n || `${i.title} ${i.placeName} ${i.postcode} ${i.valueLabel} ${kindOf(i)} ${i.category}`.toLowerCase().includes(n)));
     const by: Record<string, (a: Item, b: Item) => number> = {
       near: (a, b) => (a.distanceMiles ?? 1e9) - (b.distanceMiles ?? 1e9), soon: (a, b) => a.endAt - b.endAt,
       save: (a, b) => b.savingPence - a.savingPence, new: (a, b) => b.checkedAt - a.checkedAt,
     };
     return out.sort(by[sort] ?? by.near);
   };
-  const active = q.trim() !== "" || kind !== "all";
-  const reset = () => { setQ(""); setKind("all"); };
-  return { q, setQ, sort, setSort, kind, setKind, kinds, apply, active, reset };
+  const active = q.trim() !== "" || kind !== "all" || openOnly;
+  const reset = () => { setQ(""); setKind("all"); setOpenOnly(false); };
+  const hasHours = (items ?? []).some(i => !!openState(i.hours, Math.floor(Date.now() / 1000)));
+  return { openOnly, setOpenOnly, hasHours, q, setQ, sort, setSort, kind, setKind, kinds, apply, active, reset };
 }
 function FilterBar({ f, showSort = true }: { f: ReturnType<typeof useFilter>; showSort?: boolean }) {
   return (
@@ -54,7 +58,8 @@ function FilterBar({ f, showSort = true }: { f: ReturnType<typeof useFilter>; sh
         <input type="search" aria-label="Search offers" placeholder="Search" value={f.q} onChange={e => f.setQ(e.target.value)} />
         {showSort && <select aria-label="Sort by" value={f.sort} onChange={e => f.setSort(e.target.value)}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
       </div>
-      {f.kinds.length > 1 && <div className="chips" aria-label="Kind of place">
+      {(f.kinds.length > 1 || f.hasHours) && <div className="chips" aria-label="Kind of place">
+        {f.hasHours && <button className={"pill" + (f.openOnly ? " on" : "")} aria-pressed={f.openOnly} onClick={() => f.setOpenOnly(!f.openOnly)}>Open now</button>}
         <button className={"pill" + (f.kind === "all" ? " on" : "")} onClick={() => f.setKind("all")}>Any kind</button>
         {f.kinds.map(([k, n]) => <button key={k} className={"pill" + (f.kind === k ? " on" : "")} onClick={() => f.setKind(k)}>{k} · {n}</button>)}
       </div>}
@@ -82,7 +87,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { items, err } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
   const f = useFilter(items, false);
   const base = useMemo(() => (items ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
-  const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <Suspense fallback={<section className="scope" style={{ minHeight: 420 }} aria-busy="true" />}><Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} onRadius={setRadius} onPick={id => {
@@ -141,7 +146,7 @@ export function OnlinePage() {
   useEffect(() => { fetchOnline().then(setItems).catch(e => setErr(e.message)); }, []);
   const f = useFilter(items, true);
   const base = useMemo(() => (items ?? []).filter(i => cat === "all" || i.category === cat), [items, cat]);
-  const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Globe size={22} /> Online offers</h2>

@@ -79,6 +79,7 @@ function toCandidate(el: any, end: number): Candidate | null {
     lat, lng, endAt: end, valueLabel: value,
     sourceUrl: `https://www.openstreetmap.org/${el.type}/${el.id}`,
     website: siteOf(tags),
+    hours: clean(tags.opening_hours).slice(0, 250) || undefined,
     ...(photoOf(tags) ?? {}),
   };
 }
@@ -242,9 +243,9 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   if (!ok || !els.length) { await mark("err"); throw new Error(lastErr); }
   if (ok < QUERIES.length) lastErr = `only ${ok} of ${QUERIES.length} queries answered`; // partial data still helps; unseen places simply wait for the next run
 
-  const seen = new Map<string, { c: number; w: string | null; im: string | null; pc: string; pn: string }>();
-  const rows = await env.DB.prepare("SELECT m.ext_id AS id, i.checked_at AS c, i.website AS w, i.image_url AS im, i.postcode AS pc, i.place_name AS pn FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source='osm'")
-    .all<{ id: string; c: number; w: string | null; im: string | null; pc: string; pn: string }>();
+  const seen = new Map<string, { c: number; w: string | null; h: string | null; im: string | null; pc: string; pn: string }>();
+  const rows = await env.DB.prepare("SELECT m.ext_id AS id, i.checked_at AS c, i.website AS w, i.hours AS h, i.image_url AS im, i.postcode AS pc, i.place_name AS pn FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source='osm'")
+    .all<{ id: string; c: number; w: string | null; h: string | null; im: string | null; pc: string; pn: string }>();
   for (const x of rows.results ?? []) seen.set(x.id, x);
 
   const end = t + KEEP_DAYS * 86400;
@@ -257,6 +258,7 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
     if (old === undefined) fresh.push(c);
     // saved again when it is old, or when OpenStreetMap now has a website or photo we have not stored
     else if ((c.website && old.w !== "" && old.w !== c.website) || (c.imageUrl && old.im !== "" && old.im !== c.imageUrl)
+      || (c.hours && old.h !== c.hours)
       || (WD.has(c.extId) && (old.w == null || old.im == null))) changed.push(c); // new tag, or never looked up on Wikidata
     else if (old.im == null && photoQuota > 0 && t - old.c > 1800) { photoQuota--; changed.push(c); } // never looked for a nearby photo
     else if ((old.pc === "-" || old.pn === "See map") && t - old.c > 6 * 3600) changed.push(c); // no postcode or area yet: fill it in (retried at most every 6 hours)

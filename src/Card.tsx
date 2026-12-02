@@ -4,6 +4,7 @@ import { useAccount, vote } from "./account";
 import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { shareOffer } from "./share";
+import { openState } from "./hours";
 import { CAT_TONE, KIND_PHOTOS, PHOTOS, colorFor, kindOf } from "./topics";
 
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
@@ -53,6 +54,7 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
   const [stockBad, setStockBad] = useState(false);
   const art = stock && !stockBad ? stock : undefined;
   const photo = real || !!art;
+  const hrs = item.online ? null : openState(item.hours, now);
     return (
     <article ref={box} className={"offer o3 " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "")} id={`offer-${item.id}`} style={{ "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
       <div className="o3hero">
@@ -65,6 +67,7 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
         <h3>{item.title}</h3>
         <div className="o3meta">{item.valueLabel && <b>{item.valueLabel}</b>}<span>{formatLeft(item.endAt, now)}</span></div>
         {photo && <div className="pnote">{art ? "Illustration · not a photo of this place" : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby" : "Photo of this place"}</div>}
+        {hrs && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
         <div className="where">{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{trip ? ` · ${trip.min >= 60 ? `${Math.floor(trip.min / 60)} h ${trip.min % 60} min` : `${trip.min} min`} ${trip.m === "walk" ? "walk" : "drive"}` : ""}</div>
       </div>
       <div className="offerBody">
@@ -79,6 +82,7 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
           Checked {formatAgo(item.checkedAt, now)} via {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source}</a> : item.source}
           {item.sourceScore != null ? `, ${item.sourceScore}% reliable` : ", new source"}
         </div>
+        {item.hours && !item.online && <div className="trust">Opening hours (OpenStreetMap): {item.hours}. Holidays may differ.</div>}
         {votable && (worked > 0 || failed > 0) && <div className="trust">{worked} said it worked{failed > 0 ? `, ${failed} said it did not` : ""}</div>}
         {item.affiliate && <div className="trust">Ad, affiliate link: we may earn a commission if you buy. It never changes your price.</div>}
         {votable && acct.enabled && (

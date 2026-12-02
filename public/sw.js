@@ -9,7 +9,7 @@ self.addEventListener("activate", e => e.waitUntil((async () => {
 self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith("/api/") || u.pathname === "/sw.js") return;
-  if (u.pathname.startsWith("/assets/")) {
+  if (u.pathname.startsWith("/assets/") || u.pathname === "/dark.css") {
     e.respondWith(caches.open(V).then(async c => {
       const hit = await c.match(r);
       if (hit) return hit;

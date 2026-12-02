@@ -27,7 +27,8 @@ const REFRESH_AFTER = 10 * 86400;
 const Q = (filter: string) => `[out:json][timeout:60];area["ISO3166-1"="GB"][admin_level=2]->.uk;(${filter}(area.uk););out center tags;`;
 const QUERIES = [
   Q('nwr["amenity"="food_sharing"]'),
-  Q('nwr["tourism"~"^(museum|gallery)$"]["fee"="no"]'),
+  Q('nwr["tourism"="museum"]["fee"="no"]'),
+  Q('nwr["tourism"="gallery"]["fee"="no"]'),
   Q('nwr["amenity"="public_bookcase"]'),
 ];
 

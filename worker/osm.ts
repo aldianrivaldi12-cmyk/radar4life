@@ -1,0 +1,94 @@
+import { now, type Env } from "./index";
+import type { Candidate } from "./collector";
+
+/*
+  OpenStreetMap: permanent free places across the UK (ODbL, credit shown in the app footer).
+  - community fridges and food sharing points: amenity=food_sharing
+  - museums and galleries with no entrance fee: tourism=museum|gallery + fee=no
+  - little free libraries: amenity=public_bookcase
+  One Overpass query per day (public-instance guidance asks for caching and rate limiting). Places never expire,
+  so each one gets an end date 45 days ahead that is pushed forward whenever the place is seen again.
+  A place that disappears from OpenStreetMap leaves the radar when that date passes.
+  Set OVERPASS_URL to use another Overpass endpoint.
+*/
+
+const UA = "Radar4Life/1.0 (hello@radar4life.com)";
+const ENDPOINT = "https://overpass-api.de/api/interpreter";
+const KEEP_DAYS = 45;
+const BATCH = 100;           // candidates handed to the pipeline per run (D1 call budget)
+const REFRESH_AFTER = 10 * 86400;
+const QUERY = `[out:json][timeout:120];area["ISO3166-1"="GB"][admin_level=2]->.uk;(nwr["amenity"="food_sharing"](area.uk);nwr["tourism"~"^(museum|gallery)$"]["fee"="no"](area.uk);nwr["amenity"="public_bookcase"](area.uk););out center tags;`;
+
+const clean = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
+
+function toCandidate(el: any, end: number): Candidate | null {
+  const tags = el?.tags ?? {};
+  const lat = Number(el.lat ?? el.center?.lat), lng = Number(el.lon ?? el.center?.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const name = clean(tags.name);
+  let title: string, category: Candidate["category"], value: string;
+  if (tags.amenity === "food_sharing") { title = name || "Community fridge"; category = "food"; value = "Free food"; }
+  else if (tags.amenity === "public_bookcase") { title = name || "Free book swap"; category = "entertainment"; value = "Free books"; }
+  else if (tags.tourism === "museum" || tags.tourism === "gallery") {
+    if (!name) return null; // an unnamed museum is not useful to anyone
+    title = `${name}: free entry`; category = "entertainment"; value = "Free entry";
+  } else return null;
+  const street = [clean(tags["addr:housenumber"]), clean(tags["addr:street"])].filter(Boolean).join(" ");
+  const town = clean(tags["addr:city"]) || clean(tags["addr:town"]);
+  const place = name || [street, town].filter(Boolean).join(", ") || "See map";
+  return {
+    extId: `${el.type}/${el.id}`,
+    type: "free", category, title, placeName: place,
+    postcode: clean(tags["addr:postcode"]) || undefined,
+    lat, lng, endAt: end, valueLabel: value,
+    sourceUrl: `https://www.openstreetmap.org/${el.type}/${el.id}`,
+  };
+}
+
+export async function fetchOsm(env: Env): Promise<Candidate[]> {
+  const t = now();
+  // Throttle through oa_cursor (feed 'osm'): `next` holds how many places still wait for saving, or "err" after a failure.
+  // Run again at once while a backlog remains, otherwise once every 20 hours. After a failure wait an hour.
+  const cur = await env.DB.prepare("SELECT next, updated FROM oa_cursor WHERE feed='osm'").first<{ next: string; updated: number }>();
+  if (cur) {
+    if (cur.next === "err" && t - cur.updated < 3600) return [];
+    if (cur.next === "0" && t - cur.updated < 20 * 3600) return [];
+  }
+  const mark = (next: string) =>
+    env.DB.prepare("INSERT OR REPLACE INTO oa_cursor (feed, next, updated) VALUES ('osm', ?, ?)").bind(next, t).run();
+
+  let els: any[];
+  try {
+    const r = await fetch(env.OVERPASS_URL || ENDPOINT, {
+      method: "POST",
+      headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded" },
+      body: "data=" + encodeURIComponent(QUERY),
+    });
+    if (r.status === 429 || r.status === 406) throw new Error("Overpass asked us to slow down");
+    if (!r.ok) throw new Error(`Overpass HTTP ${r.status}`);
+    const d = (await r.json()) as any;
+    els = Array.isArray(d?.elements) ? d.elements : [];
+    if (!els.length) throw new Error("Overpass returned no elements");
+  } catch (e) {
+    await mark("err");
+    throw e;
+  }
+
+  const seen = new Map<string, number>();
+  const rows = await env.DB.prepare("SELECT m.ext_id AS id, i.checked_at AS c FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source='osm'")
+    .all<{ id: string; c: number }>();
+  for (const x of rows.results ?? []) seen.set(x.id, x.c);
+
+  const end = t + KEEP_DAYS * 86400;
+  const fresh: Candidate[] = [], stale: Candidate[] = [];
+  for (const el of els) {
+    const c = toCandidate(el, end);
+    if (!c) continue;
+    const c0 = seen.get(c.extId);
+    if (c0 === undefined) fresh.push(c);
+    else if (t - c0 > REFRESH_AFTER) stale.push(c);
+  }
+  const all = [...fresh, ...stale];
+  await mark(String(Math.max(0, all.length - BATCH)));
+  return all.slice(0, BATCH);
+}

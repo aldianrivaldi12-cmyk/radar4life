@@ -1,5 +1,6 @@
 import { geocode, now, type Env } from "./index";
 import { fetchOpenActive } from "./openactive";
+import { fetchOsm } from "./osm";
 
 export type Candidate = {
   extId: string;
@@ -176,7 +177,14 @@ const openactive: Adapter = {
   fetch: env => fetchOpenActive(env, now()),
 };
 
-export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts, openactive];
+/* ---------- OpenStreetMap (free places: community fridges, free museums, free book swaps; ODbL, no key) ---------- */
+const osm: Adapter = {
+  name: "osm",
+  enabled: () => true,
+  fetch: env => fetchOsm(env),
+};
+
+export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts, openactive, osm];
 
 /* ---------- Pipeline: clean, de-duplicate, save ---------- */
 async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "skipped"> {

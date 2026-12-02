@@ -55,7 +55,7 @@ export default function App() {
       <p className="credit">Free session data: <a href="https://openactive.opensessions.io/" target="_blank" rel="noopener noreferrer">Open Sessions</a> (London Sport), <a href="https://www.goodgym.org/api/openactive/" target="_blank" rel="noopener noreferrer">GoodGym</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Free places: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL)</p>
       <nav className="nav" aria-label="Main">
         {TABS.map(([p, Icon, label]) => (
-          <button key={p} className={"navbtn" + (path === p ? " on" : "")} aria-current={path === p ? "page" : undefined} onClick={() => go(p)}><Icon size={22} /><span>{label}</span></button>
+          <button key={p} className={"navbtn" + (path === p ? " on" : "")} aria-label={label} aria-current={path === p ? "page" : undefined} onClick={() => go(p)}><Icon size={20} aria-hidden="true" /><span>{label}</span></button>
         ))}
       </nav>
     </div>

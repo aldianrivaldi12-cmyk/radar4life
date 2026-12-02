@@ -54,3 +54,25 @@ export const KIND_PHOTOS: Record<string, string> = {
   "Gallery": UF("1771840118242-b9d0c90bc54d"),
   "Volunteering": UF("1758599668429-121d54188b9c"),
 };
+
+// What kind of place or offer this is, so people can judge it for themselves (like the category line on a map).
+export function kindOf(i: { title: string; valueLabel: string; online: boolean; source: string; category: string }): string {
+  const t = `${i.title} ${i.valueLabel}`;
+  if (i.online) return "Online";
+  if (/book/i.test(t)) return "Book swap";
+  if (/fridge|food/i.test(t)) return "Community fridge";
+  if (/museum/i.test(t)) return "Museum";
+  if (/galler/i.test(t)) return "Gallery";
+  if (i.source === "goodgym") return "Volunteering";
+  return i.category[0].toUpperCase() + i.category.slice(1);
+}
+// Colour by kind of place first (so a list of nearby places reads by colour), then by category: [soft bg, text, accent].
+export const KIND_COLOR: Record<string, [string, string, string]> = {
+  "Book swap": ["#ffe9c7", "#7a4300", "#f59e0b"],
+  "Community fridge": ["#d7f5dc", "#0d5a25", "#22c55e"],
+  "Museum": ["#e6dcff", "#432a9a", "#7c3aed"],
+  "Gallery": ["#ffd9ec", "#8a1250", "#ec4899"],
+  "Volunteering": ["#d1f2f0", "#0a5a58", "#0ea5a4"],
+  "Online": ["#dbeafe", "#1e4a99", "#3b82f6"],
+};
+export const colorFor = (kind: string, category: string) => KIND_COLOR[kind] ?? CAT_COLOR[category] ?? CAT_COLOR.services;

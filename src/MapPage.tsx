@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { fetchItems, formatLeft, useLocation, useNow, useSaved, type Item } from "./lib";
+import { fetchItems, formatLeft, tripFor, wantTrip, useLocation, useNow, useSaved, type Item } from "./lib";
 import { COLORS } from "./Scope";
-import { charSvg } from "./chars";
+import { KIND_PHOTOS, PHOTOS, colorFor, kindOf } from "./topics";
 
 const TYPES: [string, string][] = [["", "All"], ["free", "Free"], ["events", "Events"], ["deals", "Deals"], ["coupons", "Coupons"]];
 const mapsLink = (i: Item) => `https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}`;
@@ -20,6 +20,10 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [seen, setSeen] = useState<Map<number, Item>>(new Map());
   const [pick, setPick] = useState<Item | null>(null);
   const [busy, setBusy] = useState(false);
+  const [imgBad, setImgBad] = useState(false);
+  const [, bump] = useState(0);
+  useEffect(() => { setImgBad(false); if (pick) wantTrip(pick.id); }, [pick?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const on = () => bump(n => n + 1); window.addEventListener("r4l-trips", on); return () => window.removeEventListener("r4l-trips", on); }, []);
   const typeRef = useRef(type); typeRef.current = type;
   const pickRef = useRef<number | null>(null); pickRef.current = pick?.id ?? null;
   const itemsRef = useRef<Item[]>([]);
@@ -91,13 +95,18 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         <span className="exCount" aria-live="polite">{busy ? "Loading…" : `${count} on map`}</span>
       </div>
       <button className="exLocate" aria-label="Back to my location" onClick={() => mapRef.current?.setView([geo.loc.lat, geo.loc.lng], 14)}>◎</button>
-      {pick && (
-        <div className="exSheet" role="dialog" aria-label={pick.title}>
-          {pick.imageUrl ? <img src={pick.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
-            : <div className="exArt" style={{ "--c": COLORS[pick.type] ?? "#1fc98b" } as React.CSSProperties} dangerouslySetInnerHTML={{ __html: charSvg(pick.type, 44) }} />}
+      {pick && (() => {
+        const kind = kindOf(pick), [cb, ci, ca] = colorFor(kind, pick.category);
+        const real = !!pick.imageUrl && !imgBad;
+        const art = !real ? (KIND_PHOTOS[kind] ?? PHOTOS[pick.category]) : undefined;
+        const src = real ? pick.imageUrl! : art;
+        return (
+        <div className="exSheet" role="dialog" aria-label={pick.title} style={{ "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
+          {src && <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setImgBad(true)} />}
           <div className="exBody">
+            <span className="exKind">{kind}</span>
             <h3>{pick.title}</h3>
-            <div className="where">{pick.placeName}{pick.distanceMiles != null ? `, ${pick.distanceMiles.toFixed(1)} mi from you` : ""}</div>
+            <div className="where">{pick.placeName}{pick.distanceMiles != null ? `, ${pick.distanceMiles.toFixed(1)} mi` : ""}{(() => { const t = tripFor(pick.id); return t ? `, ${t.min} min ${t.m === "walk" ? "walk" : "drive"}` : ""; })()}</div>
             <div className="timeLeft">{pick.valueLabel ? `${pick.valueLabel} · ` : ""}{formatLeft(pick.endAt, now)}</div>
             <div className="acts">
               <a className="save wide" href={mapsLink(pick)} target="_blank" rel="noopener noreferrer">Directions</a>
@@ -105,10 +114,13 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
               <button className={"save" + (saved.ids.includes(pick.id) ? " on" : "")} onClick={() => saved.toggle(pick.id)}>{saved.ids.includes(pick.id) ? "Saved" : "Save"}</button>
               <button className="ghost" onClick={() => setPick(null)}>Close</button>
             </div>
-            {pick.imageUrl && pick.imagePage && <div className="trust"><a href={pick.imagePage} target="_blank" rel="noopener noreferrer">{pick.imagePage.endsWith("#nearby") ? "Nearby photo" : "Photo"}: Wikimedia Commons</a></div>}
+            {src && <div className="pnote">{real ? (pick.imagePage?.endsWith("#nearby") ? "Photo taken nearby" : "Photo of this place") : "Illustration · not a photo of this place"}</div>}
+            {real && pick.imagePage && <div className="trust"><a href={pick.imagePage} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></div>}
+            {art && <div className="trust">Illustration: <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></div>}
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

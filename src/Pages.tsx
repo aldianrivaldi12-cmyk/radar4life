@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { BellRing, Check, Globe, ShieldCheck, Share2, Tag } from "lucide-react";
 import { Card } from "./Card";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
+import { kindOf } from "./topics";
 import { type Item, fetchItems, fetchOnline, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
@@ -23,6 +24,44 @@ export function useOffers(params: Record<string, string>, key: string) {
   return { items, err };
 }
 
+const SORTS: [string, string][] = [["near", "Nearest"], ["soon", "Ending soon"], ["save", "Biggest saving"], ["new", "Recently checked"]];
+function useFilter(items: Item[] | null, online: boolean) {
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState(online ? "soon" : "near");
+  const [kind, setKind] = useState("all");
+  const kinds = useMemo(() => {
+    const m = new Map<string, number>();
+    (items ?? []).forEach(i => { const k = kindOf(i); m.set(k, (m.get(k) ?? 0) + 1); });
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  }, [items]);
+  const apply = (list: Item[]) => {
+    const n = q.trim().toLowerCase();
+    const out = list.filter(i => (kind === "all" || kindOf(i) === kind) && (!n || `${i.title} ${i.placeName} ${i.postcode} ${i.valueLabel} ${kindOf(i)} ${i.category}`.toLowerCase().includes(n)));
+    const by: Record<string, (a: Item, b: Item) => number> = {
+      near: (a, b) => (a.distanceMiles ?? 1e9) - (b.distanceMiles ?? 1e9), soon: (a, b) => a.endAt - b.endAt,
+      save: (a, b) => b.savingPence - a.savingPence, new: (a, b) => b.checkedAt - a.checkedAt,
+    };
+    return out.sort(by[sort] ?? by.near);
+  };
+  const active = q.trim() !== "" || kind !== "all";
+  const reset = () => { setQ(""); setKind("all"); };
+  return { q, setQ, sort, setSort, kind, setKind, kinds, apply, active, reset };
+}
+function FilterBar({ f, showSort = true }: { f: ReturnType<typeof useFilter>; showSort?: boolean }) {
+  return (
+    <>
+      <div className="fbar">
+        <input type="search" aria-label="Search offers" placeholder="Search" value={f.q} onChange={e => f.setQ(e.target.value)} />
+        {showSort && <select aria-label="Sort by" value={f.sort} onChange={e => f.setSort(e.target.value)}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
+      </div>
+      {f.kinds.length > 1 && <div className="chips" aria-label="Kind of place">
+        <button className={"pill" + (f.kind === "all" ? " on" : "")} onClick={() => f.setKind("all")}>Any kind</button>
+        {f.kinds.map(([k, n]) => <button key={k} className={"pill" + (f.kind === k ? " on" : "")} onClick={() => f.setKind(k)}>{k} · {n}</button>)}
+      </div>}
+    </>
+  );
+}
+
 function Skeleton() {
   return (
     <div role="status" aria-live="polite" aria-busy="true">
@@ -41,7 +80,9 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [activeId, setActiveId] = useState<number | null>(null);
   const saved = useSaved(), reported = useReported(), now = useNow();
   const { items, err } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
-  const list = useMemo(() => (items ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
+  const f = useFilter(items, false);
+  const base = useMemo(() => (items ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
+  const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <Suspense fallback={<section className="scope" style={{ minHeight: 420 }} aria-busy="true" />}><Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} onRadius={setRadius} onPick={id => {
@@ -62,6 +103,8 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       </div>
       <div className="seg">{TYPES.map(t => <button key={t} className={"pill" + (t === type ? " on" : "")} onClick={() => setType(t)}>{cap(t)}</button>)}</div>
       <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
+      <FilterBar f={f} />
+      {items !== null && <div className="fcount">{list.length} {list.length === 1 ? "result" : "results"}{f.active && <button onClick={f.reset}>Clear search</button>}</div>}
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (
@@ -96,12 +139,15 @@ export function OnlinePage() {
   const [cat, setCat] = useState(() => qp("cat", CATS));
   const saved = useSaved(), reported = useReported(), now = useNow();
   useEffect(() => { fetchOnline().then(setItems).catch(e => setErr(e.message)); }, []);
-  const list = useMemo(() => (items ?? []).filter(i => cat === "all" || i.category === cat), [items, cat]);
+  const f = useFilter(items, true);
+  const base = useMemo(() => (items ?? []).filter(i => cat === "all" || i.category === cat), [items, cat]);
+  const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Globe size={22} /> Online offers</h2>
       <p className="sub">Deals from UK online shops. These work anywhere in the UK, so distance does not matter.</p>
       <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
+      <FilterBar f={{ ...f, kinds: [] }} />
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (

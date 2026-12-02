@@ -4,24 +4,12 @@ import { useAccount, vote } from "./account";
 import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { shareOffer } from "./share";
-import { CAT_COLOR, CAT_TONE, KIND_PHOTOS, PHOTOS } from "./topics";
+import { CAT_TONE, KIND_PHOTOS, PHOTOS, colorFor, kindOf } from "./topics";
 
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 const ICON: Record<string, LucideIcon> = { free: Gift, coupons: Ticket, deals: Tag, clearance: Percent, events: CalendarDays };
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
 
-
-// What kind of place or offer this is, so people can judge it for themselves (like the category line on a map).
-function kindOf(i: Item): string {
-  const t = `${i.title} ${i.valueLabel}`;
-  if (i.online) return "Online";
-  if (/book/i.test(t)) return "Book swap";
-  if (/fridge|food/i.test(t)) return "Community fridge";
-  if (/museum/i.test(t)) return "Museum";
-  if (/galler/i.test(t)) return "Gallery";
-  if (i.source === "goodgym") return "Volunteering";
-  return i.category[0].toUpperCase() + i.category.slice(1);
-}
 
 export function Card({ item, now, saved, reported, active, idx, onSave, onReport }: {
   item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; onSave: () => void; onReport: () => void;
@@ -60,15 +48,15 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
   const Icon = ICON[item.type] ?? Tag;
   const real = !!item.imageUrl && !photoBad;
   const kind = kindOf(item);
+  const [cb, ci, ca] = colorFor(kind, item.category);
   const stock = !real && !item.online ? (KIND_PHOTOS[kind] ?? PHOTOS[item.category]) : undefined;
   const [stockBad, setStockBad] = useState(false);
   const art = stock && !stockBad ? stock : undefined;
   const photo = real || !!art;
-  const [cb, ci, ca] = CAT_COLOR[item.category] ?? CAT_COLOR.services;
-  return (
-    <article ref={box} className={"offer o3 " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (photo ? " photo" : "") + (open ? " open" : "")} id={`offer-${item.id}`} style={{ "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
+    return (
+    <article ref={box} className={"offer o3 " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "")} id={`offer-${item.id}`} style={{ "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
+      <div className="o3hero">
       {photo && <><img className="bg" src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : setStockBad(true))} /><div className="shade" /></>}
-      <div className="offerBody">
         <div className="o3top">
           <span className={"lbl lbl-" + item.type}><Icon size={14} aria-hidden="true" />{LABEL[item.type] ?? item.type}</span>
           <span className="kind">{kind}</span>
@@ -78,6 +66,8 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
         <div className="o3meta">{item.valueLabel && <b>{item.valueLabel}</b>}<span>{formatLeft(item.endAt, now)}</span></div>
         {photo && <div className="pnote">{art ? "Illustration · not a photo of this place" : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby" : "Photo of this place"}</div>}
         <div className="where">{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{trip ? ` · ${trip.min >= 60 ? `${Math.floor(trip.min / 60)} h ${trip.min % 60} min` : `${trip.min} min`} ${trip.m === "walk" ? "walk" : "drive"}` : ""}</div>
+      </div>
+      <div className="offerBody">
         <div className="o3act">
           <button className="o3main" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? "Less" : "Details"}</button>
           {!item.online && <a className="o3dir" href={`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`} target="_blank" rel="noopener noreferrer"><Navigation size={15} aria-hidden="true" /> Directions</a>}

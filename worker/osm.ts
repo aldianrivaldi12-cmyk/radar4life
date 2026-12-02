@@ -105,6 +105,9 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
     if (c0 === undefined) fresh.push(c);
     else if (t - c0 > REFRESH_AFTER) stale.push(c);
   }
+  // Home market first: places nearest Brighton are saved before the rest of the UK.
+  const d2 = (c: Candidate) => (c.lat! - 50.83) ** 2 + ((c.lng! + 0.14) * 0.63) ** 2;
+  fresh.sort((a, b) => d2(a) - d2(b));
   const all = [...fresh, ...stale];
   await mark(String(Math.max(0, all.length - BATCH)));
   return all.slice(0, BATCH);

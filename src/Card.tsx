@@ -9,8 +9,8 @@ import { CAT_TONE } from "./topics";
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
 
-export function Card({ item, now, saved, reported, active, onSave, onReport }: {
-  item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; onSave: () => void; onReport: () => void;
+export function Card({ item, now, saved, reported, active, hero, idx, onSave, onReport }: {
+  item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; onSave: () => void; onReport: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const acct = useAccount();
@@ -30,7 +30,7 @@ export function Card({ item, now, saved, reported, active, onSave, onReport }: {
   const left = item.endAt - now;
   const tone = left < 3600 ? "hot" : left < 10800 ? "warm" : "cool";
   return (
-    <article className={"offer " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "")} id={`offer-${item.id}`}>
+    <article className={"offer " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (hero ? " feat" : "")} id={`offer-${item.id}`} style={idx !== undefined ? ({ "--n": idx } as React.CSSProperties) : undefined}>
       {item.imageUrl && !photoBad ? (
         <img className="thumb" src={item.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setPhotoBad(true)} />
       ) : (

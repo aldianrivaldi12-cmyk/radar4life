@@ -1,10 +1,22 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { charSvg } from "./chars";
 import { type Item, type Loc, formatLeft } from "./lib";
 
 export const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
+
+function useCountUp(n: number) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setV(n); return; }
+    let raf = 0; const t0 = performance.now(), from = 0;
+    const tick = (t: number) => { const k = Math.min(1, (t - t0) / 900); setV(Math.round(from + (n - from) * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [n]);
+  return v;
+}
 
 export function Scope({ loc, items, radius, activeId, now, onPick, onRadius }: {
   loc: Loc; items: Item[]; radius: number; activeId: number | null; now: number; onPick: (id: number) => void; onRadius: (r: number) => void;
@@ -60,9 +72,10 @@ export function Scope({ loc, items, radius, activeId, now, onPick, onRadius }: {
     el.current?.querySelectorAll<HTMLElement>(".blip").forEach(b => b.classList.toggle("on", activeId !== null && (b.dataset.ids ?? "").split(",").includes(String(activeId))));
   }, [activeId, items]);
 
+  const shown = useCountUp(items.length);
   const soon = items.filter(i => i.endAt - now < 3600).length;
   const active = items.find(i => i.id === activeId) ?? null;
-  const headline = items.length === 0 ? "Quiet around here" : items.length === 1 ? "1 nearby" : `${items.length} nearby`;
+  const headline = items.length === 0 ? "Quiet around here" : items.length === 1 ? "1 nearby" : `${shown} nearby`;
   return (
     <section className="scope" aria-label="Offers around you">
       <div className="scopeTop">
@@ -74,6 +87,7 @@ export function Scope({ loc, items, radius, activeId, now, onPick, onRadius }: {
       </div>
       <div className="hunt">
         <div ref={el} className="huntMap" />
+        <div className="scanRings" aria-hidden="true"><i /><i /><i /></div>
         <div className="sweep" aria-hidden="true" />
         <a className="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer noopener">© OpenStreetMap</a>
         <div className="vig" aria-hidden="true" />

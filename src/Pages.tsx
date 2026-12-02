@@ -74,8 +74,8 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         </div>
       )}
       <button className="pill sticker" onClick={() => navigate("/submit?type=clearance&cat=supermarket")}><Tag size={16} /> Spotted a yellow sticker? Tell the radar</button>
-      {list.map(i => (
-        <Card key={i.id} item={i} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+      {list.map((i, ix) => (
+        <Card key={i.id} item={i} hero={ix === 0} idx={ix} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
       ))}
       <aside className="trustNote">

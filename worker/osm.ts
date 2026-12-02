@@ -23,7 +23,13 @@ const ENDPOINTS = [
 const KEEP_DAYS = 45;
 const BATCH = 100;           // candidates handed to the pipeline per run (D1 call budget)
 const REFRESH_AFTER = 10 * 86400;
-const QUERY = `[out:json][timeout:120];area["ISO3166-1"="GB"][admin_level=2]->.uk;(nwr["amenity"="food_sharing"](area.uk);nwr["tourism"~"^(museum|gallery)$"]["fee"="no"](area.uk);nwr["amenity"="public_bookcase"](area.uk););out center tags;`;
+// Three small queries instead of one big one: the public servers time out on heavy requests.
+const Q = (filter: string) => `[out:json][timeout:60];area["ISO3166-1"="GB"][admin_level=2]->.uk;(${filter}(area.uk););out center tags;`;
+const QUERIES = [
+  Q('nwr["amenity"="food_sharing"]'),
+  Q('nwr["tourism"~"^(museum|gallery)$"]["fee"="no"]'),
+  Q('nwr["amenity"="public_bookcase"]'),
+];
 
 const clean = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
 
@@ -63,28 +69,27 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   const mark = (next: string) =>
     env.DB.prepare("INSERT OR REPLACE INTO oa_cursor (feed, next, updated) VALUES ('osm', ?, ?)").bind(next, t).run();
 
-  let els: any[];
-  try {
-    let d: any = null, lastErr = "no server answered";
-    for (const url of env.OVERPASS_URL ? [env.OVERPASS_URL] : ENDPOINTS) {
+  let els: any[] = [];
+  let ok = 0, lastErr = "no server answered";
+  const servers = env.OVERPASS_URL ? [env.OVERPASS_URL] : ENDPOINTS;
+  for (const q of QUERIES) {
+    for (const url of servers) {
       try {
         const r = await fetch(url, {
           method: "POST",
           headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded" },
-          body: "data=" + encodeURIComponent(QUERY),
+          body: "data=" + encodeURIComponent(q),
         });
         if (!r.ok) { lastErr = `Overpass HTTP ${r.status}`; continue; }
-        d = await r.json();
+        const d = (await r.json()) as any;
+        if (!Array.isArray(d?.elements)) { lastErr = "Overpass sent an unreadable answer"; continue; }
+        els = els.concat(d.elements); ok++;
         break;
       } catch (e) { lastErr = e instanceof Error ? e.message : String(e); }
     }
-    if (!d) throw new Error(lastErr);
-    els = Array.isArray(d?.elements) ? d.elements : [];
-    if (!els.length) throw new Error("Overpass returned no elements");
-  } catch (e) {
-    await mark("err");
-    throw e;
   }
+  if (!ok || !els.length) { await mark("err"); throw new Error(lastErr); }
+  if (ok < QUERIES.length) lastErr = `only ${ok} of ${QUERIES.length} queries answered`; // partial data still helps; unseen places simply wait for the next run
 
   const seen = new Map<string, number>();
   const rows = await env.DB.prepare("SELECT m.ext_id AS id, i.checked_at AS c FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source='osm'")

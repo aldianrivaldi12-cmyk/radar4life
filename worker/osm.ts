@@ -156,6 +156,34 @@ async function checkPhotos(batch: Candidate[]) {
   }
 }
 
+// Unnamed fridges and book swaps often have no address, and most places have no postcode tag. postcodes.io (open data, no key)
+// turns coordinates into the nearest postcode, ward and district, 100 places per request. Only fills what is missing.
+export async function enrichArea(batch: Candidate[]) {
+  const todo = batch.filter(c => (!c.postcode || c.placeName === "See map") && c.lat != null && c.lng != null);
+  for (let i = 0; i < todo.length; i += 100) {
+    const part = todo.slice(i, i + 100);
+    try {
+      const r = await fetch("https://api.postcodes.io/postcodes", {
+        method: "POST",
+        headers: { "user-agent": UA, "content-type": "application/json" },
+        body: JSON.stringify({ geolocations: part.map(c => ({ longitude: c.lng, latitude: c.lat, radius: 500, limit: 1 })) }),
+      });
+      if (!r.ok) continue;
+      const res = ((await r.json()) as any)?.result;
+      if (!Array.isArray(res)) continue;
+      part.forEach((c, k) => {
+        const hit = res[k]?.result?.[0];
+        if (!hit?.postcode) return;
+        if (!c.postcode) c.postcode = String(hit.postcode);
+        if (c.placeName === "See map") {
+          const area = [hit.admin_ward, hit.admin_district].filter((x: unknown) => typeof x === "string" && x).join(", ");
+          c.placeName = area || String(hit.postcode);
+        }
+      });
+    } catch { /* leave the address as it is; tried again on a later run */ }
+  }
+}
+
 export async function fetchOsm(env: Env): Promise<Candidate[]> {
   const t = now();
   // Throttle through oa_cursor (feed 'osm'): `next` holds how many places still wait for saving, or "err" after a failure.
@@ -190,9 +218,9 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   if (!ok || !els.length) { await mark("err"); throw new Error(lastErr); }
   if (ok < QUERIES.length) lastErr = `only ${ok} of ${QUERIES.length} queries answered`; // partial data still helps; unseen places simply wait for the next run
 
-  const seen = new Map<string, { c: number; w: string | null; im: string | null }>();
-  const rows = await env.DB.prepare("SELECT m.ext_id AS id, i.checked_at AS c, i.website AS w, i.image_url AS im FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source='osm'")
-    .all<{ id: string; c: number; w: string | null; im: string | null }>();
+  const seen = new Map<string, { c: number; w: string | null; im: string | null; pc: string; pn: string }>();
+  const rows = await env.DB.prepare("SELECT m.ext_id AS id, i.checked_at AS c, i.website AS w, i.image_url AS im, i.postcode AS pc, i.place_name AS pn FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source='osm'")
+    .all<{ id: string; c: number; w: string | null; im: string | null; pc: string; pn: string }>();
   for (const x of rows.results ?? []) seen.set(x.id, x);
 
   const end = t + KEEP_DAYS * 86400;
@@ -205,6 +233,7 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
     // saved again when it is old, or when OpenStreetMap now has a website or photo we have not stored
     else if ((c.website && old.w !== "" && old.w !== c.website) || (c.imageUrl && old.im !== "" && old.im !== c.imageUrl)
       || (WD.has(c.extId) && (old.w == null || old.im == null))) changed.push(c); // new tag, or never looked up on Wikidata
+    else if ((old.pc === "-" || old.pn === "See map") && t - old.c > 6 * 3600) changed.push(c); // no postcode or area yet: fill it in (retried at most every 6 hours)
     else if (t - old.c > REFRESH_AFTER) stale.push(c);
   }
   // Home market first: places nearest Brighton are saved before the rest of the UK.
@@ -215,6 +244,7 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   await mark(String(Math.max(0, all.length - BATCH)));
   const out = all.slice(0, BATCH);
   await enrichWikidata(out);
+  await enrichArea(out);
   await Promise.all([checkPhotos(out), checkSites(out)]);
   for (const c of out) if (WD.has(c.extId)) { c.website ??= ""; c.imageUrl ??= ""; } // looked up: do not ask again every run
   return out;

@@ -119,19 +119,21 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   for (const x of rows.results ?? []) seen.set(x.id, x);
 
   const end = t + KEEP_DAYS * 86400;
-  const fresh: Candidate[] = [], stale: Candidate[] = [];
+  const fresh: Candidate[] = [], stale: Candidate[] = [], changed: Candidate[] = [];
   for (const el of els) {
     const c = toCandidate(el, end);
     if (!c) continue;
     const old = seen.get(c.extId);
     if (old === undefined) fresh.push(c);
     // saved again when it is old, or when OpenStreetMap now has a website or photo we have not stored
-    else if (t - old.c > REFRESH_AFTER || (old.w ?? null) !== (c.website ?? null) || (old.im ?? null) !== (c.imageUrl ?? null)) stale.push(c);
+    else if ((old.w ?? null) !== (c.website ?? null) || (old.im ?? null) !== (c.imageUrl ?? null)) changed.push(c);
+    else if (t - old.c > REFRESH_AFTER) stale.push(c);
   }
   // Home market first: places nearest Brighton are saved before the rest of the UK.
   const d2 = (c: Candidate) => (c.lat! - 50.83) ** 2 + ((c.lng! + 0.14) * 0.63) ** 2;
   fresh.sort((a, b) => d2(a) - d2(b));
-  const all = [...fresh, ...stale];
+  changed.sort((a, b) => d2(a) - d2(b));
+  const all = [...changed, ...fresh, ...stale]; // places that gained a website or photo come first
   await mark(String(Math.max(0, all.length - BATCH)));
   return all.slice(0, BATCH);
 }

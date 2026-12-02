@@ -44,3 +44,13 @@ export const CAT_COLOR: Record<string, [string, string, string]> = {
   services: ["#dfe7ee", "#33475b", "#64748b"], bills: ["#d9e8ff", "#1b3f7a", "#2563eb"], community: ["#e3dcff", "#4326a0", "#7c3aed"],
   freebies: ["#ffdce6", "#9a1a45", "#f43f5e"],
 };
+
+// Illustrative stand-ins (Unsplash, free licence) for places with no real photo yet. Cards always label them as illustrations.
+const UF = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=720&q=70`;
+export const KIND_PHOTOS: Record<string, string> = {
+  "Book swap": UF("1768720407469-fc2beb0390d5"),
+  "Community fridge": UF("1761300463257-7a6b70d43c27"),
+  "Museum": UF("1758592376385-d5296e694beb"),
+  "Gallery": UF("1771840118242-b9d0c90bc54d"),
+  "Volunteering": UF("1758599668429-121d54188b9c"),
+};

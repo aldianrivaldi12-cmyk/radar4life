@@ -4,7 +4,7 @@ import { useAccount, vote } from "./account";
 import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { shareOffer } from "./share";
-import { CAT_COLOR, CAT_TONE } from "./topics";
+import { CAT_COLOR, CAT_TONE, KIND_PHOTOS, PHOTOS } from "./topics";
 
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 const ICON: Record<string, LucideIcon> = { free: Gift, coupons: Ticket, deals: Tag, clearance: Percent, events: CalendarDays };
@@ -58,19 +58,25 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
   }, [item.id, item.online]);
   const trip = item.online ? undefined : tripFor(item.id);
   const Icon = ICON[item.type] ?? Tag;
-  const photo = !!item.imageUrl && !photoBad;
+  const real = !!item.imageUrl && !photoBad;
+  const kind = kindOf(item);
+  const stock = !real && !item.online ? (KIND_PHOTOS[kind] ?? PHOTOS[item.category]) : undefined;
+  const [stockBad, setStockBad] = useState(false);
+  const art = stock && !stockBad ? stock : undefined;
+  const photo = real || !!art;
   const [cb, ci, ca] = CAT_COLOR[item.category] ?? CAT_COLOR.services;
   return (
     <article ref={box} className={"offer o3 " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (photo ? " photo" : "") + (open ? " open" : "")} id={`offer-${item.id}`} style={{ "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
-      {photo && <><img className="bg" src={item.imageUrl!} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setPhotoBad(true)} /><div className="shade" /></>}
+      {photo && <><img className="bg" src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : setStockBad(true))} /><div className="shade" /></>}
       <div className="offerBody">
         <div className="o3top">
           <span className={"lbl lbl-" + item.type}><Icon size={14} aria-hidden="true" />{LABEL[item.type] ?? item.type}</span>
-          <span className="kind">{kindOf(item)}</span>
+          <span className="kind">{kind}</span>
           <button className={"bm" + (saved ? " on" : "")} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={19} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>
         </div>
         <h3>{item.title}</h3>
         <div className="o3meta">{item.valueLabel && <b>{item.valueLabel}</b>}<span>{formatLeft(item.endAt, now)}</span></div>
+        {photo && <div className="pnote">{art ? "Illustration · not a photo of this place" : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby" : "Photo of this place"}</div>}
         <div className="where">{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{trip ? ` · ${trip.min >= 60 ? `${Math.floor(trip.min / 60)} h ${trip.min % 60} min` : `${trip.min} min`} ${trip.m === "walk" ? "walk" : "drive"}` : ""}</div>
         <div className="o3act">
           <button className="o3main" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? "Less" : "Details"}</button>
@@ -98,7 +104,8 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
           <button className="ghost" onClick={() => { shareOffer(item, now).catch(() => { /* share cancelled or unsupported */ }); }} aria-label="Share this offer"><Share2 size={15} /> Share</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>
         </div>
-        {item.imageUrl && !photoBad && item.imagePage && <div className="trust"><a href={item.imagePage} target="_blank" rel="noopener noreferrer">{item.imagePage.endsWith("#nearby") ? "Nearby photo" : "Photo"}: Wikimedia Commons</a></div>}
+        {art && <div className="trust">Illustration: <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></div>}
+        {real && item.imagePage && <div className="trust"><a href={item.imagePage} target="_blank" rel="noopener noreferrer">{item.imagePage.endsWith("#nearby") ? "Nearby photo" : "Photo"}: Wikimedia Commons</a></div>}
         </>}
       </div>
     </article>

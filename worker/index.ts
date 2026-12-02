@@ -31,6 +31,7 @@ const SCHEMA = [
   ...OA_SCHEMA,
 ];
 let schemaReady: Promise<unknown> | null = null;
+let lastRouteCall = 0; // time of the last call to the routing server from this Worker instance
 // Columns added after launch. SQLite has no "ADD COLUMN IF NOT EXISTS", so a repeat run is allowed to fail quietly.
 const ITEMS_DEF = `id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, value_label TEXT NOT NULL DEFAULT '', saving_pence INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', source_url TEXT, checked_at INTEGER NOT NULL, sponsored INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, online INTEGER NOT NULL DEFAULT 0, website TEXT, image_url TEXT, image_page TEXT`;
 const ITEM_COLS = "id,type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online,website,image_url,image_page";
@@ -321,6 +322,40 @@ async function route(req: Request, env: Env): Promise<Response> {
         if (!b.itemId || !b.deviceId || b.deviceId.length > 64) return json({ error: "Bad request" }, 400);
         await env.DB.prepare("INSERT OR IGNORE INTO reports (item_id,device_id,created_at) VALUES (?,?,?)").bind(b.itemId, b.deviceId, now()).run();
         return json({ ok: true });
+      }
+      if (p === "/api/travel" && req.method === "GET") {
+        // Real walking and driving times from the free FOSSGIS routing server (OpenStreetMap roads). The server allows one request
+        // per second, so one call covers up to 40 places, answers are cached for a day, and a call that comes too soon gets no times
+        // (the app then shows distance only). Destinations come from our own table by id, so this cannot be used as an open proxy.
+        const lat = parseFloat(url.searchParams.get("lat") ?? ""), lng = parseFloat(url.searchParams.get("lng") ?? "");
+        const ids = [...new Set((url.searchParams.get("ids") ?? "").split(",").map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 40);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || !ids.length) return json({ times: {} });
+        const olat = Math.round(lat * 1000) / 1000, olng = Math.round(lng * 1000) / 1000; // about 100 m: same answer for people standing close together
+        const cacheKey = new Request(`https://travel.cache/${olat},${olng}/${ids.sort((a, b) => a - b).join(",")}`);
+        const hit = await caches.default.match(cacheKey);
+        if (hit) return new Response(hit.body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" } });
+        const rows = (await env.DB.prepare(`SELECT id,lat,lng FROM items WHERE id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all<{ id: number; lat: number; lng: number }>()).results ?? [];
+        const times: Record<string, { m: "walk" | "drive"; min: number }> = {};
+        const miles = (r: { lat: number; lng: number }) => Math.hypot((r.lat - olat) * 69, (r.lng - olng) * 69 * Math.cos((olat * Math.PI) / 180));
+        let failed = false;
+        for (const [profile, mode, group] of [["routed-foot", "walk", rows.filter(r => miles(r) <= 2)], ["routed-car", "drive", rows.filter(r => miles(r) > 2)]] as const) {
+          if (!group.length) continue;
+          if (Date.now() - lastRouteCall < 1100) { failed = true; continue; }
+          lastRouteCall = Date.now();
+          try {
+            const coords = [`${olng},${olat}`, ...group.map(g => `${g.lng},${g.lat}`)].join(";");
+            const r = await fetch(`https://routing.openstreetmap.de/${profile}/table/v1/driving/${coords}?sources=0&annotations=duration`,
+              { headers: { "user-agent": "Radar4Life/1.0 (hello@radar4life.com)" }, signal: AbortSignal.timeout(6000) });
+            if (!r.ok) { failed = true; continue; }
+            const d = (await r.json()) as { durations?: (number | null)[][] };
+            const row = d.durations?.[0];
+            if (!row) { failed = true; continue; }
+            group.forEach((g, i) => { const sec = row[i + 1]; if (typeof sec === "number" && sec >= 0) times[g.id] = { m: mode, min: Math.max(1, Math.round(sec / 60)) }; });
+          } catch { failed = true; }
+        }
+        const res = json({ times });
+        if (!failed && Object.keys(times).length) { const c = new Response(JSON.stringify({ times }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400" } }); await caches.default.put(cacheKey, c); }
+        return res;
       }
       if (p === "/api/geocode" && req.method === "GET") {
         const pc = url.searchParams.get("postcode") ?? "";

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { type Item, formatAgo, formatLeft, navigate, trackOut } from "./lib";
+import { useEffect, useRef, useState } from "react";
+import { type Item, formatAgo, formatLeft, navigate, trackOut, tripFor, wantTrip } from "./lib";
 import { useAccount, vote } from "./account";
 import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -22,7 +22,6 @@ function kindOf(i: Item): string {
   if (i.source === "goodgym") return "Volunteering";
   return i.category[0].toUpperCase() + i.category.slice(1);
 }
-const travel = (mi: number) => (mi <= 1.5 ? `${Math.max(1, Math.round(mi * 20))} min walk` : `${Math.max(3, Math.round(mi * 2.5))} min drive`);
 
 export function Card({ item, now, saved, reported, active, idx, onSave, onReport }: {
   item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; onSave: () => void; onReport: () => void;
@@ -44,11 +43,25 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
   const copy = () => { try { navigator.clipboard.writeText(code!).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); } catch { /* clipboard blocked */ } };
   const left = item.endAt - now;
   const tone = left < 3600 ? "hot" : left < 10800 ? "warm" : "cool";
+  const box = useRef<HTMLElement>(null);
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const on = () => bump(n => n + 1);
+    window.addEventListener("r4l-trips", on);
+    return () => window.removeEventListener("r4l-trips", on);
+  }, []);
+  useEffect(() => {
+    if (item.online || !box.current || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { wantTrip(item.id); io.disconnect(); } }, { rootMargin: "200px" });
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, [item.id, item.online]);
+  const trip = item.online ? undefined : tripFor(item.id);
   const Icon = ICON[item.type] ?? Tag;
   const photo = !!item.imageUrl && !photoBad;
   const [cb, ci, ca] = CAT_COLOR[item.category] ?? CAT_COLOR.services;
   return (
-    <article className={"offer o3 " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (photo ? " photo" : "") + (open ? " open" : "")} id={`offer-${item.id}`} style={{ "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
+    <article ref={box} className={"offer o3 " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (photo ? " photo" : "") + (open ? " open" : "")} id={`offer-${item.id}`} style={{ "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
       {photo && <><img className="bg" src={item.imageUrl!} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setPhotoBad(true)} /><div className="shade" /></>}
       <div className="offerBody">
         <div className="o3top">
@@ -58,7 +71,7 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
         </div>
         <h3>{item.title}</h3>
         <div className="o3meta">{item.valueLabel && <b>{item.valueLabel}</b>}<span>{formatLeft(item.endAt, now)}</span></div>
-        <div className="where">{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi · ${travel(item.distanceMiles)}` : ""}</div>
+        <div className="where">{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{trip ? ` · ${trip.min >= 60 ? `${Math.floor(trip.min / 60)} h ${trip.min % 60} min` : `${trip.min} min`} ${trip.m === "walk" ? "walk" : "drive"}` : ""}</div>
         <div className="o3act">
           <button className="o3main" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? "Less" : "Details"}</button>
           {!item.online && <a className="o3dir" href={`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`} target="_blank" rel="noopener noreferrer"><Navigation size={15} aria-hidden="true" /> Directions</a>}

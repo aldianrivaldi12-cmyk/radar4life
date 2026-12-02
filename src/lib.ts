@@ -83,7 +83,35 @@ export const formatAgo = (t: number, now: number) => {
 };
 export const pounds = (p: number) => `£${(p / 100).toFixed(2)}`;
 
+// Real walking and driving times. Cards ask for theirs when they come into view; asks are batched into one call per moment.
+type Trip = { m: "walk" | "drive"; min: number };
+const trips = new Map<string, Trip>();
+let origin: { lat: number; lng: number } | null = null;
+const wanted = new Set<number>(), asked = new Set<string>();
+let tripTimer: ReturnType<typeof setTimeout> | undefined;
+const oKey = () => (origin ? `${origin.lat.toFixed(3)},${origin.lng.toFixed(3)}` : "");
+export const tripFor = (id: number) => trips.get(`${oKey()}:${id}`);
+export function wantTrip(id: number) {
+  if (!origin || trips.has(`${oKey()}:${id}`) || asked.has(`${oKey()}:${id}`)) return;
+  wanted.add(id);
+  clearTimeout(tripTimer);
+  tripTimer = setTimeout(async () => {
+    const o = origin, key = oKey(), ids = [...wanted].slice(0, 40); ids.forEach(i => wanted.delete(i));
+    if (!o || !ids.length) return;
+    ids.forEach(i => asked.add(`${key}:${i}`));
+    try {
+      const r = await fetch(`/api/travel?lat=${o.lat}&lng=${o.lng}&ids=${ids.join(",")}`);
+      const d = (await r.json()) as { times?: Record<string, Trip> };
+      for (const [id, t] of Object.entries(d.times ?? {})) trips.set(`${key}:${id}`, t);
+      if (Object.keys(d.times ?? {}).length) window.dispatchEvent(new Event("r4l-trips"));
+      ids.forEach(i => { if (!trips.has(`${key}:${i}`)) asked.delete(`${key}:${i}`); }); // try again later for places with no answer
+    } catch { ids.forEach(i => asked.delete(`${key}:${i}`)); }
+    if (wanted.size) { const w = [...wanted]; wanted.clear(); w.forEach(wantTrip); }
+  }, 400);
+}
+
 export async function fetchItems(params: Record<string, string>): Promise<Item[]> {
+  if (params.lat && params.lng && Number.isFinite(+params.lat) && Number.isFinite(+params.lng)) origin = { lat: +params.lat, lng: +params.lng };
   const r = await fetch(`/api/items?${new URLSearchParams(params)}`);
   if (!r.ok) throw new Error("Could not load offers");
   return (await r.json()).items;

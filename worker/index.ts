@@ -225,7 +225,7 @@ async function watchSources(env: Env) {
   if (last && t - last.updated < 6 * 3600) return;
   const limit: Record<string, number> = { osm: 36 * 3600, openactive: 6 * 3600 };
   const quiet = (await sourceHealth(env)).filter(s => limit[s.source] && s.newestCheckAgoHours * 3600 > limit[s.source]);
-  const risky = (await sourceHealth(env)).filter(s => s.live > 0 && s.expiringIn7Days / s.live > 0.5);
+  const risky = (await sourceHealth(env)).filter(s => s.source === "osm" && s.live > 0 && s.expiringIn7Days / s.live > 0.5);
   if (quiet.length || risky.length) {
     Sentry.captureMessage(`Radar4Life sources need attention: ${[...quiet.map(s => `${s.source} quiet`), ...risky.map(s => `${s.source} mostly expiring in 7 days`)].join(", ")}`, "warning");
     await env.DB.prepare("INSERT OR REPLACE INTO oa_cursor (feed, next, updated) VALUES ('health_alert', ?, ?)").bind("sent", t).run();

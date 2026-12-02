@@ -488,3 +488,7 @@ html[data-theme="light"] .exSheet .acts .save.wide{padding:9px 18px}
 .offer.o3.photo.open{background:rgba(255,255,255,.94)}
 html[data-theme="light"] .offer.o3{padding:16px;flex-direction:initial}
 html[data-theme="light"] .offer.o3.photo{display:flex}
+/* Category colour: coloured pill with the kind of place, and a thin bar down the card edge */
+.offer.o3::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:5px;border-radius:0 5px 5px 0;background:var(--ca);z-index:3}
+.offer.o3 .kind{flex:0 1 auto;background:var(--cb);color:var(--ci);padding:5px 10px;border-radius:999px;font-size:12.5px;font-weight:700}
+.offer.o3.photo:not(.open) .kind{background:var(--cb);color:var(--ci)}

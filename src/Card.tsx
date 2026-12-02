@@ -4,7 +4,7 @@ import { useAccount, vote } from "./account";
 import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { shareOffer } from "./share";
-import { CAT_TONE } from "./topics";
+import { CAT_COLOR, CAT_TONE } from "./topics";
 
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 const ICON: Record<string, LucideIcon> = { free: Gift, coupons: Ticket, deals: Tag, clearance: Percent, events: CalendarDays };
@@ -20,7 +20,6 @@ function kindOf(i: Item): string {
   if (/museum/i.test(t)) return "Museum";
   if (/galler/i.test(t)) return "Gallery";
   if (i.source === "goodgym") return "Volunteering";
-  if (i.type === "events") return "Event or session";
   return i.category[0].toUpperCase() + i.category.slice(1);
 }
 const travel = (mi: number) => (mi <= 1.5 ? `${Math.max(1, Math.round(mi * 20))} min walk` : `${Math.max(3, Math.round(mi * 2.5))} min drive`);
@@ -47,8 +46,9 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
   const tone = left < 3600 ? "hot" : left < 10800 ? "warm" : "cool";
   const Icon = ICON[item.type] ?? Tag;
   const photo = !!item.imageUrl && !photoBad;
+  const [cb, ci, ca] = CAT_COLOR[item.category] ?? CAT_COLOR.services;
   return (
-    <article className={"offer o3 " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (photo ? " photo" : "") + (open ? " open" : "")} id={`offer-${item.id}`} style={idx !== undefined ? ({ "--n": idx, "--c": ART[item.type] ?? "#1fc98b" } as React.CSSProperties) : ({ "--c": ART[item.type] ?? "#1fc98b" } as React.CSSProperties)}>
+    <article className={"offer o3 " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (photo ? " photo" : "") + (open ? " open" : "")} id={`offer-${item.id}`} style={{ "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
       {photo && <><img className="bg" src={item.imageUrl!} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setPhotoBad(true)} /><div className="shade" /></>}
       <div className="offerBody">
         <div className="o3top">

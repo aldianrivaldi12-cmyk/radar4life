@@ -34,3 +34,13 @@ export const PHOTOS: Record<string, string> = {
   freebies: U("1549465220-1a8b9238cd48"),
   entertainment: U("1536440136628-849c177e76a1"),
 };
+
+// One colour per category on the cards: [soft background, text, accent]. Chosen apart from each other so a list can be read by colour.
+export const CAT_COLOR: Record<string, [string, string, string]> = {
+  food: ["#fff1d6", "#8a4b00", "#f5a524"], supermarket: ["#ffe3d1", "#8f3a0a", "#f97316"], shopping: ["#e7e5ff", "#3b2fa0", "#6366f1"],
+  fashion: ["#fde0ef", "#8f1456", "#ec4899"], beauty: ["#fbe3f6", "#7a1a73", "#d946ef"], home: ["#efe6d8", "#5c4320", "#a8844f"],
+  tech: ["#dbeafe", "#1e4a99", "#3b82f6"], travel: ["#d6f5ef", "#0b5d4d", "#14b8a6"], entertainment: ["#ede0fb", "#55269a", "#a855f7"],
+  tickets: ["#d4f1fb", "#0b5870", "#06b6d4"], family: ["#fff3b8", "#7a5a00", "#eab308"], fuel: ["#ffd9d4", "#9a2a1a", "#ef4444"],
+  services: ["#dfe7ee", "#33475b", "#64748b"], bills: ["#d9e8ff", "#1b3f7a", "#2563eb"], community: ["#e3dcff", "#4326a0", "#7c3aed"],
+  freebies: ["#ffdce6", "#9a1a45", "#f43f5e"],
+};

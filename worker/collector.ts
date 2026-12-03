@@ -210,7 +210,7 @@ async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "
   const title = c.title.slice(0, 140), place = c.placeName.slice(0, 100), value = c.valueLabel.slice(0, 30);
   const known = await env.DB.prepare("SELECT item_id FROM ext_map WHERE source=? AND ext_id=?").bind(source, c.extId).first<{ item_id: number }>();
   if (known) {
-    await env.DB.prepare("UPDATE items SET postcode=COALESCE(NULLIF(?,''),postcode), title=?, place_name=?, end_at=?, value_label=?, saving_pence=?, source_url=?, website=?, image_url=?, image_page=?, hours=COALESCE(?,hours), checked_at=? WHERE id=?")
+    await env.DB.prepare("UPDATE items SET postcode=COALESCE(NULLIF(?,''),postcode), title=?, place_name=?, end_at=?, value_label=?, saving_pence=?, source_url=?, website=COALESCE(?,website), image_url=?, image_page=?, hours=COALESCE(?,hours), checked_at=? WHERE id=?")
       .bind(online ? "" : pc, title, place, c.endAt, value, c.savingPence ?? 0, c.sourceUrl ?? null, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null, t, known.item_id).run();
     return "saved";
   }

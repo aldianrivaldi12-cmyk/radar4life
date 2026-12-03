@@ -131,7 +131,7 @@ async function enrichWikidata(batch: Candidate[]) {
 }
 
 // Websites from OpenStreetMap can be long gone. Each new site gets one quick request; only a clear "not found" (404/410)
-// or a domain that does not answer drops it. Slow, blocked (403/429) or unsure sites are kept. A dropped site is stored as "".
+// drops it. Slow, blocked (403/429), unreachable or unsure sites are kept. A dropped site is stored as "".
 async function checkSites(batch: Candidate[]) {
   await Promise.all(batch.filter(c => c.website).map(async c => {
     const ask = async (method: string) => {
@@ -143,10 +143,7 @@ async function checkSites(batch: Candidate[]) {
       let r = await ask("HEAD");
       if (r.status === 405 || r.status === 501 || r.status === 404) r = await ask("GET"); // some servers refuse HEAD
       if (r.status === 404 || r.status === 410) c.website = "";
-    } catch (e) {
-      // a timeout is not proof; a refused or unknown domain is
-      if (!(e instanceof Error && e.name === "AbortError")) c.website = "";
-    }
+    } catch { /* a timeout, TLS or network error from the Worker is not proof the site is gone: keep it */ }
   }));
 }
 

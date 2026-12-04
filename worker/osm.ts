@@ -203,7 +203,7 @@ export async function enrichArea(batch: Candidate[]) {
       const r = await fetch("https://api.postcodes.io/postcodes", {
         method: "POST",
         headers: { "user-agent": UA, "content-type": "application/json" },
-        body: JSON.stringify({ geolocations: part.map(c => ({ longitude: c.lng, latitude: c.lat, radius: 500, limit: 1 })) }),
+        body: JSON.stringify({ geolocations: part.map(c => ({ longitude: c.lng, latitude: c.lat, radius: 2000, limit: 1 })) }),
       });
       if (!r.ok) continue;
       const res = ((await r.json()) as any)?.result;
@@ -290,4 +290,33 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   await Promise.all([checkPhotos(out), checkSites(out)]);
   for (const c of out) if (WD.has(c.extId)) { c.website ??= ""; c.imageUrl ??= ""; } // looked up: do not ask again every run
   return out;
+}
+
+// Places that still have no area name or postcode are fixed straight from the database, so this does not depend on the
+// public Overpass servers (often busy). 100 places per run, nearest postcode within 2 km; places with no postcode that close are skipped.
+export async function fixAreas(env: Env): Promise<number> {
+  const rows = (await env.DB.prepare("SELECT id, lat, lng, postcode, place_name FROM items WHERE source='osm' AND (place_name='See map' OR postcode='-') AND checked_at < ? ORDER BY checked_at LIMIT 100")
+    .bind(now() - 6 * 3600).all<{ id: number; lat: number; lng: number; postcode: string; place_name: string }>()).results ?? [];
+  if (!rows.length) return 0;
+  let done = 0;
+  try {
+    const r = await fetch("https://api.postcodes.io/postcodes", {
+      method: "POST",
+      headers: { "user-agent": UA, "content-type": "application/json" },
+      body: JSON.stringify({ geolocations: rows.map(x => ({ longitude: x.lng, latitude: x.lat, radius: 2000, limit: 1 })) }),
+    });
+    const res = r.ok ? ((await r.json()) as any)?.result : null;
+    const stmts: D1PreparedStatement[] = [];
+    if (Array.isArray(res)) rows.forEach((x, k) => {
+      const hit = res[k]?.result?.[0];
+      const t = now();
+      if (!hit?.postcode) { stmts.push(env.DB.prepare("UPDATE items SET checked_at=? WHERE id=?").bind(t, x.id)); return; } // tried: wait 6 hours before the next try
+      const area = [hit.admin_ward, hit.admin_district].filter((v: unknown) => typeof v === "string" && v).join(", ");
+      stmts.push(env.DB.prepare("UPDATE items SET postcode=CASE WHEN postcode='-' THEN ? ELSE postcode END, place_name=CASE WHEN place_name='See map' THEN ? ELSE place_name END, checked_at=? WHERE id=?")
+        .bind(String(hit.postcode), area || String(hit.postcode), t, x.id));
+      done++;
+    });
+    if (stmts.length) await env.DB.batch(stmts);
+  } catch { /* try again on a later run */ }
+  return done;
 }

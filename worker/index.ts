@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/cloudflare";
 import { runCollectors, OSM_ADAPTERS } from "./collector";
+import { fixAreas } from "./osm";
 import { OA_SCHEMA } from "./openactive";
 import { notifyAll, pushReady } from "./push";
 import { SEO_ROUTES, type SeoItem, seoCity, seoPath, withSeo } from "./seo";
@@ -203,7 +204,7 @@ const handler = {
   },
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     if (event.cron === "15,45 * * * *") {
-      ctx.waitUntil((async () => { await ensureSchema(env); await runCollectors(env, OSM_ADAPTERS); })());
+      ctx.waitUntil((async () => { await ensureSchema(env); await fixAreas(env).catch(e => Sentry.captureException(e)); await runCollectors(env, OSM_ADAPTERS); })());
       return;
     }
     ctx.waitUntil((async () => { await ensureSchema(env); await cleanup(env); await runCollectors(env); await watchSources(env).catch(e => Sentry.captureException(e)); await notifyAll(env); })());

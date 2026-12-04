@@ -77,6 +77,8 @@ export const formatLeft = (end: number, now: number) => {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
   return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h left` : h > 0 ? `${h}h ${m}m left` : `${m}m left`;
 };
+export const formatStart = (start: number) =>
+  "Starts " + new Date(start * 1000).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 export const formatAgo = (t: number, now: number) => {
   const m = Math.max(0, Math.floor((now - t) / 60));
   return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.floor(m / 60)}h ago` : `${Math.floor(m / 1440)}d ago`;

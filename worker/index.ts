@@ -132,8 +132,8 @@ async function sourceScores(env: Env) {
 // Only reads rows inside the search box, so it stays fast with UK-wide data.
 async function liveItems(env: Env, box?: Box, ids?: number[], online = false) {
   const t = now();
-  let sql = `SELECT i.*, (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) AS report_count, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='works') AS worked, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='failed') AS failed FROM items i WHERE i.hidden=0 AND i.end_at>? AND i.start_at<=?`;
-  const args: unknown[] = [t, t];
+  let sql = `SELECT i.*, (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) AS report_count, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='works') AS worked, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='failed') AS failed FROM items i WHERE i.hidden=0 AND i.end_at>? AND (i.start_at<=? OR (i.type='events' AND i.start_at<=?))`;
+  const args: unknown[] = [t, t, t + 7 * 86400];
   if (ids?.length) { sql += ` AND i.id IN (${ids.map(() => "?").join(",")})`; args.push(...ids); }
   else if (online) { sql += ` AND i.online=1`; }
   else if (box) { sql += ` AND i.lat BETWEEN ? AND ? AND i.lng BETWEEN ? AND ?`; args.push(box.minLat, box.maxLat, box.minLng, box.maxLng); }

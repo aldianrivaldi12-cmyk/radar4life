@@ -49,6 +49,7 @@ const MIGRATIONS = [
   "ALTER TABLE items ADD COLUMN image_url TEXT",
   "ALTER TABLE items ADD COLUMN image_page TEXT",
   "ALTER TABLE items ADD COLUMN hours TEXT",
+  "ALTER TABLE oa_series ADD COLUMN price REAL NOT NULL DEFAULT 0",
 ];
 async function migrate(env: Env) {
   await env.DB.batch([...SCHEMA, ...AUTH_SCHEMA].map(q => env.DB.prepare(q)));

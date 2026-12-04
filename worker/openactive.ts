@@ -14,23 +14,26 @@ export const OA_FEEDS = [
   { id: "os-series", url: "https://opensessions.io/api/rpde/session-series" },
   { id: "os-events", url: "https://opensessions.io/api/rpde/events" },
   { id: "gg-events", url: "https://www.goodgym.org/api/openactive/events" }, // GoodGym, CC BY 4.0
-];
+  // Everyone Active (Gladstone platform), CC BY 4.0, no key. Prices are in the feed, so only public prices up to £5 are kept.
+  { id: "ea-series", url: "https://opendata.leisurecloud.live/api/feeds/EveryoneActive-live-session-series", maxPrice: 5 },
+] as { id: string; url: string; maxPrice?: number }[];
 
 const OA_PAGES = 12;      // pages followed per run (initial sync resumes from the saved cursor next run)
 const OA_WINDOW_DAYS = 5; // show sessions starting within this many days
-const OA_MAX_OUT = 100;   // candidates handed to the pipeline per run
+const OA_MAX_FREE = 60;   // free sessions handed to the pipeline per run
+const OA_MAX_CHEAP = 60;  // cheap (up to £5) sessions per run, the ones nearest Brighton first
 const UA = "Radar4Life/1.0 (hello@radar4life.com)";
 const UK = { minLat: 49.8, maxLat: 61, minLng: -8.7, maxLng: 1.8 };
 
 export const OA_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS oa_cursor (feed TEXT PRIMARY KEY, next TEXT NOT NULL, updated INTEGER NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS oa_series (key TEXT PRIMARY KEY, title TEXT NOT NULL, place TEXT NOT NULL, postcode TEXT, lat REAL, lng REAL, url TEXT, sched TEXT, start_at INTEGER, end_at INTEGER, family INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS oa_series (key TEXT PRIMARY KEY, title TEXT NOT NULL, place TEXT NOT NULL, postcode TEXT, lat REAL, lng REAL, url TEXT, sched TEXT, start_at INTEGER, end_at INTEGER, family INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL, price REAL NOT NULL DEFAULT 0)`,
 ];
 
 type Sched = { d: number[]; s: string; e: string; from?: string; to?: string };
 export type SeriesRow = {
   key: string; title: string; place: string; postcode: string | null; lat: number | null; lng: number | null;
-  url: string | null; sched: Sched[] | null; start_at: number | null; end_at: number | null; family: number;
+  url: string | null; sched: Sched[] | null; start_at: number | null; end_at: number | null; family: number; price: number;
 };
 
 /* ---------- parsing ---------- */
@@ -48,11 +51,25 @@ function isFree(base: any, data: any) {
   return offers.length > 0 && offers.every(o => o && o.price !== undefined && o.price !== null && Number(o.price) === 0);
 }
 
-/** Turns one RPDE item's data into a row, or null when it is not a free, mappable, UK session. */
-export function parseItem(feed: string, id: string, data: any): SeriesRow | null {
+// Lowest public price up to `max` pounds. Offers named "staff" and £0 offers are ignored: a £0 offer without isAccessibleForFree
+// is often a member or staff price, so it is never shown as Free.
+function cheapPrice(base: any, data: any, max: number): number | null {
+  const offers = [].concat(data?.offers ?? base?.offers ?? []) as any[];
+  const prices = offers
+    .filter(o => o && !/staff|employee/i.test(`${o.name ?? ""} ${o.identifier ?? ""} ${o.description ?? ""}`) && (o.priceCurrency ?? "GBP") === "GBP")
+    .map(o => Number(o.price)).filter(n => Number.isFinite(n) && n > 0);
+  if (!prices.length) return null;
+  const low = Math.min(...prices);
+  return low <= max ? low : null;
+}
+
+/** Turns one RPDE item's data into a row, or null when it is not a free (or, for cheap feeds, cheap), mappable, UK session. */
+export function parseItem(feed: string, id: string, data: any, maxPrice?: number): SeriesRow | null {
   if (!data || typeof data !== "object") return null;
   const base = data.superEvent && typeof data.superEvent === "object" ? data.superEvent : {};
-  if (!isFree(base, data)) return null;
+  let price = 0;
+  if (maxPrice) { const c = cheapPrice(base, data, maxPrice); if (c === null) return null; price = c; }
+  else if (!isFree(base, data)) return null;
   const title = (str(data.name) || str(base.name)).slice(0, 140);
   const loc = first(data.location ?? base.location) ?? {};
   const place = (str(loc.name) || str(loc?.address?.addressLocality)).slice(0, 100);
@@ -80,7 +97,7 @@ export function parseItem(feed: string, id: string, data: any): SeriesRow | null
   }
   return {
     key: `${feed}:${id}`, title, place, postcode, lat: hasGeo ? lat : null, lng: hasGeo ? lng : null, url,
-    sched: sched.length ? sched : null, start_at: sched.length ? null : start, end_at: sched.length ? null : end, family,
+    sched: sched.length ? sched : null, start_at: sched.length ? null : start, end_at: sched.length ? null : end, family, price,
   };
 }
 
@@ -125,7 +142,7 @@ export function occurrences(r: SeriesRow, from: number, days: number): { start: 
 }
 
 /* ---------- RPDE walker ---------- */
-async function syncFeed(env: Env, feed: { id: string; url: string }, t: number) {
+async function syncFeed(env: Env, feed: { id: string; url: string; maxPrice?: number }, t: number) {
   const saved = await env.DB.prepare("SELECT next FROM oa_cursor WHERE feed=?").bind(feed.id).first<{ next: string }>();
   let url = saved?.next ?? feed.url;
   const origin = new URL(feed.url).origin;
@@ -141,11 +158,11 @@ async function syncFeed(env: Env, feed: { id: string; url: string }, t: number) 
     const ups: D1PreparedStatement[] = [];
     for (const it of items) {
       if (!it || it.id === undefined || it.id === null) continue;
-      const row = it.state === "deleted" ? null : parseItem(feed.id, String(it.id), it.data);
+      const row = it.state === "deleted" ? null : parseItem(feed.id, String(it.id), it.data, feed.maxPrice);
       if (!row) { dels.push(`${feed.id}:${it.id}`); continue; }
       ups.push(env.DB.prepare(
-        "INSERT OR REPLACE INTO oa_series (key,title,place,postcode,lat,lng,url,sched,start_at,end_at,family,updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"
-      ).bind(row.key, row.title, row.place, row.postcode, row.lat, row.lng, row.url, row.sched ? JSON.stringify(row.sched) : null, row.start_at, row.end_at, row.family, t));
+        "INSERT OR REPLACE INTO oa_series (key,title,place,postcode,lat,lng,url,sched,start_at,end_at,family,updated,price) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
+      ).bind(row.key, row.title, row.place, row.postcode, row.lat, row.lng, row.url, row.sched ? JSON.stringify(row.sched) : null, row.start_at, row.end_at, row.family, t, row.price));
     }
     const stmts: D1PreparedStatement[] = [];
     for (let i = 0; i < dels.length; i += 90) {
@@ -170,7 +187,7 @@ export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candida
     try { await syncFeed(env, f, nowSec); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
   }
   const { results } = await env.DB.prepare(
-    "SELECT key,title,place,postcode,lat,lng,url,sched,start_at,end_at,family FROM oa_series WHERE sched IS NOT NULL OR end_at>?"
+    "SELECT key,title,place,postcode,lat,lng,url,sched,start_at,end_at,family,price FROM oa_series WHERE sched IS NOT NULL OR end_at>?"
   ).bind(nowSec).all<any>();
   const out: Candidate[] = [];
   for (const row of results ?? []) {
@@ -179,7 +196,7 @@ export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candida
     for (const o of occurrences({ ...row, sched }, nowSec, OA_WINDOW_DAYS)) {
       out.push({
         extId: `${row.key}:${o.start}`,
-        type: "free",
+        type: row.price > 0 ? "events" : "free",
         category: row.family ? "family" : "entertainment",
         title: row.title,
         placeName: row.place,
@@ -188,12 +205,14 @@ export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candida
         lng: row.lng ?? undefined,
         startAt: o.start,
         endAt: o.end,
-        valueLabel: "Free",
+        valueLabel: row.price > 0 ? `£${row.price.toFixed(2)}` : "Free",
         sourceUrl: row.url ?? undefined,
       });
     }
   }
-  out.sort((a, b) => (a.startAt ?? 0) - (b.startAt ?? 0));
   if (errors.length && out.length === 0) throw new Error(errors.join("; "));
-  return out.slice(0, OA_MAX_OUT);
+  const free = out.filter(c => c.valueLabel === "Free").sort((a, b) => (a.startAt ?? 0) - (b.startAt ?? 0));
+  const d2 = (c: Candidate) => c.lat == null || c.lng == null ? 1e9 : (c.lat - 50.83) ** 2 + ((c.lng + 0.14) * 0.63) ** 2;
+  const cheap = out.filter(c => c.valueLabel !== "Free").sort((a, b) => d2(a) - d2(b) || (a.startAt ?? 0) - (b.startAt ?? 0));
+  return [...free.slice(0, OA_MAX_FREE), ...cheap.slice(0, OA_MAX_CHEAP)];
 }

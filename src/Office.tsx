@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./office.css";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 type Data = {
   at: number; health: { source: string; live: number; expiringIn7Days: number; newestCheckAgoHours: number; lastCleanRunAgoHours: number | null }[];
   admin: boolean;
-  machines: { id: string; name: string; job: string; dept: string; everyMinutes: number; lastRunAt: number | null; nextRunAt: number; state: "working" | "idle" | "late" | "waiting" }[];
-  priorities: { level: string; text: string }[];
+  machines: { id: string; name: string; job: string; dept: string; everyMinutes: number; lastRunAt: number | null; nextRunAt: number; paused: boolean; state: "working" | "idle" | "late" | "waiting" | "paused" }[];
+  priorities: { key: string; level: string; text: string }[];
+  jobsDone?: string[]; trend?: { day: string; n: number }[]; pushDevices?: number; pushReady?: boolean; errors?: { ts: number; text: string }[];
   log: { ts: number; dept: string; level: string; text: string }[];
   fuel: { stations: number; withE10: number; withB7: number; loading: boolean; lastRunAt: number | null; lastError: string | null };
   community?: { pendingSubmissions: number; reportsLast7Days: number; hiddenItems: number };
@@ -16,23 +17,23 @@ type Data = {
   runs: { source: string; ran_at: number; error: string | null }[];
 };
 type Tone = "ok" | "warn" | "bad" | "manual";
-type Card = { name: string; lead: string; mission: string; tone: Tone; lines: string[]; staff?: string[] };
+type Card = { name: string; lead: string; mission: string; tone: Tone; lines: string[]; staff?: string[]; trend?: { day: string; n: number }[] };
 
 const COLOR: Record<Tone, string> = { ok: "#1fc98b", warn: "#f5b50a", bad: "#e5484d", manual: "#8a97a8" };
 const LABEL: Record<Tone, string> = { ok: "Healthy", warn: "Needs a look", bad: "Problem", manual: "Manual note" };
 const PRIVATE = "Private numbers: log in once on the Admin page to see them.";
-const JOBS = [
-  "Fuel: check that prices appear at radar4life.com/fuel",
-  "Wait for the Webgains email",
-  "Optional: Impact appeal after you log in yourself",
-  "Decide the ICO fee before the weekly email is sent",
-  "After about 30 Jan 2027: review and send the Awin appeal draft yourself",
-  "Review and send the Give Food Gmail draft yourself",
-  "Ticketmaster key: set it as the secret TICKETMASTER_KEY yourself",
-  "Do NOT publish the Google OAuth app yet",
-  "Give Muse a repo-scoped token and set branch protection yourself",
-  "Confirm the passkey on radar4life.team@gmail.com",
-  "Read Muse's outreach draft before anything is sent",
+const JOBS: { id: string; text: string }[] = [
+  { id: "fuel-check", text: "Fuel: check that prices appear at radar4life.com/fuel" },
+  { id: "webgains", text: "Wait for the Webgains email" },
+  { id: "impact", text: "Optional: Impact appeal after you log in yourself" },
+  { id: "ico", text: "Decide the ICO fee before the weekly email is sent" },
+  { id: "awin", text: "After about 30 Jan 2027: review and send the Awin appeal draft yourself" },
+  { id: "givefood", text: "Review and send the Give Food Gmail draft yourself" },
+  { id: "ticketmaster", text: "Ticketmaster key: set it as the secret TICKETMASTER_KEY yourself" },
+  { id: "oauth", text: "Do NOT publish the Google OAuth app yet" },
+  { id: "muse-token", text: "Give Muse a repo-scoped token and set branch protection yourself" },
+  { id: "passkey", text: "Confirm the passkey on radar4life.team@gmail.com" },
+  { id: "muse-draft", text: "Read Muse's outreach draft before anything is sent" },
 ];
 
 function build(d: Data): Card[] {
@@ -56,11 +57,12 @@ function build(d: Data): Card[] {
     { name: "Community", lead: "Claude", mission: "Reports and submissions.", tone: d.community ? (d.community.pendingSubmissions > 0 ? "warn" : "ok") : "manual",
       lines: d.community ? [`${d.community.pendingSubmissions} submissions waiting for review`, `${d.community.reportsLast7Days} reports in 7 days, ${d.community.hiddenItems} items hidden`] : [PRIVATE] },
     { name: "Growth and SEO", lead: "Claude", mission: "Be found, without paid tricks.", tone: "manual",
-      lines: d.growth ? [`${d.growth.viewsLast7Days} page views in 7 days (anonymous counters)`, `${d.growth.subscribers} newsletter signups, ${d.growth.pushSubscribers} push alerts on`, ...d.growth.topPages.slice(0, 3).map(p => `${p.path}: ${p.n}`)] : [PRIVATE] },
+      trend: d.trend, lines: d.growth ? [`${d.growth.viewsLast7Days} page views in 7 days (anonymous counters)`, `${d.growth.subscribers} newsletter signups, ${d.growth.pushSubscribers} push alerts on`, ...d.growth.topPages.slice(0, 3).map(p => `${p.path}: ${p.n}`)] : [PRIVATE] },
     { name: "Revenue", lead: "Claude with Aldian", mission: "Honest income, sponsored always labelled.", tone: "manual",
-      lines: d.revenue ? (d.revenue.outboundClicksLast7Days.length ? d.revenue.outboundClicksLast7Days.map(o => `${o.source}: ${o.n} outbound clicks in 7 days`) : ["No outbound clicks recorded in 7 days"]) : [PRIVATE] },
+      lines: d.revenue ? [...(d.revenue.outboundClicksLast7Days.length ? d.revenue.outboundClicksLast7Days.map(o => `${o.source}: ${o.n} outbound clicks in 7 days`) : ["No outbound clicks recorded in 7 days"]),
+        "Manual notes: Webgains waiting for the email, Awin appeal after about 30 Jan 2027, Impact appeal optional."] : [PRIVATE] },
     { name: "Product", lead: "Claude", mission: "Obvious in five seconds.", tone: "manual", lines: ["Next: 'Today near you' as the main experience, 'Radar Pagi' daily email."] },
-    { name: "Engineering", lead: "Claude", mission: "Fast, safe releases.", tone: "manual", lines: ["Fuel Finder sync runs every 15 minutes.", "Push to main deploys in about 3 minutes."] },
+    { name: "Engineering", lead: "Claude", mission: "Fast, safe releases.", tone: d.errors?.length ? "warn" : "manual", lines: d.errors ? [d.errors.length ? `${d.errors.length} recent machine crashes (newest first):` : "No machine crashes logged.", ...d.errors.map(e => e.text), "Push to main deploys in about 3 minutes."] : [PRIVATE, "Push to main deploys in about 3 minutes."] },
     { name: "Web Design", lead: "Claude", mission: "Calm, modern, phone first.", tone: "manual", lines: ["Not yet verified live: dark mode, iPhone layout."] },
     { name: "Outreach", lead: "Claude drafts, Aldian sends", mission: "Real-person drafts only.", tone: "manual", lines: ["Nothing is sent without Aldian's approval."] },
     { name: "Legal and Privacy", lead: "Claude, Aldian decides", mission: "Licences, terms, data protection.", tone: "manual", lines: ["Open question: ICO fee before the weekly email."] },
@@ -116,7 +118,7 @@ function Scene({ tone, who, wide, day }: { tone: Tone; who: string[]; wide?: boo
 
 // ---- Machines. Each one is a real scheduled job; its state comes from the time it last ran.
 function MachineArt({ id, state }: { id: string; state: string }) {
-  const g = state === "working" ? "#1fc98b" : state === "late" ? "#e5484d" : state === "waiting" ? "#8a97a8" : "#f5b50a";
+  const g = state === "working" ? "#1fc98b" : state === "late" ? "#e5484d" : state === "waiting" || state === "paused" ? "#8a97a8" : "#f5b50a";
   const body = "#1a2c4d", edge = "#3a4f78";
   return (
     <svg className={"ofMach st-" + state} viewBox="0 0 120 76" aria-hidden="true">
@@ -167,7 +169,7 @@ function MachineArt({ id, state }: { id: string; state: string }) {
 }
 
 const ago = (s: number) => (s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`);
-const MSTATE: Record<string, string> = { working: "Working now", idle: "Waiting for next run", late: "Late, check it", waiting: "First run pending" };
+const MSTATE: Record<string, string> = { paused: "Paused by you", working: "Working now", idle: "Waiting for next run", late: "Late, check it", waiting: "First run pending" };
 
 function Machine({ m, now, fuelPct, onOpen }: { m: Data["machines"][number]; now: number; fuelPct: number | null; onOpen: () => void }) {
   const left = Math.max(0, m.nextRunAt - now), frac = Math.min(1, Math.max(0, 1 - left / (m.everyMinutes * 60)));
@@ -178,7 +180,7 @@ function Machine({ m, now, fuelPct, onOpen }: { m: Data["machines"][number]; now
       <span className="ofMName"><i className="ofLed" />{m.name}</span>
       <span className="ofMState">{MSTATE[m.state]}</span>
       <span className="ofBar"><span style={{ width: `${(m.id === "pump" && fuelPct !== null ? fuelPct : frac * 100).toFixed(0)}%` }} /></span>
-      <span className="ofMNext">{m.id === "pump" && fuelPct !== null ? "Loading stations" : `Next run in ${mm}:${ss}`}</span>
+      <span className="ofMNext">{m.paused ? "Not running until you resume" : m.id === "pump" && fuelPct !== null ? "Loading stations" : `Next run in ${mm}:${ss}`}</span>
     </button>
   );
 }
@@ -198,6 +200,10 @@ function Room({ c, open, onOpen, wide, day, busy }: { c: Card; open: boolean; on
   );
 }
 
+// What a button on a priority does: start the machine that can fix it, or jump to the review desk.
+const quick = (key: string): { label: string; run?: string } | null =>
+  key.startsWith("src:") || key.startsWith("quality:") || key.startsWith("research:") ? { label: "Run collector", run: "collector" } : key === "community:pending" ? { label: "Review now" } : key === "fuel:state" ? { label: "Run fuel pump", run: "pump" } : null;
+
 export function OfficePage() {
   const [token] = useState(() => { try { return localStorage.getItem("r4l_admin") || ""; } catch { return ""; } });
   const [data, setData] = useState<Data | null>(null);
@@ -205,20 +211,45 @@ export function OfficePage() {
   const [open, setOpen] = useState<string | null>(null);
   const [clock, setClock] = useState(() => new Date());
   const [mach, setMach] = useState<string | null>(null);
-  const [done, setDone] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("r4l_office_done") || "[]"); } catch { return []; } });
+  const [subs, setSubs] = useState<Row[]>([]);
+  const [bad, setBad] = useState<Row[]>([]);
+  const [armed, setArmed] = useState<number | null>(null);
+  const [note, setNote] = useState("");
+  const [pushOn, setPushOn] = useState<boolean | null>(null);
+  const [done, setDone] = useState<string[]>(() => { try { return (JSON.parse(localStorage.getItem("r4l_office_done") || "[]") as string[]).filter(x => JOBS.some(j => j.id === x)); } catch { return []; } });
   useEffect(() => { const i = setInterval(() => setClock(new Date()), 1000); return () => clearInterval(i); }, []);
+  const api = useCallback((path: string, body?: unknown) => fetch(path, {
+    method: body === undefined ? "GET" : "POST", cache: "no-store",
+    headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body),
+  }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); return d; }), [token]);
+  const load = useCallback(() => fetch("/api/office", { headers: token ? { authorization: `Bearer ${token}` } : {}, cache: "no-store" })
+    .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); setData(d); setErr(""); if (d.admin) { setDone(d.jobsDone ?? []); api("/api/admin/submissions").then(x => setSubs(x.submissions ?? [])).catch(() => {}); api("/api/admin/items").then(x => setBad((x.items ?? []).filter((i: Row) => i.reportCount > 0))).catch(() => {}); } })
+    .catch(e => setErr(e.message)), [token, api]);
   // The office refreshes itself every minute while the page is open, and again when you come back to it.
   useEffect(() => {
-    const load = () => fetch("/api/office", { headers: token ? { authorization: `Bearer ${token}` } : {}, cache: "no-store" })
-      .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); setData(d); setErr(""); })
-      .catch(e => setErr(e.message));
     load();
     const i = setInterval(() => { if (!document.hidden) load(); }, 60000);
     const v = () => { if (!document.hidden) load(); };
     document.addEventListener("visibilitychange", v);
     return () => { clearInterval(i); document.removeEventListener("visibilitychange", v); };
-  }, [token]);
-  const tick = (j: string) => { const n = done.includes(j) ? done.filter(x => x !== j) : [...done, j]; setDone(n); try { localStorage.setItem("r4l_office_done", JSON.stringify(n)); } catch { /* ignore */ } };
+  }, [load]);
+  useEffect(() => { if ("serviceWorker" in navigator && "PushManager" in window) navigator.serviceWorker.getRegistration().then(r => r?.pushManager.getSubscription()).then(x => setPushOn(!!x)).catch(() => setPushOn(false)); else setPushOn(null); }, [data?.admin]);
+  const act = async (path: string, body: unknown, msg: string, wait = 0) => { try { await api(path, body); setNote(msg); setTimeout(() => load(), wait); } catch (e) { setNote((e as Error).message); } };
+  const review = async (id: number, action: string) => { await act("/api/admin/submission", { id, action }, action === "approve" ? "Published." : "Rejected."); setSubs(subs.filter(x => x.id !== id)); };
+  const fixItem = async (id: number, action: string) => { if (action === "delete" && armed !== id) { setArmed(id); return; } setArmed(null); await act("/api/admin/action", { id, action }, action === "delete" ? "Deleted." : "Rechecked."); setBad(bad.filter(x => x.id !== id)); };
+  const pushToggle = async () => {
+    try {
+      const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
+      const cur = await reg.pushManager.getSubscription();
+      if (cur) { await api("/api/admin/office/push", { off: true, endpoint: cur.endpoint }); await cur.unsubscribe(); setPushOn(false); setNote("Phone alerts off on this device."); return; }
+      if ((await Notification.requestPermission()) !== "granted") { setNote("Notifications were not allowed."); return; }
+      const key = (await fetch("/api/push/key").then(r => r.json())).key as string;
+      const raw = atob(key.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(key.length / 4) * 4, "="));
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) as BufferSource });
+      await api("/api/admin/office/push", { subscription: sub.toJSON() }); setPushOn(true); setNote("Phone alerts on for this device."); load();
+    } catch (e) { setNote((e as Error).message); }
+  };
+  const tick = (j: string) => { const on = !done.includes(j); const n = on ? [...done, j] : done.filter(x => x !== j); setDone(n); try { localStorage.setItem("r4l_office_done", JSON.stringify(n)); } catch { /* ignore */ } if (data?.admin) api("/api/admin/office/job", { id: j, done: on }).catch(() => {}); };
   const cards = data ? build(data) : [];
   const ceo = cards[0], depts = cards.slice(1);
   const sel = cards.find(c => c.name === open);
@@ -249,7 +280,7 @@ export function OfficePage() {
       {data && !data.admin && <div className="ofNote"><b>Private numbers are locked</b><p>Machines and the log are public numbers only. Log in once on the Admin page to unlock community, growth and revenue.</p><a href="/admin">Open Admin</a></div>}
       {err && <p className="ofErr">{err}</p>}
       {!data && !err && <p className="ofHint">Opening the doors…</p>}
-      {data && data.priorities.length > 0 && <div className="ofBrain"><b>Office Brain: top priorities</b>{data.priorities.map((p, i) => <div key={i} className={"ofPri " + p.level}><i />{p.text}</div>)}</div>}
+      {data && data.priorities.length > 0 && <div className="ofBrain"><b>Office Brain: top priorities</b>{data.priorities.map((p, i) => { const a = quick(p.key ?? ""); return <div key={i} className={"ofPri " + p.level}><i /><span>{p.text}</span>{data.admin && a && <button className="ofGo" onClick={() => a.run ? act("/api/admin/office/run", { id: a.run }, `${a.label} started.`, 5000) : document.getElementById("ofReview")?.scrollIntoView({ behavior: "smooth" })}>{a.label}</button>}</div>; })}</div>}
       {data && data.priorities.length === 0 && <div className="ofBrain calm"><b>Office Brain</b><div className="ofPri ok"><i />All clear. Nothing needs attention right now.</div></div>}
       {ceo && (
         <>
@@ -261,6 +292,20 @@ export function OfficePage() {
           <div className="ofGrid">{depts.map(c => <Room key={c.name} c={c} day={day} busy={workingDept(c.name)} open={open === c.name} onOpen={() => { setMach(null); setOpen(open === c.name ? null : c.name); }} />)}</div>
         </>
       )}
+      {data?.admin && (<>
+        <h2 className="ofFloor" id="ofReview">Review desk</h2>
+        <div className="ofDesk">
+          {subs.length === 0 && bad.length === 0 && <div className="ofLine">Nothing waiting. No submissions and no reported offers.</div>}
+          {subs.map(x => <div key={x.id} className="ofItem"><div><b>{x.title}</b><small>{x.place_name}, {x.postcode} - {x.category}{x.source_url ? " - " : ""}{x.source_url && <a href={x.source_url} target="_blank" rel="noreferrer">source</a>}</small></div><span><button className="ofOk" onClick={() => review(x.id, "approve")}>Publish</button><button className="ofNo" onClick={() => review(x.id, "reject")}>Reject</button></span></div>)}
+          {bad.map(x => <div key={"b" + x.id} className="ofItem"><div><b>{x.title}</b><small>{x.placeName ?? x.place_name} - reported {x.reportCount} times{x.live ? "" : " (hidden)"}</small></div><span><button className="ofOk" onClick={() => fixItem(x.id, "recheck")}>Still valid</button><button className="ofNo" onClick={() => fixItem(x.id, "delete")}>{armed === x.id ? "Tap again" : "Delete"}</button></span></div>)}
+        </div>
+        <h2 className="ofFloor">Phone alerts</h2>
+        <div className="ofDesk">
+          <div className="ofItem"><div><b>Problems and Radar Pagi</b><small>{pushOn === null ? "On iPhone: add Office to the Home Screen first, then open it from there." : data.pushReady ? `${data.pushDevices ?? 0} device(s) on. Red problems ring once. Morning summary after 07:00 London.` : "Push keys are not set on the server."}</small></div>
+            {pushOn !== null && data.pushReady && <span><button className="ofOk" onClick={pushToggle}>{pushOn ? "Turn off" : "Turn on"}</button>{pushOn && <button className="ofNo" onClick={() => act("/api/admin/office/test-push", {}, "Test alert sent.")}>Test</button>}</span>}</div>
+        </div>
+      </>)}
+      {note && <p className="ofHint" role="status">{note}</p>}
       {data && data.log.length > 0 && (<>
         <h2 className="ofFloor">Live log: what the office did</h2>
         <div className="ofLog">{data.log.slice(0, 12).map((l, i) => <div key={i} className={"ofLogRow " + l.level}><i /><span><b>{l.dept}</b> {l.text}</span><time>{ago(Math.max(0, nowSec - l.ts))}</time></div>)}</div>
@@ -268,8 +313,8 @@ export function OfficePage() {
       <h2 className="ofFloor">Notice board: founder jobs</h2>
       <div className="ofCork">
         {JOBS.map(j => (
-          <label key={j} className={"ofNoteCard" + (done.includes(j) ? " done" : "")}>
-            <input type="checkbox" checked={done.includes(j)} onChange={() => tick(j)} /><span>{j}</span>
+          <label key={j.id} className={"ofNoteCard" + (done.includes(j.id) ? " done" : "")}>
+            <input type="checkbox" checked={done.includes(j.id)} onChange={() => tick(j.id)} /><span>{j.text}</span>
           </label>
         ))}
       </div>
@@ -280,6 +325,7 @@ export function OfficePage() {
           <p>{selM.job}. Belongs to {selM.dept}.</p>
           <div className="ofLine">{selM.lastRunAt ? `Last ran ${ago(Math.max(0, nowSec - selM.lastRunAt))}` : "No run recorded yet. It records itself after the next scheduled run."}</div>
           <div className="ofLine">Runs about every {selM.everyMinutes} minutes, with no one pressing a button.</div>
+          {data?.admin ? <div className="ofCtl"><button className="ofOk" onClick={() => act("/api/admin/office/run", { id: selM.id }, `${selM.name} started. Refreshing in a few seconds.`, 5000)}>Run now</button><button className="ofNo" onClick={() => act("/api/admin/office/pause", { id: selM.id, paused: !selM.paused }, selM.paused ? `${selM.name} resumed.` : `${selM.name} paused.`)}>{selM.paused ? "Resume" : "Pause"}</button></div> : <div className="ofLine">Controls unlock after you log in on the Admin page.</div>}
         </div>
       )}
       {sel && (
@@ -287,6 +333,7 @@ export function OfficePage() {
           <div className="ofSheetHead"><b>{sel.name}</b><span><i style={{ background: COLOR[sel.tone] }} />{LABEL[sel.tone]}</span><button onClick={() => setOpen(null)} aria-label="Close">Close</button></div>
           <p>{sel.mission} Lead: {sel.lead}.</p>
           {sel.lines.map((l, i) => <div key={i} className="ofLine">{l}</div>)}
+          {sel.trend && sel.trend.length > 1 && <div className="ofTrend" aria-label="Page views per day">{sel.trend.map(t => <span key={t.day} title={`${t.day}: ${t.n}`} style={{ height: `${Math.max(8, Math.round((t.n / Math.max(...sel.trend!.map(x => x.n), 1)) * 100))}%` }} />)}</div>}
         </div>
       )}
     </div>

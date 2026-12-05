@@ -3,7 +3,7 @@ import { runCollectors, OSM_ADAPTERS } from "./collector";
 import { fixAreas } from "./osm";
 import { OA_SCHEMA } from "./openactive";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
-import { OFFICE_SCHEMA, officeFeed, officeTick, stamp } from "./office";
+import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
 import { SEO_ROUTES, type SeoItem, seoCity, seoPath, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
@@ -199,9 +199,9 @@ async function seoItems(env: Env, path: string): Promise<SeoItem[]> {
 }
 
 const handler = {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const u = new URL(req.url);
-    if (u.pathname.startsWith("/api/")) return withHeaders(await route(req, env));
+    if (u.pathname.startsWith("/api/")) return withHeaders(await route(req, env, ctx));
     const path = seoPath(u.pathname);
     const seo = req.method === "GET" && SEO_ROUTES.includes(path);
     // City pages live at /city/index.html; asking for the trailing-slash path avoids a redirect, so /city stays the one address.
@@ -210,16 +210,30 @@ const handler = {
     try { return withSeo(res, path, await seoItems(env, path)); } catch (e) { Sentry.captureException(e); return res; }
   },
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    const bad = (e: unknown) => { Sentry.captureException(e); };
     if (event.cron === "7,22,37,52 * * * *") {
       // Fuel prices: every 15 minutes, on its own so a slow fuel API never delays the other sources.
-      ctx.waitUntil((async () => { await ensureSchema(env); await syncFuel(env).catch(e => { Sentry.captureException(e); return env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,0,0,0,?)").bind(now(), String(e?.message ?? e).slice(0, 200)).run(); }); await officeTick(env).catch(e => Sentry.captureException(e)); })());
+      ctx.waitUntil((async () => {
+        await ensureSchema(env);
+        await guard(env, "pump", () => syncFuel(env).catch(e => { Sentry.captureException(e); return env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,0,0,0,?)").bind(now(), String(e?.message ?? e).slice(0, 200)).run(); }), bad);
+        await officeTick(env).catch(bad);
+      })());
       return;
     }
     if (event.cron === "15,45 * * * *") {
-      ctx.waitUntil((async () => { await ensureSchema(env); await fixAreas(env).catch(e => Sentry.captureException(e)); await runCollectors(env, OSM_ADAPTERS); await stamp(env, "mapper").catch(() => {}); })());
+      ctx.waitUntil((async () => {
+        await ensureSchema(env);
+        await guard(env, "mapper", async () => { await fixAreas(env).catch(bad); await runCollectors(env, OSM_ADAPTERS); }, bad);
+      })());
       return;
     }
-    ctx.waitUntil((async () => { await ensureSchema(env); await cleanup(env); await stamp(env, "janitor").catch(() => {}); await runCollectors(env); await stamp(env, "collector").catch(() => {}); await watchSources(env).catch(e => Sentry.captureException(e)); await stamp(env, "watch").catch(() => {}); await notifyAll(env); await stamp(env, "alerts").catch(() => {}); })());
+    ctx.waitUntil((async () => {
+      await ensureSchema(env);
+      await guard(env, "janitor", () => cleanup(env), bad);
+      await guard(env, "collector", () => runCollectors(env), bad);
+      await guard(env, "watch", () => watchSources(env), bad);
+      await guard(env, "alerts", () => notifyAll(env), bad);
+    })());
   },
 };
 
@@ -232,7 +246,7 @@ export async function sourceHealth(env: Env) {
   return (live.results ?? []).map(r => ({ source: r.source, live: r.n, expiringIn7Days: r.soon, newestCheckAgoHours: Math.round((t - r.newest) / 360) / 10, lastCleanRunAgoHours: byRun.get(r.source)?.ok ? Math.round((t - byRun.get(r.source)!.ok!) / 360) / 10 : null }));
 }
 // Tells Sentry when a source has gone quiet (checked at most every 6 hours), so a silent failure is not found by visitors first.
-async function watchSources(env: Env) {
+export async function watchSources(env: Env) {
   const t = now();
   const last = await env.DB.prepare("SELECT updated FROM oa_cursor WHERE feed='health_alert'").first<{ updated: number }>();
   if (last && t - last.updated < 6 * 3600) return;
@@ -245,7 +259,7 @@ async function watchSources(env: Env) {
   }
 }
 
-async function route(req: Request, env: Env): Promise<Response> {
+async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     const p = url.pathname;
     try {
@@ -480,6 +494,35 @@ async function route(req: Request, env: Env): Promise<Response> {
             `SELECT source, ran_at, fetched, saved, skipped, error FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY source) ORDER BY source`
           ).all<Row>()).results;
           return json({ sources: rows });
+        }
+        if (p.startsWith("/api/admin/office/") && req.method === "POST") {
+          const b = (await readJson(req)) as Row;
+          const id = String(b.id ?? "");
+          if (p === "/api/admin/office/run" && MACHINES.some(m => m.id === id)) {
+            // Starts in the background and answers at once, so a slow machine never freezes the phone.
+            ctx.waitUntil((async () => {
+              try {
+                if (id === "collector") await runCollectors(env);
+                else if (id === "mapper") { await fixAreas(env); await runCollectors(env, OSM_ADAPTERS); }
+                else if (id === "pump") await syncFuel(env);
+                else if (id === "janitor") await cleanup(env);
+                else if (id === "alerts") await notifyAll(env);
+                else if (id === "watch") await watchSources(env);
+                else if (id === "brain") { await officeTick(env); return; }
+                await stamp(env, id);
+              } catch (e) { Sentry.captureException(e); }
+            })());
+            return json({ ok: true, started: id });
+          }
+          if (p === "/api/admin/office/pause" && MACHINES.some(m => m.id === id)) { await setPaused(env, id, !!b.paused); return json({ ok: true }); }
+          if (p === "/api/admin/office/job") { await setJob(env, id, !!b.done); return json({ ok: true }); }
+          if (p === "/api/admin/office/push") {
+            if (b.off) { await removePushDevice(env, String(b.endpoint ?? "")); return json({ ok: true }); }
+            const sub = (b.subscription ?? {}) as Row;
+            return (await addPushDevice(env, String(sub.endpoint ?? ""), String(sub.keys?.p256dh ?? ""), String(sub.keys?.auth ?? ""))) ? json({ ok: true }) : json({ error: "Bad subscription" }, 400);
+          }
+          if (p === "/api/admin/office/test-push") return json({ ok: true, ...(await pushAdmin(env, "Radar4Life Office", "Phone alerts work.")) });
+          return json({ error: "Bad request" }, 400);
         }
         if (p === "/api/admin/collect" && req.method === "POST") {
           return json({ results: await runCollectors(env), push: await notifyAll(env) });

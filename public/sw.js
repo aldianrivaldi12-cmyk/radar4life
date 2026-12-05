@@ -27,9 +27,9 @@ self.addEventListener("fetch", e => {
   }
 });
 self.addEventListener("push", e => {
-  let d = { title: "Radar4Life", body: "New offers near you", url: "/" };
+  let d = { title: "Radar4Life", body: "New offers near you", url: "/", tag: "" };
   try { d = { ...d, ...e.data.json() }; } catch { /* keep default */ }
-  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" }, tag: "r4l-new" }));
+  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" }, tag: d.tag || "r4l-new" }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();

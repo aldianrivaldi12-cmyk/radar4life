@@ -88,6 +88,8 @@ body{background:#0a1220;color:#e8eefb}
 .ofCore{animation:ofPulse 1.6s ease-out infinite;color:#1fc98b}.ofTrace{stroke-dasharray:60;animation:ofDash 2.2s linear infinite}
 .ofLedFx{animation:ofFlick 1s steps(1) infinite}
 .st-idle .ofDish,.st-idle .ofBroom,.st-idle .ofBeam,.st-idle .ofBox,.st-idle .ofFill,.st-idle .ofDrop,.st-idle .ofWave,.st-idle .ofTrace,.st-idle .ofLedFx,.st-idle .ofPing,.st-waiting *,.st-late .ofDish{animation-duration:9s}
+.st-paused .ofDish,.st-paused .ofBroom,.st-paused .ofBeam,.st-paused .ofBox,.st-paused .ofFill,.st-paused .ofDrop,.st-paused .ofWave,.st-paused .ofTrace,.st-paused .ofLedFx,.st-paused .ofPing,.st-paused .ofBelt,.st-paused .ofCore{animation:none}
+.st-paused .ofLed{background:#8a97a8}
 .st-waiting .ofDish,.st-waiting .ofBroom,.st-waiting .ofBeam,.st-waiting .ofBox,.st-waiting .ofFill,.st-waiting .ofDrop,.st-waiting .ofWave,.st-waiting .ofTrace,.st-waiting .ofLedFx,.st-waiting .ofPing{animation:none}
 @keyframes ofBelt{to{transform:translateX(-22px)}}
 @keyframes ofBox{0%{transform:translateX(0);opacity:0}10%{opacity:1}80%{opacity:1}100%{transform:translateX(56px);opacity:0}}
@@ -101,3 +103,13 @@ body{background:#0a1220;color:#e8eefb}
 .ofLogRow{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px solid #1a2b4e;font-size:13.5px;color:#dbe6fb}
 .ofLogRow:first-child{border-top:0}.ofLogRow span{flex:1}.ofLogRow b{color:#fff}.ofLogRow time{font-size:11.5px;color:#8fa3c4;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.ofLamp,.ofPerson,.ofScreen,.ofSheet,.ofLed,.ofCore,.ofBelt,.ofBox,.ofDish,.ofPing,.ofFill,.ofDrop,.ofBroom,.ofWave,.ofBeam,.ofTrace,.ofLedFx{animation:none!important}.ofRoom{transition:none}}
+
+.ofPri span{flex:1}
+.ofGo,.ofOk,.ofNo{font:inherit;font-size:12.5px;font-weight:650;border:0;border-radius:10px;padding:7px 11px;cursor:pointer;white-space:nowrap}
+.ofGo,.ofOk{background:#1fc98b;color:#06121f}.ofNo{background:#1b2b4d;color:#fff;margin-left:6px}
+.ofDesk{background:#0f1a30;border:1px solid #20335a;border-radius:16px;padding:4px 12px}
+.ofItem{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #1a2b4e}.ofItem:first-child{border-top:0}
+.ofItem b{display:block;font-size:14px;color:#fff}.ofItem small{display:block;font-size:12px;color:#8fa3c4;margin-top:2px}.ofItem small a{color:#7fe3bf}
+.ofItem>span{display:flex;flex:none}
+.ofCtl{display:flex;gap:6px;padding-top:10px}.ofCtl .ofNo{margin-left:0}
+.ofTrend{display:flex;align-items:flex-end;gap:6px;height:64px;padding-top:10px}.ofTrend span{flex:1;background:#1fc98b;border-radius:4px 4px 0 0;opacity:.85}

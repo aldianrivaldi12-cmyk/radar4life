@@ -1,3 +1,4 @@
+import { buildPushPayload, type PushSubscription } from "@block65/webcrypto-web-push";
 import { now, sourceHealth, type Env } from "./index";
 
 /*
@@ -8,6 +9,7 @@ import { now, sourceHealth, type Env } from "./index";
 export const OFFICE_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS office_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, dept TEXT NOT NULL, level TEXT NOT NULL, text TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS office_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS office_push (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at INTEGER NOT NULL)`,
 ];
 
 type Machine = { id: string; name: string; job: string; every: number; minutes: number[]; dept: string };
@@ -28,6 +30,58 @@ export async function stamp(env: Env, ...ids: string[]) {
 }
 
 const getState = async (env: Env, k: string) => (await env.DB.prepare("SELECT v FROM office_state WHERE k=?").bind(k).first<{ v: string }>())?.v ?? null;
+
+export const JOB_IDS = ["fuel-check", "webgains", "impact", "ico", "awin", "givefood", "ticketmaster", "oauth", "muse-token", "passkey", "muse-draft"];
+const setState = (env: Env, k: string, v: string) => env.DB.prepare("INSERT INTO office_state (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, v).run();
+export const isPaused = async (env: Env, id: string) => (await getState(env, `pause:${id}`)) === "1";
+export async function setPaused(env: Env, id: string, paused: boolean) {
+  if (paused) await setState(env, `pause:${id}`, "1"); else await env.DB.prepare("DELETE FROM office_state WHERE k=?").bind(`pause:${id}`).run();
+  await logLine(env, "CEO Office", "info", `${MACHINES.find(m => m.id === id)?.name ?? id} ${paused ? "paused" : "resumed"} by Aldian`);
+}
+export async function setJob(env: Env, id: string, done: boolean) {
+  if (!JOB_IDS.includes(id)) return;
+  if (done) await setState(env, `job:${id}`, "1"); else await env.DB.prepare("DELETE FROM office_state WHERE k=?").bind(`job:${id}`).run();
+}
+export async function logLine(env: Env, dept: string, level: string, text: string) {
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO office_log (ts,dept,level,text) VALUES (?,?,?,?)").bind(now(), dept, level, text.slice(0, 160)),
+    env.DB.prepare("DELETE FROM office_log WHERE id < (SELECT MAX(id) FROM office_log) - 200"),
+  ]);
+}
+// Runs one machine's job unless Aldian paused it. A crash is written to the log (and sent to Sentry by the caller) instead of stopping the other machines.
+export async function guard(env: Env, id: string, f: () => Promise<unknown>, onErr: (e: unknown) => void) {
+  if (await isPaused(env, id)) return;
+  try { await f(); await stamp(env, id); } catch (e) {
+    onErr(e);
+    await logLine(env, "Engineering", "bad", `${MACHINES.find(m => m.id === id)?.name ?? id} crashed: ${String((e as Error)?.message ?? e).slice(0, 90)}`).catch(() => {});
+  }
+}
+
+// Push to Aldian's own devices (the ones he added on the Office page). Dead devices are removed.
+export async function pushAdmin(env: Env, title: string, body: string) {
+  if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return { sent: 0, devices: 0 };
+  const rows = (await env.DB.prepare("SELECT endpoint,p256dh,auth FROM office_push").all<{ endpoint: string; p256dh: string; auth: string }>()).results ?? [];
+  let sent = 0;
+  for (const r of rows) {
+    const sub: PushSubscription = { endpoint: r.endpoint, expirationTime: null, keys: { p256dh: r.p256dh, auth: r.auth } };
+    try {
+      const payload = await buildPushPayload({ data: JSON.stringify({ title, body, url: "/office", tag: "r4l-office" }), options: { ttl: 6 * 3600, urgency: "normal" } }, sub,
+        { subject: env.VAPID_SUBJECT || "mailto:hello@radar4life.com", publicKey: env.VAPID_PUBLIC, privateKey: env.VAPID_PRIVATE });
+      const res = await fetch(r.endpoint, payload as RequestInit);
+      if (res.status === 404 || res.status === 410) await env.DB.prepare("DELETE FROM office_push WHERE endpoint=?").bind(r.endpoint).run();
+      else if (res.status >= 200 && res.status < 300) sent++;
+    } catch { /* one bad device must not stop the rest */ }
+  }
+  return { sent, devices: rows.length };
+}
+export async function addPushDevice(env: Env, endpoint: string, p256dh: string, auth: string) {
+  if (!/^https:\/\/[^\s]{10,600}$/.test(endpoint) || !p256dh || !auth) return false;
+  const n = (await env.DB.prepare("SELECT COUNT(*) n FROM office_push").first<{ n: number }>())?.n ?? 0;
+  if (n >= 5) await env.DB.prepare("DELETE FROM office_push WHERE endpoint IN (SELECT endpoint FROM office_push ORDER BY created_at LIMIT 1)").run();
+  await env.DB.prepare("INSERT INTO office_push (endpoint,p256dh,auth,created_at) VALUES (?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth").bind(endpoint, p256dh.slice(0, 200), auth.slice(0, 100), now()).run();
+  return true;
+}
+export const removePushDevice = (env: Env, endpoint: string) => env.DB.prepare("DELETE FROM office_push WHERE endpoint=?").bind(endpoint).run();
 
 type Ev = { key: string; dept: string; level: "ok" | "warn" | "bad" | "info"; text: string } | { key: string; clear: true; dept: string; okText: string };
 
@@ -62,19 +116,30 @@ export async function officeTick(env: Env) {
   else evs.push({ key: "quality:drop", clear: true, dept: "Quality", okText: "Live offer count is stable again" });
   if (tb !== prev) await env.DB.prepare("INSERT INTO office_state (k,v) VALUES ('total',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(String(tb)).run();
 
-  const writes: D1PreparedStatement[] = [];
+  const writes: D1PreparedStatement[] = [], alerts: string[] = [];
   for (const e of evs) {
     const cur = await getState(env, `ev:${e.key}`);
     if ("clear" in e) {
       if (cur) { writes.push(env.DB.prepare("DELETE FROM office_state WHERE k=?").bind(`ev:${e.key}`), env.DB.prepare("INSERT INTO office_log (ts,dept,level,text) VALUES (?,?,'ok',?)").bind(t, e.dept, e.okText)); }
     } else {
       const v = `${e.level}|${e.text}`;
+      if (cur !== v && e.level === "bad" && !cur?.startsWith("bad|")) alerts.push(e.text);
       if (cur !== v) writes.push(env.DB.prepare("INSERT INTO office_state (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(`ev:${e.key}`, v), env.DB.prepare("INSERT INTO office_log (ts,dept,level,text) VALUES (?,?,?,?)").bind(t, e.dept, e.level, e.text));
     }
   }
   if (writes.length) {
     writes.push(env.DB.prepare("DELETE FROM office_log WHERE id < (SELECT MAX(id) FROM office_log) - 200"));
     await env.DB.batch(writes);
+  }
+  // New red problems reach Aldian's phone. A problem that stays red does not ring again.
+  for (const a of alerts.slice(0, 2)) await pushAdmin(env, "Radar4Life: problem", a).catch(() => {});
+  // One short morning summary a day, after 07:00 London time.
+  const ldn = (o: Intl.DateTimeFormatOptions, l = "en-GB") => new Intl.DateTimeFormat(l, { timeZone: "Europe/London", ...o }).format(new Date());
+  const today = ldn({}, "en-CA"), hour = Number(ldn({ hour: "2-digit", hour12: false }));
+  if (hour >= 7 && hour < 12 && (await getState(env, "summary")) !== today) {
+    const bad = evs.filter(e => !("clear" in e) && e.level === "bad").length;
+    const r = await pushAdmin(env, "Radar Pagi", `${total} live offers, ${n.toLocaleString("en-GB")} fuel stations, ${p} waiting for review, ${bad} problems.`).catch(() => ({ devices: 0 }));
+    if (r.devices > 0) await setState(env, "summary", today);
   }
   await stamp(env, "brain");
 }
@@ -100,7 +165,7 @@ export async function officeFeed(env: Env, admin: boolean) {
     env.DB.prepare("SELECT source, ran_at, error FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY source)").all<Row>(),
     env.DB.prepare("SELECT k, v FROM office_state WHERE k LIKE 'run:%'").all<Row>(),
     env.DB.prepare("SELECT ts, dept, level, text FROM office_log ORDER BY id DESC LIMIT 30").all<Row>(),
-    env.DB.prepare("SELECT v FROM office_state WHERE k LIKE 'ev:%'").all<Row>(),
+    env.DB.prepare("SELECT k, v FROM office_state WHERE k LIKE 'ev:%' OR k LIKE 'pause:%'").all<Row>(),
     sourceHealth(env),
   ]);
   const last = new Map((stamps.results ?? []).map(r => [String(r.k).slice(4), parseInt(r.v, 10)]));
@@ -109,11 +174,12 @@ export async function officeFeed(env: Env, admin: boolean) {
     if (r.source === "osm") last.set("mapper", Math.max(last.get("mapper") ?? 0, r.ran_at));
     if (r.source === "curated") last.set("collector", Math.max(last.get("collector") ?? 0, r.ran_at));
   }
+  const paused = new Set((active.results ?? []).filter(r => String(r.k).startsWith("pause:")).map(r => String(r.k).slice(6)));
   const machines = MACHINES.map(m => {
     const l = last.get(m.id) || null, age = l ? t - l : null;
-    return { id: m.id, name: m.name, job: m.job, dept: m.dept, everyMinutes: m.every, lastRunAt: l, nextRunAt: nextRun(m.minutes, t), state: age === null ? "waiting" : age < m.every * 60 * 0.5 ? "working" : age < m.every * 60 * 1.7 ? "idle" : "late" };
+    return { id: m.id, name: m.name, job: m.job, dept: m.dept, everyMinutes: m.every, lastRunAt: l, nextRunAt: nextRun(m.minutes, t), paused: paused.has(m.id), state: paused.has(m.id) ? "paused" : age === null ? "waiting" : age < m.every * 60 * 0.5 ? "working" : age < m.every * 60 * 1.7 ? "idle" : "late" };
   });
-  const priorities = (active.results ?? []).map(r => String(r.v).split("|")).map(([level, ...rest]) => ({ level, text: rest.join("|") })).sort((a, b) => (a.level === "bad" ? 0 : 1) - (b.level === "bad" ? 0 : 1)).slice(0, 4);
+  const priorities = (active.results ?? []).filter(r => String(r.k).startsWith("ev:")).map(r => ({ key: String(r.k).slice(3), parts: String(r.v).split("|") })).map(({ key, parts: [level, ...rest] }) => ({ key, level, text: rest.join("|") })).sort((a, b) => (a.level === "bad" ? 0 : 1) - (b.level === "bad" ? 0 : 1)).slice(0, 4);
   const out: Row = {
     at: t, health, machines, priorities, log: log.results ?? [], admin,
     fuel: { stations: fuel.n ?? 0, withE10: fuel.e10 ?? 0, withB7: fuel.b7 ?? 0, loading: !!fuelState.v, lastRunAt: fuelRun.ran_at ?? null, lastError: fuelRun.error ?? null },
@@ -130,6 +196,17 @@ export async function officeFeed(env: Env, admin: boolean) {
       env.DB.prepare("SELECT path, SUM(n) n FROM hits WHERE day>=? GROUP BY path ORDER BY n DESC LIMIT 5").bind(d7).all<Row>(),
       env.DB.prepare("SELECT source, SUM(n) n FROM outs WHERE day>=? GROUP BY source ORDER BY n DESC LIMIT 5").bind(d7).all<Row>(),
     ]);
+    const [jobs, trend, devices, errs] = await Promise.all([
+      env.DB.prepare("SELECT k FROM office_state WHERE k LIKE 'job:%'").all<Row>(),
+      env.DB.prepare("SELECT day, SUM(n) n FROM hits WHERE day>=? GROUP BY day ORDER BY day").bind(d7).all<Row>(),
+      one("SELECT COUNT(*) n FROM office_push"),
+      env.DB.prepare("SELECT ts, text FROM office_log WHERE dept='Engineering' ORDER BY id DESC LIMIT 5").all<Row>(),
+    ]);
+    out.jobsDone = (jobs.results ?? []).map(r => String(r.k).slice(4));
+    out.trend = (trend.results ?? []).map(r => ({ day: r.day, n: r.n }));
+    out.pushDevices = devices.n ?? 0;
+    out.pushReady = !!env.VAPID_PUBLIC && !!env.VAPID_PRIVATE;
+    out.errors = errs.results ?? [];
     out.community = { pendingSubmissions: pending.n ?? 0, reportsLast7Days: reports.n ?? 0, hiddenItems: hidden.n ?? 0 };
     out.growth = { subscribers: subs.n ?? 0, pushSubscribers: push.n ?? 0, viewsLast7Days: (hits.results ?? []).reduce((a, r) => a + (r.n as number), 0), topPages: hits.results ?? [] };
     out.revenue = { outboundClicksLast7Days: outs.results ?? [] };

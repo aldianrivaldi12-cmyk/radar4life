@@ -85,14 +85,15 @@ function Person({ who, x }: { who: string; x: number }) {
   );
 }
 
-function Scene({ tone, who, wide }: { tone: Tone; who: string[]; wide?: boolean }) {
+function Scene({ tone, who, wide, day }: { tone: Tone; who: string[]; wide?: boolean; day: boolean }) {
   const w = wide ? 340 : 160, glow = COLOR[tone];
   const xs = who.length > 1 ? [w * 0.2, w * 0.8] : [w * 0.22];
   return (
     <svg className={"ofScene tone-" + tone} viewBox={`0 0 ${w} 96`} role="img" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
       <rect width={w} height="96" fill="#12203a" />
-      <rect width={w} height="24" fill="#1b2d52" />
-      {[0.12, 0.38, 0.64].map(f => <rect key={f} x={w * f} y="5" width={wide ? 56 : 30} height="13" rx="2" fill="#2c4a80" opacity=".55" />)}
+      <rect width={w} height="24" fill={day ? "#2b4d85" : "#1b2d52"} />
+      {[0.12, 0.38, 0.64].map(f => <rect key={f} x={w * f} y="5" width={wide ? 56 : 30} height="13" rx="2" fill={day ? "#8fd0ff" : "#2c4a80"} opacity={day ? ".9" : ".55"} />)}
+      {!day && [0.2, 0.5, 0.75].map(f => <circle key={f} cx={w * f} cy="9" r=".9" fill="#fff" opacity=".8" />)}
       {Array.from({ length: Math.floor(w / 20) }, (_, i) => <path key={i} d={`M${i * 20} 24V96`} stroke="#1a2c4d" strokeWidth="1" />)}
       {xs.map((x, i) => <Person key={i} who={who[i] ?? who[0]} x={x} />)}
       <rect x={w * 0.5 - 20} y="36" width="40" height="24" rx="3" fill="#080f1d" stroke="#3a4f78" />
@@ -107,11 +108,11 @@ function Scene({ tone, who, wide }: { tone: Tone; who: string[]; wide?: boolean 
   );
 }
 
-function Room({ c, open, onOpen, wide }: { c: Card; open: boolean; onOpen: () => void; wide?: boolean }) {
+function Room({ c, open, onOpen, wide, day }: { c: Card; open: boolean; onOpen: () => void; wide?: boolean; day: boolean }) {
   const who = c.staff ?? ROOM_STAFF[c.name] ?? ["Claude"];
   return (
     <button className={"ofRoom" + (open ? " on" : "") + (wide ? " wide" : "")} onClick={onOpen} aria-expanded={open}>
-      <Scene tone={c.tone} who={who} wide={wide} />
+      <Scene tone={c.tone} who={who} wide={wide} day={day} />
       <span className="ofPlate">
         <span className="ofLamp" style={{ background: COLOR[c.tone], color: COLOR[c.tone] }} aria-hidden="true" />
         <b>{c.name}</b>
@@ -141,12 +142,16 @@ export function OfficePage() {
   const sel = cards.find(c => c.name === open);
   const live = data?.health.reduce((a, h) => a + h.live, 0) ?? 0;
   const problems = cards.filter(c => c.tone === "bad").length, looks = cards.filter(c => c.tone === "warn").length;
+  // London hours decide day or night in the windows; the team looks busy while any source ran in the last 10 minutes.
+  const hour = Number(clock.toLocaleTimeString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Europe/London" }));
+  const day = hour >= 7 && hour < 19;
+  const busy = !!data && (data.runs.some(r => r.ran_at > data.at - 600) || (data.fuel.lastRunAt ?? 0) > data.at - 600);
   const time = clock.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
   return (
-    <div className="ofc">
+    <div className={"ofc" + (busy ? " busy" : "")}>
       <header className="ofTop">
-        <div><div className="ofEyebrow">Radar4Life HQ</div><h1>The Office</h1></div>
-        <div className="ofClock" aria-label="London time">{time}<small>London</small></div>
+        <div><div className="ofEyebrow">Radar4Life HQ{busy ? " - team is syncing" : ""}</div><h1>The Office</h1></div>
+        <div className="ofClock" aria-label="London time">{time}<small>London - {day ? "day shift" : "night shift"}</small></div>
       </header>
       <div className="ofBoard" aria-live="polite">
         <div><b>{live}</b><span>live offers</span></div>
@@ -160,9 +165,9 @@ export function OfficePage() {
       {ceo && (
         <>
           <h2 className="ofFloor">Top floor</h2>
-          <Room c={ceo} wide open={open === ceo.name} onOpen={() => setOpen(open === ceo.name ? null : ceo.name)} />
+          <Room c={ceo} wide day={day} open={open === ceo.name} onOpen={() => setOpen(open === ceo.name ? null : ceo.name)} />
           <h2 className="ofFloor">Departments</h2>
-          <div className="ofGrid">{depts.map(c => <Room key={c.name} c={c} open={open === c.name} onOpen={() => setOpen(open === c.name ? null : c.name)} />)}</div>
+          <div className="ofGrid">{depts.map(c => <Room key={c.name} c={c} day={day} open={open === c.name} onOpen={() => setOpen(open === c.name ? null : c.name)} />)}</div>
         </>
       )}
       <h2 className="ofFloor">Notice board: founder jobs</h2>

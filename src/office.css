@@ -28,6 +28,9 @@ body{background:#0a1220;color:#e8eefb}
 .ofPerson{animation:ofBob 3.2s ease-in-out infinite;transform-box:fill-box}
 .ofScreen{animation:ofFlick 4s steps(1) infinite}
 .tone-manual .ofScreen{opacity:.45}
+.busy .ofPerson{animation-duration:.9s}
+.busy .ofScreen{animation-duration:1.1s}
+.busy .ofEyebrow::before{content:"";display:inline-block;width:8px;height:8px;border-radius:8px;background:#1fc98b;margin-right:7px;animation:ofPulse 1.2s ease-out infinite;color:#1fc98b}
 @keyframes ofPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 55%,transparent)}70%,100%{box-shadow:0 0 0 9px transparent}}
 @keyframes ofBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
 @keyframes ofFlick{0%,100%{opacity:.85}46%{opacity:.7}48%{opacity:.9}}

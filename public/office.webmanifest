@@ -1,0 +1,14 @@
+{
+  "name": "Radar4Life Office",
+  "short_name": "R4L Office",
+  "description": "Private control room for Radar4Life.",
+  "start_url": "/office",
+  "scope": "/office",
+  "display": "standalone",
+  "background_color": "#0a1220",
+  "theme_color": "#0a1220",
+  "icons": [
+    { "src": "/office-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/office-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -156,7 +156,7 @@ async function syncFuelInner(env: Bag): Promise<{ calls: number; stations: numbe
     }
     await setState(env, "last_inc", String(t0));
   }
-  const total = (await env.DB.prepare("SELECT COUNT(*) n FROM fuel_station").first<{ n: number }>())?.n ?? 0;
+  const total = 0; // a COUNT(*) over every station each run would read thousands of rows for nothing
   await env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,?,?,0,NULL)").bind(t0, calls, written).run();
   return { calls, stations: total, mode };
 }
@@ -184,6 +184,6 @@ export async function fuelApi(env: Bag, url: URL): Promise<Response> {
     pence: r.price, updatedAt: r.at, miles: Math.round(r.miles * 10) / 10, motorway: !!r.motorway, supermarket: !!r.supermarket,
   }));
   const avg = near.length ? Math.round((near.reduce((a, r) => a + r.price, 0) / near.length) * 10) / 10 : null;
-  const hasData = ((await env.DB.prepare("SELECT COUNT(*) n FROM fuel_station").first<{ n: number }>())?.n ?? 0) > 0;
+  const hasData = !!(await env.DB.prepare("SELECT 1 FROM fuel_station LIMIT 1").first());
   return new Response(JSON.stringify({ enabled: true, loading: !hasData, fuel, label: FUELS[fuel], radius, count: near.length, average: avg, syncedAt: asOf ? parseInt(asOf, 10) : null, stations }), { headers });
 }

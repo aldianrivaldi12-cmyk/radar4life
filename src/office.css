@@ -54,4 +54,50 @@ body{background:#0a1220;color:#e8eefb}
 .ofNote a{display:inline-block;background:#1fc98b;color:#06121f;font-weight:650;border-radius:12px;padding:8px 14px;text-decoration:none}
 .ofErr{color:#ff8a8d;margin-top:12px}.ofHint{color:#8fa3c4}
 .ofFoot{color:#6f84a8;font-size:12.5px;margin-top:20px}.ofFoot a{color:#7fe3bf}
-@media(prefers-reduced-motion:reduce){.ofLamp,.ofPerson,.ofScreen,.ofSheet{animation:none}.ofRoom{transition:none}}
+
+
+.ofTick{display:block;padding:4px 12px 0 29px;font-size:11.5px;color:#c9d6ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ofRoom.work{border-color:#1b6e56}.ofRoom.work .ofPerson{animation-duration:.8s}.ofRoom.work .ofScreen{animation-duration:.7s}
+.ofBrain{background:linear-gradient(160deg,#13233f,#0f1a30);border:1px solid #2a4373;border-radius:16px;padding:12px 14px;margin-top:14px}
+.ofBrain>b{font-size:13px;color:#8fa3c4;font-weight:600}
+.ofPri{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;padding:7px 0 0;color:#e8eefb}
+.ofPri i,.ofLogRow i{width:9px;height:9px;border-radius:9px;margin-top:6px;flex:none;background:#8a97a8}
+.ofPri.bad i,.ofLogRow.bad i{background:#e5484d}.ofPri.warn i,.ofLogRow.warn i{background:#f5b50a}.ofPri.ok i,.ofLogRow.ok i{background:#1fc98b}
+.ofMGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:700px){.ofMGrid{grid-template-columns:repeat(4,1fr)}}
+.ofMachine{font:inherit;color:inherit;text-align:left;background:#0f1a30;border:1px solid #20335a;border-radius:16px;padding:6px 6px 10px;cursor:pointer;display:block;width:100%}
+.ofMachine.st-working{border-color:#1b6e56}.ofMachine.st-late{border-color:#8f2f33}
+.ofMach{display:block;width:100%;height:auto;border-radius:10px}
+.ofMName{display:flex;gap:7px;align-items:center;font-size:14px;font-weight:650;color:#fff;padding:8px 6px 0}
+.ofLed{width:9px;height:9px;border-radius:9px;background:#f5b50a;flex:none}
+.st-working .ofLed{background:#1fc98b;animation:ofPulse 1.4s ease-out infinite;color:#1fc98b}.st-late .ofLed{background:#e5484d}.st-waiting .ofLed{background:#8a97a8}
+.ofMState{display:block;font-size:11.5px;color:#9fb0c9;padding:1px 6px 0 22px}
+.ofBar{display:block;height:5px;border-radius:5px;background:#16264a;margin:8px 6px 0;overflow:hidden}
+.ofBar span{display:block;height:100%;background:#1fc98b;border-radius:5px;transition:width .9s linear}
+.st-idle .ofBar span{background:#f5b50a}.st-late .ofBar span{background:#e5484d}
+.ofMNext{display:block;font-size:11px;color:#8fa3c4;padding:4px 6px 0;font-variant-numeric:tabular-nums}
+.ofBelt{animation:ofBelt 1.2s linear infinite}.st-idle .ofBelt,.st-waiting .ofBelt,.st-late .ofBelt{animation-play-state:paused}
+.ofBox{animation:ofBox 3.2s linear infinite}.ofBox.d2{animation-delay:-1.6s}
+.ofDish{transform-origin:60px 30px;animation:ofSpin 4s linear infinite}
+.ofPing{animation:ofFlick 1.6s steps(1) infinite}.ofPing.d2{animation-delay:-.8s}
+.ofFill{transform-origin:left;animation:ofFillUp 3s ease-in-out infinite}
+.ofDrop{animation:ofDrop 1.4s ease-in infinite}
+.ofBroom{transform-origin:92px 14px;animation:ofSweep 1.6s ease-in-out infinite}
+.ofWave{transform-origin:60px 24px;animation:ofWave 2.2s ease-out infinite;opacity:0}.ofWave.w1{animation-delay:.7s}.ofWave.w2{animation-delay:1.4s}
+.ofBeam{transform-origin:74px 26px;animation:ofSweep 3.6s ease-in-out infinite}
+.ofCore{animation:ofPulse 1.6s ease-out infinite;color:#1fc98b}.ofTrace{stroke-dasharray:60;animation:ofDash 2.2s linear infinite}
+.ofLedFx{animation:ofFlick 1s steps(1) infinite}
+.st-idle .ofDish,.st-idle .ofBroom,.st-idle .ofBeam,.st-idle .ofBox,.st-idle .ofFill,.st-idle .ofDrop,.st-idle .ofWave,.st-idle .ofTrace,.st-idle .ofLedFx,.st-idle .ofPing,.st-waiting *,.st-late .ofDish{animation-duration:9s}
+.st-waiting .ofDish,.st-waiting .ofBroom,.st-waiting .ofBeam,.st-waiting .ofBox,.st-waiting .ofFill,.st-waiting .ofDrop,.st-waiting .ofWave,.st-waiting .ofTrace,.st-waiting .ofLedFx,.st-waiting .ofPing{animation:none}
+@keyframes ofBelt{to{transform:translateX(-22px)}}
+@keyframes ofBox{0%{transform:translateX(0);opacity:0}10%{opacity:1}80%{opacity:1}100%{transform:translateX(56px);opacity:0}}
+@keyframes ofSpin{to{transform:rotate(360deg)}}
+@keyframes ofFillUp{0%{transform:scaleX(.15)}80%,100%{transform:scaleX(1)}}
+@keyframes ofDrop{0%{transform:translateY(-6px);opacity:0}30%{opacity:1}100%{transform:translateY(12px);opacity:0}}
+@keyframes ofSweep{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+@keyframes ofWave{0%{transform:scale(.6);opacity:.9}100%{transform:scale(3.2);opacity:0}}
+@keyframes ofDash{to{stroke-dashoffset:-120}}
+.ofLog{background:#0f1a30;border:1px solid #20335a;border-radius:16px;padding:4px 12px}
+.ofLogRow{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px solid #1a2b4e;font-size:13.5px;color:#dbe6fb}
+.ofLogRow:first-child{border-top:0}.ofLogRow span{flex:1}.ofLogRow b{color:#fff}.ofLogRow time{font-size:11.5px;color:#8fa3c4;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.ofLamp,.ofPerson,.ofScreen,.ofSheet,.ofLed,.ofCore,.ofBelt,.ofBox,.ofDish,.ofPing,.ofFill,.ofDrop,.ofBroom,.ofWave,.ofBeam,.ofTrace,.ofLedFx{animation:none!important}.ofRoom{transition:none}}

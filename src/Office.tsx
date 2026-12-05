@@ -4,10 +4,14 @@ import "./office.css";
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 type Data = {
   at: number; health: { source: string; live: number; expiringIn7Days: number; newestCheckAgoHours: number; lastCleanRunAgoHours: number | null }[];
+  admin: boolean;
+  machines: { id: string; name: string; job: string; dept: string; everyMinutes: number; lastRunAt: number | null; nextRunAt: number; state: "working" | "idle" | "late" | "waiting" }[];
+  priorities: { level: string; text: string }[];
+  log: { ts: number; dept: string; level: string; text: string }[];
   fuel: { stations: number; withE10: number; withB7: number; loading: boolean; lastRunAt: number | null; lastError: string | null };
-  community: { pendingSubmissions: number; reportsLast7Days: number; hiddenItems: number };
-  growth: { subscribers: number; pushSubscribers: number; viewsLast7Days: number; topPages: Row[] };
-  revenue: { outboundClicksLast7Days: Row[] };
+  community?: { pendingSubmissions: number; reportsLast7Days: number; hiddenItems: number };
+  growth?: { subscribers: number; pushSubscribers: number; viewsLast7Days: number; topPages: Row[] };
+  revenue?: { outboundClicksLast7Days: Row[] };
   research: { curatedLive: number; curatedExpiringIn3Days: number };
   runs: { source: string; ran_at: number; error: string | null }[];
 };
@@ -16,6 +20,7 @@ type Card = { name: string; lead: string; mission: string; tone: Tone; lines: st
 
 const COLOR: Record<Tone, string> = { ok: "#1fc98b", warn: "#f5b50a", bad: "#e5484d", manual: "#8a97a8" };
 const LABEL: Record<Tone, string> = { ok: "Healthy", warn: "Needs a look", bad: "Problem", manual: "Manual note" };
+const PRIVATE = "Private numbers: log in once on the Admin page to see them.";
 const JOBS = [
   "Fuel: check that prices appear at radar4life.com/fuel",
   "Wait for the Webgains email",
@@ -48,12 +53,12 @@ function build(d: Data): Card[] {
       lines: [`${d.research.curatedLive} curated offers live`, `${d.research.curatedExpiringIn3Days} expire within 3 days and need a re-check`] },
     { name: "Quality", lead: "Claude", mission: "Find problems before visitors do.", tone: failing.length ? "bad" : stale.length ? "warn" : "ok",
       lines: [`${live} live items across ${d.health.length} sources`, failing.length ? `Failing now: ${failing.map(f => f.source).join(", ")}` : "No source failing in the last 3 hours", stale.length ? `Quiet sources: ${stale.map(s => s.source).join(", ")}` : "No quiet sources"] },
-    { name: "Community", lead: "Claude", mission: "Reports and submissions.", tone: d.community.pendingSubmissions > 0 ? "warn" : "ok",
-      lines: [`${d.community.pendingSubmissions} submissions waiting for review`, `${d.community.reportsLast7Days} reports in 7 days, ${d.community.hiddenItems} items hidden`] },
+    { name: "Community", lead: "Claude", mission: "Reports and submissions.", tone: d.community ? (d.community.pendingSubmissions > 0 ? "warn" : "ok") : "manual",
+      lines: d.community ? [`${d.community.pendingSubmissions} submissions waiting for review`, `${d.community.reportsLast7Days} reports in 7 days, ${d.community.hiddenItems} items hidden`] : [PRIVATE] },
     { name: "Growth and SEO", lead: "Claude", mission: "Be found, without paid tricks.", tone: "manual",
-      lines: [`${d.growth.viewsLast7Days} page views in 7 days (anonymous counters)`, `${d.growth.subscribers} newsletter signups, ${d.growth.pushSubscribers} push alerts on`, ...d.growth.topPages.slice(0, 3).map(p => `${p.path}: ${p.n}`)] },
+      lines: d.growth ? [`${d.growth.viewsLast7Days} page views in 7 days (anonymous counters)`, `${d.growth.subscribers} newsletter signups, ${d.growth.pushSubscribers} push alerts on`, ...d.growth.topPages.slice(0, 3).map(p => `${p.path}: ${p.n}`)] : [PRIVATE] },
     { name: "Revenue", lead: "Claude with Aldian", mission: "Honest income, sponsored always labelled.", tone: "manual",
-      lines: d.revenue.outboundClicksLast7Days.length ? d.revenue.outboundClicksLast7Days.map(o => `${o.source}: ${o.n} outbound clicks in 7 days`) : ["No outbound clicks recorded in 7 days"] },
+      lines: d.revenue ? (d.revenue.outboundClicksLast7Days.length ? d.revenue.outboundClicksLast7Days.map(o => `${o.source}: ${o.n} outbound clicks in 7 days`) : ["No outbound clicks recorded in 7 days"]) : [PRIVATE] },
     { name: "Product", lead: "Claude", mission: "Obvious in five seconds.", tone: "manual", lines: ["Next: 'Today near you' as the main experience, 'Radar Pagi' daily email."] },
     { name: "Engineering", lead: "Claude", mission: "Fast, safe releases.", tone: "manual", lines: ["Fuel Finder sync runs every 15 minutes.", "Push to main deploys in about 3 minutes."] },
     { name: "Web Design", lead: "Claude", mission: "Calm, modern, phone first.", tone: "manual", lines: ["Not yet verified live: dark mode, iPhone layout."] },
@@ -108,16 +113,87 @@ function Scene({ tone, who, wide, day }: { tone: Tone; who: string[]; wide?: boo
   );
 }
 
-function Room({ c, open, onOpen, wide, day }: { c: Card; open: boolean; onOpen: () => void; wide?: boolean; day: boolean }) {
+
+// ---- Machines. Each one is a real scheduled job; its state comes from the time it last ran.
+function MachineArt({ id, state }: { id: string; state: string }) {
+  const g = state === "working" ? "#1fc98b" : state === "late" ? "#e5484d" : state === "waiting" ? "#8a97a8" : "#f5b50a";
+  const body = "#1a2c4d", edge = "#3a4f78";
+  return (
+    <svg className={"ofMach st-" + state} viewBox="0 0 120 76" aria-hidden="true">
+      <rect width="120" height="76" rx="10" fill="#0c1629" />
+      <rect x="0" y="66" width="120" height="10" fill="#101d36" />
+      {id === "collector" && <g>
+        <rect x="10" y="48" width="100" height="12" rx="6" fill={body} stroke={edge} />
+        <g className="ofBelt">{[0, 1, 2, 3, 4].map(i => <path key={i} d={`M${16 + i * 22} 54h8`} stroke={edge} strokeWidth="2" strokeLinecap="round" />)}</g>
+        <g className="ofBox"><rect x="18" y="34" width="16" height="14" rx="2" fill="#f5b50a" /><rect x="22" y="38" width="8" height="2" fill="#7a5600" /></g>
+        <g className="ofBox d2"><rect x="18" y="34" width="16" height="14" rx="2" fill="#7fe3bf" /></g>
+        <rect x="84" y="14" width="26" height="34" rx="4" fill={body} stroke={edge} /><circle cx="97" cy="26" r="5" fill={g} className="ofLedFx" />
+      </g>}
+      {id === "mapper" && <g>
+        <path d="M60 62V40" stroke={edge} strokeWidth="4" strokeLinecap="round" />
+        <rect x="42" y="58" width="36" height="8" rx="3" fill={body} stroke={edge} />
+        <g className="ofDish"><ellipse cx="60" cy="30" rx="26" ry="10" fill="#243a66" stroke="#4d6aa6" /><path d="M60 30 82 12" stroke="#7fe3bf" strokeWidth="2.4" strokeLinecap="round" /><circle cx="82" cy="12" r="3" fill={g} /></g>
+        <circle cx="22" cy="20" r="3" fill={g} className="ofPing" /><circle cx="100" cy="46" r="3" fill={g} className="ofPing d2" />
+      </g>}
+      {id === "pump" && <g>
+        <rect x="34" y="16" width="34" height="46" rx="6" fill={body} stroke={edge} />
+        <rect x="40" y="22" width="22" height="12" rx="2" fill="#06121f" /><rect className="ofFill" x="42" y="24" width="18" height="8" rx="1" fill={g} />
+        <path d="M68 30h8c8 0 8 8 8 14v10" fill="none" stroke="#e8b84a" strokeWidth="3.4" strokeLinecap="round" />
+        <rect x="79" y="54" width="10" height="8" rx="2" fill="#e8b84a" />
+        <circle cx="96" cy="58" r="3.4" fill="#f5b50a" className="ofDrop" />
+      </g>}
+      {id === "janitor" && <g>
+        <path d="M28 62 40 24h26l12 38z" fill={body} stroke={edge} /><path d="M36 34h34M33 46h40" stroke={edge} />
+        <g className="ofBroom"><path d="M92 14 74 58" stroke="#a98056" strokeWidth="3.4" strokeLinecap="round" /><path d="M66 58h18l-2 10H68z" fill="#f5b50a" /></g>
+      </g>}
+      {id === "alerts" && <g>
+        <path d="M60 64V28" stroke={edge} strokeWidth="4" /><rect x="46" y="58" width="28" height="8" rx="3" fill={body} stroke={edge} />
+        <circle cx="60" cy="24" r="7" fill={g} />
+        {[0, 1, 2].map(i => <circle key={i} className={"ofWave w" + i} cx="60" cy="24" r="10" fill="none" stroke={g} strokeWidth="1.6" />)}
+      </g>}
+      {id === "watch" && <g>
+        <path d="M44 66 50 30h20l6 36z" fill={body} stroke={edge} /><rect x="46" y="20" width="28" height="12" rx="3" fill="#243a66" stroke="#4d6aa6" />
+        <g className="ofBeam"><path d="M74 26 112 14V38z" fill={g} opacity=".35" /></g><circle cx="60" cy="26" r="3.4" fill={g} />
+      </g>}
+      {id === "brain" && <g>
+        <rect x="36" y="16" width="48" height="44" rx="8" fill={body} stroke={edge} />
+        <rect x="46" y="26" width="28" height="24" rx="4" fill="#06121f" />
+        {[24, 34, 44].map(y => <path key={y} d={`M26 ${y}h10M84 ${y}h10`} stroke={edge} strokeWidth="2" />)}
+        <circle className="ofCore" cx="60" cy="38" r="6" fill={g} />
+        <path className="ofTrace" d="M50 32h6l4 6 4-6h6M50 44h20" fill="none" stroke="#7fe3bf" strokeWidth="1.4" />
+      </g>}
+    </svg>
+  );
+}
+
+const ago = (s: number) => (s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`);
+const MSTATE: Record<string, string> = { working: "Working now", idle: "Waiting for next run", late: "Late, check it", waiting: "First run pending" };
+
+function Machine({ m, now, fuelPct, onOpen }: { m: Data["machines"][number]; now: number; fuelPct: number | null; onOpen: () => void }) {
+  const left = Math.max(0, m.nextRunAt - now), frac = Math.min(1, Math.max(0, 1 - left / (m.everyMinutes * 60)));
+  const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, "0");
+  return (
+    <button className={"ofMachine st-" + m.state} onClick={onOpen}>
+      <MachineArt id={m.id} state={m.state} />
+      <span className="ofMName"><i className="ofLed" />{m.name}</span>
+      <span className="ofMState">{MSTATE[m.state]}</span>
+      <span className="ofBar"><span style={{ width: `${(m.id === "pump" && fuelPct !== null ? fuelPct : frac * 100).toFixed(0)}%` }} /></span>
+      <span className="ofMNext">{m.id === "pump" && fuelPct !== null ? "Loading stations" : `Next run in ${mm}:${ss}`}</span>
+    </button>
+  );
+}
+
+function Room({ c, open, onOpen, wide, day, busy }: { c: Card; open: boolean; onOpen: () => void; wide?: boolean; day: boolean; busy: boolean }) {
   const who = c.staff ?? ROOM_STAFF[c.name] ?? ["Claude"];
   return (
-    <button className={"ofRoom" + (open ? " on" : "") + (wide ? " wide" : "")} onClick={onOpen} aria-expanded={open}>
+    <button className={"ofRoom" + (open ? " on" : "") + (wide ? " wide" : "") + (busy ? " work" : "")} onClick={onOpen} aria-expanded={open}>
       <Scene tone={c.tone} who={who} wide={wide} day={day} />
       <span className="ofPlate">
         <span className="ofLamp" style={{ background: COLOR[c.tone], color: COLOR[c.tone] }} aria-hidden="true" />
         <b>{c.name}</b>
       </span>
-      <span className="ofWho">{who.join(" + ")} - {LABEL[c.tone]}</span>
+      <span className="ofWho">{who.join(" + ")} - {busy ? "machine running" : LABEL[c.tone]}</span>
+      <span className="ofTick" title={c.lines[0]}>{c.lines[0]}</span>
     </button>
   );
 }
@@ -128,13 +204,19 @@ export function OfficePage() {
   const [err, setErr] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [clock, setClock] = useState(() => new Date());
+  const [mach, setMach] = useState<string | null>(null);
   const [done, setDone] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("r4l_office_done") || "[]"); } catch { return []; } });
-  useEffect(() => { const i = setInterval(() => setClock(new Date()), 30000); return () => clearInterval(i); }, []);
+  useEffect(() => { const i = setInterval(() => setClock(new Date()), 1000); return () => clearInterval(i); }, []);
+  // The office refreshes itself every minute while the page is open, and again when you come back to it.
   useEffect(() => {
-    if (!token) return;
-    fetch("/api/admin/office", { headers: { authorization: `Bearer ${token}` } })
-      .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); setData(d); })
+    const load = () => fetch("/api/office", { headers: token ? { authorization: `Bearer ${token}` } : {}, cache: "no-store" })
+      .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); setData(d); setErr(""); })
       .catch(e => setErr(e.message));
+    load();
+    const i = setInterval(() => { if (!document.hidden) load(); }, 60000);
+    const v = () => { if (!document.hidden) load(); };
+    document.addEventListener("visibilitychange", v);
+    return () => { clearInterval(i); document.removeEventListener("visibilitychange", v); };
   }, [token]);
   const tick = (j: string) => { const n = done.includes(j) ? done.filter(x => x !== j) : [...done, j]; setDone(n); try { localStorage.setItem("r4l_office_done", JSON.stringify(n)); } catch { /* ignore */ } };
   const cards = data ? build(data) : [];
@@ -145,7 +227,12 @@ export function OfficePage() {
   // London hours decide day or night in the windows; the team looks busy while any source ran in the last 10 minutes.
   const hour = Number(clock.toLocaleTimeString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Europe/London" }));
   const day = hour >= 7 && hour < 19;
-  const busy = !!data && (data.runs.some(r => r.ran_at > data.at - 600) || (data.fuel.lastRunAt ?? 0) > data.at - 600);
+  const busy = !!data && data.machines.some(m => m.state === "working");
+  const nowSec = Math.floor(clock.getTime() / 1000);
+  const fuelPct = data && data.fuel.loading ? Math.min(95, Math.round((data.fuel.stations / 7500) * 100)) : null;
+  const selM = data?.machines.find(m => m.id === mach);
+  const workingDept = (name: string) => !!data?.machines.some(m => m.dept === name && m.state === "working");
+  useEffect(() => { if (data) document.title = (problems ? `(${problems}) ` : "") + "R4L Office"; }, [data, problems]);
   const time = clock.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
   return (
     <div className={"ofc" + (busy ? " busy" : "")}>
@@ -156,20 +243,28 @@ export function OfficePage() {
       <div className="ofBoard" aria-live="polite">
         <div><b>{live}</b><span>live offers</span></div>
         <div><b>{data ? data.fuel.stations.toLocaleString() : "-"}</b><span>fuel stations</span></div>
-        <div><b>{data ? data.community.pendingSubmissions : "-"}</b><span>waiting review</span></div>
+        <div><b>{data ? (data.community ? data.community.pendingSubmissions : data.machines.filter(m => m.state === "working").length) : "-"}</b><span>{data?.community ? "waiting review" : "machines working"}</span></div>
         <div className={problems ? "bad" : looks ? "warn" : "ok"}><b>{problems || looks || "0"}</b><span>{problems ? "problems" : looks ? "to look at" : "problems"}</span></div>
       </div>
-      {!token && <div className="ofNote"><b>Admin only</b><p>Log in once on the Admin page, then come back here.</p><a href="/admin">Open Admin</a></div>}
-      {err && <p className="ofErr">{err === "Not allowed" ? "Admin token not accepted. Log in again on the Admin page." : err}</p>}
-      {token && !data && !err && <p className="ofHint">Opening the doors…</p>}
+      {data && !data.admin && <div className="ofNote"><b>Private numbers are locked</b><p>Machines and the log are public numbers only. Log in once on the Admin page to unlock community, growth and revenue.</p><a href="/admin">Open Admin</a></div>}
+      {err && <p className="ofErr">{err}</p>}
+      {!data && !err && <p className="ofHint">Opening the doors…</p>}
+      {data && data.priorities.length > 0 && <div className="ofBrain"><b>Office Brain: top priorities</b>{data.priorities.map((p, i) => <div key={i} className={"ofPri " + p.level}><i />{p.text}</div>)}</div>}
+      {data && data.priorities.length === 0 && <div className="ofBrain calm"><b>Office Brain</b><div className="ofPri ok"><i />All clear. Nothing needs attention right now.</div></div>}
       {ceo && (
         <>
+          <h2 className="ofFloor">Machine room: runs by itself</h2>
+          <div className="ofMGrid">{data!.machines.map(m => <Machine key={m.id} m={m} now={nowSec} fuelPct={m.id === "pump" ? fuelPct : null} onOpen={() => { setOpen(null); setMach(mach === m.id ? null : m.id); }} />)}</div>
           <h2 className="ofFloor">Top floor</h2>
-          <Room c={ceo} wide day={day} open={open === ceo.name} onOpen={() => setOpen(open === ceo.name ? null : ceo.name)} />
+          <Room c={ceo} wide day={day} busy={busy} open={open === ceo.name} onOpen={() => { setMach(null); setOpen(open === ceo.name ? null : ceo.name); }} />
           <h2 className="ofFloor">Departments</h2>
-          <div className="ofGrid">{depts.map(c => <Room key={c.name} c={c} day={day} open={open === c.name} onOpen={() => setOpen(open === c.name ? null : c.name)} />)}</div>
+          <div className="ofGrid">{depts.map(c => <Room key={c.name} c={c} day={day} busy={workingDept(c.name)} open={open === c.name} onOpen={() => { setMach(null); setOpen(open === c.name ? null : c.name); }} />)}</div>
         </>
       )}
+      {data && data.log.length > 0 && (<>
+        <h2 className="ofFloor">Live log: what the office did</h2>
+        <div className="ofLog">{data.log.slice(0, 12).map((l, i) => <div key={i} className={"ofLogRow " + l.level}><i /><span><b>{l.dept}</b> {l.text}</span><time>{ago(Math.max(0, nowSec - l.ts))}</time></div>)}</div>
+      </>)}
       <h2 className="ofFloor">Notice board: founder jobs</h2>
       <div className="ofCork">
         {JOBS.map(j => (
@@ -179,6 +274,14 @@ export function OfficePage() {
         ))}
       </div>
       <p className="ofFoot">Colours come from live numbers. Grey rooms are manual notes. <a href="/">Back to the website</a></p>
+      {selM && (
+        <div className="ofSheet" role="dialog" aria-label={selM.name}>
+          <div className="ofSheetHead"><b>{selM.name}</b><span>{MSTATE[selM.state]}</span><button onClick={() => setMach(null)} aria-label="Close">Close</button></div>
+          <p>{selM.job}. Belongs to {selM.dept}.</p>
+          <div className="ofLine">{selM.lastRunAt ? `Last ran ${ago(Math.max(0, nowSec - selM.lastRunAt))}` : "No run recorded yet. It records itself after the next scheduled run."}</div>
+          <div className="ofLine">Runs about every {selM.everyMinutes} minutes, with no one pressing a button.</div>
+        </div>
+      )}
       {sel && (
         <div className="ofSheet" role="dialog" aria-label={sel.name}>
           <div className="ofSheetHead"><b>{sel.name}</b><span><i style={{ background: COLOR[sel.tone] }} />{LABEL[sel.tone]}</span><button onClick={() => setOpen(null)} aria-label="Close">Close</button></div>

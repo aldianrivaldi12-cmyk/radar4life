@@ -3,6 +3,7 @@ import { runCollectors, OSM_ADAPTERS } from "./collector";
 import { fixAreas } from "./osm";
 import { OA_SCHEMA } from "./openactive";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
+import { OFFICE_SCHEMA, officeFeed, officeTick, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
 import { SEO_ROUTES, type SeoItem, seoCity, seoPath, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
@@ -34,6 +35,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS outs (day TEXT NOT NULL, source TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, source))`,
   ...OA_SCHEMA,
   ...FUEL_SCHEMA,
+  ...OFFICE_SCHEMA,
 ];
 let schemaReady: Promise<unknown> | null = null;
 let lastRouteCall = 0; // time of the last call to the routing server from this Worker instance
@@ -210,19 +212,19 @@ const handler = {
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     if (event.cron === "7,22,37,52 * * * *") {
       // Fuel prices: every 15 minutes, on its own so a slow fuel API never delays the other sources.
-      ctx.waitUntil((async () => { await ensureSchema(env); await syncFuel(env).catch(e => { Sentry.captureException(e); return env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,0,0,0,?)").bind(now(), String(e?.message ?? e).slice(0, 200)).run(); }); })());
+      ctx.waitUntil((async () => { await ensureSchema(env); await syncFuel(env).catch(e => { Sentry.captureException(e); return env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,0,0,0,?)").bind(now(), String(e?.message ?? e).slice(0, 200)).run(); }); await officeTick(env).catch(e => Sentry.captureException(e)); })());
       return;
     }
     if (event.cron === "15,45 * * * *") {
-      ctx.waitUntil((async () => { await ensureSchema(env); await fixAreas(env).catch(e => Sentry.captureException(e)); await runCollectors(env, OSM_ADAPTERS); })());
+      ctx.waitUntil((async () => { await ensureSchema(env); await fixAreas(env).catch(e => Sentry.captureException(e)); await runCollectors(env, OSM_ADAPTERS); await stamp(env, "mapper").catch(() => {}); })());
       return;
     }
-    ctx.waitUntil((async () => { await ensureSchema(env); await cleanup(env); await runCollectors(env); await watchSources(env).catch(e => Sentry.captureException(e)); await notifyAll(env); })());
+    ctx.waitUntil((async () => { await ensureSchema(env); await cleanup(env); await stamp(env, "janitor").catch(() => {}); await runCollectors(env); await stamp(env, "collector").catch(() => {}); await watchSources(env).catch(e => Sentry.captureException(e)); await stamp(env, "watch").catch(() => {}); await notifyAll(env); await stamp(env, "alerts").catch(() => {}); })());
   },
 };
 
 // Counts only, nothing personal: what each source holds, when it last ran cleanly, and what expires within a week.
-async function sourceHealth(env: Env) {
+export async function sourceHealth(env: Env) {
   const t = now();
   const live = await env.DB.prepare("SELECT source, COUNT(*) n, MAX(checked_at) newest, SUM(end_at < ?) soon FROM items WHERE hidden=0 AND end_at>? GROUP BY source").bind(t + 7 * 86400, t).all<{ source: string; n: number; newest: number; soon: number }>();
   const runs = await env.DB.prepare("SELECT source, MAX(CASE WHEN error IS NULL THEN ran_at END) ok, MAX(ran_at) last FROM source_runs GROUP BY source").all<{ source: string; ok: number | null; last: number }>();
@@ -305,6 +307,11 @@ async function route(req: Request, env: Env): Promise<Response> {
         return new Response(JSON.stringify({ area: "Brighton and Hove, 10 miles", asOf: t, total, byCategory: byCat.results, bySource: bySrc.results, eventsNext7Days: soon?.n ?? 0 }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } });
       }
       if (p === "/api/fuel" && req.method === "GET") return fuelApi(env, url);
+      if (p === "/api/office" && req.method === "GET") {
+        // Public numbers for everyone; private counts only with a valid admin token.
+        const admin = req.headers.has("authorization") && (await isAdmin(req, env));
+        return new Response(JSON.stringify(await officeFeed(env, admin)), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      }
       if (p === "/api/stats" && req.method === "GET") {
         // Public counts for the Explore page. Same "live" rules as the radar, and a session repeated through the day counts once; cached for a minute so busy days stay cheap.
         const t = now();
@@ -473,36 +480,6 @@ async function route(req: Request, env: Env): Promise<Response> {
             `SELECT source, ran_at, fetched, saved, skipped, error FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY source) ORDER BY source`
           ).all<Row>()).results;
           return json({ sources: rows });
-        }
-        if (p === "/api/admin/office" && req.method === "GET") {
-          // Live numbers for the Office page. Counts only: nothing personal leaves the database.
-          const t = now(), d7 = new Date(Date.now() - 7 * 86400e3).toISOString().slice(0, 10);
-          const one = async (sql: string, ...a: unknown[]) => (await env.DB.prepare(sql).bind(...a).first<Row>()) ?? {};
-          const [fuel, fuelRun, fuelState, pending, reports, hidden, subs, push, hits, outs, runs, curated] = await Promise.all([
-            one("SELECT COUNT(*) n, SUM(e10 IS NOT NULL) e10, SUM(b7 IS NOT NULL) b7 FROM fuel_station"),
-            one("SELECT ran_at, fetched, saved, skipped, error FROM source_runs WHERE source='fuel' ORDER BY id DESC LIMIT 1"),
-            one("SELECT v FROM fuel_state WHERE k='phase'"),
-            one("SELECT COUNT(*) n FROM submissions WHERE status='pending'"),
-            one("SELECT COUNT(*) n FROM reports WHERE created_at>?", t - 7 * 86400),
-            one("SELECT COUNT(*) n FROM items WHERE hidden=1"),
-            one("SELECT COUNT(*) n FROM subscribers"),
-            one("SELECT COUNT(*) n FROM push_subs"),
-            env.DB.prepare("SELECT path, SUM(n) n FROM hits WHERE day>=? GROUP BY path ORDER BY n DESC LIMIT 5").bind(d7).all<Row>(),
-            env.DB.prepare("SELECT source, SUM(n) n FROM outs WHERE day>=? GROUP BY source ORDER BY n DESC LIMIT 5").bind(d7).all<Row>(),
-            env.DB.prepare("SELECT source, ran_at, error FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY source)").all<Row>(),
-            one("SELECT COUNT(*) n, SUM(end_at < ?) soon FROM items WHERE hidden=0 AND end_at>? AND source='curated'", t + 3 * 86400, t),
-          ]);
-          const health = await sourceHealth(env);
-          const total = (hits.results ?? []).reduce((a, r) => a + (r.n as number), 0);
-          return json({
-            at: t, health,
-            fuel: { stations: fuel.n ?? 0, withE10: fuel.e10 ?? 0, withB7: fuel.b7 ?? 0, loading: !!fuelState.v, lastRunAt: fuelRun.ran_at ?? null, lastError: fuelRun.error ?? null },
-            community: { pendingSubmissions: pending.n ?? 0, reportsLast7Days: reports.n ?? 0, hiddenItems: hidden.n ?? 0 },
-            growth: { subscribers: subs.n ?? 0, pushSubscribers: push.n ?? 0, viewsLast7Days: total, topPages: hits.results ?? [] },
-            revenue: { outboundClicksLast7Days: outs.results ?? [] },
-            research: { curatedLive: curated.n ?? 0, curatedExpiringIn3Days: curated.soon ?? 0 },
-            runs: runs.results ?? [],
-          });
         }
         if (p === "/api/admin/collect" && req.method === "POST") {
           return json({ results: await runCollectors(env), push: await notifyAll(env) });

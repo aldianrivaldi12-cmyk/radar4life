@@ -263,7 +263,7 @@ async function route(req: Request, env: Env): Promise<Response> {
         const day = new Date().toISOString().slice(0, 10);
         if (p === "/api/hit") {
           const raw = String(b.path ?? "").slice(0, 60).replace(/\/+$/, "") || "/";
-          const known = ["/", "/radar", "/explore", "/best", "/map", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", ...SEO_ROUTES];
+          const known = ["/", "/radar", "/explore", "/best", "/map", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", "/office", ...SEO_ROUTES];
           await env.DB.prepare("INSERT INTO hits (day,path,n) VALUES (?,?,1) ON CONFLICT(day,path) DO UPDATE SET n=n+1").bind(day, known.includes(raw) ? raw : "other").run();
         } else {
           const src = /^[a-z0-9_-]{1,30}$/.test(String(b.source ?? "")) ? String(b.source) : "other";
@@ -473,6 +473,36 @@ async function route(req: Request, env: Env): Promise<Response> {
             `SELECT source, ran_at, fetched, saved, skipped, error FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY source) ORDER BY source`
           ).all<Row>()).results;
           return json({ sources: rows });
+        }
+        if (p === "/api/admin/office" && req.method === "GET") {
+          // Live numbers for the Office page. Counts only: nothing personal leaves the database.
+          const t = now(), d7 = new Date(Date.now() - 7 * 86400e3).toISOString().slice(0, 10);
+          const one = async (sql: string, ...a: unknown[]) => (await env.DB.prepare(sql).bind(...a).first<Row>()) ?? {};
+          const [fuel, fuelRun, fuelState, pending, reports, hidden, subs, push, hits, outs, runs, curated] = await Promise.all([
+            one("SELECT COUNT(*) n, SUM(e10 IS NOT NULL) e10, SUM(b7 IS NOT NULL) b7 FROM fuel_station"),
+            one("SELECT ran_at, fetched, saved, skipped, error FROM source_runs WHERE source='fuel' ORDER BY id DESC LIMIT 1"),
+            one("SELECT v FROM fuel_state WHERE k='phase'"),
+            one("SELECT COUNT(*) n FROM submissions WHERE status='pending'"),
+            one("SELECT COUNT(*) n FROM reports WHERE created_at>?", t - 7 * 86400),
+            one("SELECT COUNT(*) n FROM items WHERE hidden=1"),
+            one("SELECT COUNT(*) n FROM subscribers"),
+            one("SELECT COUNT(*) n FROM push_subs"),
+            env.DB.prepare("SELECT path, SUM(n) n FROM hits WHERE day>=? GROUP BY path ORDER BY n DESC LIMIT 5").bind(d7).all<Row>(),
+            env.DB.prepare("SELECT source, SUM(n) n FROM outs WHERE day>=? GROUP BY source ORDER BY n DESC LIMIT 5").bind(d7).all<Row>(),
+            env.DB.prepare("SELECT source, ran_at, error FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY source)").all<Row>(),
+            one("SELECT COUNT(*) n, SUM(end_at < ?) soon FROM items WHERE hidden=0 AND end_at>? AND source='curated'", t + 3 * 86400, t),
+          ]);
+          const health = await sourceHealth(env);
+          const total = (hits.results ?? []).reduce((a, r) => a + (r.n as number), 0);
+          return json({
+            at: t, health,
+            fuel: { stations: fuel.n ?? 0, withE10: fuel.e10 ?? 0, withB7: fuel.b7 ?? 0, loading: !!fuelState.v, lastRunAt: fuelRun.ran_at ?? null, lastError: fuelRun.error ?? null },
+            community: { pendingSubmissions: pending.n ?? 0, reportsLast7Days: reports.n ?? 0, hiddenItems: hidden.n ?? 0 },
+            growth: { subscribers: subs.n ?? 0, pushSubscribers: push.n ?? 0, viewsLast7Days: total, topPages: hits.results ?? [] },
+            revenue: { outboundClicksLast7Days: outs.results ?? [] },
+            research: { curatedLive: curated.n ?? 0, curatedExpiringIn3Days: curated.soon ?? 0 },
+            runs: runs.results ?? [],
+          });
         }
         if (p === "/api/admin/collect" && req.method === "POST") {
           return json({ results: await runCollectors(env), push: await notifyAll(env) });

@@ -47,7 +47,7 @@ export async function officeTick(env: Env) {
     const bad = r.error && !r.error.startsWith("429") && t - r.ran_at < 6 * 3600;
     evs.push(bad ? { key: `src:${r.source}`, dept: "Data Sources", level: "bad", text: `${r.source} failed: ${r.error!.slice(0, 70)}` } : { key: `src:${r.source}`, clear: true, dept: "Data Sources", okText: `${r.source} is running cleanly again` });
   }
-  const quiet = health.filter(h => h.lastCleanRunAgoHours === null || h.lastCleanRunAgoHours > 3).map(h => h.source);
+  const quiet = health.filter(h => h.source !== "manual").filter(h => h.lastCleanRunAgoHours === null || h.lastCleanRunAgoHours > 3).map(h => h.source);
   evs.push(quiet.length ? { key: "quality:quiet", dept: "Quality", level: "bad", text: `Quiet sources: ${quiet.join(", ")}` } : { key: "quality:quiet", clear: true, dept: "Quality", okText: "All sources are reporting again" });
   const soon = curated?.soon ?? 0;
   evs.push(soon > 0 ? { key: "research:expiring", dept: "Research and Verification", level: "warn", text: `${soon} curated offers expire within 3 days and need a re-check` } : { key: "research:expiring", clear: true, dept: "Research and Verification", okText: "Curated offers are freshly checked" });

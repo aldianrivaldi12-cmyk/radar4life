@@ -86,7 +86,7 @@ function priceStmts(env: Env, s: Json) {
   const id = str(s.node_id, 80); if (!id || !Array.isArray(s.fuel_prices)) return [];
   const p: Record<string, { price: number; at: number | null }> = {};
   for (const f of s.fuel_prices as Json[]) {
-    const price = ppl(f.price), type = str(f.fuel_type, 20);
+    const price = ppl(f.price), type = (str(f.fuel_type, 20) ?? "").toUpperCase();
     if (price === null || !type) continue;
     p[type] = { price, at: ts(f.price_last_updated) ?? ts(f.price_change_effective_timestamp) };
   }
@@ -94,9 +94,10 @@ function priceStmts(env: Env, s: Json) {
   // Only the fuels present in the update are touched, so a partial incremental update never wipes the other prices.
   const sets: string[] = [], args: unknown[] = [];
   if (p.E10) { sets.push("e10=?", "e10_at=?"); args.push(p.E10.price, p.E10.at); }
-  if (p.B7_Standard) { sets.push("b7=?", "b7_at=?"); args.push(p.B7_Standard.price, p.B7_Standard.at); }
+  const d = p.B7_STANDARD ?? p.B7;
+  if (d) { sets.push("b7=?", "b7_at=?"); args.push(d.price, d.at); }
   if (p.E5) { sets.push("e5=?"); args.push(p.E5.price); }
-  if (p.B7_Premium) { sets.push("b7p=?"); args.push(p.B7_Premium.price); }
+  if (p.B7_PREMIUM) { sets.push("b7p=?"); args.push(p.B7_PREMIUM.price); }
   if (!sets.length) return [];
   sets.push("updated=?"); args.push(now());
   return [env.DB.prepare(`UPDATE fuel_station SET ${sets.join(",")} WHERE node_id=?`).bind(...args, id)];

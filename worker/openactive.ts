@@ -234,8 +234,14 @@ async function syncFeed(env: Env, feed: { id: string; url: string; maxPrice?: nu
 export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candidate[]> {
   const errors: string[] = [];
   const budget = { left: OA_WRITE_BUDGET };
+  // Every feed gets an equal slice of the write budget, so one big first sync (e.g. Places Leisure) cannot starve the others.
+  // A slice a feed does not use (it is caught up) is left for the feeds after it.
+  const slice = Math.floor(OA_WRITE_BUDGET / OA_FEEDS.length);
   for (const f of OA_FEEDS) {
-    try { await syncFeed(env, f, nowSec, budget); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
+    const mine = { left: Math.min(budget.left, slice) };
+    const before = mine.left;
+    try { await syncFeed(env, f, nowSec, mine); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
+    budget.left -= before - mine.left;
   }
   const { results } = await env.DB.prepare(
     "SELECT key,title,place,postcode,lat,lng,url,sched,start_at,end_at,family,price FROM oa_series WHERE sched IS NOT NULL OR end_at>?"

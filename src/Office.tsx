@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Building2 } from "lucide-react";
+import "./office.css";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 type Data = {
@@ -12,7 +12,7 @@ type Data = {
   runs: { source: string; ran_at: number; error: string | null }[];
 };
 type Tone = "ok" | "warn" | "bad" | "manual";
-type Card = { name: string; lead: string; mission: string; tone: Tone; lines: string[] };
+type Card = { name: string; lead: string; mission: string; tone: Tone; lines: string[]; staff?: string[] };
 
 const COLOR: Record<Tone, string> = { ok: "#1fc98b", warn: "#f5b50a", bad: "#e5484d", manual: "#8a97a8" };
 const LABEL: Record<Tone, string> = { ok: "Healthy", warn: "Needs a look", bad: "Problem", manual: "Manual note" };
@@ -63,11 +63,72 @@ function build(d: Data): Card[] {
   ];
 }
 
+// ---- The building. Staff are simple drawn people; Claude and Muse are the AI staff, Aldian is the founder.
+const STAFF: Record<string, { hair: string; shirt: string; hat?: boolean; skin: string }> = {
+  Aldian: { hair: "#2b1d14", shirt: "#e9eef6", hat: true, skin: "#c98f68" },
+  Claude: { hair: "#1b2a41", shirt: "#1fc98b", skin: "#f1c9a5" },
+  Muse: { hair: "#4b2a6b", shirt: "#8f6bff", skin: "#e8b790" },
+};
+const ROOM_STAFF: Record<string, string[]> = { "CEO Office": ["Aldian", "Claude"], "Research and Verification": ["Muse", "Claude"] };
+
+function Person({ who, x }: { who: string; x: number }) {
+  const p = STAFF[who] ?? STAFF.Claude;
+  return (
+    <g transform={`translate(${x} 0)`}><g className="ofPerson">
+      <path d="M-13 62v-9c0-8 6-13 13-13s13 5 13 13v9z" fill={p.shirt} />
+      <circle cx="0" cy="30" r="8.5" fill={p.skin} />
+      <path d="M-9 28c0-8 4-11 9-11s9 3 9 11c-3-3-6-4-9-4s-6 1-9 4z" fill={p.hair} />
+      {p.hat && <><rect x="-9" y="14" width="18" height="6" rx="1.5" fill="#fff" /><circle cx="-6" cy="12" r="5" fill="#fff" /><circle cx="0" cy="10" r="5.5" fill="#fff" /><circle cx="6" cy="12" r="5" fill="#fff" /></>}
+      <circle cx="-3" cy="31" r="1.1" fill="#101828" /><circle cx="3" cy="31" r="1.1" fill="#101828" />
+      <path d="M-2.6 35q2.6 2 5.2 0" fill="none" stroke="#101828" strokeWidth="1.1" strokeLinecap="round" />
+    </g></g>
+  );
+}
+
+function Scene({ tone, who, wide }: { tone: Tone; who: string[]; wide?: boolean }) {
+  const w = wide ? 340 : 160, glow = COLOR[tone];
+  const xs = who.length > 1 ? [w * 0.2, w * 0.8] : [w * 0.22];
+  return (
+    <svg className={"ofScene tone-" + tone} viewBox={`0 0 ${w} 96`} role="img" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+      <rect width={w} height="96" fill="#12203a" />
+      <rect width={w} height="24" fill="#1b2d52" />
+      {[0.12, 0.38, 0.64].map(f => <rect key={f} x={w * f} y="5" width={wide ? 56 : 30} height="13" rx="2" fill="#2c4a80" opacity=".55" />)}
+      {Array.from({ length: Math.floor(w / 20) }, (_, i) => <path key={i} d={`M${i * 20} 24V96`} stroke="#1a2c4d" strokeWidth="1" />)}
+      {xs.map((x, i) => <Person key={i} who={who[i] ?? who[0]} x={x} />)}
+      <rect x={w * 0.5 - 20} y="36" width="40" height="24" rx="3" fill="#080f1d" stroke="#3a4f78" />
+      <rect className="ofScreen" x={w * 0.5 - 17} y="39" width="34" height="18" rx="1.5" fill={glow} opacity=".85" />
+      <path d={`M${w * 0.5 - 12} 43h18M${w * 0.5 - 12} 48h12M${w * 0.5 - 12} 52h22`} stroke="#fff" strokeOpacity=".55" strokeWidth="1.4" strokeLinecap="round" />
+      <rect x={w * 0.5 - 4} y="60" width="8" height="4" fill="#3a4f78" />
+      <rect x="8" y="62" width={w - 16} height="14" rx="4" fill="#8a6540" />
+      <rect x="8" y="62" width={w - 16} height="4" rx="2" fill="#a98056" />
+      {who.length < 2 && <g><rect x={w - 34} y="52" width="14" height="12" rx="3" fill="#6b4a2b" /><circle cx={w - 27} cy="46" r="9" fill="#2e9e62" /><circle cx={w - 31} cy="43" r="5" fill="#3cc77b" /></g>}
+      <ellipse cx={w / 2} cy="92" rx={w * 0.45} ry="3" fill="#000" opacity=".25" />
+    </svg>
+  );
+}
+
+function Room({ c, open, onOpen, wide }: { c: Card; open: boolean; onOpen: () => void; wide?: boolean }) {
+  const who = c.staff ?? ROOM_STAFF[c.name] ?? ["Claude"];
+  return (
+    <button className={"ofRoom" + (open ? " on" : "") + (wide ? " wide" : "")} onClick={onOpen} aria-expanded={open}>
+      <Scene tone={c.tone} who={who} wide={wide} />
+      <span className="ofPlate">
+        <span className="ofLamp" style={{ background: COLOR[c.tone], color: COLOR[c.tone] }} aria-hidden="true" />
+        <b>{c.name}</b>
+      </span>
+      <span className="ofWho">{who.join(" + ")} - {LABEL[c.tone]}</span>
+    </button>
+  );
+}
+
 export function OfficePage() {
   const [token] = useState(() => { try { return localStorage.getItem("r4l_admin") || ""; } catch { return ""; } });
   const [data, setData] = useState<Data | null>(null);
   const [err, setErr] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const [clock, setClock] = useState(() => new Date());
   const [done, setDone] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("r4l_office_done") || "[]"); } catch { return []; } });
+  useEffect(() => { const i = setInterval(() => setClock(new Date()), 30000); return () => clearInterval(i); }, []);
   useEffect(() => {
     if (!token) return;
     fetch("/api/admin/office", { headers: { authorization: `Bearer ${token}` } })
@@ -76,33 +137,50 @@ export function OfficePage() {
   }, [token]);
   const tick = (j: string) => { const n = done.includes(j) ? done.filter(x => x !== j) : [...done, j]; setDone(n); try { localStorage.setItem("r4l_office_done", JSON.stringify(n)); } catch { /* ignore */ } };
   const cards = data ? build(data) : [];
+  const ceo = cards[0], depts = cards.slice(1);
+  const sel = cards.find(c => c.name === open);
+  const live = data?.health.reduce((a, h) => a + h.live, 0) ?? 0;
+  const problems = cards.filter(c => c.tone === "bad").length, looks = cards.filter(c => c.tone === "warn").length;
+  const time = clock.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
   return (
-    <>
-      <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Building2 size={22} aria-hidden="true" /> Office</h2>
-      <p className="sub">Your virtual company. Green, amber and red come from live numbers; grey cards are manual notes.</p>
-      {!token && <div className="panel"><b>Admin only</b><p className="sub" style={{ margin: "4px 0 8px" }}>Log in once on the Admin page, then come back here.</p><a className="pill on" href="/admin">Open Admin</a></div>}
-      {err && <p className="err">{err === "Not allowed" ? "Admin token not accepted. Log in again on the Admin page." : err}</p>}
-      {token && !data && !err && <p className="sub">Loading the office…</p>}
-      {cards.map(c => (
-        <div className="card" key={c.name}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
-            <b>{c.name}</b>
-            <span className="sub" style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
-              <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 9, background: COLOR[c.tone], display: "inline-block" }} />{LABEL[c.tone]}
-            </span>
-          </div>
-          <div className="sub" style={{ margin: "2px 0 6px" }}>{c.mission} Lead: {c.lead}.</div>
-          {c.lines.map((l, i) => <div key={i} style={{ fontSize: 14, margin: "2px 0" }}>{l}</div>)}
+    <div className="ofc">
+      <header className="ofTop">
+        <div><div className="ofEyebrow">Radar4Life HQ</div><h1>The Office</h1></div>
+        <div className="ofClock" aria-label="London time">{time}<small>London</small></div>
+      </header>
+      <div className="ofBoard" aria-live="polite">
+        <div><b>{live}</b><span>live offers</span></div>
+        <div><b>{data ? data.fuel.stations.toLocaleString() : "-"}</b><span>fuel stations</span></div>
+        <div><b>{data ? data.community.pendingSubmissions : "-"}</b><span>waiting review</span></div>
+        <div className={problems ? "bad" : looks ? "warn" : "ok"}><b>{problems || looks || "0"}</b><span>{problems ? "problems" : looks ? "to look at" : "problems"}</span></div>
+      </div>
+      {!token && <div className="ofNote"><b>Admin only</b><p>Log in once on the Admin page, then come back here.</p><a href="/admin">Open Admin</a></div>}
+      {err && <p className="ofErr">{err === "Not allowed" ? "Admin token not accepted. Log in again on the Admin page." : err}</p>}
+      {token && !data && !err && <p className="ofHint">Opening the doors…</p>}
+      {ceo && (
+        <>
+          <h2 className="ofFloor">Top floor</h2>
+          <Room c={ceo} wide open={open === ceo.name} onOpen={() => setOpen(open === ceo.name ? null : ceo.name)} />
+          <h2 className="ofFloor">Departments</h2>
+          <div className="ofGrid">{depts.map(c => <Room key={c.name} c={c} open={open === c.name} onOpen={() => setOpen(open === c.name ? null : c.name)} />)}</div>
+        </>
+      )}
+      <h2 className="ofFloor">Notice board: founder jobs</h2>
+      <div className="ofCork">
+        {JOBS.map(j => (
+          <label key={j} className={"ofNoteCard" + (done.includes(j) ? " done" : "")}>
+            <input type="checkbox" checked={done.includes(j)} onChange={() => tick(j)} /><span>{j}</span>
+          </label>
+        ))}
+      </div>
+      <p className="ofFoot">Colours come from live numbers. Grey rooms are manual notes. <a href="/">Back to the website</a></p>
+      {sel && (
+        <div className="ofSheet" role="dialog" aria-label={sel.name}>
+          <div className="ofSheetHead"><b>{sel.name}</b><span><i style={{ background: COLOR[sel.tone] }} />{LABEL[sel.tone]}</span><button onClick={() => setOpen(null)} aria-label="Close">Close</button></div>
+          <p>{sel.mission} Lead: {sel.lead}.</p>
+          {sel.lines.map((l, i) => <div key={i} className="ofLine">{l}</div>)}
         </div>
-      ))}
-      <h3 style={{ marginTop: 22 }}>Founder jobs</h3>
-      <p className="sub">Only you can do these. Ticks stay on this device.</p>
-      {JOBS.map(j => (
-        <label key={j} className="card" style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer" }}>
-          <input type="checkbox" checked={done.includes(j)} onChange={() => tick(j)} style={{ marginTop: 3 }} />
-          <span style={{ textDecoration: done.includes(j) ? "line-through" : "none", opacity: done.includes(j) ? 0.6 : 1 }}>{j}</span>
-        </label>
-      ))}
-    </>
+      )}
+    </div>
   );
 }

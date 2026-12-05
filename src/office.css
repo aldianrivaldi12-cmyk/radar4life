@@ -1,0 +1,54 @@
+/* The Office page only. Loaded by office.html, never by the public site. */
+body{background:#0a1220;color:#e8eefb}
+.ofc{max-width:1040px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 96px;font-family:"Bricolage Grotesque Variable",system-ui,sans-serif}
+.ofTop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.ofEyebrow{font-size:12.5px;color:#7fe3bf;font-weight:650;letter-spacing:.02em}
+.ofTop h1{font-size:34px;margin:2px 0 0;letter-spacing:-.02em;color:#fff}
+.ofClock{font-size:28px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;color:#fff;line-height:1}
+.ofClock small{display:block;font-size:11px;font-weight:500;color:#8fa3c4;margin-top:3px}
+.ofBoard{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 4px}
+.ofBoard div{background:#111c33;border:1px solid #1f3052;border-radius:14px;padding:10px 8px;text-align:center}
+.ofBoard b{display:block;font-size:22px;color:#fff;font-variant-numeric:tabular-nums}
+.ofBoard span{font-size:11px;color:#8fa3c4}
+.ofBoard .ok b{color:#1fc98b}.ofBoard .warn b{color:#f5b50a}.ofBoard .bad b{color:#ff6369}
+.ofFloor{font-size:13px;color:#8fa3c4;font-weight:600;margin:22px 0 10px}
+.ofGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:640px){.ofGrid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.ofGrid{grid-template-columns:repeat(4,1fr)}}
+.ofRoom{display:block;width:100%;height:100%;text-align:left;font:inherit;color:inherit;background:#0f1a30;border:1px solid #20335a;border-radius:18px;padding:0 0 10px;overflow:hidden;cursor:pointer;position:relative;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.ofRoom:hover,.ofRoom:focus-visible{transform:translateY(-3px);border-color:#3b5ea0;box-shadow:0 14px 30px -18px #000;outline:none}
+.ofRoom.on{border-color:#1fc98b;box-shadow:0 0 0 1px #1fc98b,0 14px 34px -16px rgba(31,201,139,.5)}
+.ofRoom.wide{max-width:560px}
+.ofRoom.wide .ofScene{height:auto;aspect-ratio:340/96}
+.ofScene{display:block;width:100%;height:104px}
+.ofPlate{display:flex;align-items:center;gap:8px;padding:9px 12px 0}
+.ofPlate b{font-size:14.5px;color:#fff;line-height:1.2}
+.ofWho{display:block;padding:2px 12px 0 29px;font-size:11.5px;color:#8fa3c4}
+.ofLamp{width:10px;height:10px;border-radius:10px;flex:none;box-shadow:0 0 0 0 currentColor;animation:ofPulse 2.4s ease-out infinite}
+.ofPerson{animation:ofBob 3.2s ease-in-out infinite;transform-box:fill-box}
+.ofScreen{animation:ofFlick 4s steps(1) infinite}
+.tone-manual .ofScreen{opacity:.45}
+@keyframes ofPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 55%,transparent)}70%,100%{box-shadow:0 0 0 9px transparent}}
+@keyframes ofBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+@keyframes ofFlick{0%,100%{opacity:.85}46%{opacity:.7}48%{opacity:.9}}
+.ofCork{background:#2a2118;border:1px solid #4a3a28;border-radius:18px;padding:12px;display:grid;gap:8px;background-image:radial-gradient(#3a2e22 1px,transparent 1px);background-size:14px 14px}
+@media(min-width:760px){.ofCork{grid-template-columns:repeat(2,1fr)}}
+.ofNoteCard{display:flex;gap:10px;align-items:flex-start;background:#fff3b8;color:#3a2e00;border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.35;cursor:pointer;box-shadow:0 6px 12px -8px #000;transform:rotate(-.4deg)}
+.ofNoteCard:nth-child(2n){background:#d8f4e6;color:#07351f;transform:rotate(.5deg)}
+.ofNoteCard input{margin-top:3px;accent-color:#0b7a4b;flex:none}
+.ofNoteCard.done span{text-decoration:line-through;opacity:.55}
+.ofSheet{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0f1a30;border-top:1px solid #1fc98b;border-radius:20px 20px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));max-height:58vh;overflow:auto;box-shadow:0 -20px 40px -20px #000;animation:ofUp .22s ease-out;max-width:760px;margin:0 auto}
+@keyframes ofUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.ofSheetHead{display:flex;align-items:center;gap:10px}
+.ofSheetHead b{font-size:18px;color:#fff;flex:1}
+.ofSheetHead span{font-size:12.5px;color:#8fa3c4;display:inline-flex;gap:6px;align-items:center}
+.ofSheetHead i{width:9px;height:9px;border-radius:9px;display:inline-block}
+.ofSheetHead button{font:inherit;font-size:13px;background:#1b2b4d;color:#fff;border:0;border-radius:10px;padding:6px 12px;cursor:pointer}
+.ofSheet p{color:#9fb0c9;font-size:14px;margin:6px 0 8px}
+.ofLine{font-size:14.5px;padding:7px 0;border-top:1px solid #1d2f52;color:#e8eefb}
+.ofNote{background:#111c33;border:1px solid #1f3052;border-radius:16px;padding:14px;margin-top:14px}
+.ofNote p{color:#9fb0c9;margin:4px 0 10px;font-size:14px}
+.ofNote a{display:inline-block;background:#1fc98b;color:#06121f;font-weight:650;border-radius:12px;padding:8px 14px;text-decoration:none}
+.ofErr{color:#ff8a8d;margin-top:12px}.ofHint{color:#8fa3c4}
+.ofFoot{color:#6f84a8;font-size:12.5px;margin-top:20px}.ofFoot a{color:#7fe3bf}
+@media(prefers-reduced-motion:reduce){.ofLamp,.ofPerson,.ofScreen,.ofSheet{animation:none}.ofRoom{transition:none}}

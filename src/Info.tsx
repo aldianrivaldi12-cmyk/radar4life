@@ -134,6 +134,9 @@ export function VenuesPage() {
       <h3>Good to know</h3>
       <p>Only list offers you really honour. People can mark an offer "Not valid?", and offers reported by several people leave the radar automatically.</p>
       <button className="save wide" style={{ marginTop: 14 }} onClick={() => navigate("/submit")}>Add your offer</button>
+      <h3>Featured listing (founding venues)</h3>
+      <p>We are opening a paid Featured listing for local venues in Brighton: a larger card with your photo, opening hours and link. It is always marked "Sponsored", and it never changes the order of offers or hides anyone else. Founding venues get the first months at a reduced price. No payment is taken on this site: we agree the price with you by email first.</p>
+      <a className="save wide" style={{ marginTop: 8, textAlign: "center", display: "block" }} href="mailto:hello@radar4life.com?subject=Featured%20listing%20on%20Radar4Life&body=Venue%20name%3A%0AAddress%3A%0AWebsite%20or%20social%20link%3A%0AYour%20name%3A">Join the founding venues list</a>
       <h3>Claim your shop</h3>
       <p>Own or run a shop, cafe or venue? Email us from your business address and we will mark your listings as verified, so they go live straight away and show a verified badge.</p>
       <a className="save wide" style={{ marginTop: 8, textAlign: "center", display: "block" }} href="mailto:hello@radar4life.com?subject=Claim%20my%20shop%20on%20Radar4Life&body=Shop%20name%3A%0AAddress%3A%0AWebsite%20or%20social%20link%3A%0AYour%20name%3A">Claim your shop</a>
@@ -174,7 +177,7 @@ export function HowPaidPage() {
       <h3>Affiliate links</h3>
       <p>Some online offers link to a shop through an affiliate network such as Awin. If you buy after clicking, the shop may pay us a commission. It never changes the price you pay. These offers are marked "Ad" and say "affiliate link" on the card.</p>
       <h3>Sponsored listings</h3>
-      <p>A shop or venue may pay to have an offer promoted. Sponsored offers are marked "Sponsored".</p>
+      <p>A shop or venue may pay to have an offer promoted, for example a larger card with a photo and opening hours. Sponsored offers are always marked "Sponsored" and are sorted in the same order as every other offer.</p>
       <h3>What money does not do</h3>
       <ul>
         <li>It does not decide the order. Offers are sorted by distance and by when they end.</li>

@@ -137,7 +137,7 @@ export function PrivacyPage() {
         <li><b>Offers you send us.</b> The details you type, your optional email, a random device code, and a shortened one-way code made from your internet address. We use these only to check the offer and stop spam. Rejected and approved submissions are deleted after 30 days.</li>
       </ul>
       <h3>What we do not do</h3>
-      <p>We do not use advertising cookies, sell your data, or build profiles of you. We do not use tracking cookies. The only cookie we set is the sign-in cookie, and only if you sign in. Our hosting provider, Cloudflare, processes requests to deliver the site and keep it secure.</p>
+      <p>We do not use advertising cookies, sell your data, or build profiles of you. We do not use tracking cookies. If we ever add affiliate tracking on our own pages, we will ask for your choice first and keep it off until you say yes. The only cookie we set is the sign-in cookie, and only if you sign in. Our hosting provider, Cloudflare, processes requests to deliver the site and keep it secure.</p>
       <h3>Why we may use it (legal basis)</h3>
       <p>Location and optional email: your consent. Reports and spam checks: our legitimate interest in keeping offers accurate and the service free of abuse. Your account: it is needed to give you the account features you asked for (contract).</p>
       <h3>Your rights</h3>
@@ -166,7 +166,7 @@ export function TermsPage() {
       <h3>Accounts and community</h3>
       <p>You must be 13 or over to create an account. Do not post offers that are false, misleading or illegal, and do not vote dishonestly or use more than one account to game votes. Points have no cash value. We may remove offers, points or accounts that abuse the service. You can delete your account at any time from your profile page.</p>
       <h3>Affiliate links</h3>
-      <p>Some online offers use affiliate links (for example through Awin). If you buy after clicking one, the shop may pay us a commission. It never changes the price you pay, and it does not decide which offers we show. These offers are marked "Affiliate link" in the app.</p>
+      <p>Some online offers use affiliate links (through an affiliate network). If you buy after clicking one, the shop may pay us a commission. It never changes the price you pay, and it does not decide which offers we show. These offers are marked "Affiliate link" in the app.</p>
       <h3>Third-party data</h3>
       <p>Some offers come from third-party sources such as Ticketmaster. Their names and links belong to their owners, and details come from them.</p>
       <h3>Liability</h3>
@@ -238,7 +238,8 @@ export function HowPaidPage() {
       <p className="sub">Last updated {UPDATED}</p>
       <p>Radar4Life is free to use. There are no ads from ad networks and we do not sell your data. Here is how we earn money, so you can judge our recommendations for yourself.</p>
       <h3>Affiliate links</h3>
-      <p>Some online offers link to a shop through an affiliate network such as Awin. If you buy after clicking, the shop may pay us a commission. It never changes the price you pay. These offers are marked "Ad" and say "affiliate link" on the card.</p>
+      <p>Some online offers link to a shop through an affiliate network. If you buy after clicking, the shop may pay us a commission. It never changes the price you pay. These offers are marked "Ad" and say "affiliate link" on the card.</p>
+      <p>Radar4Life itself runs no affiliate tracking on its pages. Once you click an offer, the shop or its network may set its own cookie on their site. If we ever add affiliate tracking on our own pages, it will stay off until you choose to allow it, and you can say no and still use every offer.</p>
       <h3>Sponsored listings</h3>
       <p>A shop or venue may pay to have an offer promoted, for example a larger card with a photo and opening hours. Sponsored offers are always marked "Sponsored" and are sorted in the same order as every other offer.</p>
       <h3>What money does not do</h3>

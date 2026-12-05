@@ -16,7 +16,7 @@ export const FUEL_SCHEMA = [
 ];
 
 const DEFAULT_BASE = "https://www.fuel-finder.service.gov.uk";
-const MAX_CALLS = 12;          // external requests per cron run; a full load simply continues on the next run
+const MAX_CALLS = 10;          // external requests per cron run; a full load simply continues on the next run
 const FULL_EVERY = 7 * 86400;  // full reload once a week as a safety net next to the incremental updates
 
 type Bag = Env & { FUEL_CLIENT_ID?: string; FUEL_CLIENT_SECRET?: string; FUEL_API_BASE?: string };
@@ -46,16 +46,11 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 class Slow extends Error {}
 let lastCall = 0;
 async function page(env: Bag, tok: string, path: string): Promise<Json[] | null> {
-  // The service allows one request at a time and answered 429 to quick back-to-back calls, so calls are spaced out and retried once.
-  let r: Response | null = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const wait = lastCall + 1500 - Date.now(); if (wait > 0) await sleep(wait);
-    r = await fetch(`${base(env)}${path}`, { headers: { authorization: `Bearer ${tok}`, accept: "application/json" } });
-    lastCall = Date.now();
-    if (r.status !== 429) break;
-    await sleep(4000);
-  }
-  if (!r) throw new Error("fuel no response");
+  // The service locks callers out for 5 minutes ("Too many failed attempts") after a burst, and retrying makes it worse.
+  // So: one call every 10 seconds, and on the first 429 stop and let the next cron run continue (progress is saved per batch).
+  const wait = lastCall + 10000 - Date.now(); if (wait > 0) await sleep(wait);
+  const r = await fetch(`${base(env)}${path}`, { headers: { authorization: `Bearer ${tok}`, accept: "application/json" } });
+  lastCall = Date.now();
   if (r.status === 404) return null;
   if (r.status === 429) {
     // Keep what the service said (no credentials are ever in a 429) so the cause can be read from source_runs.

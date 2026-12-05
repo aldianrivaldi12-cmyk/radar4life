@@ -90,7 +90,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <Suspense fallback={<section className="scope" style={{ minHeight: 420 }} aria-busy="true" />}><Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} onRadius={setRadius} onPick={id => {
+      <Suspense fallback={<section className="scope" style={{ minHeight: "clamp(362px, calc(75vw + 92px), 482px)" }} aria-busy="true" />}><Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} onRadius={setRadius} onPick={id => {
         setActiveId(id);
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
       }} /></Suspense>

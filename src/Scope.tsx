@@ -44,7 +44,7 @@ export function Scope({ loc, items, radius, activeId, now, onPick, onRadius }: {
     m.setView(c, 12, { animate: false });
     m.fitBounds(c.toBounds(scale * 1609.34 * 2), { padding: [10, 10], animate: false });
     L.circle(c, { radius: scale * 1609.34, interactive: false, color: "#19d38e", weight: 1.2, opacity: .55, dashArray: "4 6", fillOpacity: 0 }).addTo(g);
-    L.marker([loc.lat, loc.lng], { interactive: false, icon: L.divIcon({ className: "", html: '<i class="meDot"></i>', iconSize: [0, 0] }) }).addTo(g);
+    L.marker([loc.lat, loc.lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<i class="meDot"></i>', iconSize: [0, 0] }) }).addTo(g);
     // Nearby offers share one bubble with a count, so 30 offers do not turn into 30 characters on top of each other.
     const CELL = 44, cells = new Map<string, { items: Item[] }>();
     items.forEach(i => {

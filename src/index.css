@@ -544,3 +544,6 @@ html[data-theme="light"] .offer.o3.photo{display:flex}
 .adpill{font-size:11px;font-weight:700;letter-spacing:.02em;padding:3px 9px;border-radius:999px;background:#fff;color:#1b2430;border:1px solid rgba(27,36,48,.25)}
 .offer.featured{border:2px solid var(--c);box-shadow:0 18px 34px -20px rgba(15,27,45,.45)}
 .offer.o3.featured .o3hero{min-height:200px}
+
+.form label.check{flex-direction:row;align-items:flex-start;gap:10px}
+.form label.check input{flex:none;margin-top:3px}

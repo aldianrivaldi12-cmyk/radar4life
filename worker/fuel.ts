@@ -17,7 +17,7 @@ export const FUEL_SCHEMA = [
 
 const DEFAULT_BASE = "https://www.fuel-finder.service.gov.uk";
 const MAX_CALLS = 10;          // external requests per cron run; a full load simply continues on the next run
-const FULL_EVERY = 7 * 86400;  // full reload once a week as a safety net next to the incremental updates
+const FULL_EVERY = 14 * 86400; // full reload every two weeks as a safety net next to the incremental updates
 
 type Bag = Env & { FUEL_CLIENT_ID?: string; FUEL_CLIENT_SECRET?: string; FUEL_API_BASE?: string };
 const base = (e: Bag) => (e.FUEL_API_BASE || DEFAULT_BASE).replace(/\/$/, "");

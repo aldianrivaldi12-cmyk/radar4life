@@ -208,8 +208,13 @@ const handler = {
     try { return withSeo(res, path, await seoItems(env, path)); } catch (e) { Sentry.captureException(e); return res; }
   },
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    if (event.cron === "7,22,37,52 * * * *") {
+      // Fuel prices: every 15 minutes, on its own so a slow fuel API never delays the other sources.
+      ctx.waitUntil((async () => { await ensureSchema(env); await syncFuel(env).catch(e => { Sentry.captureException(e); return env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,0,0,0,?)").bind(now(), String(e?.message ?? e).slice(0, 200)).run(); }); })());
+      return;
+    }
     if (event.cron === "15,45 * * * *") {
-      ctx.waitUntil((async () => { await ensureSchema(env); await fixAreas(env).catch(e => Sentry.captureException(e)); await runCollectors(env, OSM_ADAPTERS); await syncFuel(env).catch(e => { Sentry.captureException(e); return env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,0,0,0,?)").bind(now(), String(e?.message ?? e).slice(0, 200)).run(); }); })());
+      ctx.waitUntil((async () => { await ensureSchema(env); await fixAreas(env).catch(e => Sentry.captureException(e)); await runCollectors(env, OSM_ADAPTERS); })());
       return;
     }
     ctx.waitUntil((async () => { await ensureSchema(env); await cleanup(env); await runCollectors(env); await watchSources(env).catch(e => Sentry.captureException(e)); await notifyAll(env); })());

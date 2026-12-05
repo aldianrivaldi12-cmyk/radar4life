@@ -5,7 +5,7 @@ export type Item = {
   id: number; type: string; category: string; title: string; placeName: string; postcode: string;
   lat: number; lng: number; startAt: number; endAt: number; valueLabel: string; savingPence: number;
   source: string; sourceUrl: string | null; website: string | null; imageUrl: string | null; imagePage: string | null; hours?: string | null; checkedAt: number; sponsored: boolean;
-  distanceMiles: number | null; sourceScore: number | null; online: boolean; affiliate: boolean; worked: number; failed: number;
+  distanceMiles: number | null; more?: number; sourceScore: number | null; online: boolean; affiliate: boolean; worked: number; failed: number;
 };
 export type Loc = { lat: number; lng: number; label: string };
 export const DEFAULT_LOC: Loc = { lat: 50.8225, lng: -0.1372, label: "Brighton" };

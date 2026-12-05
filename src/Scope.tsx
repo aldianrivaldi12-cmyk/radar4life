@@ -18,7 +18,8 @@ function useCountUp(n: number) {
   return v;
 }
 
-export function Scope({ loc, items, radius, activeId, now, onPick, onRadius }: {
+export function Scope({ loc, items, radius, activeId, now, loading, onPick, onRadius }: {
+  loading?: boolean;
   loc: Loc; items: Item[]; radius: number; activeId: number | null; now: number; onPick: (id: number) => void; onRadius: (r: number) => void;
 }) {
   const scale = radius;
@@ -75,7 +76,7 @@ export function Scope({ loc, items, radius, activeId, now, onPick, onRadius }: {
   const shown = useCountUp(items.length);
   const soon = items.filter(i => i.endAt - now < 3600).length;
   const active = items.find(i => i.id === activeId) ?? null;
-  const headline = items.length === 0 ? "Quiet around here" : items.length === 1 ? "1 nearby" : `${shown} nearby`;
+  const headline = loading && items.length === 0 ? "Scanning…" : items.length === 0 ? "Quiet around here" : items.length === 1 ? "1 nearby" : `${shown} nearby`;
   return (
     <section className="scope" aria-label="Offers around you">
       <div className="scopeTop">
@@ -98,7 +99,7 @@ export function Scope({ loc, items, radius, activeId, now, onPick, onRadius }: {
       </div>
       <div className="peek" aria-live="polite">
         {active ? (<><b>{active.title}</b><span>{active.valueLabel ? `${active.valueLabel} · ` : ""}{formatLeft(active.endAt, now)} · {(active.distanceMiles ?? 0).toFixed(1)} mi</span></>)
-          : <span>{items.length ? "Tap a glowing dot to lock on" : "Try a bigger radius or check back soon"}</span>}
+          : <span>{items.length ? "Tap a glowing dot to lock on" : loading ? "Looking for offers near you" : "Try a bigger radius or check back soon"}</span>}
       </div>
       <div className="legend">
         {Object.entries(COLORS).filter(([k]) => items.some(i => i.type === k)).map(([k, c]) => <span key={k} style={{ color: c }}><em dangerouslySetInnerHTML={{ __html: charSvg(k, 22) }} /><u>{k === "coupons" ? "Coupons" : k[0].toUpperCase() + k.slice(1)}</u></span>)}

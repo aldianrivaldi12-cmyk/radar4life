@@ -297,10 +297,10 @@ async function route(req: Request, env: Env): Promise<Response> {
         return new Response(JSON.stringify({ area: "Brighton and Hove, 10 miles", asOf: t, total, byCategory: byCat.results, bySource: bySrc.results, eventsNext7Days: soon?.n ?? 0 }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } });
       }
       if (p === "/api/stats" && req.method === "GET") {
-        // Public counts for the Explore page. Same "live" rules as the radar; cached for a minute so busy days stay cheap.
+        // Public counts for the Explore page. Same "live" rules as the radar, and a session repeated through the day counts once; cached for a minute so busy days stay cheap.
         const t = now();
         const rows = (await env.DB.prepare(
-          `SELECT category, online, COUNT(*) AS n FROM items i WHERE hidden=0 AND end_at>? AND start_at<=? AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id)<? GROUP BY category, online`
+          `SELECT category, online, COUNT(DISTINCT title||'|'||place_name||'|'||source) AS n FROM items i WHERE hidden=0 AND end_at>? AND start_at<=? AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id)<? GROUP BY category, online`
         ).bind(t, t, AUTO_HIDE_REPORTS).all<{ category: string; online: number; n: number }>()).results;
         const byCategory: Record<string, { local: number; online: number }> = {};
         let total = 0, online = 0;
@@ -321,7 +321,18 @@ async function route(req: Request, env: Env): Promise<Response> {
         const { live, score } = await liveItems(env, box, ids);
         let out = live.map(x => dto(x, hasLoc ? lat : undefined, hasLoc ? lng : undefined, score));
         if (!ids.length && hasLoc) out = out.filter(i => (i.distanceMiles ?? 0) <= r);
-        out.sort((a, b) => (a.distanceMiles ?? 0) - (b.distanceMiles ?? 0) || a.endAt - b.endAt);
+        // The same session repeated through the day (a swim every hour) is one card: keep the soonest slot and count the rest.
+        if (!ids.length) {
+          const seen = new Map<string, (typeof out)[number] & { more?: number }>();
+          for (const i of out.sort((a, b) => a.endAt - b.endAt)) {
+            const k = `${i.title}|${i.placeName}|${i.source}`, f = seen.get(k);
+            if (f) f.more = (f.more ?? 0) + 1; else seen.set(k, i);
+          }
+          out = [...seen.values()];
+        }
+        // Book swap boxes are real but numerous: they sink below offers with a time limit instead of filling the top of the list.
+        const shelf = (i: { title: string; placeName: string }) => /book (swap|exchange|share)|little (free )?library|telephone box|phone box|book box/i.test(`${i.title} ${i.placeName}`) ? 1 : 0;
+        out.sort((a, b) => shelf(a) - shelf(b) || (a.distanceMiles ?? 0) - (b.distanceMiles ?? 0) || a.endAt - b.endAt);
         return json({ items: out });
       }
       if (p === "/api/submit" && req.method === "POST") {

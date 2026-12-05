@@ -57,7 +57,11 @@ async function page(env: Bag, tok: string, path: string): Promise<Json[] | null>
   }
   if (!r) throw new Error("fuel no response");
   if (r.status === 404) return null;
-  if (r.status === 429) throw new Slow("fuel rate limited");
+  if (r.status === 429) {
+    // Keep what the service said (no credentials are ever in a 429) so the cause can be read from source_runs.
+    const body = (await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 120);
+    throw new Slow(`429 ${path.split("?")[0]} retry-after=${r.headers.get("retry-after") ?? "none"} ${body}`);
+  }
   if (!r.ok) throw new Error(`fuel api ${r.status}`);
   const j = await r.json() as unknown;
   const list = Array.isArray(j) ? j : (j as { data?: unknown })?.data;
@@ -114,7 +118,7 @@ export async function syncFuel(env: Bag) {
   if (!fuelEnabled(env)) return null;
   try { return await syncFuelInner(env); } catch (e) {
     // Being told to slow down is not a failure: progress is saved batch by batch and the next run carries on.
-    if (e instanceof Slow) { await env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,0,0,1,NULL)").bind(now()).run(); return null; }
+    if (e instanceof Slow) { await env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,0,0,1,?)").bind(now(), e.message.slice(0, 250)).run(); return null; }
     throw e;
   }
 }

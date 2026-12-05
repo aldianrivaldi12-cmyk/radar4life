@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/cloudflare";
 import { runCollectors, OSM_ADAPTERS } from "./collector";
 import { fixAreas } from "./osm";
 import { OA_SCHEMA } from "./openactive";
+import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { notifyAll, pushReady } from "./push";
 import { SEO_ROUTES, type SeoItem, seoCity, seoPath, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
@@ -11,7 +12,8 @@ export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TI
   OVERPASS_URL?: string;
   SENTRY_DSN?: string;
   AWIN_TOKEN?: string;
-  AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string; GOOGLE_CLIENT_ID?: string }
+  AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string; GOOGLE_CLIENT_ID?: string;
+  FUEL_CLIENT_ID?: string; FUEL_CLIENT_SECRET?: string; FUEL_API_BASE?: string }
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS subscribers (email TEXT PRIMARY KEY, area TEXT NOT NULL DEFAULT 'brighton', created_at INTEGER NOT NULL, ip_hash TEXT NOT NULL, consent TEXT NOT NULL)`,
@@ -31,6 +33,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS hits (day TEXT NOT NULL, path TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))`,
   `CREATE TABLE IF NOT EXISTS outs (day TEXT NOT NULL, source TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, source))`,
   ...OA_SCHEMA,
+  ...FUEL_SCHEMA,
 ];
 let schemaReady: Promise<unknown> | null = null;
 let lastRouteCall = 0; // time of the last call to the routing server from this Worker instance
@@ -206,7 +209,7 @@ const handler = {
   },
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     if (event.cron === "15,45 * * * *") {
-      ctx.waitUntil((async () => { await ensureSchema(env); await fixAreas(env).catch(e => Sentry.captureException(e)); await runCollectors(env, OSM_ADAPTERS); })());
+      ctx.waitUntil((async () => { await ensureSchema(env); await fixAreas(env).catch(e => Sentry.captureException(e)); await runCollectors(env, OSM_ADAPTERS); await syncFuel(env).catch(e => { Sentry.captureException(e); return env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,0,0,0,?)").bind(now(), String(e?.message ?? e).slice(0, 200)).run(); }); })());
       return;
     }
     ctx.waitUntil((async () => { await ensureSchema(env); await cleanup(env); await runCollectors(env); await watchSources(env).catch(e => Sentry.captureException(e)); await notifyAll(env); })());
@@ -255,7 +258,7 @@ async function route(req: Request, env: Env): Promise<Response> {
         const day = new Date().toISOString().slice(0, 10);
         if (p === "/api/hit") {
           const raw = String(b.path ?? "").slice(0, 60).replace(/\/+$/, "") || "/";
-          const known = ["/", "/radar", "/explore", "/best", "/map", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", ...SEO_ROUTES];
+          const known = ["/", "/radar", "/explore", "/best", "/map", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", ...SEO_ROUTES];
           await env.DB.prepare("INSERT INTO hits (day,path,n) VALUES (?,?,1) ON CONFLICT(day,path) DO UPDATE SET n=n+1").bind(day, known.includes(raw) ? raw : "other").run();
         } else {
           const src = /^[a-z0-9_-]{1,30}$/.test(String(b.source ?? "")) ? String(b.source) : "other";
@@ -296,6 +299,7 @@ async function route(req: Request, env: Env): Promise<Response> {
         const total = byCat.results.reduce((a, x) => a + x.n, 0);
         return new Response(JSON.stringify({ area: "Brighton and Hove, 10 miles", asOf: t, total, byCategory: byCat.results, bySource: bySrc.results, eventsNext7Days: soon?.n ?? 0 }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } });
       }
+      if (p === "/api/fuel" && req.method === "GET") return fuelApi(env, url);
       if (p === "/api/stats" && req.method === "GET") {
         // Public counts for the Explore page. Same "live" rules as the radar, and a session repeated through the day counts once; cached for a minute so busy days stay cheap.
         const t = now();

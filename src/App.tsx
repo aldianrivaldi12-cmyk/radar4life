@@ -3,6 +3,7 @@ import { Radar, Home, Globe, Bookmark, Compass, Sun, Moon } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
 import { cityFor } from "./cities";
 import { HomePage } from "./Home";
+import { FuelPage } from "./Fuel";
 import { Onboarding } from "./Onboarding";
 import { ExplorePage } from "./Explore";
 import { trackView, useLocation } from "./lib";
@@ -41,7 +42,7 @@ export default function App() {
       <div className="brand"><img className="brandLogo" src="/logo-mark.svg" alt="" width="36" height="36" /><h1>Radar4Life</h1><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
       {path !== "/" && <p className="sub">Free and cheap, near you, right now.</p>}
       <main id="main" tabIndex={-1}>
-      {path === "/" ? <HomePage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
+      {path === "/" ? <HomePage geo={geo} /> : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
       </main>
       {path !== "/" && <Onboarding />}
       <footer className="foot">

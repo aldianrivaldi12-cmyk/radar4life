@@ -6,7 +6,7 @@ export const TOPICS = [
   { key: "community", tone: "violet", label: "Community events", blurb: "Markets, festivals, library and council events", Icon: Users, to: "/radar?cat=community&type=events" },
   { key: "freebies", tone: "rose", label: "Free stuff and samples", blurb: "Free samples, giveaways and things neighbours give away", Icon: Gift, to: "/radar?cat=freebies" },
   { key: "supermarket", tone: "amber", label: "Supermarket and yellow stickers", blurb: "Reduced food and weekly supermarket deals", Icon: ShoppingBasket, to: "/radar?cat=supermarket" },
-  { key: "fuel", tone: "coral", label: "Fuel", blurb: "Cheaper petrol and diesel near you", Icon: Fuel, to: "/radar?cat=fuel" },
+  { key: "fuel", tone: "coral", label: "Fuel", blurb: "Cheaper petrol and diesel near you", Icon: Fuel, to: "/fuel" },
   { key: "bills", tone: "sky", label: "Bills and subscriptions", blurb: "Energy, broadband, mobile and insurance offers", Icon: Receipt, to: "/online?cat=bills" },
   { key: "travel", tone: "mint", label: "Travel", blurb: "Trains, buses, flights and days out", Icon: Plane, to: "/online?cat=travel" },
   { key: "fashion", tone: "sand", label: "Shopping and fashion", blurb: "Sales, codes and clearance from UK shops", Icon: Shirt, to: "/online?cat=fashion" },

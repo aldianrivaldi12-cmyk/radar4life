@@ -94,7 +94,7 @@ export function NewsletterPage() {
 }
 
 type Insights = { area: string; asOf: number; total: number; byCategory: { k: string; n: number }[]; bySource: { k: string; n: number }[]; eventsNext7Days: number };
-const SRC_NAME: Record<string, string> = { osm: "OpenStreetMap", openactive: "OpenActive (Open Sessions, GoodGym, Everyone Active)", manual: "Checked by hand", community: "Sent by neighbours and venues" };
+const SRC_NAME: Record<string, string> = { osm: "OpenStreetMap", openactive: "OpenActive (Open Sessions, GoodGym, Everyone Active, Places Leisure, Better)", manual: "Checked by hand", community: "Sent by neighbours and venues" };
 
 export function InsightsPage() {
   const [d, setD] = useState<Insights | null>(null), [bad, setBad] = useState(false);
@@ -224,7 +224,7 @@ export function AboutPage() {
         <li>Paid or affiliate offers are always labelled. See <button className="linkBtn" onClick={() => navigate("/how-we-are-paid")}>how we are paid</button>.</li>
       </ul>
       <h3>Where the data comes from</h3>
-      <p>Free sessions come from open data published under a Creative Commons licence by Open Sessions (London Sport), GoodGym and Everyone Active. Other offers come from event and shop partners, and from people who send them in. Credits are at the bottom of every page.</p>
+      <p>Free sessions come from open data published under a Creative Commons licence by Open Sessions (London Sport), GoodGym, Everyone Active, Places Leisure and Better. Other offers come from event and shop partners, and from people who send them in. Credits are at the bottom of every page.</p>
       <h3>Get in touch</h3>
       <p><button className="linkBtn" onClick={() => navigate("/contact")}>Contact us</button> to list a venue, report a problem or ask a question.</p>
     </div>

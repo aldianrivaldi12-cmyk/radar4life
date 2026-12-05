@@ -208,8 +208,16 @@ async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "
     if (!inUk(lat!, lng!)) return "skipped";
   }
   const title = c.title.slice(0, 140), place = c.placeName.slice(0, 100), value = c.valueLabel.slice(0, 30);
-  const known = await env.DB.prepare("SELECT item_id FROM ext_map WHERE source=? AND ext_id=?").bind(source, c.extId).first<{ item_id: number }>();
+  const known = await env.DB.prepare(
+    "SELECT m.item_id, i.title, i.place_name, i.end_at, i.value_label, i.saving_pence, i.source_url, i.checked_at, i.postcode FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source=? AND m.ext_id=?"
+  ).bind(source, c.extId).first<{ item_id: number; title: string; place_name: string; end_at: number; value_label: string; saving_pence: number; source_url: string | null; checked_at: number; postcode: string }>();
   if (known) {
+    // Nothing changed and it was checked recently: write nothing (saves D1 writes, which are capped per day on the free plan).
+    // The "Checked … ago" stamp is refreshed every 3 hours at most.
+    const same = known.title === title && known.place_name === place && known.end_at === c.endAt && known.value_label === value
+      && known.saving_pence === (c.savingPence ?? 0) && known.source_url === (c.sourceUrl ?? null) && (online || !pc || known.postcode === pc)
+      && !c.website && !c.imageUrl && !c.imagePage && !c.hours; // sources that carry extra fields always update
+    if (same && t - known.checked_at < 3 * 3600) return "saved";
     await env.DB.prepare("UPDATE items SET postcode=COALESCE(NULLIF(?,''),postcode), title=?, place_name=?, end_at=?, value_label=?, saving_pence=?, source_url=?, website=COALESCE(?,website), image_url=?, image_page=?, hours=COALESCE(?,hours), checked_at=? WHERE id=?")
       .bind(online ? "" : pc, title, place, c.endAt, value, c.savingPence ?? 0, c.sourceUrl ?? null, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null, t, known.item_id).run();
     return "saved";

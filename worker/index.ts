@@ -14,6 +14,7 @@ export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TI
   AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string; GOOGLE_CLIENT_ID?: string }
 
 const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS subscribers (email TEXT PRIMARY KEY, area TEXT NOT NULL DEFAULT 'brighton', created_at INTEGER NOT NULL, ip_hash TEXT NOT NULL, consent TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, value_label TEXT NOT NULL DEFAULT '', saving_pence INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', source_url TEXT, checked_at INTEGER NOT NULL, sponsored INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, online INTEGER NOT NULL DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS idx_items_end ON items (end_at)`,
   `CREATE TABLE IF NOT EXISTS reports (item_id INTEGER NOT NULL, device_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (item_id, device_id))`,
@@ -254,13 +255,46 @@ async function route(req: Request, env: Env): Promise<Response> {
         const day = new Date().toISOString().slice(0, 10);
         if (p === "/api/hit") {
           const raw = String(b.path ?? "").slice(0, 60).replace(/\/+$/, "") || "/";
-          const known = ["/", "/explore", "/best", "/map", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", ...SEO_ROUTES];
+          const known = ["/", "/explore", "/best", "/map", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", ...SEO_ROUTES];
           await env.DB.prepare("INSERT INTO hits (day,path,n) VALUES (?,?,1) ON CONFLICT(day,path) DO UPDATE SET n=n+1").bind(day, known.includes(raw) ? raw : "other").run();
         } else {
           const src = /^[a-z0-9_-]{1,30}$/.test(String(b.source ?? "")) ? String(b.source) : "other";
           await env.DB.prepare("INSERT INTO outs (day,source,n) VALUES (?,?,1) ON CONFLICT(day,source) DO UPDATE SET n=n+1").bind(day, src).run();
         }
         return json({ ok: true });
+      }
+      if (p === "/api/newsletter" && req.method === "POST") {
+        const b = (await readJson(req)) as Row;
+        if (b.website) return json({ ok: true }); // honeypot
+        const email = String(b.email ?? "").trim().toLowerCase();
+        if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email) || email.length > 254) return json({ error: "Please check your email address" }, 400);
+        if (b.consent !== true) return json({ error: "Please tick the box so we know you want the weekly email" }, 400);
+        const ipHash = await sha(`${req.headers.get("cf-connecting-ip") ?? "?"}|r4l`);
+        const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM subscribers WHERE ip_hash=? AND created_at>?").bind(ipHash, now() - 86400).first<{ n: number }>();
+        if ((recent?.n ?? 0) >= 5) return json({ error: "Thanks! Please try again tomorrow." }, 429);
+        await env.DB.prepare("INSERT OR IGNORE INTO subscribers (email,area,created_at,ip_hash,consent) VALUES (?,'brighton',?,?,?)")
+          .bind(email, now(), ipHash, "weekly-free-things-v1").run();
+        return json({ ok: true });
+      }
+      if (p === "/api/newsletter/leave" && req.method === "POST") {
+        const b = (await readJson(req)) as Row;
+        const email = String(b.email ?? "").trim().toLowerCase().slice(0, 254);
+        if (email) await env.DB.prepare("DELETE FROM subscribers WHERE email=?").bind(email).run();
+        return json({ ok: true });
+      }
+      if (p === "/api/insights" && req.method === "GET") {
+        // Aggregate counts only, around Brighton. No personal data. Cached 10 minutes.
+        const t = now(), lat = 50.8225, lng = -0.1372, r = 10;
+        const dLat = r / 69, dLng = r / (69 * Math.cos((lat * Math.PI) / 180));
+        const base = `FROM items i WHERE hidden=0 AND online=0 AND end_at>? AND start_at<=? AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id)<?`;
+        const args = [t, t, lat - dLat, lat + dLat, lng - dLng, lng + dLng, AUTO_HIDE_REPORTS];
+        const [byCat, bySrc, soon] = await Promise.all([
+          env.DB.prepare(`SELECT category AS k, COUNT(*) AS n ${base} GROUP BY category ORDER BY n DESC`).bind(...args).all<{ k: string; n: number }>(),
+          env.DB.prepare(`SELECT source AS k, COUNT(*) AS n ${base} GROUP BY source ORDER BY n DESC`).bind(...args).all<{ k: string; n: number }>(),
+          env.DB.prepare(`SELECT COUNT(*) AS n FROM items WHERE hidden=0 AND online=0 AND type='events' AND start_at>? AND start_at<=? AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?`).bind(t, t + 7 * 86400, lat - dLat, lat + dLat, lng - dLng, lng + dLng).first<{ n: number }>(),
+        ]);
+        const total = byCat.results.reduce((a, x) => a + x.n, 0);
+        return new Response(JSON.stringify({ area: "Brighton and Hove, 10 miles", asOf: t, total, byCategory: byCat.results, bySource: bySrc.results, eventsNext7Days: soon?.n ?? 0 }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } });
       }
       if (p === "/api/stats" && req.method === "GET") {
         // Public counts for the Explore page. Same "live" rules as the radar; cached for a minute so busy days stay cheap.

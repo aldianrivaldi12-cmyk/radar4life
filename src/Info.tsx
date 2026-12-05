@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { deviceId, navigate } from "./lib";
 
 const TYPE_OPTS = [["free", "Free"], ["coupons", "Coupon / code"], ["deals", "Deal"], ["clearance", "Clearance"], ["events", "Event"]] as const;
@@ -55,7 +55,69 @@ export function SubmitPage() {
   );
 }
 
-const UPDATED = "1 December 2026";
+
+export function NewsletterPage() {
+  const [email, setEmail] = useState(""), [agree, setAgree] = useState(false), [trap, setTrap] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "left">("idle");
+  const [err, setErr] = useState("");
+  const post = async (path: string, body: object) => {
+    const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((d as { error?: string }).error || "Something went wrong");
+  };
+  const join = async (e: React.FormEvent) => {
+    e.preventDefault(); setErr(""); setState("sending");
+    try { await post("/api/newsletter", { email, consent: agree, website: trap }); setState("done"); }
+    catch (er) { setErr(er instanceof Error ? er.message : "Something went wrong"); setState("idle"); }
+  };
+  const leave = async () => {
+    if (!email) { setErr("Type your email above, then press this button"); return; }
+    try { await post("/api/newsletter/leave", { email }); setState("left"); } catch { setErr("Something went wrong"); }
+  };
+  if (state === "done") return <div className="doc"><h2>You are on the list</h2><p>Thank you. We have not started sending yet. We will email you once, when the weekly email starts, and only about free and cheap things in Brighton. Every email will have an unsubscribe link.</p></div>;
+  if (state === "left") return <div className="doc"><h2>Removed</h2><p>Your email address has been deleted from the list.</p></div>;
+  return (
+    <div className="doc">
+      <h2>Five free things in Brighton, every week</h2>
+      <p className="sub">One short email a week. Free and cheap events, places and offers near you.</p>
+      <form className="panel form" onSubmit={join}>
+        <label><span>Your email</span><input type="email" required maxLength={254} placeholder="you@example.com" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /> <span>Yes, email me the weekly Radar4Life list. I can unsubscribe at any time.</span></label>
+        <input aria-hidden="true" tabIndex={-1} autoComplete="off" name="website" value={trap} onChange={e => setTrap(e.target.value)} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
+        <button className="save wide" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Join the list"}</button>
+        {err && <div className="err" role="alert">{err}</div>}
+      </form>
+      <p className="sub" style={{ marginTop: 12 }}>We use your email only for this weekly list. We never sell it. See the <a href="/privacy">Privacy Policy</a>.</p>
+      <button className="ghost" onClick={leave}>Delete my email from the list</button>
+    </div>
+  );
+}
+
+type Insights = { area: string; asOf: number; total: number; byCategory: { k: string; n: number }[]; bySource: { k: string; n: number }[]; eventsNext7Days: number };
+const SRC_NAME: Record<string, string> = { osm: "OpenStreetMap", openactive: "OpenActive (Open Sessions, GoodGym, Everyone Active)", manual: "Checked by hand", community: "Sent by neighbours and venues" };
+
+export function InsightsPage() {
+  const [d, setD] = useState<Insights | null>(null), [bad, setBad] = useState(false);
+  useEffect(() => { fetch("/api/insights").then(r => r.json()).then(setD).catch(() => setBad(true)); }, []);
+  if (bad) return <div className="doc"><h2>Brighton free things: snapshot</h2><p>We could not load the numbers. Please try again.</p></div>;
+  if (!d) return <div className="doc"><h2>Brighton free things: snapshot</h2><p className="sub">Loading…</p></div>;
+  const label = (k: string) => CAT_OPTS.find(([v]) => v === k)?.[1] ?? k;
+  const when = new Date(d.asOf * 1000).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  return (
+    <div className="doc">
+      <h2>Brighton free things: snapshot</h2>
+      <p className="sub">{d.area}. Live at {when}. Counts only, no personal data.</p>
+      <div className="panel"><p style={{ margin: 0 }}><b>{d.total}</b> free or cheap places and sessions are live in this area right now, and <b>{d.eventsNext7Days}</b> more events start in the next 7 days.</p></div>
+      <h3>By kind</h3>
+      <ul>{d.byCategory.map(x => <li key={x.k}>{label(x.k)}: {x.n}</li>)}</ul>
+      <h3>Where the information comes from</h3>
+      <ul>{d.bySource.map(x => <li key={x.k}>{SRC_NAME[x.k] ?? x.k}: {x.n}</li>)}</ul>
+      <p className="sub">This is a prototype view for councils and charities. It shows today's picture; a weekly history will build up over time. Interested? <a href="mailto:hello@radar4life.com?subject=Radar4Life%20for%20our%20council%20or%20charity">hello@radar4life.com</a></p>
+    </div>
+  );
+}
+
+const UPDATED = "5 December 2026";
 
 export function PrivacyPage() {
   return (
@@ -70,6 +132,7 @@ export function PrivacyPage() {
         <li><b>Saved offers and settings.</b> Stored on your own device (local storage): saved offers, search distance, and a random device code used to stop repeat reports.</li>
         <li><b>Your account (only if you sign in with Google).</b> Your name, email address and profile photo from Google, a Google account ID, your saved offers, your "worked / did not work" votes, your points and the offers you have sent. Google never gives us your password. We set one essential sign-in cookie (HttpOnly, 30 days) to keep you signed in. You can delete your account and all of this from your profile page at any time.</li>
         <li><b>Reports.</b> When you press "Not valid?", we store the offer number and your random device code.</li>
+        <li><b>Weekly email list (only if you join).</b> Your email address, the date you joined, a shortened one-way code made from your internet address (to stop spam sign-ups), and a note of what you agreed to. We use it only to send the weekly list. You can delete your email from the <a href="/newsletter">list page</a> at any time.</li>
         <li><b>Visit counts.</b> We add one to a daily total for the page you opened, and one for each outbound offer link you open. No cookie, internet address or device code is stored with these totals.</li>
         <li><b>Offers you send us.</b> The details you type, your optional email, a random device code, and a shortened one-way code made from your internet address. We use these only to check the offer and stop spam. Rejected and approved submissions are deleted after 30 days.</li>
       </ul>

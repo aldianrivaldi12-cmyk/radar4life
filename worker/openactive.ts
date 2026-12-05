@@ -22,11 +22,11 @@ export const OA_FEEDS = [
   { id: "bt-series", url: "https://better-admin.org.uk/api/openactive/better/session-series", maxPrice: 5 },
 ] as { id: string; url: string; maxPrice?: number }[];
 
-const OA_PAGES = 12;      // pages followed per run (initial sync resumes from the saved cursor next run)
+const OA_PAGES = 5;       // pages followed per run (resumes from the saved cursor next run); kept low: every page costs about 8 D1 queries and one invocation may make about 1000
 const OA_WRITE_BUDGET = 500; // max rows upserted per cron run across all feeds: keeps a big first sync inside D1's free write limit (100k rows/day)
 const OA_WINDOW_DAYS = 5; // show sessions starting within this many days
-const OA_MAX_FREE = 150;  // free sessions handed to the pipeline per run, spread across the UK
-const OA_MAX_CHEAP = 150; // cheap (up to £5) sessions per run, spread across the UK
+const OA_MAX_FREE = 100;  // free sessions handed to the pipeline per run, spread across the UK
+const OA_MAX_CHEAP = 100; // cheap (up to £5) sessions per run, spread across the UK
 const UA = "Radar4Life/1.0 (hello@radar4life.com)";
 const UK = { minLat: 49.8, maxLat: 61, minLng: -8.7, maxLng: 1.8 };
 

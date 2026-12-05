@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { deviceId, navigate } from "./lib";
+import { RIGHTS } from "./rights";
 
 const TYPE_OPTS = [["free", "Free"], ["coupons", "Coupon / code"], ["deals", "Deal"], ["clearance", "Clearance"], ["events", "Event"]] as const;
 const CAT_OPTS = [["food", "Food"], ["supermarket", "Supermarket"], ["shopping", "Shopping"], ["fashion", "Fashion"], ["beauty", "Beauty"], ["home", "Home"], ["tech", "Tech"], ["travel", "Travel"], ["entertainment", "Entertainment"], ["tickets", "Tickets"], ["family", "Family"], ["fuel", "Fuel"], ["services", "Services"], ["bills", "Bills and subscriptions"], ["community", "Community"], ["freebies", "Free stuff and samples"]] as const;
@@ -227,6 +228,29 @@ export function AboutPage() {
       <p>Free sessions come from open data published under a Creative Commons licence by Open Sessions (London Sport), GoodGym, Everyone Active, Places Leisure and Better. Other offers come from event and shop partners, and from people who send them in. Credits are at the bottom of every page.</p>
       <h3>Get in touch</h3>
       <p><button className="linkBtn" onClick={() => navigate("/contact")}>Contact us</button> to list a venue, report a problem or ask a question.</p>
+    </div>
+  );
+}
+
+export function RightsPage() {
+  return (
+    <div className="doc">
+      <h2>Free help you may be owed</h2>
+      <p className="sub">Official schemes and discounts across the UK.</p>
+      <p>These links go to the official pages. Rules differ between England, Scotland, Wales and Northern Ireland, and some depend on your council, so always check the official page. We earn nothing from these links.</p>
+      {RIGHTS.map(g => (
+        <section key={g.group}>
+          <h3>{g.group}</h3>
+          <ul>
+            {g.items.map(r => (
+              <li key={r.url}>
+                <a href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a>{" "}
+                <em>({r.kind === "free" ? "Free" : "Discount or help"})</em>. {r.blurb}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

@@ -19,6 +19,7 @@ for (const c of cities) {
 }
 const STATIC = {
   about: ["About Radar4Life | Free and cheap, near you", "Radar4Life is a live UK radar of free events, community sessions, coupons, deals and clearance, with the source and last check shown on every offer.", "About Radar4Life", "Radar4Life is a live radar of free and cheap things across the UK. Every offer shows where it came from and when it was last checked."],
+  "free-help": ["Free help you may be owed | Radar4Life", "Official UK schemes and discounts: Healthy Start, free school meals, Warm Home Discount, NHS help with costs and more, with links to the official pages.", "Free help you may be owed", "Official schemes and discounts across the UK, with links to the official pages. Rules differ by nation and council."],
   contact: ["Contact | Radar4Life", "Contact Radar4Life: questions, feedback, listing a venue, or a request about your data.", "Contact Radar4Life", "Email hello@radar4life.com for questions, feedback, listing a venue or data requests."],
   "how-we-are-paid": ["How Radar4Life is paid | Radar4Life", "How Radar4Life earns money: labelled affiliate links and sponsored listings. Money never decides the order of offers.", "How Radar4Life is paid", "Radar4Life is free to use. We may earn a commission from labelled affiliate links and from sponsored listings. Neither decides the order of offers."],
   venues: ["List your free or cheap offer | Radar4Life", "List a free or cheap offer for free on Radar4Life and reach people nearby when it matters.", "Got a free or cheap offer? Get found.", "Radar4Life puts your offer in front of people nearby. It is free to list."],
@@ -37,7 +38,7 @@ for (const [slug, [title, desc, h1, text]] of Object.entries(STATIC)) {
   mkdirSync(`dist/${slug}`, { recursive: true });
   writeFileSync(`dist/${slug}/index.html`, h);
 }
-const pages = ["", "explore", "best", "online", "venues", "submit", "privacy", "terms", "about", "contact", "how-we-are-paid", ...cities.map(c => c.slug)];
+const pages = ["", "explore", "best", "online", "venues", "submit", "privacy", "terms", "about", "contact", "how-we-are-paid", "free-help", ...cities.map(c => c.slug)];
 const day = new Date().toISOString().slice(0, 10);
 writeFileSync("dist/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `<url><loc>${SITE}/${p}</loc><lastmod>${day}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 console.log(`postbuild: ${cities.length} city pages + sitemap`);

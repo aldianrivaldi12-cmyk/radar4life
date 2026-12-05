@@ -195,8 +195,9 @@ const osm: Adapter = {
 // Hand-checked online offers (worker/online.ts): link-only, expire 14 days after their last check.
 const curated: Adapter = { name: "curated", enabled: () => true, fetch: async () => onlineOffers(now()) };
 
-export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts, openactive, curated];
-export const OSM_ADAPTERS: Adapter[] = [osm];
+export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts, openactive];
+// curated runs here, in its own invocation, so it never competes with the OpenActive sync for the per-invocation D1 query limit.
+export const OSM_ADAPTERS: Adapter[] = [osm, curated];
 
 /* ---------- Pipeline: clean, de-duplicate, save ---------- */
 async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "skipped"> {

@@ -1,6 +1,7 @@
 import { geocode, now, type Env } from "./index";
 import { fetchOpenActive } from "./openactive";
 import { fetchOsm } from "./osm";
+import { onlineOffers } from "./online";
 
 export type Candidate = {
   extId: string;
@@ -20,6 +21,7 @@ export type Candidate = {
   imageUrl?: string;  // only from sources that allow reuse (Wikimedia Commons, ticketing and affiliate feeds)
   imagePage?: string; // page that names the author and licence of the image
   hours?: string; // opening hours as written in OpenStreetMap (opening_hours syntax)
+  checkedAt?: number; // when a person last verified it, if the source says so (curated offers); default is now
   online?: boolean; // no place: shown in the Online section, never in nearby search
 };
 
@@ -190,7 +192,10 @@ const osm: Adapter = {
 
 // Each Worker invocation may make a limited number of subrequests (every D1 query counts), so the heavy
 // OpenStreetMap adapter runs in its own cron invocation (15 and 45 minutes past), apart from the others.
-export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts, openactive];
+// Hand-checked online offers (worker/online.ts): link-only, expire 14 days after their last check.
+const curated: Adapter = { name: "curated", enabled: () => true, fetch: async () => onlineOffers(now()) };
+
+export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts, openactive, curated];
 export const OSM_ADAPTERS: Adapter[] = [osm];
 
 /* ---------- Pipeline: clean, de-duplicate, save ---------- */
@@ -216,16 +221,16 @@ async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "
     // The "Checked … ago" stamp is refreshed every 3 hours at most.
     const same = known.title === title && known.place_name === place && known.end_at === c.endAt && known.value_label === value
       && known.saving_pence === (c.savingPence ?? 0) && known.source_url === (c.sourceUrl ?? null) && (online || !pc || known.postcode === pc)
-      && !c.website && !c.imageUrl && !c.imagePage && !c.hours; // sources that carry extra fields always update
-    if (same && t - known.checked_at < 3 * 3600) return "saved";
+      && (c.checkedAt || !c.website) && !c.imageUrl && !c.imagePage && !c.hours; // sources that carry extra fields always update
+    if (same && (c.checkedAt ? known.checked_at === c.checkedAt : t - known.checked_at < 3 * 3600)) return "saved";
     await env.DB.prepare("UPDATE items SET postcode=COALESCE(NULLIF(?,''),postcode), title=?, place_name=?, end_at=?, value_label=?, saving_pence=?, source_url=?, website=COALESCE(?,website), image_url=?, image_page=?, hours=COALESCE(?,hours), checked_at=? WHERE id=?")
-      .bind(online ? "" : pc, title, place, c.endAt, value, c.savingPence ?? 0, c.sourceUrl ?? null, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null, t, known.item_id).run();
+      .bind(online ? "" : pc, title, place, c.endAt, value, c.savingPence ?? 0, c.sourceUrl ?? null, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null, c.checkedAt ?? t, known.item_id).run();
     return "saved";
   }
   const res = await env.DB.prepare(
     `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online,website,image_url,image_page,hours)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,?,?,?,?,?)`
-  ).bind(c.type, c.category, title, place, pc || "-", lat, lng, c.startAt ?? t, c.endAt, value, c.savingPence ?? 0, source, c.sourceUrl ?? null, t, t, online ? 1 : 0, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null).run();
+  ).bind(c.type, c.category, title, place, pc || "-", lat, lng, c.startAt ?? t, c.endAt, value, c.savingPence ?? 0, source, c.sourceUrl ?? null, c.checkedAt ?? t, t, online ? 1 : 0, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null).run();
   await env.DB.prepare("INSERT OR REPLACE INTO ext_map (source, ext_id, item_id) VALUES (?,?,?)")
     .bind(source, c.extId, res.meta.last_row_id).run();
   return "saved";

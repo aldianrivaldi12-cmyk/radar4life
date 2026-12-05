@@ -95,7 +95,7 @@ export function NewsletterPage() {
 }
 
 type Insights = { area: string; asOf: number; total: number; byCategory: { k: string; n: number }[]; bySource: { k: string; n: number }[]; eventsNext7Days: number };
-const SRC_NAME: Record<string, string> = { osm: "OpenStreetMap", openactive: "OpenActive (Open Sessions, GoodGym, Everyone Active, Places Leisure, Better)", manual: "Checked by hand", community: "Sent by neighbours and venues" };
+const SRC_NAME: Record<string, string> = { osm: "OpenStreetMap", openactive: "OpenActive (Open Sessions, GoodGym, Everyone Active, Places Leisure, Better)", manual: "Checked by hand", curated: "Checked by hand", community: "Sent by neighbours and venues" };
 
 export function InsightsPage() {
   const [d, setD] = useState<Insights | null>(null), [bad, setBad] = useState(false);

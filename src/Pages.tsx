@@ -184,7 +184,7 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         <div className="panel empty">
           <b>Nothing saved yet</b>
           <p className="sub" style={{ margin: "4px 0 10px" }}>Tap Save on any offer to keep it here and see what you could save.</p>
-          <button className="save" onClick={() => navigate("/")}>Find offers near me</button>
+          <button className="save" onClick={() => navigate("/radar")}>Find offers near me</button>
         </div>
       )}
       {saved.ids.length > 0 && items && items.length === 0 && <p className="sub">Your saved offers have ended.</p>}

@@ -547,3 +547,70 @@ html[data-theme="light"] .offer.o3.photo{display:flex}
 
 .form label.check{flex-direction:row;align-items:flex-start;gap:10px}
 .form label.check input{flex:none;margin-top:3px}
+
+/* home */
+.home{display:flex;flex-direction:column;gap:26px;margin-top:4px}
+.hHero{position:relative;overflow:hidden;isolation:isolate;margin:0 -4px;padding:176px 20px 24px;border-radius:32px;color:#fff;background:radial-gradient(120% 70% at 50% 0%,#12365a 0%,#0a1a2e 55%,#060f1c 100%);box-shadow:0 30px 60px -30px rgba(6,15,28,.8),inset 0 0 0 1px rgba(255,255,255,.07)}
+.hSweep{position:absolute;z-index:-1;width:170%;aspect-ratio:1;left:-35%;top:-46%;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 76%,rgba(25,211,142,.16) 92%,rgba(25,211,142,.55) 100%);-webkit-mask:radial-gradient(circle,#000 30%,transparent 68%);mask:radial-gradient(circle,#000 30%,transparent 68%);animation:hSpin 8s linear infinite}
+.hRings{position:absolute;z-index:-1;inset:0;pointer-events:none}
+.hRings i{position:absolute;left:50%;top:150px;border-radius:50%;border:1px solid rgba(255,255,255,.08);transform:translate(-50%,-50%)}
+.hRings i:nth-child(1){width:120px;height:120px}.hRings i:nth-child(2){width:260px;height:260px}.hRings i:nth-child(3){width:420px;height:420px;border-color:rgba(25,211,142,.18);animation:hPing 5s ease-out infinite}
+.hBlip{position:absolute;width:38px;height:38px;filter:drop-shadow(0 6px 14px currentColor);opacity:0;animation:hRise .6s ease-out forwards,hBob 4s ease-in-out var(--d) infinite;animation-delay:calc(var(--d) + .3s),var(--d)}
+.hCopy{position:relative}
+.hCopy>*{opacity:0;animation:hRise .7s cubic-bezier(.22,1,.36,1) forwards}
+.hCopy>*:nth-child(2){animation-delay:.08s}.hCopy>*:nth-child(3){animation-delay:.16s}.hCopy>*:nth-child(4){animation-delay:.24s}.hCopy>*:nth-child(5){animation-delay:.32s}
+.hPulse{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:7px 13px;border-radius:999px;font-size:13.5px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#d6e3f2;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hPulse b{width:8px;height:8px;border-radius:50%;background:#19d38e;box-shadow:0 0 0 0 rgba(25,211,142,.7);animation:hBeat 2s ease-out infinite}
+.hPulse em{font-style:normal;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.hCopy h2{margin:0;font-family:"Playfair Display Variable","Playfair Display",Georgia,serif;font-weight:700;font-size:clamp(34px,10vw,46px);line-height:1.04;letter-spacing:-.025em;color:#fff}
+.hCopy h2 span{display:block}
+.hLead{margin:14px 0 20px;font-size:16px;line-height:1.45;color:#b9c9dc;max-width:34ch}
+.hForm{display:flex;gap:8px}
+.hForm input{flex:1;min-width:0;border:0;border-radius:16px;padding:15px 16px;font-size:17px;background:rgba(255,255,255,.97);color:#0e1a2b;box-shadow:0 10px 30px -12px rgba(0,0,0,.6)}
+.hForm input::placeholder{color:#7a8aa0}
+.hGo{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:16px;padding:0 20px;font-weight:750;font-size:16px;cursor:pointer;background:linear-gradient(180deg,#2fe8a6,#19d38e);color:#04281c;box-shadow:0 10px 26px -8px rgba(25,211,142,.75);transition:transform .15s}
+.hGo:active{transform:scale(.95)}
+.hRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
+.hGps{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;font-size:14.5px;cursor:pointer}
+.hSkip{background:none;border:0;color:#9fb4cc;font-size:14.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 2px}
+.hErr{margin:10px 0 0;color:#ffb4a3;font-size:14px}
+.hSec h3{margin:0 0 10px;font-size:21px;letter-spacing:-.02em;font-weight:700}
+.hHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.hMore{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--signal-ink);font-weight:650;font-size:14.5px;cursor:pointer;padding:6px 0}
+.hList{display:grid;gap:9px}
+.hCard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 14px;box-shadow:inset 4px 0 0 var(--c),0 12px 22px -18px rgba(15,27,45,.35);opacity:0;animation:hRise .55s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(var(--i) * .07s);transition:transform .2s}
+.hCard:hover{transform:translateY(-2px)}
+.hIco{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:color-mix(in srgb,currentColor 15%,transparent)}
+.hTxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hTxt b{font-size:16px;line-height:1.2;font-weight:650;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hTxt small{color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hTxt em{font-style:normal;font-size:13.5px;font-weight:700;color:var(--signal-ink);font-variant-numeric:tabular-nums}
+.hEmpty{margin:0;padding:14px 16px;border-radius:18px;background:var(--card);border:1px dashed var(--line);color:var(--muted);font-size:14.5px}
+.hSkel{display:grid;gap:9px}
+.hSkel i{height:72px;border-radius:20px;background:linear-gradient(90deg,var(--line),transparent,var(--line));background-size:200% 100%;animation:hShim 1.4s linear infinite}
+.hDoors{display:grid;gap:10px}
+.hDoor{position:relative;display:flex;flex-direction:column;gap:4px;text-align:left;cursor:pointer;border:0;border-radius:24px;padding:18px 18px 20px;color:#fff;overflow:hidden;transition:transform .2s}
+.hDoor:active{transform:scale(.98)}
+.hDoor::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.1)}
+.hDoor svg{margin-bottom:6px}.hDoor b{font-size:20px;letter-spacing:-.02em}.hDoor span{font-size:14.5px;line-height:1.35;opacity:.88;max-width:36ch}
+.hd1{background:linear-gradient(135deg,#0b1626,#1a4170)}.hd2{background:linear-gradient(135deg,#0b4a38,#14a373)}.hd3{background:linear-gradient(135deg,#2b2466,#6b4fd1)}
+.hMini{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.hMini button{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14.5px;cursor:pointer}
+.hSteps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.hSteps li{position:relative;padding-left:48px;display:flex;flex-direction:column;gap:2px;counter-increment:s}
+.hSteps li::before{content:counter(s);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--signal-soft);color:var(--signal-ink)}
+.hSteps b{font-size:16.5px}.hSteps span{color:var(--muted);font-size:14.5px}
+.hTrust{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px}
+.hTrust>svg{flex:none;color:var(--signal-ink)}
+.hTrust ul{margin:0;padding-left:18px;color:var(--muted);font-size:14.5px}.hTrust li{margin:6px 0}
+.hBiz{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border:1.5px dashed var(--line);border-radius:22px;padding:16px}
+.hBiz>div{flex:1;min-width:180px;display:flex;flex-direction:column}.hBiz span{color:var(--muted);font-size:14.5px}
+.hBiz button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:11px 18px;background:var(--ink);color:#fff;font-weight:650;cursor:pointer}
+@keyframes hSpin{to{transform:rotate(360deg)}}
+@keyframes hRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes hBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes hPing{0%{opacity:.9;transform:translate(-50%,-50%) scale(.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+@keyframes hBeat{0%{box-shadow:0 0 0 0 rgba(25,211,142,.7)}100%{box-shadow:0 0 0 10px rgba(25,211,142,0)}}
+@keyframes hShim{to{background-position:-200% 0}}
+@media (min-width:480px){.hHero{padding-top:190px}}
+@media (prefers-reduced-motion:reduce){.hSweep,.hRings i,.hPulse b,.hSkel i{animation:none}.hBlip,.hCopy>*,.hCard{animation:none;opacity:1}.hCard,.hDoor,.hGo{transition:none}}

@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Radar, Map, Globe, Bookmark, Bell, Compass, Sun, Moon } from "lucide-react";
+import { Radar, Home, Globe, Bookmark, Compass, Sun, Moon } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
 import { cityFor } from "./cities";
+import { HomePage } from "./Home";
 import { Onboarding } from "./Onboarding";
 import { ExplorePage } from "./Explore";
 import { trackView, useLocation } from "./lib";
@@ -22,7 +23,7 @@ function ThemeButton() {
 
 const MapPage = lazy(() => import("./MapPage").then(m => ({ default: m.MapPage })));
 
-const TABS = [["/", Radar, "Radar"], ["/explore", Compass, "Explore"], ["/map", Map, "Map"], ["/online", Globe, "Online"], ["/saved", Bookmark, "Saved"], ["/alerts", Bell, "Alerts"]] as const;
+const TABS = [["/", Home, "Home"], ["/radar", Radar, "Radar"], ["/explore", Compass, "Explore"], ["/online", Globe, "Online"], ["/saved", Bookmark, "Saved"]] as const;
 
 export default function App() {
   const clean = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
@@ -38,14 +39,16 @@ export default function App() {
     <div className="wrap">
       <a className="skip" href="#main">Skip to content</a>
       <div className="brand"><img className="brandLogo" src="/logo-mark.svg" alt="" width="36" height="36" /><h1>Radar4Life</h1><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
-      <p className="sub">Free and cheap, near you, right now.</p>
+      {path !== "/" && <p className="sub">Free and cheap, near you, right now.</p>}
       <main id="main" tabIndex={-1}>
-      {path === "/free-help" ? <RightsPage /> : path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
+      {path === "/" ? <HomePage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
       </main>
-      <Onboarding />
+      {path !== "/" && <Onboarding />}
       <footer className="foot">
         <button onClick={() => go("/submit")}>Add an offer</button><span>·</span>
         <button onClick={() => go("/free-help")}>Free help</button><span>·</span>
+        <button onClick={() => go("/map")}>Map</button><span>·</span>
+        <button onClick={() => go("/alerts")}>Alerts</button><span>·</span>
         <button onClick={() => go("/venues")}>For venues</button><span>·</span>
         <button onClick={() => go("/newsletter")}>Weekly email</button><span>·</span>
         <button onClick={() => go("/about")}>About</button><span>·</span>

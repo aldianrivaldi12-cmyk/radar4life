@@ -42,10 +42,22 @@ async function token(env: Bag): Promise<string> {
 
 type Json = Record<string, unknown>;
 // One authenticated GET. 404 means "no more batches"; the incremental price endpoint answers 200 with an empty list instead.
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+class Slow extends Error {}
+let lastCall = 0;
 async function page(env: Bag, tok: string, path: string): Promise<Json[] | null> {
-  const r = await fetch(`${base(env)}${path}`, { headers: { authorization: `Bearer ${tok}`, accept: "application/json" } });
+  // The service allows one request at a time and answered 429 to quick back-to-back calls, so calls are spaced out and retried once.
+  let r: Response | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const wait = lastCall + 1500 - Date.now(); if (wait > 0) await sleep(wait);
+    r = await fetch(`${base(env)}${path}`, { headers: { authorization: `Bearer ${tok}`, accept: "application/json" } });
+    lastCall = Date.now();
+    if (r.status !== 429) break;
+    await sleep(4000);
+  }
+  if (!r) throw new Error("fuel no response");
   if (r.status === 404) return null;
-  if (r.status === 429) throw new Error("fuel rate limited");
+  if (r.status === 429) throw new Slow("fuel rate limited");
   if (!r.ok) throw new Error(`fuel api ${r.status}`);
   const j = await r.json() as unknown;
   const list = Array.isArray(j) ? j : (j as { data?: unknown })?.data;
@@ -98,8 +110,15 @@ async function chunked(env: Env, stmts: D1PreparedStatement[]) {
 type Phase = { phase: "info" | "prices" | "done"; batch: number };
 const ymd = (t: number) => new Date(t * 1000).toISOString().replace("T", " ").slice(0, 19);
 
-export async function syncFuel(env: Bag): Promise<{ calls: number; stations: number; mode: string } | null> {
+export async function syncFuel(env: Bag) {
   if (!fuelEnabled(env)) return null;
+  try { return await syncFuelInner(env); } catch (e) {
+    // Being told to slow down is not a failure: progress is saved batch by batch and the next run carries on.
+    if (e instanceof Slow) { await env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,0,0,1,NULL)").bind(now()).run(); return null; }
+    throw e;
+  }
+}
+async function syncFuelInner(env: Bag): Promise<{ calls: number; stations: number; mode: string }> {
   const t0 = now();
   const last = parseInt(await getState(env, "last_full") ?? "0", 10);
   let calls = 0, written = 0, mode = "incremental";

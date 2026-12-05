@@ -19,6 +19,7 @@ export const OA_FEEDS = [
 ] as { id: string; url: string; maxPrice?: number }[];
 
 const OA_PAGES = 12;      // pages followed per run (initial sync resumes from the saved cursor next run)
+const OA_WRITE_BUDGET = 500; // max rows upserted per cron run across all feeds: keeps a big first sync inside D1's free write limit (100k rows/day)
 const OA_WINDOW_DAYS = 5; // show sessions starting within this many days
 const OA_MAX_FREE = 60;   // free sessions handed to the pipeline per run
 const OA_MAX_CHEAP = 60;  // cheap (up to £5) sessions per run, the ones nearest Brighton first
@@ -142,11 +143,11 @@ export function occurrences(r: SeriesRow, from: number, days: number): { start: 
 }
 
 /* ---------- RPDE walker ---------- */
-async function syncFeed(env: Env, feed: { id: string; url: string; maxPrice?: number }, t: number) {
+async function syncFeed(env: Env, feed: { id: string; url: string; maxPrice?: number }, t: number, budget: { left: number }) {
   const saved = await env.DB.prepare("SELECT next FROM oa_cursor WHERE feed=?").bind(feed.id).first<{ next: string }>();
   let url = saved?.next ?? feed.url;
   const origin = new URL(feed.url).origin;
-  for (let page = 0; page < OA_PAGES; page++) {
+  for (let page = 0; page < OA_PAGES && budget.left > 0; page++) {
     const r = await fetch(url, { headers: { accept: "application/json", "user-agent": UA } });
     if (r.status === 503) throw new Error(`${feed.id}: feed asked us to wait (503)`);
     if (r.status === 404 || r.status === 410) throw new Error(`${feed.id}: feed gone (${r.status})`);
@@ -170,6 +171,7 @@ async function syncFeed(env: Env, feed: { id: string; url: string; maxPrice?: nu
       stmts.push(env.DB.prepare(`DELETE FROM oa_series WHERE key IN (${part.map(() => "?").join(",")})`).bind(...part));
     }
     stmts.push(...ups);
+    budget.left -= ups.length + dels.length;
     for (let i = 0; i < stmts.length; i += 100) await env.DB.batch(stmts.slice(i, i + 100));
     let next = "";
     try { const n = new URL(String(d?.next ?? ""), url); if (n.origin === origin) next = n.toString(); } catch { /* bad next */ }
@@ -183,8 +185,9 @@ async function syncFeed(env: Env, feed: { id: string; url: string; maxPrice?: nu
 /** Syncs the feeds, then lists the free sessions starting soon. One broken feed never blocks the other. */
 export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candidate[]> {
   const errors: string[] = [];
+  const budget = { left: OA_WRITE_BUDGET };
   for (const f of OA_FEEDS) {
-    try { await syncFeed(env, f, nowSec); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
+    try { await syncFeed(env, f, nowSec, budget); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
   }
   const { results } = await env.DB.prepare(
     "SELECT key,title,place,postcode,lat,lng,url,sched,start_at,end_at,family,price FROM oa_series WHERE sched IS NOT NULL OR end_at>?"

@@ -614,3 +614,27 @@ html[data-theme="light"] .offer.o3.photo{display:flex}
 @keyframes hShim{to{background-position:-200% 0}}
 @media (min-width:480px){.hHero{padding-top:190px}}
 @media (prefers-reduced-motion:reduce){.hSweep,.hRings i,.hPulse b,.hSkel i{animation:none}.hBlip,.hCopy>*,.hCard{animation:none;opacity:1}.hCard,.hDoor,.hGo{transition:none}}
+
+/* home v2 */
+.hChips{display:flex;gap:8px;margin-top:16px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.hChips::-webkit-scrollbar{display:none}
+.hChips button{flex:none;display:inline-flex;align-items:center;gap:7px;padding:9px 14px 9px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent);color:#fff;font-size:14.5px;font-weight:600;cursor:pointer;transition:transform .15s,background .2s}
+.hChips button:hover{background:color-mix(in srgb,var(--c) 26%,transparent)}.hChips button:active{transform:scale(.95)}
+.hChips button span{display:grid;color:var(--c)}.hChips button svg{color:var(--c)}
+.hList{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 14px;scrollbar-width:none}
+.hList::-webkit-scrollbar{display:none}
+.hCard{flex:none;width:236px;min-height:176px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px 16px 16px;border-radius:24px;border:0;background:linear-gradient(165deg,color-mix(in srgb,var(--c) 20%,var(--card)) 0%,var(--card) 62%);box-shadow:0 18px 30px -22px color-mix(in srgb,var(--c) 70%,#0b1626),inset 0 0 0 1px color-mix(in srgb,var(--c) 28%,transparent)}
+.hCard .hIco{width:52px;height:52px;margin-bottom:6px;background:color-mix(in srgb,var(--c) 20%,transparent)}
+.hCard b{font-size:16.5px;line-height:1.2;letter-spacing:-.01em;font-weight:680;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+.hCard small{color:var(--muted);font-size:13.5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hCard em{margin-top:auto;padding-top:8px;font-style:normal;font-weight:750;font-size:14px;color:var(--signal-ink);font-variant-numeric:tabular-nums}
+.hVal{position:absolute;right:14px;top:14px;padding:5px 11px;border-radius:999px;font-weight:800;font-size:14px;background:var(--ink);color:#fff}
+.hCard{position:relative}
+.hDoors{grid-template-columns:1fr 1fr}
+.hDoor{min-height:132px;padding:16px}.hDoor b{font-size:18px}.hDoor span{font-size:13.5px}
+.hProof{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hProof li{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:14.5px;font-weight:600}
+.hProof svg{color:var(--signal-ink);flex:none}
+.hRings i:nth-child(1){animation:hPing 5s ease-out infinite}.hRings i:nth-child(2){animation:hPing 5s ease-out 1.6s infinite}
+.hSweep{background:conic-gradient(from 0deg,transparent 0 70%,rgba(25,211,142,.14) 90%,rgba(25,211,142,.7) 100%)}
+@media (prefers-reduced-motion:reduce){.hList{scroll-behavior:auto}}

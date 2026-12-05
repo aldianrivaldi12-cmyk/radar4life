@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Bell, Compass, Globe, HandHeart, LocateFixed, Map as MapIcon, Radar, ShieldCheck, Store } from "lucide-react";
+import { ArrowRight, Bell, Clock, Compass, Globe, HandHeart, LocateFixed, Map as MapIcon, ShieldCheck, Store, Tag } from "lucide-react";
 import { useOffers } from "./Pages";
 import { charSvg } from "./chars";
 import { RIGHTS } from "./rights";
@@ -38,7 +38,7 @@ function pickToday(items: Item[], now: number): Item[] {
   const ok = items.filter(i => !i.online && i.endAt > now + 600 && !SHELF.test(`${i.title} ${i.placeName}`) && !seen.has(i.title + i.placeName) && !!seen.add(i.title + i.placeName));
   const soon = ok.filter(i => i.endAt < now + 86400 * 1.5).sort((a, b) => a.endAt - b.endAt);
   const rest = ok.filter(i => i.endAt >= now + 86400 * 1.5).sort((a, b) => (a.distanceMiles ?? 99) - (b.distanceMiles ?? 99));
-  return [...soon, ...rest].slice(0, 4);
+  return [...soon, ...rest].slice(0, 6);
 }
 
 export function HomePage({ geo }: { geo: Geo }) {
@@ -81,7 +81,12 @@ export function HomePage({ geo }: { geo: Geo }) {
           </form>
           <div className="hRow">
             <button type="button" className="hGps" onClick={gps} disabled={busy}><LocateFixed size={16} aria-hidden="true" /> Use my location</button>
-            <button type="button" className="hSkip" onClick={() => navigate("/radar")}>Open the radar</button>
+          </div>
+          <div className="hChips" aria-label="Jump to a kind of offer">
+            {([["free", "Free"], ["coupons", "Coupons"], ["deals", "Deals"], ["events", "Events"]] as const).map(([t, l]) => (
+              <button type="button" key={t} style={{ ["--c" as string]: COLORS[t] }} onClick={() => navigate(`/radar?type=${t}`)}><span dangerouslySetInnerHTML={{ __html: charSvg(t, 20) }} />{l}</button>
+            ))}
+            <button type="button" style={{ ["--c" as string]: "#8fb4ff" }} onClick={() => navigate("/online")}><Globe size={18} aria-hidden="true" />Online</button>
           </div>
           {error && <p className="hErr" role="alert">{error}</p>}
         </div>
@@ -94,23 +99,21 @@ export function HomePage({ geo }: { geo: Geo }) {
         <div className="hList">
           {today.map((i, k) => (
             <button type="button" key={i.id} className="hCard" style={{ ["--c" as string]: COLORS[i.type] ?? "#1fc98b", ["--i" as string]: k }} onClick={() => navigate("/radar")}>
-              <span className="hIco" style={{ color: COLORS[i.type] ?? "#1fc98b" }} dangerouslySetInnerHTML={{ __html: charSvg(i.type, 34) }} />
-              <span className="hTxt">
-                <b>{i.title}</b>
-                <small>{i.placeName}{i.distanceMiles != null ? ` · ${i.distanceMiles.toFixed(1)} mi` : ""}</small>
-                <em>{i.valueLabel ? `${i.valueLabel} · ` : ""}{i.startAt > now ? formatStart(i.startAt) : formatLeft(i.endAt, now)}</em>
-              </span>
+              <span className="hIco" style={{ color: COLORS[i.type] ?? "#1fc98b" }} dangerouslySetInnerHTML={{ __html: charSvg(i.type, 40) }} />
+              {i.valueLabel && <span className="hVal">{i.valueLabel}</span>}
+              <b>{i.title}</b>
+              <small>{i.placeName}{i.distanceMiles != null ? ` · ${i.distanceMiles.toFixed(1)} mi` : ""}</small>
+              <em>{i.startAt > now ? formatStart(i.startAt) : formatLeft(i.endAt, now)}</em>
             </button>
           ))}
         </div>
       </section>
 
       <section className="hSec" aria-labelledby="hDoors">
-        <h3 id="hDoors">Three ways in</h3>
+        <h3 id="hDoors">More ways to save</h3>
         <div className="hDoors">
-          <button type="button" className="hDoor hd1" onClick={() => navigate("/radar")}><Radar size={26} aria-hidden="true" /><b>The radar</b><span>Everything live near you, on a map or a list.</span></button>
-          <button type="button" className="hDoor hd2" onClick={() => navigate("/online")}><Globe size={26} aria-hidden="true" /><b>Online</b><span>Freebies and coupons checked by hand, with the date we checked.</span></button>
-          <button type="button" className="hDoor hd3" onClick={() => navigate("/free-help")}><HandHeart size={26} aria-hidden="true" /><b>Free help</b><span>{rights} official UK schemes you may be owed, linked to the source.</span></button>
+          <button type="button" className="hDoor hd2" onClick={() => navigate("/online")}><Globe size={24} aria-hidden="true" /><b>Online</b><span>Freebies and coupons, checked by hand.</span></button>
+          <button type="button" className="hDoor hd3" onClick={() => navigate("/free-help")}><HandHeart size={24} aria-hidden="true" /><b>Free help</b><span>{rights} UK schemes you may be owed.</span></button>
         </div>
         <div className="hMini">
           <button type="button" onClick={() => navigate("/map")}><MapIcon size={16} aria-hidden="true" /> Map</button>
@@ -119,27 +122,11 @@ export function HomePage({ geo }: { geo: Geo }) {
         </div>
       </section>
 
-      <section className="hSec" aria-labelledby="hHow">
-        <h3 id="hHow">How it works</h3>
-        <ol className="hSteps">
-          <li><b>Tell it where</b><span>Type a postcode or share your location. It stays on your phone.</span></li>
-          <li><b>See what is live</b><span>Each offer shows its source and when it was last checked.</span></li>
-          <li><b>Save it or get a nudge</b><span>Save offers, or turn on alerts for new ones near you.</span></li>
-        </ol>
-      </section>
-
-      <section className="hSec hTrust" aria-labelledby="hTrust">
-        <ShieldCheck size={28} aria-hidden="true" />
-        <div>
-          <h3 id="hTrust">Straight about how it works</h3>
-          <ul>
-            <li>Sponsored and affiliate links are always labelled.</li>
-            <li>Every offer shows where it came from and when it was last checked.</li>
-            <li>Not valid? One tap reports it, and three reports hide it.</li>
-            <li>Session data comes from open UK sources, credited in the footer.</li>
-          </ul>
-        </div>
-      </section>
+      <ul className="hProof" aria-label="Why people trust it">
+        <li><ShieldCheck size={18} aria-hidden="true" />No account, no cookies</li>
+        <li><Clock size={18} aria-hidden="true" />Every offer shows when it was checked</li>
+        <li><Tag size={18} aria-hidden="true" />Sponsored always labelled</li>
+      </ul>
 
       <section className="hBiz">
         <Store size={26} aria-hidden="true" />

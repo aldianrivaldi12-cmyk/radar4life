@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { TOPICS, PHOTOS } from "./topics";
 import { navigate } from "./lib";
 
-type Stats = { total: number; online: number; local: number; sources?: number; byCategory: Record<string, { local: number; online: number }> };
+type Stats = { total: number; online: number; local: number; sources?: number; forecourts?: number; byCategory: Record<string, { local: number; online: number }> };
 const fmt = (n: number) => n.toLocaleString("en-GB");
 
 // Ready-made searches for a mood, answered by the plain-English search on the Radar.
@@ -32,7 +32,7 @@ function CountUp({ n }: { n: number }) {
 export function ExplorePage() {
   const [s, setS] = useState<Stats | null>(null);
   useEffect(() => { fetch("/api/stats").then(r => r.json()).then(setS).catch(() => {}); }, []);
-  const n = (key: string) => { const c = s?.byCategory[key]; return c ? c.local + c.online : 0; };
+  const n = (key: string) => { if (key === "fuel") return s?.forecourts ?? 0; const c = s?.byCategory[key]; return c ? c.local + c.online : 0; };
   const top = [...TOPICS].sort((a, b) => n(b.key) - n(a.key));
   const featured = top.slice(0, 3), rest = top.slice(3);
   return (
@@ -75,7 +75,7 @@ export function ExplorePage() {
               <span className="exShade" aria-hidden="true" />
               <span className="exIco"><Icon size={22} aria-hidden="true" /></span>
               <span className="exRank">#{k + 1}</span>
-              <span className="exTxt"><b className="exN">{s ? <CountUp n={n(key)} /> : "–"}<small> live</small></b><strong>{label}</strong><i>{blurb}</i></span>
+              <span className="exTxt"><b className="exN">{s ? <CountUp n={n(key)} /> : "–"}<small>{key === "fuel" ? " forecourts" : " live"}</small></b><strong>{label}</strong><i>{blurb}</i></span>
             </button>
           ))}
         </div>

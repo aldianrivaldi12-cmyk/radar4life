@@ -980,3 +980,13 @@ html[data-theme="dark"] .hVal{background:#19d38e;color:#04281c}
   .exTile{min-height:190px}
 }
 @media (prefers-reduced-motion:reduce){.exMood,.exPoster,.exTile,.exOrb i{animation:none;opacity:1}}
+/* audit fixes */
+.smartLoose{margin-top:8px;padding:8px 12px;border-radius:12px;font-size:13px;background:#fff6d6;color:#6b4a00}
+html[data-theme="dark"] .smartLoose{background:rgba(255,212,103,.12);color:#ffd467}
+.ledOn{display:inline-block;animation:ledOn .9s steps(1,end) both}
+@keyframes ledOn{0%{opacity:.15}12%{opacity:1}22%{opacity:.3}34%{opacity:1}48%{opacity:.6}60%,100%{opacity:1}}
+.exBig{background:none;-webkit-background-clip:initial;background-clip:initial;color:#fff}
+html[data-theme="light"] .brand{background:rgba(245,247,250,.96)}
+.hApp.none{opacity:.5}
+.rCard{animation-delay:calc(min(var(--n,0),4) * 25ms)}
+@media (prefers-reduced-motion:reduce){.ledOn{animation:none}}

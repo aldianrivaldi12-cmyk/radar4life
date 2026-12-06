@@ -3,7 +3,7 @@ import { BellRing, Check, Globe, MapPin, Sparkles, Radar as RadarIcon, ShieldChe
 import { Card, DensityToggle, artIds } from "./Card";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
-import { daypart, getTaste, matches, parseQuery, score, why } from "./smart";
+import { daypart, getTaste, groupRepeats, matches, parseQuery, relax, score, why } from "./smart";
 import { openState } from "./hours";
 import { type Item, fetchItems, fetchOnline, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
@@ -38,9 +38,15 @@ function useFilter(items: Item[] | null, _online: boolean) {
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [items]);
   const parsed = useMemo(() => parseQuery(q), [q]);
+  const [loose, setLoose] = useState("");
   const apply = (list: Item[]) => {
     const nowS = Math.floor(Date.now() / 1000);
-    const out = list.filter(i => (!openOnly || openState(i.hours, nowS)?.open === true) && (kind === "all" || kindOf(i) === kind) && (!q.trim() || matches(i, parsed, nowS, kindOf(i))));
+    const base = list.filter(i => (!openOnly || openState(i.hours, nowS)?.open === true) && (kind === "all" || kindOf(i) === kind));
+    let out = q.trim() ? base.filter(i => matches(i, parsed, nowS, kindOf(i))) : base;
+    let why0 = "";
+    if (q.trim() && out.length === 0) for (const r of relax(parsed)) { const o = base.filter(i => matches(i, r.p, nowS, kindOf(i))); if (o.length) { out = o; why0 = r.dropped; break; } }
+    if (why0 !== loose) queueMicrotask(() => setLoose(why0));
+    out = groupRepeats(out);
     const taste = getTaste(), lift = daypart(nowS).lift, sc = new Map(out.map(i => [i.id, score(i, nowS, taste, lift)]));
     const by: Record<string, (a: Item, b: Item) => number> = {
       best: (a, b) => (sc.get(b.id) ?? 0) - (sc.get(a.id) ?? 0),
@@ -52,7 +58,7 @@ function useFilter(items: Item[] | null, _online: boolean) {
   const active = q.trim() !== "" || kind !== "all" || openOnly;
   const reset = () => { setQ(""); setKind("all"); setOpenOnly(false); };
   const hasHours = (items ?? []).some(i => !!openState(i.hours, Math.floor(Date.now() / 1000)));
-  return { parsed, openOnly, setOpenOnly, hasHours, q, setQ, sort, setSort, kind, setKind, kinds, apply, active, reset };
+  return { loose, parsed, openOnly, setOpenOnly, hasHours, q, setQ, sort, setSort, kind, setKind, kinds, apply, active, reset };
 }
 function FilterBar({ f, showSort = true, showSearch = true }: { f: ReturnType<typeof useFilter>; showSort?: boolean; showSearch?: boolean }) {
   return (
@@ -89,6 +95,7 @@ function SmartSearch({ f }: { f: ReturnType<typeof useFilter> }) {
         <input type="search" enterKeyHint="search" aria-label="Search in plain words" placeholder={`Try "${EXAMPLES[ph]}"`} value={f.q} onChange={e => f.setQ(e.target.value)} />
         {f.q && <button type="button" onClick={() => f.setQ("")} aria-label="Clear search"><X size={16} aria-hidden="true" /></button>}
       </label>
+      {f.q.trim() && f.loose && <div className="smartLoose" aria-live="polite">No exact match, so these leave out {f.loose}.</div>}
       {f.q.trim() && f.parsed.labels.length > 0 && <div className="smartGot" aria-live="polite"><span>Understood:</span>{f.parsed.labels.map(l => <b key={l}>{l}</b>)}{f.parsed.words.length > 0 && <b className="w">“{f.parsed.words.join(" ")}”</b>}</div>}
       {!f.q && <div className="smartTry">{EXAMPLES.slice(0, 3).map(x => <button type="button" key={x} onClick={() => f.setQ(x)}>{x}</button>)}</div>}
     </div>
@@ -111,7 +118,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [sheet, setSheet] = useState(false);
   const [showScope, setShowScope] = useState(() => { try { return localStorage.getItem("r4l_scope") === "1"; } catch { return false; } });
   const flipScope = () => { const v = !showScope; setShowScope(v); try { localStorage.setItem("r4l_scope", v ? "1" : "0"); } catch { /* storage blocked */ } };
-  const nActive = (cat !== "all" ? 1 : 0) + (f.active ? 1 : 0);
+  const nActive = (cat !== "all" ? 1 : 0) + (f.kind !== "all" ? 1 : 0) + (f.openOnly ? 1 : 0);
   const arts = useMemo(() => artIds(list), [list]);
   // Nothing nearby? Offer the online ones of the same kind instead of a dead end.
   const [onlineAll, setOnlineAll] = useState<Item[] | null>(null);
@@ -176,7 +183,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       {items !== null && list.length === 0 && (
         <div className="panel empty">
           <svg className="sadBlob" viewBox="0 0 80 80" width="84" height="84" aria-hidden="true"><circle cx="40" cy="44" r="26" fill="none" stroke="#19d38e" strokeWidth="2" strokeDasharray="4 6" opacity=".6" /><circle cx="40" cy="44" r="15" fill="#19d38e" /><ellipse cx="34" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><ellipse cx="46" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><path d="M33.5 52q6.5-5 13 0" fill="none" stroke="#06121f" strokeWidth="2" strokeLinecap="round" /><path d="M50 36q3 4 0 7" fill="#7be8c2" opacity=".8" /></svg>
-          <b>{type !== "all" ? `No ${type} within ${radius} miles right now` : `Nothing live within ${radius} miles right now`}</b>
+          <b>{f.q.trim() ? `Nothing matches "${f.q.trim()}" within ${radius} miles` : type !== "all" ? `No ${type} within ${radius} miles right now` : `Nothing live within ${radius} miles right now`}</b>
           {onlineN > 0 && <button type="button" className="smartAlt" onClick={() => navigate(`/online${cat !== "all" ? `?cat=${cat}` : ""}`)}><Globe size={18} aria-hidden="true" /><span><b>{onlineN} {type !== "all" ? type : "offers"} online</b> work anywhere in the UK</span></button>}
           <p className="sub" style={{ margin: "4px 0 10px" }}>Try a bigger distance. Know a free or cheap offer nearby? Add it and help your neighbours.</p>
           <div className="row"><button className="save" onClick={() => navigate("/submit")}>Add an offer</button>
@@ -245,6 +252,7 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   return (
     <>
       <h2>Saved</h2>
+      <p className="sub">Kept on this device only. No account needed.</p>
       {total > 0 && <div className="panel">You could save <b>{pounds(total)}</b> with these.</div>}
       {err && <p className="err">{err}</p>}
       {saved.ids.length === 0 && (
@@ -255,12 +263,12 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         </div>
       )}
       {saved.ids.length > 0 && items && items.length === 0 && <p className="sub">Your saved offers have ended.</p>}
-      <div className="cardGrid">
+      {saved.ids.length > 0 && <div className="cardGrid">
       {(items ?? []).map(i => (
         <Card key={i.id} item={i} now={now} saved reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
       ))}
-      </div>
+      </div>}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 // One shared 1-second clock for every live countdown on the page, so 40 cards do not run 40 timers.
 const subs = new Set<(n: number) => void>();
@@ -22,21 +22,7 @@ export function LiveLeft({ end, now }: { end: number; now: number }) {
   return <span className={"live tick" + (s < 3600 ? " hot" : "")} aria-label={`Ends in ${h} hours ${m} minutes`}><i aria-hidden="true" />Ends in {h > 0 ? `${h}:${pad(m)}` : m}:{pad(sec)}</span>;
 }
 
-// Digits roll into place once, like a forecourt price board. Respects reduced motion.
+// The real price from the first frame; the board just flickers on like a forecourt sign (never shows a wrong number).
 export function RollNum({ value, digits = 1 }: { value: number; digits?: number }) {
-  const [v, setV] = useState(value);
-  const done = useRef(false);
-  useEffect(() => {
-    if (done.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setV(value); return; }
-    done.current = true;
-    const t0 = performance.now(), dur = 900; let raf = 0;
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / dur);
-      setV(p < 1 ? value * (0.6 + 0.4 * (1 - Math.pow(1 - p, 3))) + (Math.random() - .5) * (1 - p) * 8 : value);
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-  return <>{v.toFixed(digits)}</>;
+  return <span className="ledOn">{value.toFixed(digits)}</span>;
 }

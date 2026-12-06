@@ -375,6 +375,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           const { live, score } = await liveItems(env, undefined, undefined, true);
           return json({ items: live.map(x => dto(x, undefined, undefined, score)) });
         }
+        if (url.searchParams.has("ids") && !ids.length) return json({ items: [] }); // "ids=0": nothing saved, not "everything nearby"
         const { live, score } = await liveItems(env, box, ids);
         let out = live.map(x => dto(x, hasLoc ? lat : undefined, hasLoc ? lng : undefined, score));
         if (!ids.length && hasLoc) out = out.filter(i => (i.distanceMiles ?? 0) <= r);

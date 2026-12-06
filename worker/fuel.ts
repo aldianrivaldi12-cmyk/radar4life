@@ -194,7 +194,7 @@ export async function fuelApi(env: Bag, url: URL): Promise<Response> {
   const near = rows.map(r => ({ ...r, miles: miles(lat, lng, r.lat, r.lng) })).filter(r => r.miles <= radius && (r.at === null || t - r.at < 14 * 86400));
   near.sort((a, b) => a.price - b.price || a.miles - b.miles);
   const asOf = (await getState(env, "last_inc")) ?? null;
-  const stations = near.slice(0, 15).map(r => ({
+  const stations = near.slice(0, 40).map(r => ({
     id: r.node_id, name: r.name, brand: r.brand, postcode: r.postcode, city: r.city, lat: r.lat, lng: r.lng,
     pence: r.price, updatedAt: r.at, miles: Math.round(r.miles * 10) / 10, motorway: !!r.motorway, supermarket: !!r.supermarket,
   }));

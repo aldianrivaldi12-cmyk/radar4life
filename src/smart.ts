@@ -42,12 +42,14 @@ export function score(i: Item, now: number, taste: Taste = {}, lift: string[] = 
   if (t > 0) s += 3 * ((taste[i.category] ?? 0) / t);
   if (lift.includes(i.category)) s += 0.8;
   if ((i.failed ?? 0) > (i.worked ?? 0)) s -= 2;
+  if (/book (swap|exchange|share)|little (free )?library|book box/i.test(i.title)) s -= 2; // always there, so never the headline
   return s;
 }
 export function why(i: Item, now: number): string {
   const left = i.endAt - now, until = i.startAt - now, parts: string[] = [];
   if (until <= 0 && left < 36 * 3600) parts.push(left < 3 * 3600 ? "Last chance" : "Ending soon");
-  else if (until > 0 && until < 36 * 3600) parts.push(until < 6 * 3600 ? `Starts in ${fmtH(until)}` : "Starts soon");
+  else if (until > 0 && until < 6 * 3600) parts.push(`Starts in ${fmtH(until)}`);
+  else if (until > 0 && new Date(i.startAt * 1000).toDateString() === new Date((now + 86400) * 1000).toDateString()) parts.push("Tomorrow");
   const o = i.online ? null : openState(i.hours, now);
   if (o?.open) parts.push("Open now");
   if (i.distanceMiles != null && i.distanceMiles < 1) parts.push(`${Math.max(1, Math.round(i.distanceMiles * 20))} min walk`);
@@ -73,13 +75,13 @@ const CAT_WORDS: [RegExp, string, string][] = [
   [/\b(fuel|petrol|diesel)\b/g, "fuel", "Fuel"],
   [/\b(books?)\b/g, "books", "Books"],
 ];
-export type Parsed = { type?: string; cats: string[]; words: string[]; when?: "today" | "tonight" | "tomorrow" | "weekend"; maxPence?: number; openNow: boolean; labels: string[] };
+export type Parsed = { type?: string; cats: string[]; hints: string[]; words: string[]; when?: "today" | "tonight" | "tomorrow" | "weekend"; maxPence?: number; openNow: boolean; labels: string[] };
 export function parseQuery(raw: string): Parsed {
   let q = ` ${raw.toLowerCase()} `;
-  const p: Parsed = { cats: [], words: [], openNow: false, labels: [] };
+  const p: Parsed = { cats: [], hints: [], words: [], openNow: false, labels: [] };
   const take = (re: RegExp) => { const hit = re.test(q); re.lastIndex = 0; if (hit) q = q.replace(re, " "); return hit; };
   for (const [re, t, l] of TYPE_WORDS) if (take(re) && !p.type) { p.type = t; p.labels.push(l); }
-  for (const [re, c, l] of CAT_WORDS) if (take(re)) { p.cats.push(c); p.labels.push(l); }
+  for (const [re, c, l] of CAT_WORDS) { const found = q.match(re); re.lastIndex = 0; if (found) { p.hints.push(...found.map(w => w.replace(/s$/, ""))); take(re); p.cats.push(c); p.labels.push(l); } }
   const m = /(?:under|below|less than|max|up to)?\s*£\s?(\d+(?:\.\d+)?)/.exec(q);
   if (m) { p.maxPence = Math.round(parseFloat(m[1]) * 100); p.labels.push(`Under £${m[1]}`); q = q.replace(m[0], " "); }
   if (take(/\bopen( now)?\b/g)) { p.openNow = true; p.labels.push("Open now"); }
@@ -103,9 +105,39 @@ const priceOf = (i: Item) => i.type === "free" || /\bfree\b/i.test(i.valueLabel)
 export function matches(i: Item, p: Parsed, now: number, kindText: string): boolean {
   const text = `${i.title} ${i.placeName} ${i.postcode} ${i.valueLabel} ${kindText} ${i.category}`.toLowerCase();
   if (p.type && i.type !== p.type && !(p.type === "free" && /\bfree\b/i.test(i.valueLabel))) return false;
-  if (p.cats.length && !p.cats.some(c => i.category === c || (c === "books" ? /book/.test(text) : c === "entertainment" ? /museum|galler|cinema|film|comedy|music|art|show/.test(text) : text.includes(c)))) return false;
+  // A category matches by its own category, or when the offer mentions the word you typed ("coffee" in a freebie still counts).
+  if (p.cats.length && !p.cats.some(c => (i.category === c && c !== "entertainment") || (c === "books" ? /book/.test(text) : c === "entertainment" ? /museum|galler|cinema|film|comedy|music|\bart\b|show/.test(text) : c === "family" ? /kid|child|family|baby|toddler|junior|parent/.test(text) : text.includes(c))) && !p.hints.some(h => text.includes(h))) return false;
   if (p.maxPence != null) { const pr = priceOf(i); if (pr == null || pr > p.maxPence) return false; }
-  if (p.when) { const [a, b] = windowFor(p.when, now); if (!(i.startAt < b && i.endAt > a)) return false; }
+  if (p.when) {
+    // Something that runs for weeks is not "on tonight": it must start inside the window, or be short and overlap it.
+    const [a, b] = windowFor(p.when, now), span = i.endAt - i.startAt, short = p.when === "weekend" ? 3 * 86400 : 12 * 3600;
+    if (!((i.startAt >= a && i.startAt < b) || (span <= short && i.startAt < b && i.endAt > a))) return false;
+  }
   if (p.openNow && openState(i.hours, now)?.open !== true) return false;
   return p.words.every(w => text.includes(w));
+}
+
+// No exact match? Drop the least important parts one at a time and say which were dropped.
+export function relax(p: Parsed): { p: Parsed; dropped: string }[] {
+  const out: { p: Parsed; dropped: string }[] = [];
+  if (p.words.length) out.push({ p: { ...p, words: [] }, dropped: `"${p.words.join(" ")}"` });
+  const a = out.length ? out[out.length - 1].p : p;
+  if (a.openNow) out.push({ p: { ...a, openNow: false }, dropped: "Open now" });
+  const b = out.length ? out[out.length - 1].p : p;
+  if (b.when) out.push({ p: { ...b, when: undefined }, dropped: b.labels.find(l => /Today|Tonight|Tomorrow|weekend/i.test(l)) ?? "the time" });
+  const c = out.length ? out[out.length - 1].p : p;
+  if (c.maxPence != null) out.push({ p: { ...c, maxPence: undefined }, dropped: "the price" });
+  const d = out.length ? out[out.length - 1].p : p;
+  if (d.type && d.cats.length) out.push({ p: { ...d, type: undefined }, dropped: d.labels[0] });
+  return out;
+}
+// Repeated sessions (the same swim every hour) become one card with "+N more times".
+export function groupRepeats<T extends { title: string; placeName: string; startAt: number; more?: number }>(list: T[]): T[] {
+  const m = new Map<string, T>(), order: string[] = [];
+  for (const i of list) {
+    const k = i.title.toLowerCase() + "|" + i.placeName.toLowerCase(), have = m.get(k);
+    if (!have) { m.set(k, { ...i }); order.push(k); continue; }
+    have.more = (have.more ?? 0) + 1 + (i.more ?? 0);
+  }
+  return order.map(k => m.get(k)!);
 }

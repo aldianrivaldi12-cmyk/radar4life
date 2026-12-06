@@ -74,6 +74,7 @@ export function FuelPage({ geo }: { geo: Geo }) {
         </article>
       );})}
       </div>
+      {res?.enabled && !res.loading && (res.count ?? 0) > list.length && <p className="sub" style={{ marginTop: 10 }}>Showing the {list.length} cheapest of {res.count} forecourts within {radius} miles.</p>}
       {res?.enabled && !res.loading && list.length > 0 && res.average != null && <p className="sub" style={{ marginTop: 12 }}>Average of the {res.count} forecourts found within {radius} miles: {res.average.toFixed(1)}p per litre.</p>}
       <p className="sub" style={{ marginTop: 14, fontSize: 12.5 }}>Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence v3.0</a>. Source: UK Government Fuel Finder. Prices are updated by forecourts and shown as they were reported; we are not paid by any fuel brand and do not rank by brand.</p>
     </>

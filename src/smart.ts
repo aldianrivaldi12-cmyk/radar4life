@@ -1,0 +1,111 @@
+// The "smart" layer, all on this device: no account, no cookies, nothing sent to a server.
+// - score(): what is best to see right now (time left, distance, open now, saving, what you like)
+// - why(): a short reason shown on the top picks
+// - parseQuery(): plain-English search ("free for kids this weekend", "coffee under £3")
+// - taste: categories you open and save, kept in localStorage on this phone only
+import type { Item } from "./lib";
+import { openState } from "./hours";
+
+const TASTE_KEY = "r4l_taste";
+type Taste = Record<string, number>;
+export function getTaste(): Taste { try { return JSON.parse(localStorage.getItem(TASTE_KEY) || "{}") as Taste; } catch { return {}; } }
+export function bump(cat: string, w = 1) {
+  try {
+    const t = getTaste(); t[cat] = Math.min(50, (t[cat] ?? 0) + w);
+    localStorage.setItem(TASTE_KEY, JSON.stringify(t));
+  } catch { /* storage blocked: no personal picks */ }
+}
+export const tasteTotal = (t: Taste) => Object.values(t).reduce((a, b) => a + b, 0);
+export function forgetTaste() { try { localStorage.removeItem(TASTE_KEY); } catch { /* storage blocked */ } }
+
+// Time of day decides the greeting and which kinds get a small lift.
+export function daypart(now: number) {
+  const d = new Date(now * 1000), h = d.getHours(), wd = d.getDay(), weekend = wd === 0 || wd === 6;
+  if (h < 11) return { key: "morning", label: "This morning", lift: ["food", "supermarket"] };
+  if (h < 15) return { key: "lunch", label: weekend ? "This afternoon" : "Lunchtime", lift: weekend ? ["family", "community", "food"] : ["food", "supermarket"] };
+  if (h < 18) return { key: "afternoon", label: "This afternoon", lift: weekend ? ["family", "community"] : ["supermarket", "food", "family"] };
+  return { key: "evening", label: "This evening", lift: ["entertainment", "tickets", "community", "food"] };
+}
+
+const fmtH = (s: number) => s < 3600 ? `${Math.max(1, Math.round(s / 60))} min` : `${Math.round(s / 3600)} h`;
+export function score(i: Item, now: number, taste: Taste = {}, lift: string[] = []): number {
+  let s = 0;
+  const left = i.endAt - now, until = i.startAt - now, started = until <= 0;
+  if (started) s += left < 3 * 3600 ? 5 : left < 12 * 3600 ? 3.5 : left < 36 * 3600 ? 2 : left < 7 * 86400 ? 0.8 : 0;
+  else s += until < 6 * 3600 ? 3 : until < 36 * 3600 ? 2 : until < 4 * 86400 ? 0.8 : -0.5;
+  if (i.distanceMiles != null) s += 3 / (1 + i.distanceMiles);
+  const o = i.online ? null : openState(i.hours, now);
+  if (o) s += o.open ? 1 : -1.5;
+  if (i.savingPence > 0) s += Math.min(2, Math.log10(1 + i.savingPence / 100));
+  if (i.type === "free") s += 0.4;
+  const t = tasteTotal(taste);
+  if (t > 0) s += 3 * ((taste[i.category] ?? 0) / t);
+  if (lift.includes(i.category)) s += 0.8;
+  if ((i.failed ?? 0) > (i.worked ?? 0)) s -= 2;
+  return s;
+}
+export function why(i: Item, now: number): string {
+  const left = i.endAt - now, until = i.startAt - now, parts: string[] = [];
+  if (until <= 0 && left < 36 * 3600) parts.push(left < 3 * 3600 ? "Last chance" : "Ending soon");
+  else if (until > 0 && until < 36 * 3600) parts.push(until < 6 * 3600 ? `Starts in ${fmtH(until)}` : "Starts soon");
+  const o = i.online ? null : openState(i.hours, now);
+  if (o?.open) parts.push("Open now");
+  if (i.distanceMiles != null && i.distanceMiles < 1) parts.push(`${Math.max(1, Math.round(i.distanceMiles * 20))} min walk`);
+  else if (i.distanceMiles != null && !parts.length) parts.push(`${i.distanceMiles.toFixed(1)} mi away`);
+  if (!parts.length) parts.push(i.type === "free" ? "Free" : "Good value");
+  return parts.slice(0, 2).join(" · ");
+}
+
+// ---------- plain-English search ----------
+const TYPE_WORDS: [RegExp, string, string][] = [
+  [/\b(free|gratis|no cost)\b/g, "free", "Free"], [/\b(coupons?|codes?|vouchers?|promo)\b/g, "coupons", "Coupons"],
+  [/\b(deals?|discounts?)\b/g, "deals", "Deals"], [/\b(clearance|sale|reduced|yellow stickers?)\b/g, "clearance", "Clearance"],
+  [/\b(events?|what'?s on|things to do)\b/g, "events", "Events"],
+];
+const CAT_WORDS: [RegExp, string, string][] = [
+  [/\b(kids?|child(ren)?|famil(y|ies)|baby|babies|toddlers?)\b/g, "family", "Family"],
+  [/\b(food|eat|eating|coffee|breakfast|lunch|dinner|caf[eé]s?|restaurants?|pizza|meals?)\b/g, "food", "Food"],
+  [/\b(supermarkets?|groceries|grocery)\b/g, "supermarket", "Supermarket"],
+  [/\b(cinema|films?|movies?|comedy|music|gigs?|museums?|galler(y|ies)|art|shows?)\b/g, "entertainment", "Culture"],
+  [/\b(markets?|community|librar(y|ies)|festivals?|volunteer(ing)?)\b/g, "community", "Community"],
+  [/\b(samples?|freebies?|giveaways?)\b/g, "freebies", "Freebies"],
+  [/\b(clothes|fashion|shoes|coats?)\b/g, "fashion", "Fashion"],
+  [/\b(fuel|petrol|diesel)\b/g, "fuel", "Fuel"],
+  [/\b(books?)\b/g, "books", "Books"],
+];
+export type Parsed = { type?: string; cats: string[]; words: string[]; when?: "today" | "tonight" | "tomorrow" | "weekend"; maxPence?: number; openNow: boolean; labels: string[] };
+export function parseQuery(raw: string): Parsed {
+  let q = ` ${raw.toLowerCase()} `;
+  const p: Parsed = { cats: [], words: [], openNow: false, labels: [] };
+  const take = (re: RegExp) => { const hit = re.test(q); re.lastIndex = 0; if (hit) q = q.replace(re, " "); return hit; };
+  for (const [re, t, l] of TYPE_WORDS) if (take(re) && !p.type) { p.type = t; p.labels.push(l); }
+  for (const [re, c, l] of CAT_WORDS) if (take(re)) { p.cats.push(c); p.labels.push(l); }
+  const m = /(?:under|below|less than|max|up to)?\s*£\s?(\d+(?:\.\d+)?)/.exec(q);
+  if (m) { p.maxPence = Math.round(parseFloat(m[1]) * 100); p.labels.push(`Under £${m[1]}`); q = q.replace(m[0], " "); }
+  if (take(/\bopen( now)?\b/g)) { p.openNow = true; p.labels.push("Open now"); }
+  take(/\b(cheap|offers?)\b/g);
+  if (take(/\b(this )?weekend\b/g)) { p.when = "weekend"; p.labels.push("This weekend"); }
+  else if (take(/\b(tonight|this evening)\b/g)) { p.when = "tonight"; p.labels.push("Tonight"); }
+  else if (take(/\btomorrow\b/g)) { p.when = "tomorrow"; p.labels.push("Tomorrow"); }
+  else if (take(/\b(today|now|right now)\b/g)) { p.when = "today"; p.labels.push("Today"); }
+  take(/\b(near|nearby|me|around|in|for|the|a|an|and|with|to|of|on|at|this|things?|stuff|places?|what|any|some|best)\b/g);
+  p.words = q.split(/\s+/).filter(w => w.length > 1);
+  return p;
+}
+function windowFor(when: Parsed["when"], now: number): [number, number] {
+  const d = new Date(now * 1000), day = (off: number, h = 0) => { const x = new Date(d); x.setDate(d.getDate() + off); x.setHours(h, 0, 0, 0); return Math.floor(x.getTime() / 1000); };
+  if (when === "tonight") return [Math.max(now, day(0, 17)), day(1)];
+  if (when === "tomorrow") return [day(1), day(2)];
+  if (when === "weekend") { const wd = d.getDay(); const toSat = wd === 0 ? -1 : 6 - wd; return [Math.max(now, day(toSat)), day(toSat + 2)]; }
+  return [now, day(1)];
+}
+const priceOf = (i: Item) => i.type === "free" || /\bfree\b/i.test(i.valueLabel) ? 0 : (() => { const m = /£\s?(\d+(?:\.\d+)?)/.exec(i.valueLabel); return m ? Math.round(parseFloat(m[1]) * 100) : undefined; })();
+export function matches(i: Item, p: Parsed, now: number, kindText: string): boolean {
+  const text = `${i.title} ${i.placeName} ${i.postcode} ${i.valueLabel} ${kindText} ${i.category}`.toLowerCase();
+  if (p.type && i.type !== p.type && !(p.type === "free" && /\bfree\b/i.test(i.valueLabel))) return false;
+  if (p.cats.length && !p.cats.some(c => i.category === c || (c === "books" ? /book/.test(text) : c === "entertainment" ? /museum|galler|cinema|film|comedy|music|art|show/.test(text) : text.includes(c)))) return false;
+  if (p.maxPence != null) { const pr = priceOf(i); if (pr == null || pr > p.maxPence) return false; }
+  if (p.when) { const [a, b] = windowFor(p.when, now); if (!(i.startAt < b && i.endAt > a)) return false; }
+  if (p.openNow && openState(i.hours, now)?.open !== true) return false;
+  return p.words.every(w => text.includes(w));
+}

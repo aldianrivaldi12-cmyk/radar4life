@@ -5,6 +5,7 @@ import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays 
 import type { LucideIcon } from "lucide-react";
 import { shareOffer } from "./share";
 import { LiveLeft } from "./live";
+import { bump as likeCat } from "./smart";
 import { openState } from "./hours";
 import { CAT_TONE, KIND_PHOTOS, PHOTOS, colorFor, kindOf } from "./topics";
 
@@ -31,10 +32,11 @@ const ICON: Record<string, LucideIcon> = { free: Gift, coupons: Ticket, deals: T
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
 
 
-export function Card({ item, now, saved, reported, active, idx, art: allowArt = true, onSave, onReport }: {
-  item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; art?: boolean; onSave: () => void; onReport: () => void;
+export function Card({ item, now, saved, reported, active, idx, art: allowArt = true, reason, onSave: save0, onReport }: {
+  item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; art?: boolean; reason?: string; onSave: () => void; onReport: () => void;
 }) {
   const [copied, setCopied] = useState(false);
+  const onSave = () => { if (!saved) likeCat(item.category, 3); save0(); };
   const acct = useAccount();
   const [counts, setCounts] = useState<{ worked: number; failed: number } | null>(null);
   const [voteErr, setVoteErr] = useState("");
@@ -108,6 +110,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
           {(item.sponsored || item.affiliate) && <span className="adpill">{item.sponsored ? "Sponsored" : "Ad"}</span>}
           <button className={"bm" + (saved ? " on" : "")} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={19} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>
         </div>
+        {reason && <div className="whyPick"><span aria-hidden="true">✦</span> {reason}</div>}
         {pct && <span className="fStk" aria-hidden="true">-{pct}%</span>}
         <div className={isEvent ? "fRow" : undefined}>
           {isEvent && <div className="fDate" aria-hidden="true"><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small><b>{d.getDate()}</b><small>{d.toLocaleDateString("en-GB", { month: "short" })}</small></div>}
@@ -121,7 +124,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
       </div>
       <div className="offerBody">
         <div className="o3act">
-          <button className="o3main" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? "Less" : "Details"}</button>
+          <button className="o3main" onClick={() => { if (!open) likeCat(item.category); setOpen(o => !o); }} aria-expanded={open}>{open ? "Less" : "Details"}</button>
           {!item.online && <a className="o3dir" href={`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`} target="_blank" rel="noopener noreferrer"><Navigation size={15} aria-hidden="true" /> Directions</a>}
           {item.sponsored && !item.online && item.website && <a className="o3dir" onClick={() => trackOut(item.source)} href={item.website} target="_blank" rel="sponsored noopener noreferrer">Website</a>}
           {item.online && item.sourceUrl && <a className="o3dir" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}

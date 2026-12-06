@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { BellRing, Check, Globe, MapPin, Radar as RadarIcon, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
+import { BellRing, Check, Globe, MapPin, Sparkles, Radar as RadarIcon, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
 import { Card, DensityToggle, artIds } from "./Card";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
+import { daypart, getTaste, matches, parseQuery, score, why } from "./smart";
 import { openState } from "./hours";
 import { type Item, fetchItems, fetchOnline, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
@@ -25,10 +26,10 @@ export function useOffers(params: Record<string, string>, key: string) {
   return { items, err };
 }
 
-const SORTS: [string, string][] = [["near", "Nearest"], ["soon", "Ending soon"], ["save", "Biggest saving"], ["new", "Recently checked"]];
-function useFilter(items: Item[] | null, online: boolean) {
+const SORTS: [string, string][] = [["best", "Best right now"], ["near", "Nearest"], ["soon", "Ending soon"], ["save", "Biggest saving"], ["new", "Recently checked"]];
+function useFilter(items: Item[] | null, _online: boolean) {
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState(online ? "soon" : "near");
+  const [sort, setSort] = useState("best");
   const [kind, setKind] = useState("all");
   const [openOnly, setOpenOnly] = useState(false);
   const kinds = useMemo(() => {
@@ -36,26 +37,28 @@ function useFilter(items: Item[] | null, online: boolean) {
     (items ?? []).forEach(i => { const k = kindOf(i); m.set(k, (m.get(k) ?? 0) + 1); });
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [items]);
+  const parsed = useMemo(() => parseQuery(q), [q]);
   const apply = (list: Item[]) => {
-    const n = q.trim().toLowerCase();
     const nowS = Math.floor(Date.now() / 1000);
-    const out = list.filter(i => (!openOnly || openState(i.hours, nowS)?.open === true) && (kind === "all" || kindOf(i) === kind) && (!n || `${i.title} ${i.placeName} ${i.postcode} ${i.valueLabel} ${kindOf(i)} ${i.category}`.toLowerCase().includes(n)));
+    const out = list.filter(i => (!openOnly || openState(i.hours, nowS)?.open === true) && (kind === "all" || kindOf(i) === kind) && (!q.trim() || matches(i, parsed, nowS, kindOf(i))));
+    const taste = getTaste(), lift = daypart(nowS).lift, sc = new Map(out.map(i => [i.id, score(i, nowS, taste, lift)]));
     const by: Record<string, (a: Item, b: Item) => number> = {
+      best: (a, b) => (sc.get(b.id) ?? 0) - (sc.get(a.id) ?? 0),
       near: (a, b) => (a.distanceMiles ?? 1e9) - (b.distanceMiles ?? 1e9), soon: (a, b) => a.endAt - b.endAt,
       save: (a, b) => b.savingPence - a.savingPence, new: (a, b) => b.checkedAt - a.checkedAt,
     };
-    return out.sort(by[sort] ?? by.near);
+    return out.sort(by[sort] ?? by.best);
   };
   const active = q.trim() !== "" || kind !== "all" || openOnly;
   const reset = () => { setQ(""); setKind("all"); setOpenOnly(false); };
   const hasHours = (items ?? []).some(i => !!openState(i.hours, Math.floor(Date.now() / 1000)));
-  return { openOnly, setOpenOnly, hasHours, q, setQ, sort, setSort, kind, setKind, kinds, apply, active, reset };
+  return { parsed, openOnly, setOpenOnly, hasHours, q, setQ, sort, setSort, kind, setKind, kinds, apply, active, reset };
 }
-function FilterBar({ f, showSort = true }: { f: ReturnType<typeof useFilter>; showSort?: boolean }) {
+function FilterBar({ f, showSort = true, showSearch = true }: { f: ReturnType<typeof useFilter>; showSort?: boolean; showSearch?: boolean }) {
   return (
     <>
       <div className="fbar">
-        <input type="search" aria-label="Search offers" placeholder="Search" value={f.q} onChange={e => f.setQ(e.target.value)} />
+        {showSearch && <input type="search" aria-label="Search offers" placeholder="Search" value={f.q} onChange={e => f.setQ(e.target.value)} />}
         {showSort && <select aria-label="Sort by" value={f.sort} onChange={e => f.setSort(e.target.value)}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
       </div>
       {(f.kinds.length > 1 || f.hasHours) && <div className="chips" aria-label="Kind of place">
@@ -72,6 +75,22 @@ function Skeleton() {
     <div role="status" aria-live="polite" aria-busy="true">
       <span className="srOnly">Scanning for offers near you</span>
       {[0, 1, 2].map(i => <div key={i} className="skel" aria-hidden="true"><i /><div><b /><b /><b /></div></div>)}
+    </div>
+  );
+}
+
+const EXAMPLES = ["free for kids this weekend", "coffee under £3", "events tonight", "museums open now", "free books"];
+function SmartSearch({ f }: { f: ReturnType<typeof useFilter> }) {
+  const [ph, setPh] = useState(0);
+  useEffect(() => { const t = setInterval(() => setPh(n => (n + 1) % EXAMPLES.length), 3200); return () => clearInterval(t); }, []);
+  return (
+    <div className="smart">
+      <label className="smartBox"><Sparkles size={18} aria-hidden="true" />
+        <input type="search" enterKeyHint="search" aria-label="Search in plain words" placeholder={`Try "${EXAMPLES[ph]}"`} value={f.q} onChange={e => f.setQ(e.target.value)} />
+        {f.q && <button type="button" onClick={() => f.setQ("")} aria-label="Clear search"><X size={16} aria-hidden="true" /></button>}
+      </label>
+      {f.q.trim() && f.parsed.labels.length > 0 && <div className="smartGot" aria-live="polite"><span>Understood:</span>{f.parsed.labels.map(l => <b key={l}>{l}</b>)}{f.parsed.words.length > 0 && <b className="w">“{f.parsed.words.join(" ")}”</b>}</div>}
+      {!f.q && <div className="smartTry">{EXAMPLES.slice(0, 3).map(x => <button type="button" key={x} onClick={() => f.setQ(x)}>{x}</button>)}</div>}
     </div>
   );
 }
@@ -94,6 +113,11 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const flipScope = () => { const v = !showScope; setShowScope(v); try { localStorage.setItem("r4l_scope", v ? "1" : "0"); } catch { /* storage blocked */ } };
   const nActive = (cat !== "all" ? 1 : 0) + (f.active ? 1 : 0);
   const arts = useMemo(() => artIds(list), [list]);
+  // Nothing nearby? Offer the online ones of the same kind instead of a dead end.
+  const [onlineAll, setOnlineAll] = useState<Item[] | null>(null);
+  const empty = items !== null && list.length === 0;
+  useEffect(() => { if (empty && onlineAll === null) fetchOnline().then(setOnlineAll).catch(() => setOnlineAll([])); }, [empty, onlineAll]);
+  const onlineN = (onlineAll ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat) && (!f.q.trim() || matches(i, f.parsed, now, kindOf(i)))).length;
   const counts = useMemo(() => { const m: Record<string, number> = {}; for (const i of items ?? []) m[i.type] = (m[i.type] ?? 0) + 1; return m; }, [items]);
   useEffect(() => {
     if (!sheet) return;
@@ -112,6 +136,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         <button type="button" className="rFilter" onClick={() => setSheet(true)}><SlidersHorizontal size={17} aria-hidden="true" />Filter{nActive > 0 && <u>{nActive}</u>}</button>
       </div>
       {error && <div className="err">{error}</div>}
+      <SmartSearch f={f} />
       {showScope && <Suspense fallback={<section className="scope" style={{ minHeight: "clamp(362px, calc(75vw + 92px), 482px)" }} aria-busy="true" />}><Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} loading={items === null} onRadius={setRadius} onPick={id => {
         setActiveId(id);
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
@@ -134,8 +159,8 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             <div className="chips wrapChips">{[1, 3, 5, 10, 25, 50].map(r => <button key={r} className={"pill" + (radius === r ? " on" : "")} onClick={() => setRadius(r)}>{r} mi</button>)}</div>
             <h4>Category</h4>
             <div className="chips wrapChips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
-            <h4>Search and sort</h4>
-            <FilterBar f={f} />
+            <h4>Sort and kind of place</h4>
+            <FilterBar f={f} showSearch={false} />
             <h4>Card size</h4>
             <DensityToggle />
             <div className="sheetAct">
@@ -151,7 +176,8 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       {items !== null && list.length === 0 && (
         <div className="panel empty">
           <svg className="sadBlob" viewBox="0 0 80 80" width="84" height="84" aria-hidden="true"><circle cx="40" cy="44" r="26" fill="none" stroke="#19d38e" strokeWidth="2" strokeDasharray="4 6" opacity=".6" /><circle cx="40" cy="44" r="15" fill="#19d38e" /><ellipse cx="34" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><ellipse cx="46" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><path d="M33.5 52q6.5-5 13 0" fill="none" stroke="#06121f" strokeWidth="2" strokeLinecap="round" /><path d="M50 36q3 4 0 7" fill="#7be8c2" opacity=".8" /></svg>
-          <b>Nothing live within {radius} miles right now</b>
+          <b>{type !== "all" ? `No ${type} within ${radius} miles right now` : `Nothing live within ${radius} miles right now`}</b>
+          {onlineN > 0 && <button type="button" className="smartAlt" onClick={() => navigate(`/online${cat !== "all" ? `?cat=${cat}` : ""}`)}><Globe size={18} aria-hidden="true" /><span><b>{onlineN} {type !== "all" ? type : "offers"} online</b> work anywhere in the UK</span></button>}
           <p className="sub" style={{ margin: "4px 0 10px" }}>Try a bigger distance. Know a free or cheap offer nearby? Add it and help your neighbours.</p>
           <div className="row"><button className="save" onClick={() => navigate("/submit")}>Add an offer</button>
             <button className="pill" onClick={() => setRadius(Math.min(50, radius < 5 ? 10 : radius < 25 ? 25 : 50))}>Search wider</button></div>
@@ -159,7 +185,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       )}
       <div className="cardGrid">
         {list.map((i, ix) => (
-          <Card key={i.id} art={arts.has(i.id)} item={i} hero={ix === 0} idx={ix} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+          <Card key={i.id} art={arts.has(i.id)} reason={f.sort === "best" && ix < 3 ? why(i, now) : undefined} item={i} hero={ix === 0} idx={ix} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
             onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
         ))}
       </div>

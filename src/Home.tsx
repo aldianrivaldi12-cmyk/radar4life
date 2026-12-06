@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Bell, Clock, Compass, Fuel, Globe, HandHeart, LocateFixed, Map as MapIcon, ShieldCheck, Store, Tag } from "lucide-react";
 import { LiveLeft } from "./live";
+import { daypart, forgetTaste, getTaste, score, tasteTotal, why } from "./smart";
 import { useOffers } from "./Pages";
 import { charSvg } from "./chars";
 import { RIGHTS } from "./rights";
@@ -35,9 +36,8 @@ function useCountUp(n: number) {
 function pickToday(items: Item[], now: number): Item[] {
   const seen = new Set<string>();
   const ok = items.filter(i => !i.online && i.endAt > now + 600 && !SHELF.test(`${i.title} ${i.placeName}`) && !seen.has(i.title + i.placeName) && !!seen.add(i.title + i.placeName));
-  const soon = ok.filter(i => i.endAt < now + 86400 * 1.5).sort((a, b) => a.endAt - b.endAt);
-  const rest = ok.filter(i => i.endAt >= now + 86400 * 1.5).sort((a, b) => (a.distanceMiles ?? 99) - (b.distanceMiles ?? 99));
-  return [...soon, ...rest].slice(0, 6);
+  const taste = getTaste(), lift = daypart(now).lift;
+  return ok.map(i => [i, score(i, now, taste, lift)] as const).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
 }
 
 export function HomePage({ geo }: { geo: Geo }) {
@@ -71,6 +71,15 @@ export function HomePage({ geo }: { geo: Geo }) {
     return () => { live = false; };
   }, [loc.lat, loc.lng]);
   const shown = today.slice(0, 3);
+  const dp = daypart(now);
+  // "For you": categories this phone opens and saves most. Stays on the device; Reset wipes it.
+  const [taste, setTaste] = useState(getTaste);
+  const forYou = useMemo(() => {
+    if (tasteTotal(taste) < 3) return [];
+    const liked = new Set(Object.entries(taste).filter(([, n]) => n >= 2).map(([c]) => c));
+    const seenT = new Set(today.map(i => i.id));
+    return local.filter(i => liked.has(i.category) && !seenT.has(i.id) && i.endAt > now).map(i => [i, score(i, now, taste, dp.lift)] as const).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
+  }, [taste, local, today, now, dp.lift]);
   const soon = today.find(i => i.startAt <= now && i.endAt - now < 86400);
 
   return (
@@ -127,7 +136,7 @@ export function HomePage({ geo }: { geo: Geo }) {
       </section>
 
       <section className="hSec" aria-labelledby="hToday">
-        <div className="hHead"><h3 id="hToday">Today near {loc.label}</h3><button type="button" className="hMore" onClick={() => navigate("/radar")}>See all <ArrowRight size={15} aria-hidden="true" /></button></div>
+        <div className="hHead"><h3 id="hToday">{dp.label} near {loc.label}</h3><button type="button" className="hMore" onClick={() => navigate("/radar")}>See all <ArrowRight size={15} aria-hidden="true" /></button></div>
         {items === null && <div className="hSkel" aria-hidden="true"><i /><i /><i /></div>}
         {items !== null && today.length === 0 && <p className="hEmpty">Nothing time-limited live near {loc.label} right now. The radar can look wider, and the Online tab has freebies and coupons for everyone.</p>}
         <div className="hList">
@@ -137,11 +146,30 @@ export function HomePage({ geo }: { geo: Geo }) {
               {i.valueLabel && <span className="hVal">{i.valueLabel}</span>}
               <b>{i.title}</b>
               <small>{i.placeName}{i.distanceMiles != null ? ` · ${i.distanceMiles.toFixed(1)} mi` : ""}</small>
+              <span className="hWhy">✦ {why(i, now)}</span>
               <em>{i.startAt > now ? formatStart(i.startAt) : <LiveLeft end={i.endAt} now={now} />}</em>
             </button>
           ))}
         </div>
       </section>
+
+      {forYou.length > 0 && (
+        <section className="hSec" aria-labelledby="hYou">
+          <div className="hHead"><h3 id="hYou">For you</h3><button type="button" className="hMore" onClick={() => { forgetTaste(); setTaste({}); }}>Reset</button></div>
+          <p className="hYouSub">Picked from what you open and save. Kept on this phone only.</p>
+          <div className="hList">
+            {forYou.map((i, k) => (
+              <button type="button" key={i.id} className="hCard" style={{ ["--c" as string]: COLORS[i.type] ?? "#1fc98b", ["--i" as string]: k }} onClick={() => navigate("/radar")}>
+                <span className="hIco" style={{ color: COLORS[i.type] ?? "#1fc98b" }} dangerouslySetInnerHTML={{ __html: charSvg(i.type, 40) }} />
+                {i.valueLabel && <span className="hVal">{i.valueLabel}</span>}
+                <b>{i.title}</b>
+                <small>{i.placeName}{i.distanceMiles != null ? ` · ${i.distanceMiles.toFixed(1)} mi` : ""}</small>
+                <span className="hWhy">✦ {why(i, now)}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="hSec" aria-labelledby="hDoors">
         <h3 id="hDoors" className="srOnly">More</h3>

@@ -874,3 +874,26 @@ html.noScroll,html.noScroll body{overflow:hidden}
 html[data-theme="dark"] .hVal{background:#19d38e;color:#04281c}
 .rTypes .pill.none:not(.on){opacity:.45}
 .offer.o3 .pnote{font-size:9.5px;padding:2px 7px;background:rgba(0,0,0,.45)}
+
+/* ===== Smart layer ===== */
+.smart{margin:2px 0 10px}
+.smartBox{display:flex;align-items:center;gap:10px;padding:0 8px 0 14px;min-height:50px;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 0 0 1.5px color-mix(in srgb,#19d38e 45%,transparent),0 14px 28px -20px rgba(11,122,86,.7);position:relative;overflow:hidden}
+.smartBox::before{content:"";position:absolute;inset:-1px;z-index:0;background:linear-gradient(110deg,transparent 30%,rgba(25,211,142,.14) 50%,transparent 70%);background-size:250% 100%;animation:smartShine 4.5s ease-in-out infinite;pointer-events:none}
+.smartBox>*{position:relative;z-index:1}
+.smartBox svg{color:#0b7a56;flex:none}
+.smartBox input{flex:1;min-width:0;border:0!important;box-shadow:none!important;background:transparent;padding:12px 0;font-size:16px;color:var(--ink)}
+.smartBox button{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:rgba(14,26,43,.07);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.smartGot,.smartTry{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:12.5px}
+.smartGot span{color:var(--muted);font-weight:650}
+.smartGot b{padding:4px 10px;border-radius:999px;background:#0e1a2b;color:#fff;font-weight:700;animation:pop .3s cubic-bezier(.3,1.6,.5,1) both}
+.smartGot b.w{background:var(--signal-soft);color:var(--signal-ink)}
+.smartTry button{border:1px dashed color-mix(in srgb,#19d38e 60%,transparent);background:transparent;color:var(--signal-ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
+@keyframes smartShine{0%,100%{background-position:120% 0}50%{background-position:-20% 0}}
+.whyPick{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:750;background:#0e1a2b;color:#9df0cd}
+.offer.o3.hasph .whyPick{background:rgba(255,255,255,.92);color:#0b5c3e}
+.hWhy{font-size:12px;font-weight:700;color:var(--signal-ink)}
+.hYouSub{margin:-6px 0 10px;font-size:13px;color:var(--muted)}
+.smartAlt{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0;padding:12px 14px;border-radius:16px;border:0;background:#0e1a2b;color:#c7d2df;text-align:left;font:inherit;font-size:14px;cursor:pointer}
+.smartAlt svg{color:#19d38e;flex:none}.smartAlt b{color:#fff}
+@media (prefers-reduced-motion:reduce){.smartBox::before,.smartGot b{animation:none}}
+.smartBox input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}

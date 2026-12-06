@@ -23,7 +23,7 @@ export function DensityToggle() {
 // A stand-in illustration repeated on every card of a category looks cheap, so only the first card of each kind gets one; real photos always show.
 export function artIds(list: Item[]): Set<number> {
   const seen = new Set<string>(), ok = new Set<number>();
-  for (const i of list) { const k = kindOf(i) + "|" + i.category; if (i.imageUrl || !seen.has(k)) { ok.add(i.id); seen.add(k); } }
+  for (const i of list) { if (i.imageUrl) continue; const k = kindOf(i) + "|" + i.category; if (!seen.has(k)) { ok.add(i.id); seen.add(k); } } // a real photo never needs the stand-in; if it fails to load, no stand-in either
   return ok;
 }
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };

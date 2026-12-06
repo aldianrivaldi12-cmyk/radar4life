@@ -32,5 +32,5 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 
 ## Seeing the site (do this, don't guess)
 - `npx vite build && python3 scripts/preview.py / /radar /fuel` renders iPhone, iPad and desktop side by side into /tmp/preview/*-sheet.png (add `--dark` for dark theme). Local mode uses demo data and blocks outside images.
-- `--live` shoots the real radar4life.com, but only once radar4life.com (and images.unsplash.com, upload.wikimedia.org) are allowed for the session in claude.ai Settings > Capabilities.
+- `--live` shoots the real radar4life.com, but only once radar4life.com (and images.unsplash.com, upload.wikimedia.org, commons.wikimedia.org: real venue photos come through commons Special:FilePath) are allowed for the session in claude.ai Settings > Capabilities.
 - It is Chromium with iPhone/iPad size, density, touch and user agent: close to Safari, not identical. WebKit cannot be downloaded here.

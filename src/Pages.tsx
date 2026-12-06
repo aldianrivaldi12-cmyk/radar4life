@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { BellRing, Check, Globe, ShieldCheck, Share2, Tag } from "lucide-react";
+import { BellRing, Check, Globe, MapPin, Radar as RadarIcon, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
 import { Card, DensityToggle } from "./Card";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
@@ -88,29 +88,63 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const f = useFilter(items, false);
   const base = useMemo(() => (items ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
   const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Radar view and filters stay out of the way: one row of kinds, everything else in a sheet from the bottom.
+  const [sheet, setSheet] = useState(false);
+  const [showScope, setShowScope] = useState(() => { try { return localStorage.getItem("r4l_scope") === "1"; } catch { return false; } });
+  const flipScope = () => { const v = !showScope; setShowScope(v); try { localStorage.setItem("r4l_scope", v ? "1" : "0"); } catch { /* storage blocked */ } };
+  const nActive = (cat !== "all" ? 1 : 0) + (f.active ? 1 : 0);
+  const counts = useMemo(() => { const m: Record<string, number> = {}; for (const i of items ?? []) m[i.type] = (m[i.type] ?? 0) + 1; return m; }, [items]);
+  useEffect(() => {
+    if (!sheet) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setSheet(false); };
+    window.addEventListener("keydown", k); document.documentElement.classList.add("noScroll");
+    return () => { window.removeEventListener("keydown", k); document.documentElement.classList.remove("noScroll"); };
+  }, [sheet]);
   return (
     <>
-      <Suspense fallback={<section className="scope" style={{ minHeight: "clamp(362px, calc(75vw + 92px), 482px)" }} aria-busy="true" />}><Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} loading={items === null} onRadius={setRadius} onPick={id => {
+      <div className="rTop">
+        <div className="rHead">
+          <h2>{items === null ? "Scanning…" : `${list.length} nearby`}</h2>
+          <button type="button" className="rLoc" onClick={() => setSheet(true)}><MapPin size={14} aria-hidden="true" />{loc.label} · {radius} mi</button>
+        </div>
+        <button type="button" className={"rIcon" + (showScope ? " on" : "")} onClick={flipScope} aria-pressed={showScope} aria-label={showScope ? "Hide radar" : "Show radar"}><RadarIcon size={20} aria-hidden="true" /></button>
+        <button type="button" className="rFilter" onClick={() => setSheet(true)}><SlidersHorizontal size={17} aria-hidden="true" />Filter{nActive > 0 && <u>{nActive}</u>}</button>
+      </div>
+      {error && <div className="err">{error}</div>}
+      {showScope && <Suspense fallback={<section className="scope" style={{ minHeight: "clamp(362px, calc(75vw + 92px), 482px)" }} aria-busy="true" />}><Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} loading={items === null} onRadius={setRadius} onPick={id => {
         setActiveId(id);
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
-      }} /></Suspense>
-      <div className="panel">
-        <div className="row"><b>{loc.label}</b>
-          <select aria-label="Search distance" value={radius} onChange={e => setRadius(Number(e.target.value))}>{[1, 3, 5, 10, 25, 50].map(r => <option key={r} value={r}>{r} mi</option>)}</select></div>
-        <div className="row" style={{ marginTop: 8 }}>
-          <button className="pill" onClick={shareGps} disabled={busy}>Use my location</button>
-          <form style={{ display: "flex", gap: 6 }} onSubmit={e => { e.preventDefault(); if (pc.trim()) lookupPostcode(pc.trim()); }}>
-            <input aria-label="Postcode" autoComplete="postal-code" value={pc} onChange={e => setPc(e.target.value)} placeholder="Postcode" size={9} />
-            <button className="pill" type="submit" disabled={busy}>Go</button>
-          </form>
+      }} /></Suspense>}
+      <div className="seg rTypes">{TYPES.map(t => <button key={t} className={"pill" + (t === type ? " on" : "")} onClick={() => setType(t)}>{cap(t)}{t !== "all" && counts[t] ? <small>{counts[t]}</small> : null}</button>)}</div>
+      {sheet && (
+        <div className="sheetBg" onClick={() => setSheet(false)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Filter offers" onClick={e => e.stopPropagation()}>
+            <div className="sheetGrab" aria-hidden="true" />
+            <div className="sheetHead"><h3>Filter</h3><button type="button" className="rIcon" onClick={() => setSheet(false)} aria-label="Close"><X size={18} aria-hidden="true" /></button></div>
+            <h4>Where</h4>
+            <div className="sheetLoc">
+              <button className="pill" onClick={shareGps} disabled={busy}><MapPin size={14} aria-hidden="true" /> Use my location</button>
+              <form onSubmit={e => { e.preventDefault(); if (pc.trim()) lookupPostcode(pc.trim()); }}>
+                <input aria-label="Postcode" autoComplete="postal-code" value={pc} onChange={e => setPc(e.target.value)} placeholder={`Postcode (now ${loc.label})`} />
+                <button className="pill" type="submit" disabled={busy}>Go</button>
+              </form>
+            </div>
+            <h4>Distance</h4>
+            <div className="chips wrapChips">{[1, 3, 5, 10, 25, 50].map(r => <button key={r} className={"pill" + (radius === r ? " on" : "")} onClick={() => setRadius(r)}>{r} mi</button>)}</div>
+            <h4>Category</h4>
+            <div className="chips wrapChips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
+            <h4>Search and sort</h4>
+            <FilterBar f={f} />
+            <h4>Card size</h4>
+            <DensityToggle />
+            <div className="sheetAct">
+              <button type="button" className="pill" onClick={() => { setCat("all"); f.reset(); }}>Clear</button>
+              <button type="button" className="save wide" onClick={() => setSheet(false)}>Show {list.length} {list.length === 1 ? "offer" : "offers"}</button>
+            </div>
+          </div>
         </div>
-        {error && <div className="err">{error}</div>}
-      </div>
-      <div className="seg">{TYPES.map(t => <button key={t} className={"pill" + (t === type ? " on" : "")} onClick={() => setType(t)}>{cap(t)}</button>)}</div>
-      <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
-      <FilterBar f={f} />
-      <div className="densityRow"><DensityToggle /></div>
-      {items !== null && <div className="fcount">{list.length} {list.length === 1 ? "result" : "results"}{f.active && <button onClick={f.reset}>Clear search</button>}</div>}
+      )}
+      {items !== null && f.active && <div className="fcount">{list.length} {list.length === 1 ? "result" : "results"}<button onClick={f.reset}>Clear search</button></div>}
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (
@@ -122,11 +156,13 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             <button className="pill" onClick={() => setRadius(Math.min(50, radius < 5 ? 10 : radius < 25 ? 25 : 50))}>Search wider</button></div>
         </div>
       )}
+      <div className="cardGrid">
+        {list.map((i, ix) => (
+          <Card key={i.id} item={i} hero={ix === 0} idx={ix} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+            onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
+        ))}
+      </div>
       <button className="pill sticker" onClick={() => navigate("/submit?type=clearance&cat=supermarket")}><Tag size={16} /> Spotted a yellow sticker? Tell the radar</button>
-      {list.map((i, ix) => (
-        <Card key={i.id} item={i} hero={ix === 0} idx={ix} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
-          onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
-      ))}
       <aside className="trustNote">
         <ShieldCheck size={22} />
         <div>
@@ -164,10 +200,12 @@ export function OnlinePage() {
           <button className="save" onClick={() => navigate("/submit?online=1")}>Add an online offer</button>
         </div>
       )}
+      <div className="cardGrid">
       {list.map(i => (
         <Card key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
       ))}
+      </div>
     </>
   );
 }
@@ -190,10 +228,12 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         </div>
       )}
       {saved.ids.length > 0 && items && items.length === 0 && <p className="sub">Your saved offers have ended.</p>}
+      <div className="cardGrid">
       {(items ?? []).map(i => (
         <Card key={i.id} item={i} now={now} saved reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
       ))}
+      </div>
     </>
   );
 }
@@ -382,10 +422,12 @@ export function BestPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <button className="save" onClick={share}><Share2 size={16} /> Share this list</button>
       {err && <p className="err">{err}</p>}
       {items === null && !err && <p className="sub">Scanning…</p>}
+      <div className="cardGrid">
       {top.map(i => (
         <Card key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
       ))}
+      </div>
     </>
   );
 }

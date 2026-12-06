@@ -52,6 +52,7 @@ export function FuelPage({ geo }: { geo: Geo }) {
       )}
       {res?.enabled && res.loading && <div className="panel"><b>First load in progress</b><p className="sub" style={{ margin: "4px 0 0" }}>The national price list is being downloaded. Check back in a little while.</p></div>}
       {res?.enabled && !res.loading && list.length === 0 && <div className="panel"><b>No prices within {radius} miles</b><p className="sub" style={{ margin: "4px 0 0" }}>Try a wider distance.</p></div>}
+      <div className="cardGrid">
       {list.map((s, i) => {
         const name = s.brand && !s.name.toLowerCase().includes(s.brand.toLowerCase()) ? `${s.brand} ${s.name}` : s.name;
         return (
@@ -72,6 +73,7 @@ export function FuelPage({ geo }: { geo: Geo }) {
           <a className="fcGo" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`}><Navigation size={15} aria-hidden="true" /> Directions</a>
         </article>
       );})}
+      </div>
       {res?.enabled && !res.loading && list.length > 0 && res.average != null && <p className="sub" style={{ marginTop: 12 }}>Average of the {res.count} forecourts found within {radius} miles: {res.average.toFixed(1)}p per litre.</p>}
       <p className="sub" style={{ marginTop: 14, fontSize: 12.5 }}>Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence v3.0</a>. Source: UK Government Fuel Finder. Prices are updated by forecourts and shown as they were reported; we are not paid by any fuel brand and do not rank by brand.</p>
     </>

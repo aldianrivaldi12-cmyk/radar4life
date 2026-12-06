@@ -81,14 +81,12 @@ export function HomePage({ geo }: { geo: Geo }) {
         <div className="hCopy">
           <p className="hPulse"><b /> {items === null ? "Scanning near you" : n > 0 ? <><em>{n}</em> live offers within 10 miles of {loc.label}</> : `Scanning around ${loc.label}`}</p>
           <h2 id="hTitle">Free and cheap, <span>near you.</span> <span>Today.</span></h2>
-          <p className="hLead">One live radar for free things, coupons, deals, clearance, events and fuel. No account. No cookies.</p>
+          <p className="hLead">Free things, coupons, deals, clearance, events and fuel. No account, no cookies.</p>
           <form className="hForm" onSubmit={scan}>
             <input aria-label="Your postcode" autoComplete="postal-code" placeholder="Your postcode" value={pc} onChange={e => setPc(e.target.value)} />
+            <button type="button" className="hLocBtn" onClick={gps} disabled={busy} aria-label="Use my location"><LocateFixed size={20} aria-hidden="true" /></button>
             <button type="submit" className="hGo" disabled={busy}>Scan <ArrowRight size={18} aria-hidden="true" /></button>
           </form>
-          <div className="hRow">
-            <button type="button" className="hGps" onClick={gps} disabled={busy}><LocateFixed size={16} aria-hidden="true" /> Use my location</button>
-          </div>
           {error && <p className="hErr" role="alert">{error}</p>}
         </div>
         <div className="hStage" aria-hidden="true">

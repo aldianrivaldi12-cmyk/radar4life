@@ -9,7 +9,7 @@ Writes /tmp/preview/<page>-<device>.png and /tmp/preview/<page>-sheet.png (all t
 Local mode needs `npx vite build` first; it serves dist/ itself and answers /api/* with demo data, so numbers are not real.
 Rendering is Chromium with each device's size, pixel density, touch and user agent. It is close to Safari, not identical.
 """
-import json, subprocess, sys, time, socket, os
+import sys, time, socket
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw
@@ -45,6 +45,20 @@ def demo(now):
     return {"items": items, "online": online, "fuel": {"enabled": True, "count": 3, "average": 140.3, "stations": st},
             "stats": {"total": 1243, "online": 312, "local": 931, "byCategory": {"family": {"local": 41, "online": 3}, "fuel": {"local": 96, "online": 0}}}}
 
+def serve(root, port):
+    """Serve dist/ in a thread; unknown paths get index.html, like the Worker does for app routes."""
+    import threading, http.server, functools
+    class H(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def send_head(self):
+            path = Path(self.translate_path(self.path.split("?")[0]))
+            if not path.exists() or path.is_dir() and not (path / "index.html").exists():
+                self.path = "/index.html"
+            return super().send_head()
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(H, directory=str(root)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
 def free_port():
     s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
 
@@ -57,11 +71,8 @@ def main():
         base = "https://radar4life.com"
     else:
         if not (ROOT / "dist" / "index.html").exists(): sys.exit("Run `npx vite build` first.")
-        port = free_port(); base = f"http://localhost:{port}"
-        srv = subprocess.Popen(["npx", "vite", "preview", "--port", str(port), "--strictPort"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        for _ in range(40):
-            try: socket.create_connection(("127.0.0.1", port), timeout=0.3).close(); break
-            except OSError: time.sleep(0.25)
+        port = free_port(); base = f"http://127.0.0.1:{port}"
+        srv = serve(ROOT / "dist", port)
     data = demo(int(time.time()))
 
     def route(r):
@@ -82,7 +93,11 @@ def main():
                 c = b.new_context(**dev, reduced_motion="no-preference")
                 c.add_init_script(f"try{{localStorage.setItem('r4l_onboarded','1');localStorage.setItem('r4l-theme','{'dark' if dark else 'light'}')}}catch(e){{}}")
                 pg = c.new_page(); pg.route("**/*", route)
-                pg.goto(base + page, wait_until="domcontentloaded")
+                for tries in range(5):
+                    try: pg.goto(base + page, wait_until="domcontentloaded"); break
+                    except Exception:
+                        if tries == 4: raise
+                        time.sleep(1)
                 pg.wait_for_timeout(2600)  # let entrance animations finish
                 f = OUT / f"{page.strip('/').replace('/', '_') or 'home'}-{name}{'-dark' if dark else ''}.png"
                 pg.screenshot(path=str(f), full_page=False)
@@ -98,7 +113,7 @@ def main():
             sp = OUT / f"{page.strip('/').replace('/', '_') or 'home'}-sheet{'-dark' if dark else ''}.png"
             sheet.save(sp); print(sp)
         b.close()
-    if srv: srv.terminate()
+    if srv: srv.shutdown()
 
 if __name__ == "__main__":
     main()

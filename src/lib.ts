@@ -122,7 +122,10 @@ export async function report(itemId: number) {
   await fetch("/api/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId, deviceId: deviceId() }) });
 }
 
-export function navigate(p: string) { window.history.pushState({}, "", p); window.dispatchEvent(new PopStateEvent("popstate")); window.scrollTo(0, 0); }
+// Each in-app step remembers how deep it is, so a Back button knows whether there is an earlier screen of ours to return to.
+export const canGoBack = () => ((window.history.state as { n?: number } | null)?.n ?? 0) > 0;
+export function goBack() { if (canGoBack()) window.history.back(); else navigate("/"); }
+export function navigate(p: string) { window.history.pushState({ n: ((window.history.state as { n?: number } | null)?.n ?? 0) + 1 }, "", p); window.dispatchEvent(new PopStateEvent("popstate")); window.scrollTo(0, 0); }
 
 export async function fetchOnline(): Promise<Item[]> {
   const r = await fetch("/api/items?online=1");

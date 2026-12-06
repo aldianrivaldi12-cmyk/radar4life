@@ -110,9 +110,19 @@ async function chunked(env: Env, stmts: D1PreparedStatement[]) {
 type Phase = { phase: "info" | "prices" | "done"; batch: number };
 const ymd = (t: number) => new Date(t * 1000).toISOString().replace("T", " ").slice(0, 19);
 
+// The government data has the odd wrong coordinate (a station with an Armagh postcode placed in Sussex). Once a day, a station far from every
+// other station in its own postcode area is hidden until the data is fixed. Only gross errors are caught, not small ones.
+async function fuelIntegrity(env: Bag) {
+  const last = parseInt((await getState(env, "integrity")) ?? "0", 10);
+  if (now() - last < 86400) return;
+  const area = "CASE WHEN substr(postcode,2,1) BETWEEN '0' AND '9' THEN substr(postcode,1,1) ELSE substr(postcode,1,2) END";
+  const base = `SELECT node_id,lat,lng,${area} area FROM fuel_station WHERE closed=0 AND lat IS NOT NULL AND postcode<>''`;
+  await env.DB.prepare(`UPDATE fuel_station SET closed=1 WHERE node_id IN (SELECT a.node_id FROM (${base}) a JOIN (SELECT area, AVG(lat) la, AVG(lng) ln FROM (${base}) GROUP BY area HAVING COUNT(*)>=5) m ON a.area=m.area WHERE ABS(a.lat-m.la)>2.5 OR ABS(a.lng-m.ln)>4)`).run();
+  await setState(env, "integrity", String(now()));
+}
 export async function syncFuel(env: Bag) {
   if (!fuelEnabled(env)) return null;
-  try { return await syncFuelInner(env); } catch (e) {
+  try { const r = await syncFuelInner(env); await fuelIntegrity(env).catch(() => {}); return r; } catch (e) {
     // Being told to slow down is not a failure: progress is saved batch by batch and the next run carries on.
     if (e instanceof Slow) { await env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,0,0,1,?)").bind(now(), e.message.slice(0, 250)).run(); return null; }
     throw e;

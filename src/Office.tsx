@@ -306,8 +306,8 @@ export function OfficePage() {
         <div className="ofClock" aria-label="London time">{time}<small>London - {day ? "day shift" : "night shift"}</small></div>
       </header>
       <div className="ofBoard" aria-live="polite">
-        <a href="/"><b>{live}</b><span>live offers</span></a>
-        <a href="/fuel"><b>{data ? data.fuel.stations.toLocaleString() : "-"}</b><span>fuel stations</span></a>
+        <a href="/" target="_blank" rel="noreferrer"><b>{live}</b><span>live offers</span></a>
+        <a href="/fuel" target="_blank" rel="noreferrer"><b>{data ? data.fuel.stations.toLocaleString() : "-"}</b><span>fuel stations</span></a>
         <button onClick={() => data?.community ? jump("ofReview") : jump("ofMachines")}><b>{data ? (data.community ? data.community.pendingSubmissions : data.machines.filter(m => m.state === "working").length) : "-"}</b><span>{data?.community ? "waiting review" : "machines working"}</span></button>
         <button className={problems ? "bad" : looks ? "warn" : "ok"} onClick={() => jump("ofBrain")}><b>{problems || looks || "0"}</b><span>{problems ? "problems" : looks ? "to look at" : "problems"}</span></button>
       </div>
@@ -374,7 +374,7 @@ export function OfficePage() {
               {a.run?.map(([id, label]) => <button key={label} className="ofOk" disabled={!data?.admin} title={data?.admin ? "" : "Log in first"} onClick={() => act("/api/admin/office/run", { id }, `${label}: started. Refreshing in a few seconds.`, 5000)}>{label}</button>)}
               {a.test && data?.admin && pushOn && <button className="ofOk" onClick={() => act("/api/admin/office/test-push", {}, "Test alert sent.")}>Send test alert</button>}
               {a.jump && <button className="ofNo" onClick={() => jump(a.jump![0])}>{a.jump[1]}</button>}
-              {a.links?.map(([u, label]) => <a key={label} className="ofLink" href={u} {...(u.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>{label}</a>)}
+              {a.links?.map(([u, label]) => <a key={label} className="ofLink" href={u} target="_blank" rel="noreferrer">{label}</a>)}
               {a.logout && data?.admin && <button className="ofNo" onClick={logout}>Log out of this device</button>}
             </div>); })()}
           {!data?.admin && ACTIONS[sel.name]?.run && <div className="ofLine">Log in above to use the green buttons.</div>}

@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Radar, Home, Globe, Bookmark, Compass, Sun, Moon } from "lucide-react";
+import { Radar, Home, Globe, Bookmark, Compass, Sun, Moon, ChevronLeft } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
 import { cityFor } from "./cities";
 import { HomePage } from "./Home";
 import { FuelPage } from "./Fuel";
 import { Onboarding } from "./Onboarding";
 import { ExplorePage } from "./Explore";
-import { trackView, useLocation } from "./lib";
+import { goBack, navigate, trackView, useLocation } from "./lib";
 import { AccountChip, AccountPage } from "./Account";
 import { AboutPage, ContactPage, HowPaidPage, InsightsPage, NewsletterPage, PrivacyPage, RightsPage, SubmitPage, TermsPage, VenuesPage } from "./Info";
 import { getTheme, setTheme, type Theme } from "./theme";
@@ -29,17 +29,20 @@ const TABS = [["/", Home, "Home"], ["/radar", Radar, "Radar"], ["/explore", Comp
 export default function App() {
   const clean = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
   const [path, setPath] = useState(clean(window.location.pathname));
+  const [, redraw] = useState(0);
   const real = useLocation();
   const city = cityFor(path);
   const geo = city ? { ...real, loc: { lat: city.lat, lng: city.lng, label: city.name } } : real;
   useEffect(() => { if (city) document.title = `Free and cheap things in ${city.name} today | Radar4Life`; }, [city]);
   useEffect(() => { trackView(path); }, [path]);
-  useEffect(() => { const on = () => setPath(clean(window.location.pathname)); window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
-  const go = (p: string) => { window.history.pushState({}, "", p); setPath(p); window.scrollTo(0, 0); };
+  useEffect(() => { const on = () => { setPath(clean(window.location.pathname)); redraw(n => n + 1); }; window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
+  const go = (p: string) => navigate(p);
+  // Installed to the Home Screen there is no browser Back button, so every screen below the five tabs gets one.
+  const showBack = path !== "/" && (!TABS.some(t => t[0] === path) || window.location.search !== "");
   return (
     <div className="wrap">
       <a className="skip" href="#main">Skip to content</a>
-      <div className="brand"><img className="brandLogo" src="/logo-mark.svg" alt="" width="36" height="36" /><h1>Radar4Life</h1><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
+      <div className="brand">{showBack && <button type="button" className="backBtn" aria-label="Back" onClick={goBack}><ChevronLeft size={22} aria-hidden="true" /></button>}<img className="brandLogo" src="/logo-mark.svg" alt="" width="36" height="36" /><h1>Radar4Life</h1><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
       {path !== "/" && <p className="sub">Free and cheap, near you, right now.</p>}
       <main id="main" tabIndex={-1}>
       {path === "/" ? <HomePage geo={geo} />  : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}

@@ -638,3 +638,6 @@ html[data-theme="light"] .offer.o3.photo{display:flex}
 .hRings i:nth-child(1){animation:hPing 5s ease-out infinite}.hRings i:nth-child(2){animation:hPing 5s ease-out 1.6s infinite}
 .hSweep{background:conic-gradient(from 0deg,transparent 0 70%,rgba(25,211,142,.14) 90%,rgba(25,211,142,.7) 100%)}
 @media (prefers-reduced-motion:reduce){.hList{scroll-behavior:auto}}
+
+.backBtn{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--line,rgba(120,140,170,.35));background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer;margin-left:-6px}
+.backBtn:active{transform:scale(.94)}

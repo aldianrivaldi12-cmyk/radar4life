@@ -25,7 +25,7 @@ export function FuelPage({ geo }: { geo: Geo }) {
   const cheapest = list[0]?.pence;
   return (
     <>
-      <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><FuelIcon size={22} aria-hidden="true" /> Cheapest fuel near {loc.label}</h2>
+      <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><FuelIcon size={22} aria-hidden="true" /> Cheapest fuel {/^near/i.test(loc.label) ? loc.label.toLowerCase() : `near ${loc.label}`}</h2>
       <p className="sub">Petrol and diesel prices reported by UK forecourts to the government's Fuel Finder scheme. Always check the price at the pump.</p>
       <div className="chips" role="group" aria-label="Fuel type">
         <button className={"pill" + (fuel === "e10" ? " on" : "")} onClick={() => setFuel("e10")}>Petrol (E10)</button>

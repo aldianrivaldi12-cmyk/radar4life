@@ -12,6 +12,8 @@ export const OFFICE_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS office_push (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at INTEGER NOT NULL)`,
 ];
 
+// Which machine owns which source in source_runs: the map reader runs OpenStreetMap and the curated list, the pump runs fuel, the collector runs everything else.
+export const MACHINE_OF = (source: string) => (source === "osm" || source === "curated" ? "mapper" : source === "fuel" ? "pump" : "collector");
 type Machine = { id: string; name: string; job: string; every: number; minutes: number[]; dept: string };
 export const MACHINES: Machine[] = [
   { id: "collector", name: "Collector", job: "Pulls offers from OpenActive and the curated lists", every: 30, minutes: [0, 30], dept: "Data Sources" },
@@ -98,7 +100,7 @@ export async function officeTick(env: Env) {
   ]);
   const evs: Ev[] = [];
   for (const r of runs.results ?? []) {
-    const bad = r.error && !r.error.startsWith("429") && t - r.ran_at < 6 * 3600;
+    const bad = r.error && !r.error.includes("429") && t - r.ran_at < 6 * 3600;
     evs.push(bad ? { key: `src:${r.source}`, dept: "Data Sources", level: "bad", text: `${r.source} failed: ${r.error!.slice(0, 70)}` } : { key: `src:${r.source}`, clear: true, dept: "Data Sources", okText: `${r.source} is running cleanly again` });
   }
   const quiet = health.filter(h => h.source !== "manual").filter(h => h.lastCleanRunAgoHours === null || h.lastCleanRunAgoHours > 3).map(h => h.source);
@@ -157,7 +159,7 @@ type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 export async function officeFeed(env: Env, admin: boolean) {
   const t = now(), d7 = new Date(Date.now() - 7 * 86400e3).toISOString().slice(0, 10);
   const one = async (sql: string, ...a: unknown[]) => (await env.DB.prepare(sql).bind(...a).first<Row>()) ?? {};
-  const [fuel, fuelRun, fuelState, curated, runs, stamps, log, active, health] = await Promise.all([
+  const [fuel, fuelRun, fuelState, curated, runs, stamps, log, hist, active, health] = await Promise.all([
     one("SELECT COUNT(*) n, SUM(e10 IS NOT NULL) e10, SUM(b7 IS NOT NULL) b7 FROM fuel_station"),
     one("SELECT ran_at, fetched, saved, skipped, error FROM source_runs WHERE source='fuel' ORDER BY id DESC LIMIT 1"),
     one("SELECT v FROM fuel_state WHERE k='phase'"),
@@ -165,14 +167,15 @@ export async function officeFeed(env: Env, admin: boolean) {
     env.DB.prepare("SELECT source, ran_at, error FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY source)").all<Row>(),
     env.DB.prepare("SELECT k, v FROM office_state WHERE k LIKE 'run:%'").all<Row>(),
     env.DB.prepare("SELECT ts, dept, level, text FROM office_log ORDER BY id DESC LIMIT 30").all<Row>(),
+    env.DB.prepare("SELECT source, ran_at, fetched, saved, error FROM source_runs ORDER BY id DESC LIMIT 60").all<Row>(),
     env.DB.prepare("SELECT k, v FROM office_state WHERE k LIKE 'ev:%' OR k LIKE 'pause:%'").all<Row>(),
     sourceHealth(env),
   ]);
   const last = new Map((stamps.results ?? []).map(r => [String(r.k).slice(4), parseInt(r.v, 10)]));
   last.set("pump", Math.max(fuelRun.ran_at ?? 0, last.get("pump") ?? 0) || 0);
   for (const r of runs.results ?? []) {
-    if (r.source === "osm") last.set("mapper", Math.max(last.get("mapper") ?? 0, r.ran_at));
-    if (r.source === "curated") last.set("collector", Math.max(last.get("collector") ?? 0, r.ran_at));
+    const id = MACHINE_OF(r.source);
+    if (id !== "pump") last.set(id, Math.max(last.get(id) ?? 0, r.ran_at));
   }
   const paused = new Set((active.results ?? []).filter(r => String(r.k).startsWith("pause:")).map(r => String(r.k).slice(6)));
   const machines = MACHINES.map(m => {
@@ -180,7 +183,10 @@ export async function officeFeed(env: Env, admin: boolean) {
     return { id: m.id, name: m.name, job: m.job, dept: m.dept, everyMinutes: m.every, lastRunAt: l, nextRunAt: nextRun(m.minutes, t), paused: paused.has(m.id), state: paused.has(m.id) ? "paused" : age === null ? "waiting" : age < m.every * 60 * 0.5 ? "working" : age < m.every * 60 * 1.7 ? "idle" : "late" };
   });
   const priorities = (active.results ?? []).filter(r => String(r.k).startsWith("ev:")).map(r => ({ key: String(r.k).slice(3), parts: String(r.v).split("|") })).map(({ key, parts: [level, ...rest] }) => ({ key, level, text: rest.join("|") })).sort((a, b) => (a.level === "bad" ? 0 : 1) - (b.level === "bad" ? 0 : 1)).slice(0, 4);
+  const history: Record<string, Row[]> = {};
+  for (const r of hist.results ?? []) { const id = MACHINE_OF(String(r.source)); (history[id] ??= []).length < 5 && history[id].push({ source: r.source, ranAt: r.ran_at, fetched: r.fetched, saved: r.saved, error: r.error ? String(r.error).slice(0, 70) : null }); }
   const out: Row = {
+    history,
     at: t, health, machines, priorities, log: log.results ?? [], admin,
     fuel: { stations: fuel.n ?? 0, withE10: fuel.e10 ?? 0, withB7: fuel.b7 ?? 0, loading: !!fuelState.v, lastRunAt: fuelRun.ran_at ?? null, lastError: fuelRun.error ?? null },
     research: { curatedLive: curated.n ?? 0, curatedExpiringIn3Days: curated.soon ?? 0 },

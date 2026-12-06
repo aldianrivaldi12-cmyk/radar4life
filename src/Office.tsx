@@ -6,6 +6,7 @@ type Data = {
   at: number; health: { source: string; live: number; expiringIn7Days: number; newestCheckAgoHours: number; lastCleanRunAgoHours: number | null }[];
   admin: boolean;
   machines: { id: string; name: string; job: string; dept: string; everyMinutes: number; lastRunAt: number | null; nextRunAt: number; paused: boolean; state: "working" | "idle" | "late" | "waiting" | "paused" }[];
+  history?: Record<string, { source: string; ranAt: number; fetched: number; saved: number; error: string | null }[]>;
   priorities: { key: string; level: string; text: string }[];
   jobsDone?: string[]; trend?: { day: string; n: number }[]; pushDevices?: number; pushReady?: boolean; errors?: { ts: number; text: string }[];
   log: { ts: number; dept: string; level: string; text: string }[];
@@ -36,11 +37,30 @@ const JOBS: { id: string; text: string }[] = [
   { id: "muse-draft", text: "Read Muse's outreach draft before anything is sent" },
 ];
 
+// What each department can do from its sheet: start a machine (needs the admin login) or open the place where the work happens.
+type Act = { run?: [string, string][]; links?: [string, string][]; jump?: [string, string]; logout?: boolean; test?: boolean };
+const GH = "https://github.com/aldianrivaldi12-cmyk/radar4life", CF = "https://dash.cloudflare.com";
+const ACTIONS: Record<string, Act> = {
+  "CEO Office": { run: [["brain", "Run Office Brain"]], jump: ["ofCork", "Founder jobs"], test: true },
+  "Data Sources": { run: [["collector", "Run collector"], ["mapper", "Run map reader"], ["pump", "Run fuel pump"]], links: [["/fuel", "Open fuel page"]] },
+  "Research and Verification": { run: [["mapper", "Re-check curated offers"]] },
+  "Quality": { run: [["janitor", "Run janitor"], ["watch", "Run watchtower"]], links: [["/api/health?full=1", "Open health report"]] },
+  "Community": { jump: ["ofReview", "Open review desk"], links: [["/submit", "Open submit page"]] },
+  "Growth and SEO": { run: [["alerts", "Send alerts now"]], links: [["https://search.google.com/search-console", "Search Console"], ["/sitemap.xml", "Open sitemap"]] },
+  "Revenue": { links: [["https://www.awin.com/gb", "Awin"], ["https://platform.webgains.io/", "Webgains"], ["https://app.impact.com/", "Impact"]] },
+  "Product": { links: [["/", "Open website"], ["/fuel", "Open fuel"], ["/free-help", "Open free help"]] },
+  "Engineering": { run: [["brain", "Run health check"]], links: [[GH, "GitHub"], [CF, "Cloudflare"], ["https://sentry.io/", "Sentry"]] },
+  "Web Design": { links: [["/", "Website"], ["/fuel", "Fuel page"], ["/office", "This office"]] },
+  "Outreach": { links: [["https://mail.google.com/mail/u/0/#drafts", "Open Gmail drafts"]] },
+  "Legal and Privacy": { links: [["/privacy", "Privacy page"], ["https://ico.org.uk/for-organisations/data-protection-fee/", "ICO fee"]] },
+  "Security": { links: [[CF, "Cloudflare secrets"]], logout: true },
+};
+
 function build(d: Data): Card[] {
   const stale = d.health.filter(h => h.lastCleanRunAgoHours === null || h.lastCleanRunAgoHours > 3);
   // A "429" from the fuel service is a pause (the next run continues), not a failure.
-  const failing = d.runs.filter(r => r.error && !r.error.startsWith("429") && r.ran_at > d.at - 3 * 3600);
-  const fuelTone: Tone = d.fuel.lastError && !d.fuel.lastError.startsWith("429") ? "bad" : d.fuel.loading ? "warn" : d.fuel.stations > 0 ? "ok" : "warn";
+  const failing = d.runs.filter(r => r.error && !r.error.includes("429") && r.ran_at > d.at - 3 * 3600);
+  const fuelTone: Tone = d.fuel.lastError && !d.fuel.lastError.includes("429") ? "bad" : d.fuel.loading ? "warn" : d.fuel.stations > 0 ? "ok" : "warn";
   const dataTone: Tone = failing.length || stale.length ? "bad" : fuelTone === "ok" ? "ok" : "warn";
   const live = d.health.reduce((a, h) => a + h.live, 0);
   const news = (h: number) => (h < 1 ? "under an hour" : `${Math.round(h)} h`);
@@ -205,7 +225,7 @@ const quick = (key: string): { label: string; run?: string } | null =>
   key.startsWith("src:") || key.startsWith("quality:") || key.startsWith("research:") ? { label: "Run collector", run: "collector" } : key === "community:pending" ? { label: "Review now" } : key === "fuel:state" ? { label: "Run fuel pump", run: "pump" } : null;
 
 export function OfficePage() {
-  const [token] = useState(() => { try { return localStorage.getItem("r4l_admin") || ""; } catch { return ""; } });
+  const [token, setToken] = useState(() => { try { return localStorage.getItem("r4l_admin") || ""; } catch { return ""; } });
   const [data, setData] = useState<Data | null>(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -216,6 +236,8 @@ export function OfficePage() {
   const [armed, setArmed] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const [pushOn, setPushOn] = useState<boolean | null>(null);
+  const [pw, setPw] = useState("");
+  const [loadedAt, setLoadedAt] = useState(0);
   const [done, setDone] = useState<string[]>(() => { try { return (JSON.parse(localStorage.getItem("r4l_office_done") || "[]") as string[]).filter(x => JOBS.some(j => j.id === x)); } catch { return []; } });
   useEffect(() => { const i = setInterval(() => setClock(new Date()), 1000); return () => clearInterval(i); }, []);
   const api = useCallback((path: string, body?: unknown) => fetch(path, {
@@ -223,7 +245,7 @@ export function OfficePage() {
     headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body),
   }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); return d; }), [token]);
   const load = useCallback(() => fetch("/api/office", { headers: token ? { authorization: `Bearer ${token}` } : {}, cache: "no-store" })
-    .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); setData(d); setErr(""); if (d.admin) { setDone(d.jobsDone ?? []); api("/api/admin/submissions").then(x => setSubs(x.submissions ?? [])).catch(() => {}); api("/api/admin/items").then(x => setBad((x.items ?? []).filter((i: Row) => i.reportCount > 0))).catch(() => {}); } })
+    .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); setData(d); setErr(""); setLoadedAt(Math.floor(Date.now() / 1000)); if (d.admin) { setDone(d.jobsDone ?? []); api("/api/admin/submissions").then(x => setSubs(x.submissions ?? [])).catch(() => {}); api("/api/admin/items").then(x => setBad((x.items ?? []).filter((i: Row) => i.reportCount > 0))).catch(() => {}); } })
     .catch(e => setErr(e.message)), [token, api]);
   // The office refreshes itself every minute while the page is open, and again when you come back to it.
   useEffect(() => {
@@ -234,6 +256,18 @@ export function OfficePage() {
     return () => { clearInterval(i); document.removeEventListener("visibilitychange", v); };
   }, [load]);
   useEffect(() => { if ("serviceWorker" in navigator && "PushManager" in window) navigator.serviceWorker.getRegistration().then(r => r?.pushManager.getSubscription()).then(x => setPushOn(!!x)).catch(() => setPushOn(false)); else setPushOn(null); }, [data?.admin]);
+  // Log in inside the Office itself: a Home Screen app keeps its own storage, so logging in on the Admin page in Safari does not carry over.
+  const login = async () => {
+    try {
+      const r = await fetch("/api/admin/check", { headers: { authorization: `Bearer ${pw.trim()}` } });
+      if (!r.ok) { setNote(r.status === 429 ? "Too many wrong tries. Wait a while." : "Wrong admin token."); return; }
+      try { localStorage.setItem("r4l_admin", pw.trim()); } catch { /* ignore */ }
+      setToken(pw.trim()); setPw(""); setNote("Logged in.");
+    } catch { setNote("Could not reach the server."); }
+  };
+  const logout = () => { try { localStorage.removeItem("r4l_admin"); } catch { /* ignore */ } setToken(""); setSubs([]); setBad([]); setNote("Logged out of this device."); };
+  const syncAll = async () => { setNote("Starting every machine..."); for (const id of ["collector", "mapper", "pump", "janitor", "watch", "brain"]) await api("/api/admin/office/run", { id }).catch(() => {}); setNote("All machines started. Refreshing shortly."); setTimeout(() => load(), 6000); };
+  const jump = (id: string) => { setOpen(null); setMach(null); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
   const act = async (path: string, body: unknown, msg: string, wait = 0) => { try { await api(path, body); setNote(msg); setTimeout(() => load(), wait); } catch (e) { setNote((e as Error).message); } };
   const review = async (id: number, action: string) => { await act("/api/admin/submission", { id, action }, action === "approve" ? "Published." : "Rejected."); setSubs(subs.filter(x => x.id !== id)); };
   const fixItem = async (id: number, action: string) => { if (action === "delete" && armed !== id) { setArmed(id); return; } setArmed(null); await act("/api/admin/action", { id, action }, action === "delete" ? "Deleted." : "Rechecked."); setBad(bad.filter(x => x.id !== id)); };
@@ -272,19 +306,21 @@ export function OfficePage() {
         <div className="ofClock" aria-label="London time">{time}<small>London - {day ? "day shift" : "night shift"}</small></div>
       </header>
       <div className="ofBoard" aria-live="polite">
-        <div><b>{live}</b><span>live offers</span></div>
-        <div><b>{data ? data.fuel.stations.toLocaleString() : "-"}</b><span>fuel stations</span></div>
-        <div><b>{data ? (data.community ? data.community.pendingSubmissions : data.machines.filter(m => m.state === "working").length) : "-"}</b><span>{data?.community ? "waiting review" : "machines working"}</span></div>
-        <div className={problems ? "bad" : looks ? "warn" : "ok"}><b>{problems || looks || "0"}</b><span>{problems ? "problems" : looks ? "to look at" : "problems"}</span></div>
+        <a href="/"><b>{live}</b><span>live offers</span></a>
+        <a href="/fuel"><b>{data ? data.fuel.stations.toLocaleString() : "-"}</b><span>fuel stations</span></a>
+        <button onClick={() => data?.community ? jump("ofReview") : jump("ofMachines")}><b>{data ? (data.community ? data.community.pendingSubmissions : data.machines.filter(m => m.state === "working").length) : "-"}</b><span>{data?.community ? "waiting review" : "machines working"}</span></button>
+        <button className={problems ? "bad" : looks ? "warn" : "ok"} onClick={() => jump("ofBrain")}><b>{problems || looks || "0"}</b><span>{problems ? "problems" : looks ? "to look at" : "problems"}</span></button>
       </div>
-      {data && !data.admin && <div className="ofNote"><b>Private numbers are locked</b><p>Machines and the log are public numbers only. Log in once on the Admin page to unlock community, growth and revenue.</p><a href="/admin">Open Admin</a></div>}
+      {data && !data.admin && <form className="ofNote" onSubmit={e => { e.preventDefault(); login(); }}><b>Log in to unlock the buttons</b><p>Machines and the log are public numbers only. Your admin token unlocks Run now, Pause, the review desk, phone alerts and private numbers. Type it yourself; it stays on this device.</p>
+        <input type="password" autoComplete="current-password" name="admintoken" placeholder="Admin token" value={pw} onChange={e => setPw(e.target.value)} aria-label="Admin token" /><button type="submit" className="ofOk" disabled={!pw.trim()}>Log in</button></form>}
+      {data?.admin && <div className="ofBar2"><button className="ofOk" onClick={syncAll}>Sync everything now</button><button className="ofNo" onClick={() => load()}>Refresh</button><small>Updated {ago(Math.max(0, nowSec - loadedAt))}</small></div>}
       {err && <p className="ofErr">{err}</p>}
       {!data && !err && <p className="ofHint">Opening the doors…</p>}
-      {data && data.priorities.length > 0 && <div className="ofBrain"><b>Office Brain: top priorities</b>{data.priorities.map((p, i) => { const a = quick(p.key ?? ""); return <div key={i} className={"ofPri " + p.level}><i /><span>{p.text}</span>{data.admin && a && <button className="ofGo" onClick={() => a.run ? act("/api/admin/office/run", { id: a.run }, `${a.label} started.`, 5000) : document.getElementById("ofReview")?.scrollIntoView({ behavior: "smooth" })}>{a.label}</button>}</div>; })}</div>}
-      {data && data.priorities.length === 0 && <div className="ofBrain calm"><b>Office Brain</b><div className="ofPri ok"><i />All clear. Nothing needs attention right now.</div></div>}
+      {data && data.priorities.length > 0 && <div className="ofBrain" id="ofBrain"><b>Office Brain: top priorities</b>{data.priorities.map((p, i) => { const a = quick(p.key ?? ""); return <div key={i} className={"ofPri " + p.level}><i /><span>{p.text}</span>{data.admin && a && <button className="ofGo" onClick={() => a.run ? act("/api/admin/office/run", { id: a.run }, `${a.label} started.`, 5000) : document.getElementById("ofReview")?.scrollIntoView({ behavior: "smooth" })}>{a.label}</button>}</div>; })}</div>}
+      {data && data.priorities.length === 0 && <div className="ofBrain calm" id="ofBrain"><b>Office Brain</b><div className="ofPri ok"><i />All clear. Nothing needs attention right now.</div></div>}
       {ceo && (
         <>
-          <h2 className="ofFloor">Machine room: runs by itself</h2>
+          <h2 className="ofFloor" id="ofMachines">Machine room: runs by itself</h2>
           <div className="ofMGrid">{data!.machines.map(m => <Machine key={m.id} m={m} now={nowSec} fuelPct={m.id === "pump" ? fuelPct : null} onOpen={() => { setOpen(null); setMach(mach === m.id ? null : m.id); }} />)}</div>
           <h2 className="ofFloor">Top floor</h2>
           <Room c={ceo} wide day={day} busy={busy} open={open === ceo.name} onOpen={() => { setMach(null); setOpen(open === ceo.name ? null : ceo.name); }} />
@@ -311,7 +347,7 @@ export function OfficePage() {
         <div className="ofLog">{data.log.slice(0, 12).map((l, i) => <div key={i} className={"ofLogRow " + l.level}><i /><span><b>{l.dept}</b> {l.text}</span><time>{ago(Math.max(0, nowSec - l.ts))}</time></div>)}</div>
       </>)}
       <h2 className="ofFloor">Notice board: founder jobs</h2>
-      <div className="ofCork">
+      <div className="ofCork" id="ofCork">
         {JOBS.map(j => (
           <label key={j.id} className={"ofNoteCard" + (done.includes(j.id) ? " done" : "")}>
             <input type="checkbox" checked={done.includes(j.id)} onChange={() => tick(j.id)} /><span>{j.text}</span>
@@ -325,6 +361,7 @@ export function OfficePage() {
           <p>{selM.job}. Belongs to {selM.dept}.</p>
           <div className="ofLine">{selM.lastRunAt ? `Last ran ${ago(Math.max(0, nowSec - selM.lastRunAt))}` : "No run recorded yet. It records itself after the next scheduled run."}</div>
           <div className="ofLine">Runs about every {selM.everyMinutes} minutes, with no one pressing a button.</div>
+          {data?.history?.[selM.id]?.length ? <div className="ofLine"><b>Last runs</b>{data.history[selM.id].map((h, i) => <div key={i} className={"ofHist" + (h.error ? " bad" : "")}>{h.source} - {ago(Math.max(0, nowSec - h.ranAt))} - {h.error ? h.error : `${h.fetched} read, ${h.saved} saved`}</div>)}</div> : null}
           {data?.admin ? <div className="ofCtl"><button className="ofOk" onClick={() => act("/api/admin/office/run", { id: selM.id }, `${selM.name} started. Refreshing in a few seconds.`, 5000)}>Run now</button><button className="ofNo" onClick={() => act("/api/admin/office/pause", { id: selM.id, paused: !selM.paused }, selM.paused ? `${selM.name} resumed.` : `${selM.name} paused.`)}>{selM.paused ? "Resume" : "Pause"}</button></div> : <div className="ofLine">Controls unlock after you log in on the Admin page.</div>}
         </div>
       )}
@@ -332,6 +369,15 @@ export function OfficePage() {
         <div className="ofSheet" role="dialog" aria-label={sel.name}>
           <div className="ofSheetHead"><b>{sel.name}</b><span><i style={{ background: COLOR[sel.tone] }} />{LABEL[sel.tone]}</span><button onClick={() => setOpen(null)} aria-label="Close">Close</button></div>
           <p>{sel.mission} Lead: {sel.lead}.</p>
+          {(() => { const a = ACTIONS[sel.name]; if (!a) return null; return (
+            <div className="ofCtl wrap">
+              {a.run?.map(([id, label]) => <button key={label} className="ofOk" disabled={!data?.admin} title={data?.admin ? "" : "Log in first"} onClick={() => act("/api/admin/office/run", { id }, `${label}: started. Refreshing in a few seconds.`, 5000)}>{label}</button>)}
+              {a.test && data?.admin && pushOn && <button className="ofOk" onClick={() => act("/api/admin/office/test-push", {}, "Test alert sent.")}>Send test alert</button>}
+              {a.jump && <button className="ofNo" onClick={() => jump(a.jump![0])}>{a.jump[1]}</button>}
+              {a.links?.map(([u, label]) => <a key={label} className="ofLink" href={u} {...(u.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>{label}</a>)}
+              {a.logout && data?.admin && <button className="ofNo" onClick={logout}>Log out of this device</button>}
+            </div>); })()}
+          {!data?.admin && ACTIONS[sel.name]?.run && <div className="ofLine">Log in above to use the green buttons.</div>}
           {sel.lines.map((l, i) => <div key={i} className="ofLine">{l}</div>)}
           {sel.trend && sel.trend.length > 1 && <div className="ofTrend" aria-label="Page views per day">{sel.trend.map(t => <span key={t.day} title={`${t.day}: ${t.n}`} style={{ height: `${Math.max(8, Math.round((t.n / Math.max(...sel.trend!.map(x => x.n), 1)) * 100))}%` }} />)}</div>}
         </div>

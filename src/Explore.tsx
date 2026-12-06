@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { TOPICS, PHOTOS } from "./topics";
 import { navigate } from "./lib";
 
-type Stats = { total: number; online: number; local: number; sources?: number; forecourts?: number; byCategory: Record<string, { local: number; online: number }> };
+type Stats = { total: number; online: number; local: number; sources?: number; places?: number; forecourts?: number; byCategory: Record<string, { local: number; online: number }> };
 const fmt = (n: number) => n.toLocaleString("en-GB");
 
 // Ready-made searches for a mood, answered by the plain-English search on the Radar.
@@ -46,7 +46,7 @@ export function ExplorePage() {
         <div className="exStats">
           <em><b>{s ? fmt(s.local) : "–"}</b>to visit</em>
           <em><b>{s ? fmt(s.online) : "–"}</b>online</em>
-          {s?.sources ? <em><b>{s.sources}</b>sources</em> : null}
+          {s?.places ? <em><b>{fmt(s.places)}</b>places</em> : null}
         </div>
       </section>
 

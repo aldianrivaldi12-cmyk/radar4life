@@ -360,9 +360,9 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         let total = 0, online = 0;
         for (const r of rows) { (byCategory[r.category] ??= { local: 0, online: 0 })[r.online ? "online" : "local"] += r.n; total += r.n; if (r.online) online += r.n; }
         // Proof numbers for the home page: how many separate sources feed the radar, and how fresh the newest check is.
-        const meta = await env.DB.prepare("SELECT COUNT(DISTINCT source) AS sources, MAX(checked_at) AS last FROM items WHERE hidden=0 AND end_at>?").bind(t).first<{ sources: number; last: number | null }>();
+        const meta = await env.DB.prepare("SELECT COUNT(DISTINCT source) AS sources, COUNT(DISTINCT place_name) AS places, MAX(checked_at) AS last FROM items WHERE hidden=0 AND end_at>?").bind(t).first<{ sources: number; places: number; last: number | null }>();
         const forecourts = await env.DB.prepare("SELECT COUNT(*) AS n FROM fuel_station WHERE closed=0 AND e10 IS NOT NULL").first<{ n: number }>().catch(() => null);
-        return new Response(JSON.stringify({ total, online, local: total - online, byCategory, sources: meta?.sources ?? 0, lastChecked: meta?.last ?? null, forecourts: forecourts?.n ?? 0 }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=60" } });
+        return new Response(JSON.stringify({ total, online, local: total - online, byCategory, sources: meta?.sources ?? 0, places: meta?.places ?? 0, lastChecked: meta?.last ?? null, forecourts: forecourts?.n ?? 0 }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=60" } });
       }
       if (p === "/api/items" && req.method === "GET") {
         const lat = parseFloat(url.searchParams.get("lat") ?? ""), lng = parseFloat(url.searchParams.get("lng") ?? "");

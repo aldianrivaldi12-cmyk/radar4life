@@ -72,7 +72,7 @@ export function HomePage({ geo }: { geo: Geo }) {
     return () => { live = false; };
   }, [loc.lat, loc.lng]);
   const shown = today.slice(0, 3);
-  const [stats, setStats] = useState<{ total: number; sources?: number; lastChecked?: number | null; forecourts?: number } | null>(null);
+  const [stats, setStats] = useState<{ total: number; sources?: number; places?: number; lastChecked?: number | null; forecourts?: number } | null>(null);
   useEffect(() => { fetch("/api/stats").then(r => r.json()).then(setStats).catch(() => {}); }, []);
   const ago = stats?.lastChecked ? Math.max(1, Math.round((now - stats.lastChecked) / 60)) : null;
   const dp = daypart(now);
@@ -96,7 +96,7 @@ export function HomePage({ geo }: { geo: Geo }) {
           <h2 id="hTitle">Free and cheap, <span>near you.</span> <span>Today.</span></h2>
           <p className="hLead">Free things, coupons, deals, clearance, events and fuel. No account, no cookies.</p>
           <form className="hForm" onSubmit={scan}>
-            <input aria-label="Your postcode" autoComplete="postal-code" placeholder="Postcode or town" value={pc} onChange={e => setPc(e.target.value)} />
+            <input aria-label="Your postcode" autoComplete="postal-code" placeholder="Postcode" value={pc} onChange={e => setPc(e.target.value)} />
             <button type="button" className="hLocBtn" onClick={gps} disabled={busy} aria-label="Use my location"><LocateFixed size={20} aria-hidden="true" /></button>
             <button type="submit" className="hGo" disabled={busy}>Find <ArrowRight size={18} aria-hidden="true" /></button>
           </form>
@@ -163,7 +163,7 @@ export function HomePage({ geo }: { geo: Geo }) {
         <h3 id="hWhyT">Every free and cheap thing near you. <span>One radar, checked and honest.</span></h3>
         <div className="hNums">
           <div><b>{stats ? stats.total.toLocaleString("en-GB") : "–"}</b><span>live offers in the UK</span></div>
-          <div><b>{stats?.sources ?? "–"}</b><span>sources, checked automatically</span></div>
+          <div><b>{stats?.places ? stats.places.toLocaleString("en-GB") : "–"}</b><span>places and venues, checked automatically</span></div>
           <div><b>{stats?.forecourts ? stats.forecourts.toLocaleString("en-GB") : "–"}</b><span>forecourts with official fuel prices</span></div>
           <div><b>{ago == null ? "–" : ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`}</b><span>since the newest check</span></div>
         </div>

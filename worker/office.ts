@@ -87,17 +87,42 @@ export const removePushDevice = (env: Env, endpoint: string) => env.DB.prepare("
 
 type Ev = { key: string; dept: string; level: "ok" | "warn" | "bad" | "info"; text: string } | { key: string; clear: true; dept: string; okText: string };
 
-export async function officeTick(env: Env) {
+// The heavy numbers (scans of the offers table, the run log, the fuel table) are measured once in a while and stored as one small row.
+// Everything the Office page asks for between measurements is a handful of tiny reads, so an open page can never use up the database's daily allowance.
+type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Snap = { at: number; health: Awaited<ReturnType<typeof sourceHealth>>; runs: { source: string; ran_at: number; error: string | null }[]; history: Record<string, Row[]>; curated: { n: number; soon: number }; hidden: number; stations: number; withE10: number; withB7: number };
+async function snapshot(env: Env, max = 1500): Promise<Snap> {
   const t = now();
-  const [health, runs, curated, pending, fuel, phase, fullAt] = await Promise.all([
+  const cached = await getState(env, "snap");
+  if (cached) { const c = JSON.parse(cached) as Snap; if (t - c.at < max) return c; }
+  const [health, runs, curated, hist, hidden, fuelMax, counts] = await Promise.all([
     sourceHealth(env),
     env.DB.prepare("SELECT source, ran_at, error FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY source)").all<{ source: string; ran_at: number; error: string | null }>(),
-    env.DB.prepare("SELECT SUM(end_at < ?) soon FROM items WHERE hidden=0 AND end_at>? AND source='curated'").bind(t + 3 * 86400, t).first<{ soon: number | null }>(),
-    env.DB.prepare("SELECT COUNT(*) n FROM submissions WHERE status='pending'").first<{ n: number }>(),
-    env.DB.prepare("SELECT COUNT(*) n FROM fuel_station").first<{ n: number }>(),
-    getState(env, "phase").catch(() => null),
-    env.DB.prepare("SELECT v FROM fuel_state WHERE k='last_full'").first<{ v: string }>(),
+    env.DB.prepare("SELECT COUNT(*) n, SUM(end_at < ?) soon FROM items WHERE hidden=0 AND end_at>? AND source='curated'").bind(t + 3 * 86400, t).first<{ n: number; soon: number | null }>(),
+    env.DB.prepare("SELECT source, ran_at, fetched, saved, error FROM source_runs ORDER BY id DESC LIMIT 60").all<Row>(),
+    env.DB.prepare("SELECT COUNT(*) n FROM items WHERE hidden=1").first<{ n: number }>(),
+    env.DB.prepare("SELECT MAX(rowid) n FROM fuel_station").first<{ n: number | null }>().catch(() => null),
+    env.DB.prepare("SELECT v FROM fuel_state WHERE k='counts'").first<{ v: string }>().catch(() => null),
   ]);
+  const history: Record<string, Row[]> = {};
+  for (const r of hist.results ?? []) { const id = MACHINE_OF(String(r.source)); const a = (history[id] ??= []); if (a.length < 5) a.push({ source: r.source, ranAt: r.ran_at, fetched: r.fetched, saved: r.saved, error: r.error ? String(r.error).slice(0, 70) : null }); }
+  const c = counts ? (JSON.parse(counts.v) as { e10: number; b7: number }) : { e10: 0, b7: 0 };
+  const snap: Snap = { at: t, health, runs: runs.results ?? [], history, curated: { n: curated?.n ?? 0, soon: curated?.soon ?? 0 }, hidden: hidden?.n ?? 0, stations: fuelMax?.n ?? 0, withE10: c.e10, withB7: c.b7 };
+  await setState(env, "snap", JSON.stringify(snap));
+  return snap;
+}
+
+export async function officeTick(env: Env) {
+  const t = now();
+  const [snap, pending, phase, fullAt, known] = await Promise.all([
+    snapshot(env, 1500),
+    env.DB.prepare("SELECT COUNT(*) n FROM submissions WHERE status='pending'").first<{ n: number }>(),
+    env.DB.prepare("SELECT v FROM fuel_state WHERE k='phase'").first<{ v: string }>().catch(() => null),
+    env.DB.prepare("SELECT v FROM fuel_state WHERE k='last_full'").first<{ v: string }>().catch(() => null),
+    env.DB.prepare("SELECT k, v FROM office_state WHERE k LIKE 'ev:%' OR k='total'").all<{ k: string; v: string }>(),
+  ]);
+  const health = snap.health, runs = { results: snap.runs }, curated = { soon: snap.curated.soon }, fuel = { n: snap.stations };
+  const have = new Map((known.results ?? []).map(r => [r.k, r.v]));
   const evs: Ev[] = [];
   for (const r of runs.results ?? []) {
     const bad = r.error && !r.error.includes("429") && t - r.ran_at < 6 * 3600;
@@ -110,17 +135,17 @@ export async function officeTick(env: Env) {
   const p = pending?.n ?? 0;
   evs.push(p > 0 ? { key: "community:pending", dept: "Community", level: "warn", text: `${p} submissions are waiting for review` } : { key: "community:pending", clear: true, dept: "Community", okText: "No submissions waiting" });
   const n = fuel?.n ?? 0, bucket = Math.floor(n / 1000) * 1000;
-  if (phase) evs.push({ key: "fuel:state", dept: "Data Sources", level: "warn", text: n ? `Fuel load in progress: over ${bucket.toLocaleString("en-GB")} stations so far` : "Fuel load starting" });
-  else if (fullAt && n > 0) evs.push({ key: "fuel:state", dept: "Data Sources", level: "ok", text: `Fuel prices are live for over ${bucket.toLocaleString("en-GB")} stations` });
+  if (phase?.v) evs.push({ key: "fuel:state", dept: "Data Sources", level: "warn", text: n ? `Fuel load in progress: over ${bucket.toLocaleString("en-GB")} stations so far` : "Fuel load starting" });
+  else if (fullAt?.v && n > 0) evs.push({ key: "fuel:state", dept: "Data Sources", level: "ok", text: `Fuel prices are live for over ${bucket.toLocaleString("en-GB")} stations` });
   const total = health.reduce((a, h) => a + h.live, 0), tb = Math.floor(total / 25) * 25;
-  const prev = parseInt((await getState(env, "total")) ?? "0", 10);
+  const prev = parseInt(have.get("total") ?? "0", 10);
   if (prev > 100 && total < prev * 0.75) evs.push({ key: "quality:drop", dept: "Quality", level: "warn", text: `Live offers dropped from about ${prev} to ${total}` });
   else evs.push({ key: "quality:drop", clear: true, dept: "Quality", okText: "Live offer count is stable again" });
   if (tb !== prev) await env.DB.prepare("INSERT INTO office_state (k,v) VALUES ('total',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(String(tb)).run();
 
   const writes: D1PreparedStatement[] = [], alerts: string[] = [];
   for (const e of evs) {
-    const cur = await getState(env, `ev:${e.key}`);
+    const cur = have.get(`ev:${e.key}`) ?? null;
     if ("clear" in e) {
       if (cur) { writes.push(env.DB.prepare("DELETE FROM office_state WHERE k=?").bind(`ev:${e.key}`), env.DB.prepare("INSERT INTO office_log (ts,dept,level,text) VALUES (?,?,'ok',?)").bind(t, e.dept, e.okText)); }
     } else {
@@ -154,23 +179,19 @@ function nextRun(minutes: number[], t: number) {
   return Math.floor(d.getTime() / 1000);
 }
 
-type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 // Everything the Office page shows. Public numbers are the same ones the radar already shows; private counts need the admin token.
 export async function officeFeed(env: Env, admin: boolean) {
   const t = now(), d7 = new Date(Date.now() - 7 * 86400e3).toISOString().slice(0, 10);
   const one = async (sql: string, ...a: unknown[]) => (await env.DB.prepare(sql).bind(...a).first<Row>()) ?? {};
-  const [fuel, fuelRun, fuelState, curated, runs, stamps, log, hist, active, health] = await Promise.all([
-    one("SELECT COUNT(*) n, SUM(e10 IS NOT NULL) e10, SUM(b7 IS NOT NULL) b7 FROM fuel_station"),
+  const [snap, fuelRun, fuelState, stamps, log, active] = await Promise.all([
+    snapshot(env, 1500),
     one("SELECT ran_at, fetched, saved, skipped, error FROM source_runs WHERE source='fuel' ORDER BY id DESC LIMIT 1"),
-    one("SELECT v FROM fuel_state WHERE k='phase'"),
-    one("SELECT COUNT(*) n, SUM(end_at < ?) soon FROM items WHERE hidden=0 AND end_at>? AND source='curated'", t + 3 * 86400, t),
-    env.DB.prepare("SELECT source, ran_at, error FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY source)").all<Row>(),
+    one("SELECT v FROM fuel_state WHERE k='phase'").catch(() => ({} as Row)),
     env.DB.prepare("SELECT k, v FROM office_state WHERE k LIKE 'run:%'").all<Row>(),
     env.DB.prepare("SELECT ts, dept, level, text FROM office_log ORDER BY id DESC LIMIT 30").all<Row>(),
-    env.DB.prepare("SELECT source, ran_at, fetched, saved, error FROM source_runs ORDER BY id DESC LIMIT 60").all<Row>(),
     env.DB.prepare("SELECT k, v FROM office_state WHERE k LIKE 'ev:%' OR k LIKE 'pause:%'").all<Row>(),
-    sourceHealth(env),
   ]);
+  const health = snap.health, runs = { results: snap.runs as Row[] };
   const last = new Map((stamps.results ?? []).map(r => [String(r.k).slice(4), parseInt(r.v, 10)]));
   last.set("pump", Math.max(fuelRun.ran_at ?? 0, last.get("pump") ?? 0) || 0);
   for (const r of runs.results ?? []) {
@@ -183,20 +204,18 @@ export async function officeFeed(env: Env, admin: boolean) {
     return { id: m.id, name: m.name, job: m.job, dept: m.dept, everyMinutes: m.every, lastRunAt: l, nextRunAt: nextRun(m.minutes, t), paused: paused.has(m.id), state: paused.has(m.id) ? "paused" : age === null ? "waiting" : age < m.every * 60 * 0.5 ? "working" : age < m.every * 60 * 1.7 ? "idle" : "late" };
   });
   const priorities = (active.results ?? []).filter(r => String(r.k).startsWith("ev:")).map(r => ({ key: String(r.k).slice(3), parts: String(r.v).split("|") })).map(({ key, parts: [level, ...rest] }) => ({ key, level, text: rest.join("|") })).sort((a, b) => (a.level === "bad" ? 0 : 1) - (b.level === "bad" ? 0 : 1)).slice(0, 4);
-  const history: Record<string, Row[]> = {};
-  for (const r of hist.results ?? []) { const id = MACHINE_OF(String(r.source)); (history[id] ??= []).length < 5 && history[id].push({ source: r.source, ranAt: r.ran_at, fetched: r.fetched, saved: r.saved, error: r.error ? String(r.error).slice(0, 70) : null }); }
   const out: Row = {
-    history,
+    history: snap.history,
     at: t, health, machines, priorities, log: log.results ?? [], admin,
-    fuel: { stations: fuel.n ?? 0, withE10: fuel.e10 ?? 0, withB7: fuel.b7 ?? 0, loading: !!fuelState.v, lastRunAt: fuelRun.ran_at ?? null, lastError: fuelRun.error ?? null },
-    research: { curatedLive: curated.n ?? 0, curatedExpiringIn3Days: curated.soon ?? 0 },
+    fuel: { stations: snap.stations, withE10: snap.withE10, withB7: snap.withB7, loading: !!fuelState.v, lastRunAt: fuelRun.ran_at ?? null, lastError: fuelRun.error ?? null },
+    research: { curatedLive: snap.curated.n, curatedExpiringIn3Days: snap.curated.soon },
     runs: runs.results ?? [],
   };
   if (admin) {
     const [pending, reports, hidden, subs, push, hits, outs] = await Promise.all([
       one("SELECT COUNT(*) n FROM submissions WHERE status='pending'"),
       one("SELECT COUNT(*) n FROM reports WHERE created_at>?", t - 7 * 86400),
-      one("SELECT COUNT(*) n FROM items WHERE hidden=1"),
+      Promise.resolve({ n: snap.hidden } as Row),
       one("SELECT COUNT(*) n FROM subscribers"),
       one("SELECT COUNT(*) n FROM push_subs"),
       env.DB.prepare("SELECT path, SUM(n) n FROM hits WHERE day>=? GROUP BY path ORDER BY n DESC LIMIT 5").bind(d7).all<Row>(),

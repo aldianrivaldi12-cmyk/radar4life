@@ -33,6 +33,7 @@ async function token(env: Bag): Promise<string> {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ client_id: env.FUEL_CLIENT_ID, client_secret: env.FUEL_CLIENT_SECRET }),
   });
+  if (r.status === 429) throw new Slow("fuel token 429: the service asked us to slow down"); // a pause, not a failure
   if (!r.ok) throw new Error(`fuel token ${r.status}`); // never log the body: it may echo credentials
   const j = await r.json() as { data?: { access_token?: string; expires_in?: number } };
   const a = j.data?.access_token; if (!a) throw new Error("fuel token missing");
@@ -118,6 +119,9 @@ async function fuelIntegrity(env: Bag) {
   const area = "CASE WHEN substr(postcode,2,1) BETWEEN '0' AND '9' THEN substr(postcode,1,1) ELSE substr(postcode,1,2) END";
   const base = `SELECT node_id,lat,lng,${area} area FROM fuel_station WHERE closed=0 AND lat IS NOT NULL AND postcode<>''`;
   await env.DB.prepare(`UPDATE fuel_station SET closed=1 WHERE node_id IN (SELECT a.node_id FROM (${base}) a JOIN (SELECT area, AVG(lat) la, AVG(lng) ln FROM (${base}) GROUP BY area HAVING COUNT(*)>=5) m ON a.area=m.area WHERE ABS(a.lat-m.la)>2.5 OR ABS(a.lng-m.ln)>4)`).run();
+  // Daily head count, so the Office page never has to scan the whole fuel table.
+  const c = await env.DB.prepare("SELECT SUM(e10 IS NOT NULL) e10, SUM(b7 IS NOT NULL) b7 FROM fuel_station WHERE closed=0").first<{ e10: number | null; b7: number | null }>();
+  await setState(env, "counts", JSON.stringify({ e10: c?.e10 ?? 0, b7: c?.b7 ?? 0 }));
   await setState(env, "integrity", String(now()));
 }
 export async function syncFuel(env: Bag) {

@@ -120,7 +120,7 @@ export function matches(i: Item, p: Parsed, now: number, kindText: string): bool
 // No exact match? Drop the least important parts one at a time and say which were dropped.
 export function relax(p: Parsed): { p: Parsed; dropped: string }[] {
   const out: { p: Parsed; dropped: string }[] = [];
-  if (p.words.length) out.push({ p: { ...p, words: [] }, dropped: `"${p.words.join(" ")}"` });
+  if (p.words.length && p.labels.length) out.push({ p: { ...p, words: [] }, dropped: `"${p.words.join(" ")}"` }); // never drop the only thing you asked for
   const a = out.length ? out[out.length - 1].p : p;
   if (a.openNow) out.push({ p: { ...a, openNow: false }, dropped: "Open now" });
   const b = out.length ? out[out.length - 1].p : p;

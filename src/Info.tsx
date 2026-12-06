@@ -11,12 +11,34 @@ export function SubmitPage() {
   const [f, setF] = useState(() => { const q = new URLSearchParams(window.location.search); const ty = q.get("type") ?? "", ca = q.get("cat") ?? ""; return { online: q.get("online") === "1", type: TYPE_OPTS.some(([v]) => v === ty) ? ty : "free", category: CAT_OPTS.some(([v]) => v === ca) ? ca : "food", title: "", placeName: "", postcode: "", valueLabel: "", durationSec: 28800, sourceUrl: "", contact: "", website: "" }; });
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [err, setErr] = useState("");
+  const [logo, setLogo] = useState(""), [logoOk, setLogoOk] = useState(false);
+  const pickLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; e.target.value = ""; setErr("");
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 6_000_000) { setErr("Use a PNG, JPEG or WebP image under 6 MB"); return; }
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      // Shrink to fit a 128 px square on a white tile, so every logo is small and the same shape.
+      const c = document.createElement("canvas"); c.width = c.height = 128;
+      const g = c.getContext("2d"); if (!g) { setErr("This browser cannot read images"); URL.revokeObjectURL(url); return; }
+      g.fillStyle = "#fff"; g.fillRect(0, 0, 128, 128);
+      const k = Math.min(120 / img.width, 120 / img.height), w = img.width * k, h = img.height * k;
+      g.drawImage(img, (128 - w) / 2, (128 - h) / 2, w, h); URL.revokeObjectURL(url);
+      let out = c.toDataURL("image/webp", 0.85);
+      if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", 0.85);
+      if (out.length > 44000) out = c.toDataURL("image/jpeg", 0.6);
+      if (out.length > 44000) { setErr("That logo is too detailed. Try a simpler image."); return; }
+      setLogo(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); setErr("That image could not be read"); };
+    img.src = url;
+  };
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const setOnline = (on: boolean) => setF({ ...f, online: on, type: on && f.type === "events" ? "coupons" : f.type, durationSec: on ? 604800 : 28800 });
   const send = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(""); setState("sending");
     try {
-      const r = await fetch("/api/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, durationSec: Number(f.durationSec), deviceId: deviceId() }) });
+      const r = await fetch("/api/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, durationSec: Number(f.durationSec), deviceId: deviceId(), ...(logo ? { logo, logoOk } : {}) }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "Something went wrong");
       setState("done");
@@ -26,7 +48,7 @@ export function SubmitPage() {
     <>
       <h2>Thank you!</h2>
       <div className="panel"><p style={{ margin: 0 }}>We check every offer before it goes live, usually within a day. Offers with a clear link get approved fastest.</p>
-        <button className="save" style={{ marginTop: 12 }} onClick={() => { setF({ ...f, title: "", placeName: "", postcode: "", valueLabel: "", sourceUrl: "" }); setState("idle"); }}>Send another</button></div>
+        <button className="save" style={{ marginTop: 12 }} onClick={() => { setF({ ...f, title: "", placeName: "", postcode: "", valueLabel: "", sourceUrl: "" }); setLogo(""); setLogoOk(false); setState("idle"); }}>Send another</button></div>
     </>
   );
   return (
@@ -47,6 +69,12 @@ export function SubmitPage() {
         </div>
         <label><span>How long does it last?</span><select value={f.durationSec} onChange={set("durationSec")}>{(f.online ? ONLINE_DUR_OPTS : DUR_OPTS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label><span>{f.online ? "Link to the offer (needed)" : "Link to the offer (best proof)"}</span><input type="url" required={f.online} placeholder="https://" value={f.sourceUrl} onChange={set("sourceUrl")} /></label>
+        <div className="logoBox">
+          {logo && <img src={logo} alt="Your logo, as it will look" />}
+          <label className="ghost" style={{ cursor: "pointer" }}>{logo ? "Change logo" : "Add your logo (optional)"}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickLogo} style={{ display: "none" }} /></label>
+          {logo && <button type="button" className="linkBtn" onClick={() => { setLogo(""); setLogoOk(false); }}>Remove</button>}
+        </div>
+        {logo && <label className="check"><input type="checkbox" checked={logoOk} onChange={e => setLogoOk(e.target.checked)} required /> <span>This logo is mine, or I have permission to use it for this business. I understand it is checked before it shows.</span></label>}
         <label><span>Your email (optional, only if we need to check)</span><input type="email" maxLength={120} placeholder="you@example.com" value={f.contact} onChange={set("contact")} /></label>
         <input aria-hidden="true" tabIndex={-1} autoComplete="off" name="website" value={f.website} onChange={set("website")} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
         <button className="save wide" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Send offer"}</button>

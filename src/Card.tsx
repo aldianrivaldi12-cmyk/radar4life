@@ -69,7 +69,7 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
         <div className="o3meta">{item.valueLabel && <b>{item.valueLabel}</b>}<span>{item.online && item.source === "curated" ? `Checked ${formatAgo(item.checkedAt, now)}` : item.startAt > now ? formatStart(item.startAt) : formatLeft(item.endAt, now)}{item.more ? ` · +${item.more} more ${item.more === 1 ? "time" : "times"}` : ""}</span></div>
         {photo && <div className="pnote">{art ? "Illustration · not a photo of this place" : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby" : "Photo of this place"}</div>}
         {hrs && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
-        <div className="where">{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{trip ? ` · ${trip.min >= 60 ? `${Math.floor(trip.min / 60)} h ${trip.min % 60} min` : `${trip.min} min`} ${trip.m === "walk" ? "walk" : "drive"}` : ""}</div>
+        <div className="where">{item.logoUrl && <img className="vlogo" src={item.logoUrl} alt="" width={22} height={22} loading="lazy" decoding="async" />}{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{trip ? ` · ${trip.min >= 60 ? `${Math.floor(trip.min / 60)} h ${trip.min % 60} min` : `${trip.min} min`} ${trip.m === "walk" ? "walk" : "drive"}` : ""}</div>
       </div>
       <div className="offerBody">
         <div className="o3act">

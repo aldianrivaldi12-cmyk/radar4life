@@ -28,6 +28,9 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_ext_item ON ext_map (item_id)`,
   `CREATE TABLE IF NOT EXISTS submissions (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, value_label TEXT NOT NULL DEFAULT '', duration_sec INTEGER NOT NULL, source_url TEXT, contact TEXT, device_id TEXT NOT NULL, ip_hash TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_sub_status ON submissions (status, created_at)`,
+  // Venue logos: tiny images (128 px) sent with an offer. A new logo is a new row, so its address can be cached for good.
+  `CREATE TABLE IF NOT EXISTS venue_logos (id INTEGER PRIMARY KEY AUTOINCREMENT, venue_key TEXT NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_logo_venue ON venue_logos (venue_key, id)`,
   `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, radius REAL NOT NULL, cats TEXT NOT NULL DEFAULT '', last_sent_at INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS push_sent (endpoint TEXT NOT NULL, item_id INTEGER NOT NULL, PRIMARY KEY (endpoint, item_id))`,
   `CREATE TABLE IF NOT EXISTS source_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, ran_at INTEGER NOT NULL, fetched INTEGER NOT NULL DEFAULT 0, saved INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0, error TEXT)`,
@@ -50,6 +53,8 @@ const INDEXES = [
 ];
 const MIGRATIONS = [
   "ALTER TABLE items ADD COLUMN online INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE items ADD COLUMN logo_id INTEGER",
+  "ALTER TABLE submissions ADD COLUMN logo TEXT",
   "ALTER TABLE submissions ADD COLUMN online INTEGER NOT NULL DEFAULT 0",
   "ALTER TABLE items ADD COLUMN website TEXT",
   "ALTER TABLE items ADD COLUMN image_url TEXT",
@@ -161,20 +166,39 @@ const ONLINE_DURATIONS = [24 * 3600, 3 * 86400, 7 * 86400, 14 * 86400, 30 * 8640
 const MAX_SUBMISSIONS_PER_DAY = 5;
 
 // Turns a reviewed submission into a live offer, marks it approved and rewards the person who sent it.
-async function publishSubmission(env: Env, sub: Row) {
+const venueKey = (place: string, pc: string) => `${place.trim().toLowerCase().replace(/\s+/g, " ")}|${pc.replace(/\s+/g, "").toUpperCase()}`;
+// A logo must be a small PNG, JPEG or WebP, and the first bytes must really say so. The browser shrinks it first; this check does not trust the browser.
+const LOGO_RE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
+function checkLogo(v: unknown): { mime: string; data: string } | null {
+  if (typeof v !== "string" || v.length > 45000) return null;
+  const m = LOGO_RE.exec(v); if (!m) return null;
+  let head: string; try { head = atob(m[2].slice(0, 24)); } catch { return null; }
+  const ok = m[1] === "png" ? head.startsWith("\x89PNG") : m[1] === "jpeg" ? head.startsWith("\xff\xd8\xff") : head.startsWith("RIFF") && head.slice(8, 12) === "WEBP";
+  return ok ? { mime: `image/${m[1]}`, data: m[2] } : null;
+}
+async function publishSubmission(env: Env, sub: Row, withLogo = true) {
   const g = sub.online ? { lat: 0, lng: 0 } : await geocode(env, sub.postcode); // online offers have no place: 0,0 is far outside every search box
   const t = now();
   await env.DB.prepare(
     `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online) VALUES (?,?,?,?,?,?,?,?,?,?,0,'community',?,?,0,0,?,?)`
   ).bind(sub.type, sub.category, sub.title, sub.place_name, sub.postcode, g.lat, g.lng, t, t + sub.duration_sec, sub.value_label || "Offer", sub.source_url, t, t, sub.online ? 1 : 0).run();
-  await env.DB.prepare("UPDATE submissions SET status='approved' WHERE id=?").bind(sub.id).run();
+  // A venue that sent a reviewed logo gets it on its community offers; a venue with an earlier logo keeps it on new offers.
+  const pcKey = sub.online ? "-" : sub.postcode, key = venueKey(sub.place_name, pcKey), lg = withLogo ? checkLogo(sub.logo) : null;
+  if (lg) {
+    const r = await env.DB.prepare("INSERT INTO venue_logos (venue_key,mime,data,created_at) VALUES (?,?,?,?)").bind(key, lg.mime, lg.data, t).run();
+    await env.DB.prepare("UPDATE items SET logo_id=? WHERE source='community' AND lower(place_name)=lower(?) AND postcode=?").bind(r.meta.last_row_id, sub.place_name, pcKey).run();
+  } else {
+    const old = await env.DB.prepare("SELECT id FROM venue_logos WHERE venue_key=? ORDER BY id DESC LIMIT 1").bind(key).first<{ id: number }>();
+    if (old) await env.DB.prepare("UPDATE items SET logo_id=? WHERE id=(SELECT MAX(id) FROM items WHERE source='community' AND lower(place_name)=lower(?) AND postcode=?)").bind(old.id, sub.place_name, pcKey).run();
+  }
+  await env.DB.prepare("UPDATE submissions SET status='approved', logo=NULL WHERE id=?").bind(sub.id).run();
   if (sub.user_id) await addPoints(env, sub.user_id, 10);
 }
 
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, valueLabel: r.value_label, savingPence: r.saving_pence,
-  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url ?? null, imagePage: r.image_page ?? null, hours: r.hours ?? null, checkedAt: r.checked_at, sponsored: !!r.sponsored,
+  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: r.image_page ?? null, hours: r.hours ?? null, checkedAt: r.checked_at, sponsored: !!r.sponsored,
   online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
   sourceScore: score ? score[r.source] ?? null : null,
@@ -386,15 +410,28 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         if ((recent?.n ?? 0) >= MAX_SUBMISSIONS_PER_DAY) return json({ error: "Thanks! You have sent a lot today. Please try again tomorrow." }, 429);
         if (!online) { try { await geocode(env, pc); } catch { return json({ error: "We could not find that postcode" }, 400); } }
         const who = await currentUser(req, env);
+        let logo: string | null = null;
+        if (b.logo) {
+          if (!b.logoOk) return json({ error: "Tick the box to confirm you may use this logo" }, 400);
+          if (!checkLogo(b.logo)) return json({ error: "That logo could not be read. Try a different image." }, 400);
+          logo = String(b.logo);
+        }
         const res = await env.DB.prepare(
-          `INSERT INTO submissions (type,category,title,place_name,postcode,value_label,duration_sec,source_url,contact,device_id,ip_hash,status,created_at,online,user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,'pending',?,?,?)`
-        ).bind(b.type, b.category, title, place.slice(0, 100), pc.toUpperCase(), String(b.valueLabel ?? "").trim().slice(0, 30), Number(b.durationSec), link || null, contact || null, device, ipHash, now(), online ? 1 : 0, who?.id ?? null).run();
-        // Trusted members (three approved offers) go live straight away. Everyone else waits in the review queue.
-        if (who && (await isTrusted(env, who.id))) {
+          `INSERT INTO submissions (type,category,title,place_name,postcode,value_label,duration_sec,source_url,contact,device_id,ip_hash,status,created_at,online,user_id,logo) VALUES (?,?,?,?,?,?,?,?,?,?,?,'pending',?,?,?,?)`
+        ).bind(b.type, b.category, title, place.slice(0, 100), pc.toUpperCase(), String(b.valueLabel ?? "").trim().slice(0, 30), Number(b.durationSec), link || null, contact || null, device, ipHash, now(), online ? 1 : 0, who?.id ?? null, logo).run();
+        // Trusted members (three approved offers) go live straight away, unless a logo came with it: a logo always gets a person's look first.
+        if (who && !logo && (await isTrusted(env, who.id))) {
           const sub = await env.DB.prepare("SELECT * FROM submissions WHERE id=?").bind(res.meta.last_row_id).first<Row>();
           if (sub) { await publishSubmission(env, sub); return json({ ok: true, live: true }); }
         }
         return json({ ok: true });
+      }
+      if (p.startsWith("/api/logo/") && req.method === "GET") {
+        const id = Number(p.slice(10));
+        const row = Number.isInteger(id) ? await env.DB.prepare("SELECT mime,data FROM venue_logos WHERE id=?").bind(id).first<{ mime: string; data: string }>() : null;
+        if (!row) return new Response("Not found", { status: 404 });
+        const bin = Uint8Array.from(atob(row.data), c => c.charCodeAt(0));
+        return new Response(bin, { headers: { "content-type": row.mime, "cache-control": "public, max-age=31536000, immutable", "content-security-policy": "default-src 'none'; sandbox" } });
       }
       if (p === "/api/push/key" && req.method === "GET") {
         return json({ enabled: pushReady(env), key: pushReady(env) ? env.VAPID_PUBLIC : null });
@@ -477,7 +514,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           return json({ items: rows.map(r => ({ ...dto(r), reportCount: r.report_count, live: !r.hidden && r.end_at > t && r.report_count < AUTO_HIDE_REPORTS })) });
         }
         if (p === "/api/admin/submissions" && req.method === "GET") {
-          const rows = (await env.DB.prepare(`SELECT id,type,category,title,place_name,postcode,value_label,duration_sec,source_url,contact,created_at,online FROM submissions WHERE status='pending' ORDER BY created_at ASC LIMIT 100`).all<Row>()).results;
+          const rows = (await env.DB.prepare(`SELECT id,type,category,title,place_name,postcode,value_label,duration_sec,source_url,contact,created_at,online,logo FROM submissions WHERE status='pending' ORDER BY created_at ASC LIMIT 100`).all<Row>()).results;
           return json({ submissions: rows });
         }
         if (p === "/api/admin/submission" && req.method === "POST") {
@@ -485,8 +522,8 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           const sub = b.id ? await env.DB.prepare("SELECT * FROM submissions WHERE id=? AND status='pending'").bind(b.id).first<Row>() : null;
           if (!sub) return json({ error: "Not found" }, 404);
           if (b.action === "reject") { await env.DB.prepare("UPDATE submissions SET status='rejected' WHERE id=?").bind(sub.id).run(); return json({ ok: true }); }
-          if (b.action !== "approve") return json({ error: "Bad action" }, 400);
-          await publishSubmission(env, sub);
+          if (b.action !== "approve" && b.action !== "approve_nologo") return json({ error: "Bad action" }, 400);
+          await publishSubmission(env, sub, b.action === "approve");
           return json({ ok: true });
         }
         if (p === "/api/admin/sources" && req.method === "GET") {
@@ -553,6 +590,13 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
             await env.DB.batch([
               env.DB.prepare("DELETE FROM reports WHERE item_id=?").bind(b.id), env.DB.prepare("DELETE FROM votes WHERE item_id=?").bind(b.id),
               env.DB.prepare("DELETE FROM saved WHERE item_id=?").bind(b.id), env.DB.prepare("DELETE FROM items WHERE id=?").bind(b.id),
+            ]);
+          } else if (b.action === "nologo") {
+            // A venue asks for its logo to come down: its offers lose it and the stored image is deleted.
+            const it = await env.DB.prepare("SELECT logo_id, place_name, postcode FROM items WHERE id=?").bind(b.id).first<Row>();
+            if (it?.logo_id) await env.DB.batch([
+              env.DB.prepare("UPDATE items SET logo_id=NULL WHERE lower(place_name)=lower(?) AND postcode=?").bind(it.place_name, it.postcode),
+              env.DB.prepare("DELETE FROM venue_logos WHERE venue_key=?").bind(venueKey(it.place_name, it.postcode)),
             ]);
           } else return json({ error: "Bad action" }, 400);
           return json({ ok: true });

@@ -897,3 +897,4 @@ html[data-theme="dark"] .hVal{background:#19d38e;color:#04281c}
 .smartAlt svg{color:#19d38e;flex:none}.smartAlt b{color:#fff}
 @media (prefers-reduced-motion:reduce){.smartBox::before,.smartGot b{animation:none}}
 .smartBox input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.whyPick{align-self:flex-start;width:max-content;max-width:100%}

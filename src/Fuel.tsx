@@ -6,6 +6,15 @@ type Station = { id: string; name: string; brand: string; postcode: string; city
 type Res = { enabled: boolean; loading?: boolean; label?: string; count?: number; average?: number | null; stations: Station[] };
 type Geo = ReturnType<typeof useLocation>;
 
+// A neutral badge, not a logo: the brand's initials on a colour that is always the same for that brand. Official logos are trademarks and would suggest the brand is a partner.
+const badgeText = (b: string) => { const w = b.replace(/[^A-Za-z0-9' ]/g, " ").trim().split(/\s+/).filter(Boolean); if (!w.length) return ""; return (w.length === 1 ? (w[0].length <= 3 ? w[0] : w[0].slice(0, 2)) : w[0][0] + w[1][0]).toUpperCase(); };
+function Badge({ brand, name }: { brand: string; name: string }) {
+  const label = (brand || name.split(" ")[0] || "").trim();
+  const t = badgeText(label);
+  let h = 0; for (const c of label.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return <span className="fuelBadge" style={{ background: `hsl(${h} 48% 36%)` }} aria-hidden="true">{t || <FuelIcon size={20} />}</span>;
+}
+
 export function FuelPage({ geo }: { geo: Geo }) {
   const { loc, busy, error, shareGps } = geo;
   const now = useNow();
@@ -45,12 +54,15 @@ export function FuelPage({ geo }: { geo: Geo }) {
       {list.map((s, i) => (
         <div className="card" key={s.id}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
+            <div style={{ display: "flex", gap: 12, minWidth: 0, alignItems: "flex-start" }}>
+            <Badge brand={s.brand} name={s.name} />
             <div style={{ minWidth: 0 }}>
               <b>{s.brand && !s.name.toLowerCase().includes(s.brand.toLowerCase()) ? `${s.brand} ${s.name}` : s.name}</b>
               <div className="sub" style={{ margin: "2px 0 0" }}>
                 {s.postcode}{s.city ? `, ${s.city}` : ""} · {s.miles} mi{s.motorway ? " · motorway" : ""}{s.supermarket ? " · supermarket" : ""}
               </div>
               <div className="sub" style={{ margin: "2px 0 0" }}>Price updated {s.updatedAt ? formatAgo(s.updatedAt, now) : "recently"}</div>
+            </div>
             </div>
             <div style={{ textAlign: "right", flexShrink: 0 }}>
               <b style={{ fontSize: 22 }}>{s.pence.toFixed(1)}p</b>

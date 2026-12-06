@@ -550,7 +550,7 @@ html[data-theme="light"] .offer.o3.photo{display:flex}
 
 /* home */
 .home{display:flex;flex-direction:column;gap:26px;margin-top:4px}
-.hHero{position:relative;overflow:hidden;isolation:isolate;margin:0 -4px;padding:176px 20px 24px;border-radius:32px;color:#fff;background:radial-gradient(120% 70% at 50% 0%,#12365a 0%,#0a1a2e 55%,#060f1c 100%);box-shadow:0 30px 60px -30px rgba(6,15,28,.8),inset 0 0 0 1px rgba(255,255,255,.07)}
+.hHero{position:relative;overflow:hidden;isolation:isolate;margin:0 -4px;padding:112px 20px 22px;border-radius:32px;color:#fff;background:radial-gradient(120% 70% at 50% 0%,#12365a 0%,#0a1a2e 55%,#060f1c 100%);box-shadow:0 30px 60px -30px rgba(6,15,28,.8),inset 0 0 0 1px rgba(255,255,255,.07)}
 .hSweep{position:absolute;z-index:-1;width:170%;aspect-ratio:1;left:-35%;top:-46%;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 76%,rgba(25,211,142,.16) 92%,rgba(25,211,142,.55) 100%);-webkit-mask:radial-gradient(circle,#000 30%,transparent 68%);mask:radial-gradient(circle,#000 30%,transparent 68%);animation:hSpin 8s linear infinite}
 .hRings{position:absolute;z-index:-1;inset:0;pointer-events:none}
 .hRings i{position:absolute;left:50%;top:150px;border-radius:50%;border:1px solid rgba(255,255,255,.08);transform:translate(-50%,-50%)}
@@ -612,7 +612,7 @@ html[data-theme="light"] .offer.o3.photo{display:flex}
 @keyframes hPing{0%{opacity:.9;transform:translate(-50%,-50%) scale(.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
 @keyframes hBeat{0%{box-shadow:0 0 0 0 rgba(25,211,142,.7)}100%{box-shadow:0 0 0 10px rgba(25,211,142,0)}}
 @keyframes hShim{to{background-position:-200% 0}}
-@media (min-width:480px){.hHero{padding-top:190px}}
+@media (min-width:480px){.hHero{padding-top:126px}}
 @media (prefers-reduced-motion:reduce){.hSweep,.hRings i,.hPulse b,.hSkel i{animation:none}.hBlip,.hCopy>*,.hCard{animation:none;opacity:1}.hCard,.hDoor,.hGo{transition:none}}
 
 /* home v2 */
@@ -645,3 +645,15 @@ html[data-theme="light"] .offer.o3.photo{display:flex}
 .vlogo{width:22px;height:22px;border-radius:6px;object-fit:contain;background:#fff;vertical-align:-6px;margin-right:7px;border:1px solid rgba(0,0,0,.08)}
 .logoBox{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.logoBox img{width:56px;height:56px;border-radius:12px;object-fit:contain;background:#fff;border:1px solid rgba(0,0,0,.12)}
 .fuelBadge{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;font-weight:750;font-size:15px;letter-spacing:.02em}
+
+.densityRow{display:flex;justify-content:flex-end;margin:2px 0 0}
+.pill.dense{font-size:13px;padding:6px 12px}
+html[data-dense="1"] .offer.o3{margin-top:7px;border-radius:16px}
+html[data-dense="1"] .offer.o3.hasph .o3hero{min-height:0;display:block}
+html[data-dense="1"] .offer.o3 .o3hero .bg,html[data-dense="1"] .offer.o3 .o3hero .shade,html[data-dense="1"] .offer.o3 .pnote,html[data-dense="1"] .offer.o3 .hrs{display:none}
+html[data-dense="1"] .offer.o3.hasph .o3top{padding-bottom:0;margin-bottom:0}
+html[data-dense="1"] .offer.o3.hasph .o3hero h3,html[data-dense="1"] .offer.o3.hasph .o3hero .where,html[data-dense="1"] .offer.o3.hasph .o3hero .o3meta,html[data-dense="1"] .offer.o3.hasph .o3hero .o3meta b{color:var(--ci)}
+html[data-dense="1"] .offer.o3 .o3hero{padding:8px 12px 5px}
+html[data-dense="1"] .offer.o3 h3{font-size:16px;margin-top:4px}
+html[data-dense="1"] .offer.o3 .offerBody{padding:5px 12px 8px}
+html[data-dense="1"] .offer.o3 .o3main,html[data-dense="1"] .offer.o3 .o3dir{min-height:34px;font-size:13px}

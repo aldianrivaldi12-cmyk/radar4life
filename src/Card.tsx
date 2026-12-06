@@ -7,6 +7,18 @@ import { shareOffer } from "./share";
 import { openState } from "./hours";
 import { CAT_TONE, KIND_PHOTOS, PHOTOS, colorFor, kindOf } from "./topics";
 
+// Card density: "Compact" fits more offers on a phone screen. Kept on this device only.
+const readDense = () => { try { return localStorage.getItem("r4l_dense") === "1"; } catch { return false; } };
+if (typeof document !== "undefined" && readDense()) document.documentElement.dataset.dense = "1";
+export function DensityToggle() {
+  const [dense, setDense] = useState(readDense);
+  const flip = () => {
+    const on = !dense; setDense(on);
+    if (on) document.documentElement.dataset.dense = "1"; else delete document.documentElement.dataset.dense;
+    try { localStorage.setItem("r4l_dense", on ? "1" : "0"); } catch { /* storage can be blocked; the choice then lasts until reload */ }
+  };
+  return <button type="button" className={"pill dense" + (dense ? " on" : "")} aria-pressed={dense} onClick={flip}>Compact view</button>;
+}
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 const ICON: Record<string, LucideIcon> = { free: Gift, coupons: Ticket, deals: Tag, clearance: Percent, events: CalendarDays };
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };

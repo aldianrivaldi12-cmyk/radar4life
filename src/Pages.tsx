@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { BellRing, Check, Globe, ShieldCheck, Share2, Tag } from "lucide-react";
-import { Card } from "./Card";
+import { Card, DensityToggle } from "./Card";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
 import { openState } from "./hours";
@@ -109,6 +109,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <div className="seg">{TYPES.map(t => <button key={t} className={"pill" + (t === type ? " on" : "")} onClick={() => setType(t)}>{cap(t)}</button>)}</div>
       <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
       <FilterBar f={f} />
+      <div className="densityRow"><DensityToggle /></div>
       {items !== null && <div className="fcount">{list.length} {list.length === 1 ? "result" : "results"}{f.active && <button onClick={f.reset}>Clear search</button>}</div>}
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
@@ -153,6 +154,7 @@ export function OnlinePage() {
       <p className="sub">Deals from UK online shops. These work anywhere in the UK, so distance does not matter.</p>
       <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
       <FilterBar f={{ ...f, kinds: [] }} />
+      <div className="densityRow"><DensityToggle /></div>
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (

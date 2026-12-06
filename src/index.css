@@ -872,3 +872,5 @@ html.noScroll,html.noScroll body{overflow:hidden}
 /* forms and pickers stay at a readable width on big screens */
 @media (min-width:820px){.form,.pickGrid,.hero2,.panel.empty{max-width:720px;margin-left:auto;margin-right:auto}}
 html[data-theme="dark"] .hVal{background:#19d38e;color:#04281c}
+.rTypes .pill.none:not(.on){opacity:.45}
+.offer.o3 .pnote{font-size:9.5px;padding:2px 7px;background:rgba(0,0,0,.45)}

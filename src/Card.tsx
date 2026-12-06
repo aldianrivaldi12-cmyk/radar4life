@@ -20,13 +20,19 @@ export function DensityToggle() {
   };
   return <button type="button" className={"pill dense" + (dense ? " on" : "")} aria-pressed={dense} onClick={flip}>Compact view</button>;
 }
+// A stand-in illustration repeated on every card of a category looks cheap, so only the first card of each kind gets one; real photos always show.
+export function artIds(list: Item[]): Set<number> {
+  const seen = new Set<string>(), ok = new Set<number>();
+  for (const i of list) { const k = kindOf(i) + "|" + i.category; if (i.imageUrl || !seen.has(k)) { ok.add(i.id); seen.add(k); } }
+  return ok;
+}
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 const ICON: Record<string, LucideIcon> = { free: Gift, coupons: Ticket, deals: Tag, clearance: Percent, events: CalendarDays };
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
 
 
-export function Card({ item, now, saved, reported, active, idx, onSave, onReport }: {
-  item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; onSave: () => void; onReport: () => void;
+export function Card({ item, now, saved, reported, active, idx, art: allowArt = true, onSave, onReport }: {
+  item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; art?: boolean; onSave: () => void; onReport: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const acct = useAccount();
@@ -63,7 +69,7 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
   const real = !!item.imageUrl && !photoBad;
   const kind = kindOf(item);
   const [cb, ci, ca] = colorFor(kind, item.category);
-  const stock = !real && !item.online ? (KIND_PHOTOS[kind] ?? PHOTOS[item.category]) : undefined;
+  const stock = !real && !item.online && allowArt ? (KIND_PHOTOS[kind] ?? PHOTOS[item.category]) : undefined;
   const [stockBad, setStockBad] = useState(false);
   const art = stock && !stockBad ? stock : undefined;
   const photo = real || !!art;

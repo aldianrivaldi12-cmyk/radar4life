@@ -46,9 +46,9 @@ export function HomePage({ geo }: { geo: Geo }) {
   const [pc, setPc] = useState("");
   const [pending, setPending] = useState(false);
   const { items } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: "10" }, `home,${loc.lat},${loc.lng}`);
-  const real = useMemo(() => (items ?? []).filter(i => !i.online && !SHELF.test(`${i.title} ${i.placeName}`)), [items]);
+  const local = useMemo(() => (items ?? []).filter(i => !i.online), [items]);
   const today = useMemo(() => pickToday(items ?? [], now), [items, now]);
-  const n = useCountUp(real.length);
+  const n = useCountUp(local.length); // same number the Radar page shows
   const locKey = `${loc.lat},${loc.lng}`;
   const first = useRef(locKey);
   useEffect(() => { if (pending && locKey !== first.current) { setPending(false); navigate("/radar"); } }, [locKey, pending]);
@@ -61,7 +61,7 @@ export function HomePage({ geo }: { geo: Geo }) {
   };
   const gps = () => { first.current = locKey; setPending(true); shareGps(); };
   const rights = RIGHTS.reduce((s, g) => s + g.items.length, 0);
-  const count = (t: string) => real.filter(i => i.type === t).length;
+  const count = (t: string) => local.filter(i => i.type === t).length;
   // Cheapest petrol nearby, shown live on the Fuel tile. Hidden until the official data answers.
   const [fuel, setFuel] = useState<number | null>(null);
   useEffect(() => {

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { BellRing, Check, Globe, MapPin, Radar as RadarIcon, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
-import { Card, DensityToggle } from "./Card";
+import { Card, DensityToggle, artIds } from "./Card";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
 import { openState } from "./hours";
@@ -93,6 +93,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [showScope, setShowScope] = useState(() => { try { return localStorage.getItem("r4l_scope") === "1"; } catch { return false; } });
   const flipScope = () => { const v = !showScope; setShowScope(v); try { localStorage.setItem("r4l_scope", v ? "1" : "0"); } catch { /* storage blocked */ } };
   const nActive = (cat !== "all" ? 1 : 0) + (f.active ? 1 : 0);
+  const arts = useMemo(() => artIds(list), [list]);
   const counts = useMemo(() => { const m: Record<string, number> = {}; for (const i of items ?? []) m[i.type] = (m[i.type] ?? 0) + 1; return m; }, [items]);
   useEffect(() => {
     if (!sheet) return;
@@ -115,7 +116,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         setActiveId(id);
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
       }} /></Suspense>}
-      <div className="seg rTypes">{TYPES.map(t => <button key={t} className={"pill" + (t === type ? " on" : "")} onClick={() => setType(t)}>{cap(t)}{t !== "all" && counts[t] ? <small>{counts[t]}</small> : null}</button>)}</div>
+      <div className="seg rTypes">{TYPES.map(t => <button key={t} className={"pill" + (t === type ? " on" : "") + (t !== "all" && items !== null && !counts[t] ? " none" : "")} onClick={() => setType(t)}>{cap(t)}{t !== "all" && counts[t] ? <small>{counts[t]}</small> : null}</button>)}</div>
       {sheet && (
         <div className="sheetBg" onClick={() => setSheet(false)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label="Filter offers" onClick={e => e.stopPropagation()}>
@@ -158,7 +159,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       )}
       <div className="cardGrid">
         {list.map((i, ix) => (
-          <Card key={i.id} item={i} hero={ix === 0} idx={ix} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+          <Card key={i.id} art={arts.has(i.id)} item={i} hero={ix === 0} idx={ix} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
             onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
         ))}
       </div>

@@ -261,22 +261,32 @@ export function AboutPage() {
 }
 
 export function RightsPage() {
+  const [g, setG] = useState("All");
+  const total = RIGHTS.reduce((n, x) => n + x.items.length, 0);
+  const groups = RIGHTS.filter(x => g === "All" || x.group === g);
   return (
-    <div className="doc">
-      <h2>Free help you may be owed</h2>
-      <p className="sub">Official schemes and discounts across the UK.</p>
-      <p>These links go to the official pages. Rules differ between England, Scotland, Wales and Northern Ireland, and some depend on your council, so always check the official page. We earn nothing from these links.</p>
-      {RIGHTS.map(g => (
-        <section key={g.group}>
-          <h3>{g.group}</h3>
-          <ul>
-            {g.items.map(r => (
-              <li key={r.url}>
-                <a href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a>{" "}
-                <em>({r.kind === "free" ? "Free" : "Discount or help"})</em>. {r.blurb}
-              </li>
-            ))}
-          </ul>
+    <div className="rights">
+      <section className="rHero">
+        <div className="hGridBg" aria-hidden="true" />
+        <span className="rKick">Official UK schemes</span>
+        <b className="rBig">{total}</b>
+        <h2>Free help you may be owed</h2>
+        <p>Links go straight to the official pages. Rules differ across England, Scotland, Wales and Northern Ireland, so check the page. We earn nothing from these links.</p>
+      </section>
+      <div className="chips rChips" role="group" aria-label="Kind of help">
+        {["All", ...RIGHTS.map(x => x.group)].map(x => <button key={x} type="button" className={"pill" + (g === x ? " on" : "")} aria-pressed={g === x} onClick={() => setG(x)}>{x}</button>)}
+      </div>
+      {groups.map(x => (
+        <section key={x.group} className="rGroup">
+          <h3>{x.group}<small>{x.items.length}</small></h3>
+          {x.items.map((r, k) => (
+            <a key={r.url} className={"rCard " + r.kind} style={{ ["--n" as string]: k }} href={r.url} target="_blank" rel="noopener noreferrer">
+              <span className="rKind">{r.kind === "free" ? "Free" : "Discount or help"}</span>
+              <b>{r.title}</b>
+              <span className="rBlurb">{r.blurb}</span>
+              <span className="rGo" aria-hidden="true">↗</span>
+            </a>
+          ))}
         </section>
       ))}
     </div>

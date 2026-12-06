@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Bell, Clock, Compass, Globe, HandHeart, LocateFixed, Map as MapIcon, ShieldCheck, Store, Tag } from "lucide-react";
+import { ArrowRight, Bell, Clock, Compass, Fuel, Globe, HandHeart, LocateFixed, Map as MapIcon, ShieldCheck, Store, Tag } from "lucide-react";
+import { LiveLeft } from "./live";
 import { useOffers } from "./Pages";
 import { charSvg } from "./chars";
 import { RIGHTS } from "./rights";
-import { type Item, type useLocation, formatLeft, formatStart, navigate, useNow } from "./lib";
+import { type Item, type useLocation, formatStart, navigate, useNow } from "./lib";
 
 const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 type Geo = ReturnType<typeof useLocation>;
 
 // Book swap boxes and phone-box libraries are real, but they would crowd out time-limited offers on the front page.
 const SHELF = /book (swap|exchange|share)|little (free )?library|telephone box|phone box|book box/i;
-const BLIPS: [string, string, string][] = [
-  ["free", "8%", "26px"], ["coupons", "72%", "16px"], ["deals", "85%", "104px"], ["events", "6%", "112px"], ["clearance", "42%", "58px"],
-];
+const RIBBON = ["Free", "Coupons", "Deals", "Clearance", "Events", "Fuel", "Free help"];
 
 function useCountUp(n: number) {
   const [v, setV] = useState(0);
@@ -62,19 +61,27 @@ export function HomePage({ geo }: { geo: Geo }) {
   };
   const gps = () => { first.current = locKey; setPending(true); shareGps(); };
   const rights = RIGHTS.reduce((s, g) => s + g.items.length, 0);
+  const count = (t: string) => real.filter(i => i.type === t).length;
+  // Cheapest petrol nearby, shown live on the Fuel tile. Hidden until the official data answers.
+  const [fuel, setFuel] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/fuel?lat=${loc.lat}&lng=${loc.lng}&fuel=e10&radius=8`).then(r => r.ok ? r.json() : null)
+      .then(d => { if (live) setFuel(d?.enabled && d.stations?.[0] ? d.stations[0].pence : null); }).catch(() => {});
+    return () => { live = false; };
+  }, [loc.lat, loc.lng]);
+  const shown = today.slice(0, 3);
+  const soon = today.find(i => i.startAt <= now && i.endAt - now < 86400);
 
   return (
     <div className="home">
-      <section className="hHero" aria-labelledby="hTitle">
+      <section className="hHero v3" aria-labelledby="hTitle">
         <div className="hSweep" aria-hidden="true" />
-        <div className="hRings" aria-hidden="true"><i /><i /><i /></div>
-        {BLIPS.map(([t, x, y], k) => (
-          <span key={t} className="hBlip" aria-hidden="true" style={{ left: x, top: y, color: COLORS[t], ["--d" as string]: `${k * 0.7}s` }} dangerouslySetInnerHTML={{ __html: charSvg(t, 38) }} />
-        ))}
+        <div className="hGridBg" aria-hidden="true" />
         <div className="hCopy">
           <p className="hPulse"><b /> {items === null ? "Scanning near you" : n > 0 ? <><em>{n}</em> live offers within 10 miles of {loc.label}</> : `Scanning around ${loc.label}`}</p>
           <h2 id="hTitle">Free and cheap, <span>near you.</span> <span>Today.</span></h2>
-          <p className="hLead">A live UK radar for free things, coupons, deals, clearance and events. No account. No cookies.</p>
+          <p className="hLead">One live radar for free things, coupons, deals, clearance, events and fuel. No account. No cookies.</p>
           <form className="hForm" onSubmit={scan}>
             <input aria-label="Your postcode" autoComplete="postal-code" placeholder="Your postcode" value={pc} onChange={e => setPc(e.target.value)} />
             <button type="submit" className="hGo" disabled={busy}>Scan <ArrowRight size={18} aria-hidden="true" /></button>
@@ -82,14 +89,43 @@ export function HomePage({ geo }: { geo: Geo }) {
           <div className="hRow">
             <button type="button" className="hGps" onClick={gps} disabled={busy}><LocateFixed size={16} aria-hidden="true" /> Use my location</button>
           </div>
-          <div className="hChips" aria-label="Jump to a kind of offer">
-            {([["free", "Free"], ["coupons", "Coupons"], ["deals", "Deals"], ["events", "Events"]] as const).map(([t, l]) => (
-              <button type="button" key={t} style={{ ["--c" as string]: COLORS[t] }} onClick={() => navigate(`/radar?type=${t}`)}><span dangerouslySetInnerHTML={{ __html: charSvg(t, 20) }} />{l}</button>
-            ))}
-            <button type="button" style={{ ["--c" as string]: "#8fb4ff" }} onClick={() => navigate("/online")}><Globe size={18} aria-hidden="true" />Online</button>
-          </div>
           {error && <p className="hErr" role="alert">{error}</p>}
         </div>
+        <div className="hStage" aria-hidden="true">
+          <div className="hPhone">
+            <div className="hIsland" />
+            <div className="hScreen">
+              <div className="hsHead"><span className="hsDot" />Live near {loc.label}</div>
+              {shown.length ? shown.map((i, k) => (
+                <div key={i.id} className="hsCard" style={{ ["--c" as string]: COLORS[i.type] ?? "#1fc98b", ["--k" as string]: k }}>
+                  <span className="hsIco" dangerouslySetInnerHTML={{ __html: charSvg(i.type, 22) }} />
+                  <span className="hsTxt"><b>{i.title}</b><small>{i.valueLabel || i.placeName}</small></span>
+                </div>
+              )) : [0, 1, 2].map(k => <div key={k} className="hsCard ghost" style={{ ["--k" as string]: k }}><span className="hsIco" /><span className="hsTxt"><i /><i /></span></div>)}
+            </div>
+          </div>
+          <span className="hSticker" dangerouslySetInnerHTML={{ __html: charSvg("free", 46) }} />
+          {soon && <div className="hFloat hf1"><Clock size={14} />{soon.title.length > 22 ? soon.title.slice(0, 21) + "…" : soon.title}<LiveLeft end={soon.endAt} now={now} /></div>}
+          {fuel != null && <div className="hFloat hf2"><Fuel size={14} /><span>Cheapest petrol</span><b>{fuel.toFixed(1)}p</b></div>}
+          <div className="hRibbon"><div className="hRibTrack">{[...RIBBON, ...RIBBON, ...RIBBON].map((t, k) => <span key={k}>{t}</span>)}</div></div>
+        </div>
+      </section>
+
+      <section className="hApps" aria-label="Services">
+        {([["free", "Free"], ["coupons", "Coupons"], ["deals", "Deals"], ["events", "Events"], ["clearance", "Clearance"]] as const).map(([t, l], k) => (
+          <button type="button" key={t} className="hApp" style={{ ["--c" as string]: COLORS[t], ["--k" as string]: k }} onClick={() => navigate(`/radar?type=${t}`)}>
+            <span className="hAppIco" dangerouslySetInnerHTML={{ __html: charSvg(t, 30) }} />{items !== null && count(t) > 0 && <u>{count(t)}</u>}<span className="hAppL">{l}</span>
+          </button>
+        ))}
+        <button type="button" className="hApp" style={{ ["--c" as string]: "#ffb020", ["--k" as string]: 5 }} onClick={() => navigate("/fuel")}>
+          <span className="hAppIco"><Fuel size={26} aria-hidden="true" /></span>{fuel != null && <u>{Math.round(fuel)}p</u>}<span className="hAppL">Fuel</span>
+        </button>
+        <button type="button" className="hApp" style={{ ["--c" as string]: "#8fb4ff", ["--k" as string]: 6 }} onClick={() => navigate("/online")}>
+          <span className="hAppIco"><Globe size={26} aria-hidden="true" /></span><span className="hAppL">Online</span>
+        </button>
+        <button type="button" className="hApp" style={{ ["--c" as string]: "#b9a3ff", ["--k" as string]: 7 }} onClick={() => navigate("/free-help")}>
+          <span className="hAppIco"><HandHeart size={26} aria-hidden="true" /></span><u>{rights}</u><span className="hAppL">Free help</span>
+        </button>
       </section>
 
       <section className="hSec" aria-labelledby="hToday">
@@ -103,18 +139,14 @@ export function HomePage({ geo }: { geo: Geo }) {
               {i.valueLabel && <span className="hVal">{i.valueLabel}</span>}
               <b>{i.title}</b>
               <small>{i.placeName}{i.distanceMiles != null ? ` · ${i.distanceMiles.toFixed(1)} mi` : ""}</small>
-              <em>{i.startAt > now ? formatStart(i.startAt) : formatLeft(i.endAt, now)}</em>
+              <em>{i.startAt > now ? formatStart(i.startAt) : <LiveLeft end={i.endAt} now={now} />}</em>
             </button>
           ))}
         </div>
       </section>
 
       <section className="hSec" aria-labelledby="hDoors">
-        <h3 id="hDoors">More ways to save</h3>
-        <div className="hDoors">
-          <button type="button" className="hDoor hd2" onClick={() => navigate("/online")}><Globe size={24} aria-hidden="true" /><b>Online</b><span>Freebies and coupons, checked by hand.</span></button>
-          <button type="button" className="hDoor hd3" onClick={() => navigate("/free-help")}><HandHeart size={24} aria-hidden="true" /><b>Free help</b><span>{rights} UK schemes you may be owed.</span></button>
-        </div>
+        <h3 id="hDoors" className="srOnly">More</h3>
         <div className="hMini">
           <button type="button" onClick={() => navigate("/map")}><MapIcon size={16} aria-hidden="true" /> Map</button>
           <button type="button" onClick={() => navigate("/explore")}><Compass size={16} aria-hidden="true" /> Explore</button>

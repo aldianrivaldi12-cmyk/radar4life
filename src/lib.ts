@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useState } from "react";
 import { pushSaved } from "./account";
 
@@ -125,7 +126,12 @@ export async function report(itemId: number) {
 // Each in-app step remembers how deep it is, so a Back button knows whether there is an earlier screen of ours to return to.
 export const canGoBack = () => ((window.history.state as { n?: number } | null)?.n ?? 0) > 0;
 export function goBack() { if (canGoBack()) window.history.back(); else navigate("/"); }
-export function navigate(p: string) { window.history.pushState({ n: ((window.history.state as { n?: number } | null)?.n ?? 0) + 1 }, "", p); window.dispatchEvent(new PopStateEvent("popstate")); window.scrollTo(0, 0); }
+export function navigate(p: string) {
+  const go = () => { window.history.pushState({ n: ((window.history.state as { n?: number } | null)?.n ?? 0) + 1 }, "", p); flushSync(() => { window.dispatchEvent(new PopStateEvent("popstate")); }); window.scrollTo(0, 0); };
+  // A short cross-fade between pages where the browser supports it (Safari 18+, Chrome); instant everywhere else.
+  const d = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  if (d.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) d.startViewTransition(go); else go();
+}
 
 export async function fetchOnline(): Promise<Item[]> {
   const r = await fetch("/api/items?online=1");

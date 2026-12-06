@@ -13,7 +13,7 @@ export function ExplorePage() {
   return (
     <>
       <section className="hero" aria-live="polite">
-        <div className="rings" aria-hidden="true"><i /><i /><i /></div>
+        <div className="hGridBg" aria-hidden="true" /><div className="rings" aria-hidden="true"><i /><i /><i /></div>
         <span className="heroTag">Live on the radar now</span>
         <b className="big">{s ? fmt(s.total) : "–"}</b>
         <span className="heroSub">free and cheap offers across the UK</span>

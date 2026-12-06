@@ -72,8 +72,28 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
   const pct = item.type === "clearance" ? /(\d{1,2})\s*%/.exec(item.valueLabel)?.[1] : undefined;
   const d = new Date(Math.max(item.startAt, now) * 1000);
   const isEvent = item.type === "events";
+  // Swipe right on a touch screen to save, like a phone app. Vertical scrolling is left to the browser (touch-action: pan-y).
+  const drag = useRef<{ x: number; y: number; on: boolean; dx: number } | null>(null);
+  const moved = useRef(false);
+  const [dx, setDx] = useState(0);
+  const swipe = {
+    onPointerDown: (e: React.PointerEvent) => { if (e.pointerType !== "touch") return; drag.current = { x: e.clientX, y: e.clientY, on: false, dx: 0 }; moved.current = false; },
+    onPointerMove: (e: React.PointerEvent) => {
+      const d = drag.current; if (!d) return;
+      const mx = e.clientX - d.x, my = e.clientY - d.y;
+      if (!d.on) {
+        if (mx > 12 && mx > Math.abs(my) * 1.4) { d.on = true; moved.current = true; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); }
+        else if (Math.abs(my) > 10 || mx < -12) { drag.current = null; return; }
+      }
+      if (d.on) { d.dx = Math.min(130, Math.max(0, mx)); setDx(d.dx); }
+    },
+    onPointerUp: () => { const d = drag.current; drag.current = null; if (d?.on && d.dx > 84) { onSave(); try { navigator.vibrate?.(12); } catch { /* no vibration on this device */ } } setDx(0); },
+    onPointerCancel: () => { drag.current = null; setDx(0); },
+    onClickCapture: (e: React.MouseEvent) => { if (moved.current) { e.stopPropagation(); e.preventDefault(); moved.current = false; } },
+  };
     return (
-    <article ref={box} className={"offer o3 f-" + item.type + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} style={{ "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
+    <article ref={box} className={"offer o3 f-" + item.type + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} {...swipe} style={{ ...(dx ? { transform: `translateX(${dx}px) rotate(${dx / 60}deg)`, transition: "none" } : {}), "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
+      {dx > 0 && <span className={"swipeHint" + (dx > 84 ? " go" : "")} aria-hidden="true"><Bookmark size={14} fill={dx > 84 ? "currentColor" : "none"} />{saved ? (dx > 84 ? "Release to remove" : "Remove") : dx > 84 ? "Release to save" : "Save"}</span>}
       <div className="o3hero">
       {photo && <><img className="bg" src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : setStockBad(true))} /><div className="shade" /></>}
         <div className="o3top">

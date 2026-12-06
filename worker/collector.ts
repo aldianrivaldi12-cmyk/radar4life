@@ -6,7 +6,7 @@ import { onlineOffers } from "./online";
 export type Candidate = {
   extId: string;
   type: "free" | "coupons" | "deals" | "clearance" | "events";
-  category: "food" | "supermarket" | "shopping" | "fashion" | "beauty" | "home" | "tech" | "travel" | "entertainment" | "tickets" | "family" | "fuel" | "services" | "community";
+  category: "food" | "supermarket" | "shopping" | "fashion" | "beauty" | "home" | "tech" | "travel" | "entertainment" | "tickets" | "family" | "fuel" | "services" | "bills" | "freebies" | "community";
   title: string;
   placeName: string;
   postcode?: string;

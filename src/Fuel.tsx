@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Fuel as FuelIcon, LocateFixed, Navigation } from "lucide-react";
 import { formatAgo, useNow, type useLocation } from "./lib";
+import { RollNum } from "./live";
 
 type Station = { id: string; name: string; brand: string; postcode: string; city: string; lat: number; lng: number; pence: number; updatedAt: number | null; miles: number; motorway: boolean; supermarket: boolean };
 type Res = { enabled: boolean; loading?: boolean; label?: string; count?: number; average?: number | null; stations: Station[] };
@@ -51,28 +52,26 @@ export function FuelPage({ geo }: { geo: Geo }) {
       )}
       {res?.enabled && res.loading && <div className="panel"><b>First load in progress</b><p className="sub" style={{ margin: "4px 0 0" }}>The national price list is being downloaded. Check back in a little while.</p></div>}
       {res?.enabled && !res.loading && list.length === 0 && <div className="panel"><b>No prices within {radius} miles</b><p className="sub" style={{ margin: "4px 0 0" }}>Try a wider distance.</p></div>}
-      {list.map((s, i) => (
-        <div className="card" key={s.id}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
-            <div style={{ display: "flex", gap: 12, minWidth: 0, alignItems: "flex-start" }}>
-            <Badge brand={s.brand} name={s.name} />
-            <div style={{ minWidth: 0 }}>
-              <b>{s.brand && !s.name.toLowerCase().includes(s.brand.toLowerCase()) ? `${s.brand} ${s.name}` : s.name}</b>
-              <div className="sub" style={{ margin: "2px 0 0" }}>
-                {s.postcode}{s.city ? `, ${s.city}` : ""} · {s.miles} mi{s.motorway ? " · motorway" : ""}{s.supermarket ? " · supermarket" : ""}
-              </div>
-              <div className="sub" style={{ margin: "2px 0 0" }}>Price updated {s.updatedAt ? formatAgo(s.updatedAt, now) : "recently"}</div>
+      {list.map((s, i) => {
+        const name = s.brand && !s.name.toLowerCase().includes(s.brand.toLowerCase()) ? `${s.brand} ${s.name}` : s.name;
+        return (
+        <article className={"fuelCard" + (i === 0 ? " fcFirst" : "")} key={s.id} style={{ "--n": i } as React.CSSProperties}>
+          <div className="fcMain">
+            <div className="fcTop">
+              <span className="fcTag"><FuelIcon size={13} aria-hidden="true" />{s.motorway ? "Motorway" : s.supermarket ? "Supermarket" : "Forecourt"}</span>
+              {i === 0 && <span className="fcBest">Cheapest nearby</span>}
             </div>
-            </div>
-            <div style={{ textAlign: "right", flexShrink: 0 }}>
-              <b style={{ fontSize: 22 }}>{s.pence.toFixed(1)}p</b>
-              <div className="sub" style={{ margin: 0 }}>{i === 0 ? "cheapest" : cheapest !== undefined ? `+${(s.pence - cheapest).toFixed(1)}p` : ""}</div>
-            </div>
+            <h3><Badge brand={s.brand} name={s.name} /> {name}</h3>
+            <div className="fcWhere">{s.postcode}{s.city ? `, ${s.city}` : ""} · {s.miles} mi · updated {s.updatedAt ? formatAgo(s.updatedAt, now) : "recently"}</div>
           </div>
-          <a className="pill" style={{ display: "inline-flex", gap: 6, alignItems: "center", marginTop: 10 }} target="_blank" rel="noopener noreferrer"
-            href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`}><Navigation size={14} aria-hidden="true" /> Directions</a>
-        </div>
-      ))}
+          <div className="fcLed" aria-label={`${s.pence.toFixed(1)} pence per litre`}>
+            <small>{fuel === "e10" ? "E10 petrol" : "B7 diesel"}</small>
+            <b><RollNum value={s.pence} /></b>
+            <small>{i === 0 ? "pence / litre" : cheapest !== undefined ? `+${(s.pence - cheapest).toFixed(1)}p` : "pence / litre"}</small>
+          </div>
+          <a className="fcGo" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`}><Navigation size={15} aria-hidden="true" /> Directions</a>
+        </article>
+      );})}
       {res?.enabled && !res.loading && list.length > 0 && res.average != null && <p className="sub" style={{ marginTop: 12 }}>Average of the {res.count} forecourts found within {radius} miles: {res.average.toFixed(1)}p per litre.</p>}
       <p className="sub" style={{ marginTop: 14, fontSize: 12.5 }}>Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence v3.0</a>. Source: UK Government Fuel Finder. Prices are updated by forecourts and shown as they were reported; we are not paid by any fuel brand and do not rank by brand.</p>
     </>

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { type Item, formatAgo, formatLeft, formatStart, navigate, trackOut, tripFor, wantTrip } from "./lib";
+import { type Item, formatAgo, formatStart, navigate, trackOut, tripFor, wantTrip } from "./lib";
 import { useAccount, vote } from "./account";
 import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { shareOffer } from "./share";
+import { LiveLeft } from "./live";
 import { openState } from "./hours";
 import { CAT_TONE, KIND_PHOTOS, PHOTOS, colorFor, kindOf } from "./topics";
 
@@ -67,8 +68,12 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
   const art = stock && !stockBad ? stock : undefined;
   const photo = real || !!art;
   const hrs = item.online ? null : openState(item.hours, now);
+  // Each kind of offer has its own face: a ticket with the code for coupons, a date block for events, a price sticker for clearance.
+  const pct = item.type === "clearance" ? /(\d{1,2})\s*%/.exec(item.valueLabel)?.[1] : undefined;
+  const d = new Date(Math.max(item.startAt, now) * 1000);
+  const isEvent = item.type === "events";
     return (
-    <article ref={box} className={"offer o3 " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} style={{ "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
+    <article ref={box} className={"offer o3 f-" + item.type + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} style={{ "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
       <div className="o3hero">
       {photo && <><img className="bg" src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : setStockBad(true))} /><div className="shade" /></>}
         <div className="o3top">
@@ -77,8 +82,13 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
           {(item.sponsored || item.affiliate) && <span className="adpill">{item.sponsored ? "Sponsored" : "Ad"}</span>}
           <button className={"bm" + (saved ? " on" : "")} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={19} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>
         </div>
-        <h3>{item.title}</h3>
-        <div className="o3meta">{item.valueLabel && <b>{item.valueLabel}</b>}<span>{item.online && item.source === "curated" ? `Checked ${formatAgo(item.checkedAt, now)}` : item.startAt > now ? formatStart(item.startAt) : formatLeft(item.endAt, now)}{item.more ? ` · +${item.more} more ${item.more === 1 ? "time" : "times"}` : ""}</span></div>
+        {pct && <span className="fStk" aria-hidden="true">-{pct}%</span>}
+        <div className={isEvent ? "fRow" : undefined}>
+          {isEvent && <div className="fDate" aria-hidden="true"><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small><b>{d.getDate()}</b><small>{d.toLocaleDateString("en-GB", { month: "short" })}</small></div>}
+          <h3>{item.title}</h3>
+        </div>
+        <div className="o3meta">{item.valueLabel && <b>{item.valueLabel}</b>}<span>{item.online && item.source === "curated" ? `Checked ${formatAgo(item.checkedAt, now)}` : item.startAt > now ? formatStart(item.startAt) : <LiveLeft end={item.endAt} now={now} />}{item.more ? ` · +${item.more} more ${item.more === 1 ? "time" : "times"}` : ""}</span></div>
+        {code && <button type="button" className={"fCode" + (copied ? " ok" : "")} onClick={copy} aria-label={`Copy code ${code}`}><span>{code}</span><em>{copied ? "Copied" : "Copy"}</em></button>}
         {photo && <div className="pnote">{art ? "Illustration · not a photo of this place" : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby" : "Photo of this place"}</div>}
         {hrs && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
         <div className="where">{item.logoUrl && <img className="vlogo" src={item.logoUrl} alt="" width={22} height={22} loading="lazy" decoding="async" />}{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{trip ? ` · ${trip.min >= 60 ? `${Math.floor(trip.min / 60)} h ${trip.min % 60} min` : `${trip.min} min`} ${trip.m === "walk" ? "walk" : "drive"}` : ""}</div>
@@ -107,7 +117,6 @@ export function Card({ item, now, saved, reported, active, idx, onSave, onReport
         )}
         {voteErr && <div className="trust" role="alert">{voteErr}</div>}
         <div className="acts">
-          {code && <button className="ghost" onClick={copy}>{copied ? "Copied" : `Copy ${code}`}</button>}
           {!item.online && item.website && <a className="web" href={item.website} target="_blank" rel="noopener noreferrer nofollow">Visit website</a>}
           <button className="ghost" onClick={() => { shareOffer(item, now).catch(() => { /* share cancelled or unsupported */ }); }} aria-label="Share this offer"><Share2 size={15} /> Share</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>

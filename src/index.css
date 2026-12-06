@@ -644,7 +644,8 @@ html[data-theme="light"] .offer.o3.photo{display:flex}
 
 .vlogo{width:22px;height:22px;border-radius:6px;object-fit:contain;background:#fff;vertical-align:-6px;margin-right:7px;border:1px solid rgba(0,0,0,.08)}
 .logoBox{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.logoBox img{width:56px;height:56px;border-radius:12px;object-fit:contain;background:#fff;border:1px solid rgba(0,0,0,.12)}
-.fuelBadge{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;font-weight:750;font-size:15px;letter-spacing:.02em}
+.fuelBadge{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:750;font-size:12px;letter-spacing:.02em;box-shadow:0 4px 10px -4px rgba(0,0,0,.4)}
+.offer.o3 .lbl-fuel{color:#7a1f10}
 
 .densityRow{display:flex;justify-content:flex-end;margin:2px 0 0}
 .pill.dense{font-size:13px;padding:6px 12px}
@@ -657,3 +658,49 @@ html[data-dense="1"] .offer.o3 .o3hero{padding:8px 12px 5px}
 html[data-dense="1"] .offer.o3 h3{font-size:16px;margin-top:4px}
 html[data-dense="1"] .offer.o3 .offerBody{padding:5px 12px 8px}
 html[data-dense="1"] .offer.o3 .o3main,html[data-dense="1"] .offer.o3 .o3dir{min-height:34px;font-size:13px}
+
+/* ===== Card faces: same order of info and buttons everywhere, but each kind of offer has its own look ===== */
+.offer.o3{transition:transform .18s var(--ease,ease)}
+.offer.o3:active{transform:scale(.985)}
+/* live countdown */
+.live{font-variant-numeric:tabular-nums;white-space:nowrap}
+.live.tick{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ci,var(--ink))}
+.live.tick i{width:7px;height:7px;border-radius:50%;background:#19d38e;box-shadow:0 0 0 0 rgba(25,211,142,.7);animation:hBeat 1.6s ease-out infinite}
+.live.tick.hot{color:#c2261a}.live.tick.hot i{background:#ff4d3a;box-shadow:0 0 0 0 rgba(255,77,58,.7)}
+.offer.o3.hasph .o3hero .live.tick{color:#fff}.offer.o3.hasph .o3hero .live.tick.hot{color:#ffb4a8}
+/* free: gift-tag ribbon */
+.offer.o3.f-free .lbl{background:#19d38e;color:#04281c;border-radius:0 6px 6px 0;padding:5px 11px 5px 16px;clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 50%);font-weight:800;letter-spacing:.03em;text-transform:uppercase;font-size:11.5px}
+/* coupons: a ticket with notches and a code you can copy without opening */
+.offer.o3.f-coupons{-webkit-mask:radial-gradient(circle 9px at left 58%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at right 58%,#0000 97%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 9px at left 58%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at right 58%,#0000 97%,#000) right/51% 100% no-repeat}
+.fCode{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:8px 8px 8px 14px;border:2px dashed color-mix(in srgb,var(--ca,#c9a020) 70%,#000);border-radius:12px;background:rgba(255,255,255,.7);cursor:pointer;font:inherit;color:var(--ci,#6b4a00);position:relative;z-index:2}
+.fCode span{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:16px;letter-spacing:.14em;overflow:hidden;text-overflow:ellipsis}
+.fCode em{flex:none;font-style:normal;font-size:12.5px;font-weight:750;padding:6px 12px;border-radius:999px;background:var(--ci,#6b4a00);color:#fff;transition:background .2s,transform .2s}
+.fCode.ok em{background:#0b7a56;transform:scale(1.06)}
+.offer.o3.hasph .fCode{background:rgba(255,255,255,.92)}
+/* events: a poster-style date block */
+.fRow{display:flex;gap:12px;align-items:center;margin-top:8px}
+.fRow h3{margin:0!important}
+.fDate{flex:none;width:52px;padding:5px 0 6px;border-radius:14px;background:var(--ci,#4a2a80);color:#fff;display:flex;flex-direction:column;align-items:center;line-height:1;box-shadow:0 8px 16px -10px rgba(0,0,0,.6)}
+.fDate small{font-size:9.5px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.fDate b{font-family:var(--serif,"Playfair Display",Georgia,serif);font-size:24px;font-weight:700;margin:2px 0 1px}
+.offer.o3.hasph .fDate{background:rgba(255,255,255,.95);color:#2b1660}
+/* clearance: a tilted price sticker */
+.fStk{position:absolute!important;right:12px;top:54px;z-index:3!important;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#ff6a1a;color:#fff;font-weight:900;font-size:16px;letter-spacing:-.02em;transform:rotate(12deg);box-shadow:0 10px 18px -8px rgba(255,106,26,.85);animation:stkIn .5s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(min(var(--n,0),6) * 55ms + .2s)}
+.offer.o3.f-clearance h3{padding-right:64px}
+@keyframes stkIn{from{transform:rotate(-30deg) scale(.2);opacity:0}to{transform:rotate(12deg) scale(1);opacity:1}}
+html[data-dense="1"] .fStk{width:44px;height:44px;font-size:13px;top:8px;right:52px}
+/* fuel: a forecourt price board */
+.fuelCard{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center;margin-top:10px;padding:14px;border-radius:22px;background:radial-gradient(120% 120% at 100% 0%,#1d2b3d,#0d1520 60%);color:#fff;box-shadow:0 18px 32px -22px rgba(6,12,20,.9),inset 0 0 0 1px rgba(255,255,255,.06);animation:rise .55s var(--ease,ease) both;animation-delay:calc(min(var(--n,0),6) * 55ms)}
+.fuelCard.fcFirst{box-shadow:0 0 0 2px #ffb020,0 18px 34px -18px rgba(255,176,32,.55)}
+.fcMain{min-width:0}
+.fcTop{display:flex;gap:6px;flex-wrap:wrap}
+.fcTag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.1);color:#ffc9bf}
+.fcBest{font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;background:#ffb020;color:#1a1000}
+.fuelCard h3{display:flex;align-items:center;gap:8px;margin:9px 0 3px;font-size:16.5px;line-height:1.2;font-weight:700;color:#fff}
+.fcWhere{font-size:12.5px;color:#9fb0c4}
+.fcLed{text-align:right;padding:8px 12px;border-radius:14px;background:#04070b;box-shadow:inset 0 0 0 1px #263243,inset 0 0 18px rgba(255,176,32,.08);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.fcLed small{display:block;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#7a8899}
+.fcLed b{display:block;font-size:28px;line-height:1.1;color:#ffb020;letter-spacing:.03em;text-shadow:0 0 14px rgba(255,176,32,.55);font-variant-numeric:tabular-nums}
+.fcGo{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border-radius:999px;background:#ffb020;color:#1a1000;font-weight:750;font-size:14px;text-decoration:none}
+.fuelCard:not(.fcFirst) .fcGo{background:rgba(255,255,255,.1);color:#fff}
+@media (prefers-reduced-motion:reduce){.live.tick i,.fStk,.fuelCard{animation:none}.offer.o3{transition:none}}

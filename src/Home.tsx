@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Bell, Clock, Compass, Fuel, Globe, HandHeart, LocateFixed, Map as MapIcon, ShieldCheck, Store, Tag } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bell, Clock, Compass, Database, EyeOff, Fuel, Globe, HandHeart, Layers, LocateFixed, Map as MapIcon, Store, X as XIcon, Check } from "lucide-react";
 import { LiveLeft } from "./live";
 import { daypart, forgetTaste, getTaste, score, tasteTotal, why } from "./smart";
 import { useOffers } from "./Pages";
@@ -71,6 +71,9 @@ export function HomePage({ geo }: { geo: Geo }) {
     return () => { live = false; };
   }, [loc.lat, loc.lng]);
   const shown = today.slice(0, 3);
+  const [stats, setStats] = useState<{ total: number; sources?: number; lastChecked?: number | null; forecourts?: number } | null>(null);
+  useEffect(() => { fetch("/api/stats").then(r => r.json()).then(setStats).catch(() => {}); }, []);
+  const ago = stats?.lastChecked ? Math.max(1, Math.round((now - stats.lastChecked) / 60)) : null;
   const dp = daypart(now);
   // "For you": categories this phone opens and saves most. Stays on the device; Reset wipes it.
   const [taste, setTaste] = useState(getTaste);
@@ -153,6 +156,31 @@ export function HomePage({ geo }: { geo: Geo }) {
         </div>
       </section>
 
+      <section className="hWhy2" aria-labelledby="hWhyT">
+        <div className="hGridBg" aria-hidden="true" />
+        <p className="hWhyKick">Why Radar4Life</p>
+        <h3 id="hWhyT">Every free and cheap thing near you. <span>One radar, checked and honest.</span></h3>
+        <div className="hNums">
+          <div><b>{stats ? stats.total.toLocaleString("en-GB") : "–"}</b><span>live offers in the UK</span></div>
+          <div><b>{stats?.sources ?? "–"}</b><span>sources, checked automatically</span></div>
+          <div><b>{stats?.forecourts ? stats.forecourts.toLocaleString("en-GB") : "–"}</b><span>forecourts with official fuel prices</span></div>
+          <div><b>{ago == null ? "–" : ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`}</b><span>since the newest check</span></div>
+        </div>
+        <div className="hPros">
+          <div><Layers size={20} aria-hidden="true" /><b>One place, not ten apps</b><span>Free things, coupons, events, fuel, help you are owed and online deals together.</span></div>
+          <div><BadgeCheck size={20} aria-hidden="true" /><b>Checked, with a time</b><span>Every offer shows its source and when it was last checked. Three reports take it down.</span></div>
+          <div><EyeOff size={20} aria-hidden="true" /><b>Private by design</b><span>No account, no cookies. Your location stays on your phone.</span></div>
+          <div><Database size={20} aria-hidden="true" /><b>Official data first</b><span>UK Government Fuel Finder, GOV.UK, OpenActive and OpenStreetMap.</span></div>
+        </div>
+        <div className="hVs" role="table" aria-label="Searching yourself compared with Radar4Life">
+          <div role="row" className="hVsHead"><span role="columnheader" /><span role="columnheader">Searching yourself</span><span role="columnheader">Radar4Life</span></div>
+          {([["Sites to check", "Ten tabs", "One radar"], ["Old deals", "Often expired", "Time on every offer"], ["Sign-ups", "Accounts and emails", "None"], ["Paid placements", "Hidden in results", "Always labelled"]] as const).map(([a, b, c]) => (
+            <div role="row" key={a}><span role="cell">{a}</span><span role="cell" className="no"><XIcon size={14} aria-hidden="true" />{b}</span><span role="cell" className="yes"><Check size={14} aria-hidden="true" />{c}</span></div>
+          ))}
+        </div>
+        <button type="button" className="hWhyGo" onClick={() => navigate("/radar")}>Open the radar <ArrowRight size={18} aria-hidden="true" /></button>
+      </section>
+
       {forYou.length > 0 && (
         <section className="hSec" aria-labelledby="hYou">
           <div className="hHead"><h3 id="hYou">For you</h3><button type="button" className="hMore" onClick={() => { forgetTaste(); setTaste({}); }}>Reset</button></div>
@@ -179,12 +207,6 @@ export function HomePage({ geo }: { geo: Geo }) {
           <button type="button" onClick={() => navigate("/alerts")}><Bell size={16} aria-hidden="true" /> Alerts</button>
         </div>
       </section>
-
-      <ul className="hProof" aria-label="Why people trust it">
-        <li><ShieldCheck size={18} aria-hidden="true" />No account, no cookies</li>
-        <li><Clock size={18} aria-hidden="true" />Every offer shows when it was checked</li>
-        <li><Tag size={18} aria-hidden="true" />Sponsored always labelled</li>
-      </ul>
 
       <section className="hBiz">
         <Store size={26} aria-hidden="true" />

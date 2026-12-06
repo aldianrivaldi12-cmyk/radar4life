@@ -28,7 +28,7 @@ export function useOffers(params: Record<string, string>, key: string) {
 
 const SORTS: [string, string][] = [["best", "Best right now"], ["near", "Nearest"], ["soon", "Ending soon"], ["save", "Biggest saving"], ["new", "Recently checked"]];
 function useFilter(items: Item[] | null, _online: boolean) {
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get("q") ?? "");
   const [sort, setSort] = useState("best");
   const [kind, setKind] = useState("all");
   const [openOnly, setOpenOnly] = useState(false);

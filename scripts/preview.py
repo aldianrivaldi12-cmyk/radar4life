@@ -4,6 +4,7 @@
   python3 scripts/preview.py / /fuel /online # choose pages
   python3 scripts/preview.py --live          # the real radar4life.com (needs the domain allowed for this session)
   python3 scripts/preview.py --dark          # dark theme
+  python3 scripts/preview.py --full /explore # whole page, one file per device (no sheet)
 
 Writes /tmp/preview/<page>-<device>.png and /tmp/preview/<page>-sheet.png (all three devices next to each other).
 Local mode needs `npx vite build` first; it serves dist/ itself and answers /api/* with demo data, so numbers are not real.
@@ -43,7 +44,7 @@ def demo(now):
                                                            ("Hollingbury", "Asda", "BN1 8NW", "Brighton", 139.7, 2.6, False, True),
                                                            ("A23 Pyecombe", "Shell", "BN45 7FJ", "Pyecombe", 142.3, 4.2, True, False)])]
     return {"items": items, "online": online, "fuel": {"enabled": True, "count": 3, "average": 140.3, "stations": st},
-            "stats": {"total": 1243, "online": 312, "local": 931, "byCategory": {"family": {"local": 41, "online": 3}, "fuel": {"local": 96, "online": 0}}}}
+            "stats": {"total": 2712, "online": 75, "local": 2637, "sources": 14, "lastChecked": now - 540, "forecourts": 7312, "byCategory": {"family": {"local": 41, "online": 3}, "fuel": {"local": 96, "online": 0}}}}
 
 def serve(root, port):
     """Serve dist/ in a thread; unknown paths get index.html, like the Worker does for app routes."""
@@ -64,7 +65,7 @@ def free_port():
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    live, dark = "--live" in sys.argv, "--dark" in sys.argv
+    live, dark, full = "--live" in sys.argv, "--dark" in sys.argv, "--full" in sys.argv
     pages = args or ["/", "/radar"]
     srv = None
     if live:
@@ -78,7 +79,8 @@ def main():
     def route(r):
         u = r.request.url
         if live or not u.startswith(base):
-            return r.continue_() if live else r.abort()  # offline: outside images are blocked anyway
+            # local mode: real photos still load when the session allows those hosts; anything else is blocked
+            return r.continue_() if live or any(h in u for h in ("images.unsplash.com", "wikimedia.org")) else r.abort()
         if "/api/items" in u: return r.fulfill(json={"items": data["online"] if "online=1" in u else data["items"]})
         if "/api/fuel" in u: return r.fulfill(json=data["fuel"])
         if "/api/stats" in u: return r.fulfill(json=data["stats"])
@@ -100,8 +102,9 @@ def main():
                         time.sleep(1)
                 pg.wait_for_timeout(2600)  # let entrance animations finish
                 f = OUT / f"{page.strip('/').replace('/', '_') or 'home'}-{name}{'-dark' if dark else ''}.png"
-                pg.screenshot(path=str(f), full_page=False)
+                pg.screenshot(path=str(f), full_page=full)
                 shots.append((name, f)); c.close()
+            if full: print(*[f for _, f in shots]); continue  # full pages are too tall for a sheet
             # sheet: the three first screens at the same height, labelled
             ims = [(n, Image.open(f)) for n, f in shots]
             H = 1100

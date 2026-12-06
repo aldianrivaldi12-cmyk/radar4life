@@ -1,40 +1,101 @@
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Star } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, CloudRain, Coffee, Heart, PiggyBank, Sparkles, Star, Sun, Baby } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { TOPICS, PHOTOS } from "./topics";
 import { navigate } from "./lib";
 
-type Stats = { total: number; online: number; local: number; byCategory: Record<string, { local: number; online: number }> };
+type Stats = { total: number; online: number; local: number; sources?: number; byCategory: Record<string, { local: number; online: number }> };
 const fmt = (n: number) => n.toLocaleString("en-GB");
+
+// Ready-made searches for a mood, answered by the plain-English search on the Radar.
+const MOODS: [string, string, LucideIcon, string][] = [
+  ["Skint till payday", "free", PiggyBank, "#19d38e"],
+  ["Rainy day", "museums open now", CloudRain, "#4c9bff"],
+  ["Kids", "free for kids", Baby, "#ffb020"],
+  ["Date night", "events tonight", Heart, "#ff5a8a"],
+  ["This weekend", "this weekend", Sun, "#ff8a3d"],
+  ["Coffee break", "coffee", Coffee, "#b08060"],
+];
+
+function CountUp({ n }: { n: number }) {
+  const [v, setV] = useState(0);
+  const from = useRef(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setV(n); return; }
+    const a = from.current, t0 = performance.now(); let raf = 0;
+    const tick = (t: number) => { const p = Math.min(1, (t - t0) / 1100); setV(Math.round(a + (n - a) * (1 - Math.pow(1 - p, 3)))); if (p < 1) raf = requestAnimationFrame(tick); else from.current = n; };
+    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
+  }, [n]);
+  return <>{fmt(v)}</>;
+}
 
 export function ExplorePage() {
   const [s, setS] = useState<Stats | null>(null);
   useEffect(() => { fetch("/api/stats").then(r => r.json()).then(setS).catch(() => {}); }, []);
   const n = (key: string) => { const c = s?.byCategory[key]; return c ? c.local + c.online : 0; };
+  const top = [...TOPICS].sort((a, b) => n(b.key) - n(a.key));
+  const featured = top.slice(0, 3), rest = top.slice(3);
   return (
-    <>
-      <section className="hero" aria-live="polite">
-        <div className="hGridBg" aria-hidden="true" /><div className="rings" aria-hidden="true"><i /><i /><i /></div>
-        <span className="heroTag">Live on the radar now</span>
-        <b className="big">{s ? fmt(s.total) : "–"}</b>
-        <span className="heroSub">free and cheap offers across the UK</span>
-        <div className="split"><em><b>{s ? fmt(s.local) : "–"}</b> to visit</em><em><b>{s ? fmt(s.online) : "–"}</b> online</em></div>
+    <div className="ex2">
+      <section className="exHero">
+        <div className="hGridBg" aria-hidden="true" />
+        <div className="exOrb" aria-hidden="true"><i /><i /><i /></div>
+        <span className="exKick"><Sparkles size={14} aria-hidden="true" /> Live across the UK</span>
+        <b className="exBig" aria-live="polite">{s ? <CountUp n={s.total} /> : "–"}</b>
+        <span className="exSub">free and cheap things on the radar right now</span>
+        <div className="exStats">
+          <em><b>{s ? fmt(s.local) : "–"}</b>to visit</em>
+          <em><b>{s ? fmt(s.online) : "–"}</b>online</em>
+          {s?.sources ? <em><b>{s.sources}</b>sources</em> : null}
+        </div>
       </section>
-      <button className="best" onClick={() => navigate("/best")}>
-        <Star size={22} />
+
+      <section aria-labelledby="exMood">
+        <h3 id="exMood" className="exH">What are you in the mood for?</h3>
+        <div className="exMoods">
+          {MOODS.map(([label, q, Icon, c], k) => (
+            <button type="button" key={label} className="exMood" style={{ ["--c" as string]: c, ["--k" as string]: k }} onClick={() => navigate(`/radar?q=${encodeURIComponent(q)}`)}>
+              <span><Icon size={20} aria-hidden="true" /></span>{label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <button className="exBest" onClick={() => navigate("/best")}>
+        <Star size={22} aria-hidden="true" />
         <span><b>Best near you this week</b><i>The top 10, ready to share</i></span>
-        <ArrowUpRight size={22} />
+        <ArrowUpRight size={22} aria-hidden="true" />
       </button>
-      <div className="topics">
-        {TOPICS.map(({ key, tone, label, blurb, Icon, to }, i) => (
-          <button key={key} className={`topic t-${tone}${i === 0 || i === 5 ? " wide" : ""}${PHOTOS[key] ? " photo" : ""}`} style={PHOTOS[key] ? { backgroundImage: `linear-gradient(180deg,rgba(6,13,24,.25) 0%,rgba(6,13,24,.86) 100%),url(${PHOTOS[key]})` } : undefined} onClick={() => navigate(to)}>
-            <span className="tIcon"><Icon size={22} /></span>
-            <em><b>{s ? n(key) : ""}</b>{s ? " live" : ""}</em>
-            <strong>{label}</strong>
-            <span className="tBlurb">{blurb}</span>
-          </button>
-        ))}
-      </div>
+
+      <section aria-labelledby="exWorlds">
+        <h3 id="exWorlds" className="exH">Biggest right now</h3>
+        <div className="exPosters">
+          {featured.map(({ key, label, blurb, Icon, to }, k) => (
+            <button key={key} type="button" className="exPoster" style={{ ["--k" as string]: k, backgroundImage: PHOTOS[key] ? `url(${PHOTOS[key]})` : undefined }} onClick={() => navigate(to)}>
+              <span className="exShade" aria-hidden="true" />
+              <span className="exIco"><Icon size={22} aria-hidden="true" /></span>
+              <span className="exRank">#{k + 1}</span>
+              <span className="exTxt"><b className="exN">{s ? <CountUp n={n(key)} /> : "–"}<small> live</small></b><strong>{label}</strong><i>{blurb}</i></span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="exAll">
+        <h3 id="exAll" className="exH">Everything on the radar</h3>
+        <div className="exGrid">
+          {rest.map(({ key, tone, label, blurb, Icon, to }, k) => (
+            <button key={key} type="button" className={`exTile t-${tone}${PHOTOS[key] ? " ph" : ""}`} style={{ ["--k" as string]: k, backgroundImage: PHOTOS[key] ? `url(${PHOTOS[key]})` : undefined }} onClick={() => navigate(to)}>
+              {PHOTOS[key] && <span className="exShade" aria-hidden="true" />}
+              <span className="exIco"><Icon size={20} aria-hidden="true" /></span>
+              {s && n(key) > 0 && <span className="exPill">{fmt(n(key))}</span>}
+              <span className="exTxt"><strong>{label}</strong><i>{blurb}</i></span>
+              <ArrowUpRight className="exGo" size={18} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      </section>
       <p className="credit">Photos from Unsplash</p>
-    </>
+    </div>
   );
 }

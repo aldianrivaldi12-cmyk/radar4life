@@ -1,6 +1,32 @@
 import { useEffect, useState } from "react";
 import { deviceId, navigate } from "./lib";
 import { RIGHTS } from "./rights";
+import { BadgeCheck, Building2, CheckCircle2, Clock, Database, Eye, Flag, Gift, HandCoins, Handshake, Lock, Mail, MessageCircle, Radar, ScrollText, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
+
+// Text pages: a dark header with a radar sweep, then one block per topic with its own icon.
+function Doc({ icon: Icon, title, lede, updated, facts, plain, children }: { plain?: boolean; icon: LucideIcon; title: string; lede?: React.ReactNode; updated?: string; facts?: string[]; children: React.ReactNode }) {
+  return (
+    <article className="art">
+      <header className="artHero">
+        <span className="artSweep" aria-hidden="true" />
+        <span className="artIcon" aria-hidden="true"><Icon size={26} /></span>
+        <h2>{title}</h2>
+        {lede && <p className="artLede">{lede}</p>}
+        {facts && <ul className="artFacts">{facts.map(t => <li key={t}><CheckCircle2 size={15} aria-hidden="true" />{t}</li>)}</ul>}
+        {updated && <p className="artMeta"><Clock size={13} aria-hidden="true" /> Last updated {updated}</p>}
+      </header>
+      <div className="artBody">{plain ? <div className="artPlain">{children}</div> : children}</div>
+    </article>
+  );
+}
+function Sec({ icon: Icon, tone = "mint", title, children }: { icon: LucideIcon; tone?: string; title: string; children: React.ReactNode }) {
+  return (
+    <section className={"artSec k-" + tone}>
+      <span className="artIc" aria-hidden="true"><Icon size={20} /></span>
+      <div><h3>{title}</h3>{children}</div>
+    </section>
+  );
+}
 
 const TYPE_OPTS = [["free", "Free"], ["coupons", "Coupon / code"], ["deals", "Deal"], ["clearance", "Clearance"], ["events", "Event"]] as const;
 const CAT_OPTS = [["food", "Food"], ["supermarket", "Supermarket"], ["shopping", "Shopping"], ["fashion", "Fashion"], ["beauty", "Beauty"], ["home", "Home"], ["tech", "Tech"], ["travel", "Travel"], ["entertainment", "Entertainment"], ["tickets", "Tickets"], ["family", "Family"], ["fuel", "Fuel"], ["services", "Services"], ["bills", "Bills and subscriptions"], ["community", "Community"], ["freebies", "Free stuff and samples"]] as const;
@@ -150,9 +176,7 @@ const UPDATED = "5 December 2026";
 
 export function PrivacyPage() {
   return (
-    <div className="doc">
-      <h2>Privacy Policy</h2>
-      <p className="sub">Last updated {UPDATED}</p>
+    <Doc plain icon={Lock} title="Privacy Policy" lede={<>What we collect, why we collect it and what you can ask us to do.</>} updated={UPDATED}>
       <h3>Who we are</h3>
       <p>Radar4Life ("we") runs radar4life.com. Contact: hello@radar4life.com. For UK GDPR purposes we are the data controller.</p>
       <h3>What we collect</h3>
@@ -175,15 +199,13 @@ export function PrivacyPage() {
       <p>When you open an online offer you leave Radar4Life. The shop, and the affiliate network if the link is marked as one, may set their own cookies and have their own privacy policies. We do not control them.</p>
       <h3>Changes</h3>
       <p>If we change this policy we will update the date above.</p>
-    </div>
+    </Doc>
   );
 }
 
 export function TermsPage() {
   return (
-    <div className="doc">
-      <h2>Terms of Use</h2>
-      <p className="sub">Last updated {UPDATED}</p>
+    <Doc plain icon={ScrollText} title="Terms of Use" lede={<>The plain rules for using Radar4Life.</>} updated={UPDATED}>
       <h3>What Radar4Life is</h3>
       <p>Radar4Life is a free guide to offers near you. We gather offers from public sources and from people who send them to us. We are not the seller of any offer.</p>
       <h3>Offers can change</h3>
@@ -202,60 +224,67 @@ export function TermsPage() {
       <p>Nothing here limits rights you have by law. Otherwise, the service is provided as is, and we are not responsible for losses from relying on an offer, to the extent the law allows.</p>
       <h3>Contact</h3>
       <p>hello@radar4life.com</p>
-    </div>
+    </Doc>
   );
 }
 
 export function VenuesPage() {
   return (
-    <div className="doc">
-      <h2>Got a free or cheap offer? Get found.</h2>
-      <p className="sub">Radar4Life puts your offer in front of people nearby, right when it matters. It is free to list.</p>
-      <h3>What you get</h3>
+    <Doc icon={Store} title="Got a free or cheap offer? Get found." lede={<>Radar4Life puts your offer in front of people nearby, right when it matters. It is free to list.</>}>
+      <Sec icon={Gift} tone="mint" title="What you get">
       <ul>
         <li>Your offer shows on a live radar and map for people within walking distance.</li>
         <li>Your name, address and link are shown on every listing.</li>
         <li>People can turn on alerts, so they hear about new offers near them.</li>
       </ul>
-      <h3>How to list</h3>
+      </Sec>
+      <Sec icon={Sparkles} tone="sky" title="How to list">
       <ul>
         <li>Fill in the short form: what the offer is, where, and how long it lasts.</li>
         <li>Add a link to your website or social post if you can. Offers with proof go live fastest.</li>
         <li>We check every offer, usually within a day, then it appears.</li>
       </ul>
-      <h3>Good to know</h3>
+      </Sec>
+      <Sec icon={ShieldCheck} tone="amber" title="Good to know">
       <p>Only list offers you really honour. People can mark an offer "Not valid?", and offers reported by several people leave the radar automatically.</p>
       <button className="save wide" style={{ marginTop: 14 }} onClick={() => navigate("/submit")}>Add your offer</button>
-      <h3>Featured listing (founding venues)</h3>
+      </Sec>
+      <Sec icon={BadgeCheck} tone="violet" title="Featured listing (founding venues)">
       <p>We are opening a paid Featured listing for local venues in Brighton: a larger card with your photo, opening hours and link. It is always marked "Sponsored", and it never changes the order of offers or hides anyone else. Founding venues get the first months at a reduced price. No payment is taken on this site: we agree the price with you by email first.</p>
       <a className="save wide" style={{ marginTop: 8, textAlign: "center", display: "block" }} href="mailto:hello@radar4life.com?subject=Featured%20listing%20on%20Radar4Life&body=Venue%20name%3A%0AAddress%3A%0AWebsite%20or%20social%20link%3A%0AYour%20name%3A">Join the founding venues list</a>
-      <h3>Claim your shop</h3>
+      </Sec>
+      <Sec icon={Building2} tone="mint" title="Claim your shop">
       <p>Own or run a shop, cafe or venue? Email us from your business address and we will mark your listings as verified, so they go live straight away and show a verified badge.</p>
       <a className="save wide" style={{ marginTop: 8, textAlign: "center", display: "block" }} href="mailto:hello@radar4life.com?subject=Claim%20my%20shop%20on%20Radar4Life&body=Shop%20name%3A%0AAddress%3A%0AWebsite%20or%20social%20link%3A%0AYour%20name%3A">Claim your shop</a>
       <p className="sub" style={{ marginTop: 10 }}>Questions? hello@radar4life.com</p>
-    </div>
+      </Sec>
+    </Doc>
   );
 }
 
 export function AboutPage() {
   return (
-    <div className="doc">
-      <h2>About Radar4Life</h2>
-      <h3>What it is</h3>
+    <Doc icon={Radar} title="About Radar4Life" lede={<>A live radar of free and cheap things across the UK. What is on near you, when it ends, and where we found it.</>} facts={["Checked by hand","Removed when it ends","No account needed"]}>
+      <Sec icon={Radar} tone="mint" title="What it is">
       <p>Radar4Life is a live radar of free and cheap things across the UK: free events and community sessions, coupons, deals and clearance. You see what is on near you, when it ends, and where the information came from.</p>
-      <h3>Why we built it</h3>
+      </Sec>
+      <Sec icon={Gift} tone="amber" title="Why we built it">
       <p>Good offers are scattered across shop windows, social posts, council pages and apps, and many have ended by the time you find them. We bring them into one place and remove them when they end.</p>
-      <h3>How we keep it honest</h3>
+      </Sec>
+      <Sec icon={ShieldCheck} tone="mint" title="How we keep it honest">
       <ul>
         <li>Every offer shows its source and when it was last checked.</li>
         <li>You can mark an offer "Not valid?". Offers reported by several people leave the radar automatically.</li>
         <li>Paid or affiliate offers are always labelled. See <button className="linkBtn" onClick={() => navigate("/how-we-are-paid")}>how we are paid</button>.</li>
       </ul>
-      <h3>Where the data comes from</h3>
+      </Sec>
+      <Sec icon={Database} tone="sky" title="Where the data comes from">
       <p>Free sessions come from open data published under a Creative Commons licence by Open Sessions (London Sport), GoodGym, Everyone Active, Places Leisure and Better. Other offers come from event and shop partners, and from people who send them in. Credits are at the bottom of every page.</p>
-      <h3>Get in touch</h3>
+      </Sec>
+      <Sec icon={Mail} tone="violet" title="Get in touch">
       <p><button className="linkBtn" onClick={() => navigate("/contact")}>Contact us</button> to list a venue, report a problem or ask a question.</p>
-    </div>
+      </Sec>
+    </Doc>
   );
 }
 
@@ -294,40 +323,43 @@ export function RightsPage() {
 
 export function HowPaidPage() {
   return (
-    <div className="doc">
-      <h2>How Radar4Life is paid</h2>
-      <p className="sub">Last updated {UPDATED}</p>
-      <p>Radar4Life is free to use. There are no ads from ad networks and we do not sell your data. Here is how we earn money, so you can judge our recommendations for yourself.</p>
-      <h3>Affiliate links</h3>
+    <Doc icon={HandCoins} title="How Radar4Life is paid" lede={<>Radar4Life is free to use. There are no ads from ad networks and we do not sell your data. Here is how we earn money, so you can judge our recommendations for yourself.</>} updated={UPDATED}>
+      <Sec icon={Handshake} tone="sky" title="Affiliate links">
       <p>Some online offers link to a shop through an affiliate network. If you buy after clicking, the shop may pay us a commission. It never changes the price you pay. These offers are marked "Ad" and say "affiliate link" on the card.</p>
       <p>Radar4Life itself runs no affiliate tracking on its pages. Once you click an offer, the shop or its network may set its own cookie on their site. If we ever add affiliate tracking on our own pages, it will stay off until you choose to allow it, and you can say no and still use every offer.</p>
-      <h3>Sponsored listings</h3>
+      </Sec>
+      <Sec icon={BadgeCheck} tone="amber" title="Sponsored listings">
       <p>A shop or venue may pay to have an offer promoted, for example a larger card with a photo and opening hours. Sponsored offers are always marked "Sponsored" and are sorted in the same order as every other offer.</p>
-      <h3>What money does not do</h3>
+      </Sec>
+      <Sec icon={ShieldCheck} tone="mint" title="What money does not do">
       <ul>
         <li>It does not decide the order. Offers are sorted by distance and by when they end.</li>
         <li>It does not remove reports. If an offer is not valid, anyone can say so.</li>
         <li>Free community offers and open data are never hidden to make room for paid ones.</li>
       </ul>
-      <h3>Questions</h3>
+      </Sec>
+      <Sec icon={MessageCircle} tone="violet" title="Questions">
       <p>Ask us at hello@radar4life.com.</p>
-    </div>
+      </Sec>
+    </Doc>
   );
 }
 
 export function ContactPage() {
   return (
-    <div className="doc">
-      <h2>Contact</h2>
-      <p className="sub">We read every message.</p>
-      <h3>General questions and feedback</h3>
+    <Doc icon={Mail} title="Contact" lede={<>We read every message.</>}>
+      <Sec icon={Mail} tone="sky" title="General questions and feedback">
       <p><a href="mailto:hello@radar4life.com">hello@radar4life.com</a></p>
-      <h3>An offer is wrong or has ended</h3>
+      </Sec>
+      <Sec icon={Flag} tone="coral" title="An offer is wrong or has ended">
       <p>Tap "Not valid?" on the offer. That is the fastest way, and it removes the offer once several people agree.</p>
-      <h3>List your venue or offer</h3>
+      </Sec>
+      <Sec icon={Store} tone="mint" title="List your venue or offer">
       <p>Use <button className="linkBtn" onClick={() => navigate("/submit")}>Add an offer</button>, or read <button className="linkBtn" onClick={() => navigate("/venues")}>for venues</button>.</p>
-      <h3>Your data</h3>
+      </Sec>
+      <Sec icon={Eye} tone="violet" title="Your data">
       <p>To see, correct or delete data about you, email us. Details are in the <button className="linkBtn" onClick={() => navigate("/privacy")}>privacy policy</button>.</p>
-    </div>
+      </Sec>
+    </Doc>
   );
 }

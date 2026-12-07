@@ -2,8 +2,7 @@ import { StrictMode } from 'react'
 // After a new release the old page may ask for a file that no longer exists. Reload once to pick up the new version instead of showing a broken screen.
 window.addEventListener("vite:preloadError", () => { try { if (sessionStorage.getItem("r4l_reload") !== "1") { sessionStorage.setItem("r4l_reload", "1"); window.location.reload(); } } catch { /* storage blocked */ } });
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/bricolage-grotesque'
-import '@fontsource-variable/playfair-display'
+import '@fontsource-variable/bricolage-grotesque/opsz.css'
 import './index.css'
 import App from './App.tsx'
 // Error monitoring loads after the page is interactive so the first paint is not delayed; errors that happen before that are kept and sent once it is ready.

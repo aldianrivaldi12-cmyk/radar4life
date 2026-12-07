@@ -42,7 +42,7 @@ const ROWS: Row[] = [
   { title: "Vinyl multibuy: 3 for £66", brand: "HMV", kind: "deals", category: "entertainment", label: "3 for £66", url: "https://hmv.com/store/hmv-offers", checked: "2026-12-05", days: 7 },
   { title: "CD multibuy: 2 for £22", brand: "HMV", kind: "deals", category: "entertainment", label: "2 for £22", url: "https://hmv.com/store/hmv-offers", checked: "2026-12-05", days: 7 },
   { title: "Meal Deal Plus: 4 items for £5.59, in store", brand: "McDonald's", kind: "deals", category: "food", label: "£5.59", url: "https://www.mcdonalds.com/gb/en-gb.html", checked: "2026-12-05", days: 7 },
-  { title: "Snack Wrap £1.99 on the Saver Menu", brand: "McDonald's", kind: "deals", category: "food", label: "£1.99", url: "https://www.mcdonalds.com/gb/en-gb.html", checked: "2026-12-05", days: 7 },
+  { title: "Snack Wrap £1.99 on the Saver Menu, in store", brand: "McDonald's", kind: "deals", category: "food", label: "£1.99", url: "https://www.mcdonalds.com/gb/en-gb.html", checked: "2026-12-05", days: 7 },
   { title: "£10 voucher with a qualifying purchase, off your next £50+ order", brand: "Currys", kind: "deals", category: "tech", label: "£10 voucher", url: "https://www.currys.co.uk/deals", until: "2026-12-22", checked: "2026-12-05", days: 7 },
   { title: "Lenovo IdeaPad Slim 3 laptop £499, save £180", brand: "Currys", kind: "deals", category: "tech", label: "£499, save £180", url: "https://www.currys.co.uk/epic-deals", checked: "2026-12-05", days: 7 },
   { title: "15% off any indoor furniture", brand: "B&M", kind: "deals", category: "home", label: "15% off", url: "https://www.bmstores.co.uk/offers", checked: "2026-12-05", days: 7 },

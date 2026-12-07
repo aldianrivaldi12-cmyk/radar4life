@@ -3,7 +3,7 @@ import { BellRing, Check, Globe, MapPin, Sparkles, Radar as RadarIcon, ShieldChe
 import { Card, DensityToggle, artIds } from "./Card";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
-import { daypart, getTaste, groupRepeats, spread, matches, parseQuery, relax, score, why } from "./smart";
+import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
 import { openState } from "./hours";
 import { type Item, fetchItems, fetchOnline, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
@@ -114,7 +114,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { items, err } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
   const f = useFilter(items, false);
   const base = useMemo(() => (items ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
-  const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   // Radar view and filters stay out of the way: one row of kinds, everything else in a sheet from the bottom.
   const [sheet, setSheet] = useState(false);
   const [showScope, setShowScope] = useState(() => { try { return localStorage.getItem("r4l_scope") === "1"; } catch { return false; } });
@@ -218,7 +218,7 @@ export function OnlinePage() {
   useEffect(() => { fetchOnline().then(setItems).catch(e => setErr(e.message)); }, []);
   const f = useFilter(items, true);
   const base = useMemo(() => (items ?? []).filter(i => cat === "all" || i.category === cat), [items, cat]);
-  const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Globe size={22} /> Online offers</h2>

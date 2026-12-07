@@ -161,3 +161,12 @@ export function spread<T extends { placeName: string }>(list: T[]): T[] {
   }
   return [...top, ...later];
 }
+
+// Online page: the same brand never twice in a row. Takes one offer per brand in turn, keeping the ranking inside each brand.
+export function interleave<T extends { placeName: string }>(list: T[]): T[] {
+  const by = new Map<string, T[]>();
+  for (const i of list) { const k = i.placeName.toLowerCase(); (by.get(k) ?? by.set(k, []).get(k)!).push(i); }
+  const queues = [...by.values()], out: T[] = [];
+  while (out.length < list.length) for (const q of queues) { const x = q.shift(); if (x) out.push(x); }
+  return out;
+}

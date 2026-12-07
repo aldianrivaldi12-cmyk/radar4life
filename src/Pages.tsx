@@ -87,18 +87,18 @@ function Skeleton() {
 }
 
 const EXAMPLES = ["free for kids this weekend", "coffee under £3", "events tonight", "museums open now", "free books"];
-function SmartSearch({ f }: { f: ReturnType<typeof useFilter> }) {
+function SmartSearch({ f, examples = EXAMPLES }: { f: ReturnType<typeof useFilter>; examples?: string[] }) {
   const [ph, setPh] = useState(0);
-  useEffect(() => { const t = setInterval(() => setPh(n => (n + 1) % EXAMPLES.length), 3200); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => setPh(n => (n + 1) % examples.length), 3200); return () => clearInterval(t); }, []);
   return (
     <div className="smart">
       <label className="smartBox"><Sparkles size={18} aria-hidden="true" />
-        <input type="search" enterKeyHint="search" aria-label="Search in plain words" placeholder={`Try "${EXAMPLES[ph]}"`} value={f.q} onChange={e => f.setQ(e.target.value)} />
+        <input type="search" enterKeyHint="search" aria-label="Search in plain words" placeholder={`Try "${examples[ph % examples.length]}"`} value={f.q} onChange={e => f.setQ(e.target.value)} />
         {f.q && <button type="button" onClick={() => f.setQ("")} aria-label="Clear search"><X size={16} aria-hidden="true" /></button>}
       </label>
       {f.q.trim() && f.loose && <div className="smartLoose" aria-live="polite">No exact match, so these leave out {f.loose}.</div>}
       {f.q.trim() && f.parsed.labels.length > 0 && <div className="smartGot" aria-live="polite"><span>Understood:</span>{f.parsed.labels.map(l => <b key={l}>{l}</b>)}{f.parsed.words.length > 0 && <b className="w">“{f.parsed.words.join(" ")}”</b>}</div>}
-      {!f.q && <div className="smartTry">{EXAMPLES.slice(0, 3).map(x => <button type="button" key={x} onClick={() => f.setQ(x)}>{x}</button>)}</div>}
+      {!f.q && <div className="smartTry">{examples.slice(0, 3).map(x => <button type="button" key={x} onClick={() => f.setQ(x)}>{x}</button>)}</div>}
     </div>
   );
 }
@@ -224,7 +224,7 @@ export function OnlinePage() {
       <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Globe size={22} /> Online offers</h2>
       <p className="sub">Work anywhere in the UK.</p>
       <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
-      <SmartSearch f={f} />
+      <SmartSearch f={f} examples={["free samples", "coupon codes", "under £5", "travel deals"]} />
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (

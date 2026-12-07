@@ -33,7 +33,8 @@ const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: 
 
 
 const monogram = (n: string) => {
-  const w = n.replace(/\(.*?\)/g, "").replace(/[^A-Za-z0-9£ ]/g, " ").trim().split(/\s+/).filter(Boolean);
+  const w = n.replace(/\(.*?\)/g, "").replace(/['’]/g, "").replace(/[^A-Za-z0-9£ ]/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (w.length === 1 && /^[A-Z0-9]{2,4}$/.test(w[0])) return w[0]; // HMV, IKEA, BT
   return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? "?").slice(0, 2)).toUpperCase();
 };
 

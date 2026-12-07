@@ -1095,3 +1095,4 @@ html[data-theme="dark"] .doc a{color:#3ee0a1}
 /* forms: same card look */
 .form{border-radius:26px;padding:20px 18px;border:1px solid rgba(14,26,43,.06)}
 .form input:not([type=checkbox]):not([type=radio]),.form select,.form textarea{min-height:48px;border-radius:14px}
+.exPosters{scroll-snap-type:x proximity}

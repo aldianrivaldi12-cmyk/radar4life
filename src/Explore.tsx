@@ -35,6 +35,9 @@ export function ExplorePage() {
   const n = (key: string) => { if (key === "fuel") return s?.forecourts ?? 0; const c = s?.byCategory?.[key]; return c ? c.local + c.online : 0; };
   const top = [...TOPICS].sort((a, b) => n(b.key) - n(a.key));
   const featured = top.slice(0, 3), rest = top.slice(3);
+  // The poster row re-ordered when the numbers arrived and the browser kept it scrolled to the end; start at #1.
+  const posters = useRef<HTMLDivElement>(null);
+  useEffect(() => { posters.current?.scrollTo({ left: 0 }); }, [s]);
   return (
     <div className="ex2">
       <section className="exHero">
@@ -69,7 +72,7 @@ export function ExplorePage() {
 
       <section aria-labelledby="exWorlds">
         <h3 id="exWorlds" className="exH">Biggest right now</h3>
-        <div className="exPosters">
+        <div className="exPosters" ref={posters}>
           {featured.map(({ key, label, blurb, Icon, to }, k) => (
             <button key={key} type="button" className="exPoster" style={{ ["--k" as string]: k, backgroundImage: PHOTOS[key] ? `url(${PHOTOS[key]})` : undefined }} onClick={() => navigate(to)}>
               <span className="exShade" aria-hidden="true" />

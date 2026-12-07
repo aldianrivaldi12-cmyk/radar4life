@@ -34,6 +34,7 @@ export const PHOTOS: Record<string, string> = {
   fashion: U("1441984904996-e0b6ba687e04"),
   freebies: U("1549465220-1a8b9238cd48"),
   entertainment: U("1536440136628-849c177e76a1"),
+  students: U("1771325650489-a41d05192c18"),
 };
 
 // One colour per category on the cards: [soft background, text, accent]. Chosen apart from each other so a list can be read by colour.

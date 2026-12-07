@@ -1067,8 +1067,10 @@ html[data-theme="dark"] .oc .o3main{background:#19d38e;color:#04281c}
 .exGrid{gap:14px}
 .exTile{display:flex;flex-direction:column;min-height:0;padding:0;background:var(--card);color:var(--ink);border:1px solid rgba(14,26,43,.06);border-radius:20px;box-shadow:0 10px 24px -20px rgba(14,26,43,.45)}
 .exPh{position:relative;display:block;height:96px;background:var(--bg,#eef3f7) center/cover;border-radius:19px 19px 0 0}
-.exTile .exIco{left:10px;top:10px;width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.88);color:#0e1a2b}
-.exTile .exPill{right:10px;top:12px}
+.exTile .exIco{left:10px;top:10px;width:34px;height:34px;border-radius:11px;background:rgba(14,26,43,.55);color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.exTile .exPill{right:10px;top:12px;background:#0e1a2b;color:#fff}
+.exPh{background-color:var(--ink2,#334);background-size:cover;background-position:center}
+.exPoster{background-color:#13243a;background-image:linear-gradient(160deg,#1a3f6a,#0a1a2e)}
 .exTxt2{display:flex;flex-direction:column;gap:3px;padding:10px 12px 12px;text-align:left}
 .exTxt2 strong{font-size:15px;line-height:1.2;letter-spacing:-.01em}
 .exTxt2 i{font-style:normal;font-size:12.5px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

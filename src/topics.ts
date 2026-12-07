@@ -21,7 +21,7 @@ export const CAT_TONE: Record<string, string> = {
 };
 
 // Photos from Unsplash for four tiles (free licence, credited on the Explore page).
-const U = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=720&q=70`;
+const U = (id: string) => `/photos/${id}.jpg`;
 export const PHOTOS: Record<string, string> = {
   family: U("1759678595341-fb3d4412c55b"),
   community: U("1552912470-ee2e96439539"),
@@ -46,7 +46,7 @@ export const CAT_COLOR: Record<string, [string, string, string]> = {
 };
 
 // Illustrative stand-ins (Unsplash, free licence) for places with no real photo yet. Cards always label them as illustrations.
-const UF = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=720&q=70`;
+const UF = (id: string) => `/photos/${id}.jpg`;
 export const KIND_PHOTOS: Record<string, string> = {
   "Book swap": UF("1768720407469-fc2beb0390d5"),
   "Community fridge": UF("1761300463257-7a6b70d43c27"),

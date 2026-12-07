@@ -76,7 +76,7 @@ export function HomePage({ geo }: { geo: Geo }) {
   const saved = useSaved(), reported = useReported();
   const arts = useMemo(() => artIds(today), [today]);
   const [stats, setStats] = useState<{ total: number; sources?: number; places?: number; lastChecked?: number | null; forecourts?: number } | null>(null);
-  useEffect(() => { fetch("/api/stats").then(r => r.json()).then(setStats).catch(() => {}); }, []);
+  useEffect(() => { fetch("/api/stats").then(r => r.json()).then(d => { if (typeof d?.total === "number") setStats(d); }).catch(() => {}); }, []);
   const ago = stats?.lastChecked ? Math.max(1, Math.round((now - stats.lastChecked) / 60)) : null;
   const dp = daypart(now);
   // "For you": categories this phone opens and saves most. Stays on the device; Reset wipes it.

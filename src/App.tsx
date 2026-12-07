@@ -43,7 +43,7 @@ export default function App() {
     <div className="wrap">
       <a className="skip" href="#main">Skip to content</a>
       <div className="brand">{showBack && <button type="button" className="backBtn" aria-label="Back" onClick={goBack}><ChevronLeft size={22} aria-hidden="true" /></button>}<img className="brandLogo" src="/logo-mark.svg" alt="" width="36" height="36" /><h1>Radar4Life</h1><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
-      {path !== "/" && <p className="sub">Free and cheap, near you, right now.</p>}
+      {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1}>
       {path === "/" ? <HomePage geo={geo} />  : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
       </main>

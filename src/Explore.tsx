@@ -31,8 +31,8 @@ function CountUp({ n }: { n: number }) {
 
 export function ExplorePage() {
   const [s, setS] = useState<Stats | null>(null);
-  useEffect(() => { fetch("/api/stats").then(r => r.json()).then(setS).catch(() => {}); }, []);
-  const n = (key: string) => { if (key === "fuel") return s?.forecourts ?? 0; const c = s?.byCategory[key]; return c ? c.local + c.online : 0; };
+  useEffect(() => { fetch("/api/stats").then(r => r.json()).then(d => { if (typeof d?.total === "number") setS(d); }).catch(() => {}); }, []);
+  const n = (key: string) => { if (key === "fuel") return s?.forecourts ?? 0; const c = s?.byCategory?.[key]; return c ? c.local + c.online : 0; };
   const top = [...TOPICS].sort((a, b) => n(b.key) - n(a.key));
   const featured = top.slice(0, 3), rest = top.slice(3);
   return (
@@ -85,12 +85,12 @@ export function ExplorePage() {
         <h3 id="exAll" className="exH">Everything on the radar</h3>
         <div className="exGrid">
           {rest.map(({ key, tone, label, blurb, Icon, to }, k) => (
-            <button key={key} type="button" className={`exTile t-${tone}${PHOTOS[key] ? " ph" : ""}`} style={{ ["--k" as string]: k, backgroundImage: PHOTOS[key] ? `url(${PHOTOS[key]})` : undefined }} onClick={() => navigate(to)}>
-              {PHOTOS[key] && <span className="exShade" aria-hidden="true" />}
-              <span className="exIco"><Icon size={20} aria-hidden="true" /></span>
-              {s && n(key) > 0 && <span className="exPill">{fmt(n(key))}</span>}
-              <span className="exTxt"><strong>{label}</strong><i>{blurb}</i></span>
-              <ArrowUpRight className="exGo" size={18} aria-hidden="true" />
+            <button key={key} type="button" className={`exTile t-${tone}`} style={{ ["--k" as string]: k }} onClick={() => navigate(to)}>
+              <span className="exPh" style={{ backgroundImage: PHOTOS[key] ? `url(${PHOTOS[key]})` : undefined }}>
+                <span className="exIco"><Icon size={18} aria-hidden="true" /></span>
+                {s && n(key) > 0 && <span className="exPill">{fmt(n(key))}</span>}
+              </span>
+              <span className="exTxt2"><strong>{label}</strong><i>{blurb}</i></span>
             </button>
           ))}
         </div>

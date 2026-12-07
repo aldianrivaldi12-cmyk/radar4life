@@ -241,7 +241,6 @@ export function AboutPage() {
   return (
     <div className="doc">
       <h2>About Radar4Life</h2>
-      <p className="sub">Free and cheap, near you, right now.</p>
       <h3>What it is</h3>
       <p>Radar4Life is a live radar of free and cheap things across the UK: free events and community sessions, coupons, deals and clearance. You see what is on near you, when it ends, and where the information came from.</p>
       <h3>Why we built it</h3>

@@ -11,8 +11,6 @@ import type { Candidate } from "./collector";
 */
 export const MUSE_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS muse_rows (ext_id TEXT PRIMARY KEY, row TEXT NOT NULL, checked_at INTEGER NOT NULL, removed INTEGER NOT NULL DEFAULT 0, received_at INTEGER NOT NULL)`,
-  // Short plain-text notes from Muse about what it did and what it could not verify. Read by Claude at the daily check.
-  `CREATE TABLE IF NOT EXISTS muse_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, received_at INTEGER NOT NULL)`,
 ];
 
 const DAY = 86400;
@@ -88,18 +86,11 @@ export async function museDoor(req: Request, env: Env): Promise<Response> {
     await limited(env, bad, 10, 900);
     return json({ error: "Not allowed" }, 401);
   }
-  if (req.method !== "POST") return json({ error: "POST JSON: {rows:[...]}, {withdraw:[ext ids]} and/or {report:"text"}" }, 405);
-  const b = await readJson<{ rows?: In[]; withdraw?: string[]; report?: string }>(req, 90000);
+  if (req.method !== "POST") return json({ error: "POST rows as JSON: {rows:[...]} or {withdraw:[ext ids]}" }, 405);
+  const b = await readJson<{ rows?: In[]; withdraw?: string[] }>(req, 90000);
   const t = now();
   const out = { accepted: 0, refused: [] as { index: number; title: string; reason: string }[], withdrawn: 0, extIds: [] as string[] };
 
-  if (typeof b.report === "string" && b.report.trim()) {
-    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM muse_reports WHERE received_at>?").bind(t - DAY).first<{ n: number }>();
-    if ((n?.n ?? 0) >= 30) return json({ error: "At most 30 reports a day" }, 429);
-    await env.DB.prepare("INSERT INTO muse_reports (text,received_at) VALUES (?,?)").bind(b.report.trim().slice(0, 3000), t).run();
-    await env.DB.prepare("DELETE FROM muse_reports WHERE received_at<?").bind(t - 60 * DAY).run();
-    (out as Record<string, unknown>).reportSaved = true;
-  }
   if (Array.isArray(b.withdraw)) {
     for (const id of b.withdraw.slice(0, 200)) {
       const ext = str(id, 200);

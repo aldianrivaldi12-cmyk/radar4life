@@ -1124,3 +1124,6 @@ html[data-theme="dark"] .doc a{color:#3ee0a1}
 .ocMeta{flex-wrap:wrap;white-space:normal;row-gap:0}
 .ocMeta strong{max-width:100%;overflow:visible;text-overflow:clip}
 .ocMeta span{overflow:visible;text-overflow:clip}
+/* The serif headings used old-style figures, so a "0" looked like the letter o. Use lining figures. */
+html[data-theme="light"] h2,html[data-theme="light"] .hero .big,html[data-theme="light"] .peek b,html[data-theme="light"] .offer.feat h3,html[data-theme="light"] .onbCard h2,.ocMono{font-feature-settings:"lnum" 1}
+html[data-theme="light"] .scopeNum{font-feature-settings:"lnum" 1,"tnum" 1}

@@ -442,9 +442,15 @@ export function BestPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [radius] = useRadius();
   const saved = useSaved(), reported = useReported(), now = useNow();
   const { items, err } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
-  const top = useMemo(() => [...(items ?? [])]
-    .sort((a, b) => (b.worked - b.failed * 2) - (a.worked - a.failed * 2) || (b.type === "free" ? 1 : 0) - (a.type === "free" ? 1 : 0) || a.endAt - b.endAt)
-    .slice(0, 10), [items]);
+  // Same judgement as "Best right now", plus what people confirmed; one card per repeated session, no place twice.
+  const top = useMemo(() => {
+    const t = getTaste(), lift = daypart(now).lift;
+    const list = groupRepeats(items ?? []).map(i => [i, score(i, now, t, lift) + (i.worked - i.failed * 2) * 0.5] as const).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const seen = new Set<string>(), out: Item[] = [];
+    for (const i of list) { const k = i.placeName.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(i); if (out.length === 10) break; }
+    return out;
+  }, [items, now]);
+  const bestArts = useMemo(() => artIds(top), [top]);
   const share = () => {
     const text = `Best free and cheap offers near ${loc.label} right now: https://radar4life.com/best`;
     if (navigator.share) navigator.share({ title: "Radar4Life", text, url: "https://radar4life.com/best" }).catch(() => {});
@@ -453,13 +459,13 @@ export function BestPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   return (
     <>
       <h2>Best near {loc.label}</h2>
-      <p className="sub">The top offers within {radius} miles. Ones people confirmed come first.</p>
+      <p className="sub">Ten picks within {radius} miles: soonest, nearest and best value, one per place.</p>
       <button className="save" onClick={share}><Share2 size={16} /> Share this list</button>
       {err && <p className="err">{err}</p>}
       {items === null && !err && <p className="sub">Scanning…</p>}
       <div className="cardGrid">
-      {top.map(i => (
-        <Card key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+      {top.map((i, k) => (
+        <Card key={i.id} item={i} idx={k} art={bestArts.has(i.id)} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
       ))}
       </div>

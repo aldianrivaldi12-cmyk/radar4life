@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BadgeCheck, Bell, Clock, Compass, Database, EyeOff, Fuel, Globe, HandHeart, Layers, LocateFixed, Map as MapIcon, Store, X as XIcon, Check } from "lucide-react";
+import { Card, artIds } from "./Card";
 import { LiveLeft } from "./live";
-import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal, why } from "./smart";
+import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal } from "./smart";
 import { useOffers } from "./Pages";
 import { charSvg } from "./chars";
 import { RIGHTS } from "./rights";
-import { type Item, type useLocation, formatStart, navigate, useNow, useRadius } from "./lib";
+import { type Item, type useLocation, navigate, report, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 type Geo = ReturnType<typeof useLocation>;
@@ -72,6 +73,8 @@ export function HomePage({ geo }: { geo: Geo }) {
     return () => { live = false; };
   }, [loc.lat, loc.lng]);
   const shown = today.slice(0, 3);
+  const saved = useSaved(), reported = useReported();
+  const arts = useMemo(() => artIds(today), [today]);
   const [stats, setStats] = useState<{ total: number; sources?: number; places?: number; lastChecked?: number | null; forecourts?: number } | null>(null);
   useEffect(() => { fetch("/api/stats").then(r => r.json()).then(setStats).catch(() => {}); }, []);
   const ago = stats?.lastChecked ? Math.max(1, Math.round((now - stats.lastChecked) / 60)) : null;
@@ -84,6 +87,7 @@ export function HomePage({ geo }: { geo: Geo }) {
     const seenT = new Set(today.map(i => i.id));
     return local.filter(i => liked.has(i.category) && !seenT.has(i.id) && i.endAt > now).map(i => [i, score(i, now, taste, dp.lift)] as const).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
   }, [taste, local, today, now, dp.lift]);
+  const artsY = useMemo(() => artIds(forYou), [forYou]);
   const soon = today.find(i => i.startAt <= now && i.endAt - now < 86400);
 
   return (
@@ -143,16 +147,10 @@ export function HomePage({ geo }: { geo: Geo }) {
         <div className="hHead"><h3 id="hToday">Best right now near {loc.label}</h3><button type="button" className="hMore" onClick={() => navigate("/radar")}>See all <ArrowRight size={15} aria-hidden="true" /></button></div>
         {items === null && <div className="hSkel" aria-hidden="true"><i /><i /><i /></div>}
         {items !== null && today.length === 0 && <p className="hEmpty">Nothing time-limited live near {loc.label} right now. The radar can look wider, and the Online tab has freebies and coupons for everyone.</p>}
-        <div className="hList">
-          {today.map((i, k) => (
-            <button type="button" key={i.id} className="hCard" style={{ ["--c" as string]: COLORS[i.type] ?? "#1fc98b", ["--i" as string]: k }} onClick={() => navigate("/radar")}>
-              <span className="hIco" style={{ color: COLORS[i.type] ?? "#1fc98b" }} dangerouslySetInnerHTML={{ __html: charSvg(i.type, 40) }} />
-              {i.valueLabel && <span className="hVal">{i.valueLabel}</span>}
-              <b>{i.title}</b>
-              <small>{i.placeName}{i.distanceMiles != null ? ` · ${i.distanceMiles.toFixed(1)} mi` : ""}</small>
-              {why(i, now) && <span className="hWhy">✦ {why(i, now)}</span>}
-              <em>{i.startAt > now ? formatStart(i.startAt) : <LiveLeft end={i.endAt} now={now} />}</em>
-            </button>
+        <div className="cardGrid">
+          {today.slice(0, 4).map((i, k) => (
+            <Card key={i.id} item={i} idx={k} now={now} art={arts.has(i.id)} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+              onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
           ))}
         </div>
       </section>
@@ -186,17 +184,12 @@ export function HomePage({ geo }: { geo: Geo }) {
         <section className="hSec" aria-labelledby="hYou">
           <div className="hHead"><h3 id="hYou">For you</h3><button type="button" className="hMore" onClick={() => { forgetTaste(); setTaste({}); }}>Reset</button></div>
           <p className="hYouSub">Picked from what you open and save. Kept on this phone only.</p>
-          <div className="hList">
-            {forYou.map((i, k) => (
-              <button type="button" key={i.id} className="hCard" style={{ ["--c" as string]: COLORS[i.type] ?? "#1fc98b", ["--i" as string]: k }} onClick={() => navigate("/radar")}>
-                <span className="hIco" style={{ color: COLORS[i.type] ?? "#1fc98b" }} dangerouslySetInnerHTML={{ __html: charSvg(i.type, 40) }} />
-                {i.valueLabel && <span className="hVal">{i.valueLabel}</span>}
-                <b>{i.title}</b>
-                <small>{i.placeName}{i.distanceMiles != null ? ` · ${i.distanceMiles.toFixed(1)} mi` : ""}</small>
-                {why(i, now) && <span className="hWhy">✦ {why(i, now)}</span>}
-              </button>
-            ))}
-          </div>
+          <div className="cardGrid">
+          {forYou.slice(0, 4).map((i, k) => (
+            <Card key={i.id} item={i} idx={k} now={now} art={artsY.has(i.id)} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+              onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
+          ))}
+        </div>
         </section>
       )}
 

@@ -222,10 +222,9 @@ export function OnlinePage() {
   return (
     <>
       <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Globe size={22} /> Online offers</h2>
-      <p className="sub">Deals from UK online shops. These work anywhere in the UK, so distance does not matter.</p>
+      <p className="sub">Work anywhere in the UK.</p>
       <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
-      <FilterBar f={{ ...f, kinds: [] }} />
-      <div className="densityRow"><DensityToggle /></div>
+      <SmartSearch f={f} />
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (

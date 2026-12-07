@@ -15,24 +15,7 @@ type Geo = ReturnType<typeof useLocation>;
 const SHELF = /book (swap|exchange|share)|little (free )?library|telephone box|phone box|book box/i;
 const RIBBON = ["Free", "Coupons", "Deals", "Clearance", "Events", "Fuel", "Free help"];
 
-function useCountUp(n: number) {
-  const [v, setV] = useState(0);
-  const from = useRef(0);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setV(n); from.current = n; return; }
-    const a = from.current, t0 = performance.now(), dur = 900;
-    let raf = 0;
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / dur);
-      const e = 1 - Math.pow(1 - p, 3);
-      setV(Math.round(a + (n - a) * e));
-      if (p < 1) raf = requestAnimationFrame(tick); else from.current = n;
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [n]);
-  return v;
-}
+const useCountUp = (n: number) => n; // final number straight away, no counting up
 
 function pickToday(items: Item[], now: number): Item[] {
   const seen = new Set<string>();

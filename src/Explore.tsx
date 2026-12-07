@@ -17,16 +17,9 @@ const MOODS: [string, string, LucideIcon, string][] = [
   ["Coffee break", "coffee", Coffee, "#b08060"],
 ];
 
+// Shows the final number straight away: a number that counts up looks like it is changing its mind.
 function CountUp({ n }: { n: number }) {
-  const [v, setV] = useState(0);
-  const from = useRef(0);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setV(n); return; }
-    const a = from.current, t0 = performance.now(); let raf = 0;
-    const tick = (t: number) => { const p = Math.min(1, (t - t0) / 1100); setV(Math.round(a + (n - a) * (1 - Math.pow(1 - p, 3)))); if (p < 1) raf = requestAnimationFrame(tick); else from.current = n; };
-    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
-  }, [n]);
-  return <>{fmt(v)}</>;
+  return <>{fmt(n)}</>;
 }
 
 export function ExplorePage() {

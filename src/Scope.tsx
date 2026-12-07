@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { charSvg } from "./chars";
@@ -6,17 +6,7 @@ import { type Item, type Loc, formatLeft } from "./lib";
 
 export const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 
-function useCountUp(n: number) {
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setV(n); return; }
-    let raf = 0; const t0 = performance.now(), from = 0;
-    const tick = (t: number) => { const k = Math.min(1, (t - t0) / 900); setV(Math.round(from + (n - from) * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(tick); };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [n]);
-  return v;
-}
+const useCountUp = (n: number) => n; // final number straight away, no counting up
 
 export function Scope({ loc, items, radius, activeId, now, loading, onPick, onRadius }: {
   loading?: boolean;

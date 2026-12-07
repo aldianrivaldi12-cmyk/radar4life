@@ -32,6 +32,11 @@ const ICON: Record<string, LucideIcon> = { free: Gift, coupons: Ticket, deals: T
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
 
 
+const monogram = (n: string) => {
+  const w = n.replace(/\(.*?\)/g, "").replace(/[^A-Za-z0-9£ ]/g, " ").trim().split(/\s+/).filter(Boolean);
+  return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? "?").slice(0, 2)).toUpperCase();
+};
+
 export function Card({ item, now, saved, reported, active, idx, art: allowArt = true, reason, onSave: save0, onReport }: {
   item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; art?: boolean; reason?: string; onSave: () => void; onReport: () => void;
 }) {
@@ -105,7 +110,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
       <button type="button" className="ocMain" onClick={() => { if (!open) likeCat(item.category); setOpen(o => !o); }} aria-expanded={open}>
         <span className="ocThumb" style={{ ["--a" as string]: ART[item.type] ?? "#1fc98b" }}>
           {photo ? <img src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : setStockBad(true))} />
-            : isEvent ? null : <Icon size={28} aria-hidden="true" />}
+            : isEvent ? null : item.online && item.source === "curated" ? <span className="ocMono" aria-hidden="true">{monogram(item.placeName)}</span> : <Icon size={28} aria-hidden="true" />}
           {isEvent && <span className={"ocDate" + (photo ? "" : " big")} aria-hidden="true"><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small>{d.getDate()}</span>}
           {pct && <span className="ocPct" aria-hidden="true">-{pct}%</span>}
         </span>
@@ -120,7 +125,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
             {item.valueLabel && <strong>{item.valueLabel}</strong>}
             <span>{item.online && item.source === "curated" ? `Checked ${formatAgo(item.checkedAt, now)}` : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={item.endAt} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>
           </span>
-          <span className="ocWhere">{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{hrs ? ` · ${hrs.open ? "Open" : "Closed"}` : ""}</span>
+          <span className="ocWhere">{item.online ? `${/\bin[- ]store\b/i.test(item.title) ? "In store" : "Online"} · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{hrs ? ` · ${hrs.open ? "Open" : "Closed"}` : ""}</span>
         </span>
       </button>
       <button className={"bm" + (saved ? " on" : "")} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={18} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>

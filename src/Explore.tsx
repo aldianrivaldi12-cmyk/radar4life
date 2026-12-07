@@ -74,7 +74,8 @@ export function ExplorePage() {
         <h3 id="exWorlds" className="exH">Biggest right now</h3>
         <div className="exPosters" ref={posters}>
           {featured.map(({ key, label, blurb, Icon, to }, k) => (
-            <button key={key} type="button" className="exPoster" style={{ ["--k" as string]: k, backgroundImage: PHOTOS[key] ? `url(${PHOTOS[key]})` : undefined }} onClick={() => navigate(to)}>
+            <button key={key} type="button" className="exPoster" style={{ ["--k" as string]: k }} onClick={() => navigate(to)}>
+              {PHOTOS[key] && <img className="exImg" src={PHOTOS[key]} alt="" loading="eager" decoding="async" onError={e => { e.currentTarget.style.display = "none"; }} />}
               <span className="exShade" aria-hidden="true" />
               <span className="exIco"><Icon size={22} aria-hidden="true" /></span>
               <span className="exRank">#{k + 1}</span>
@@ -90,7 +91,8 @@ export function ExplorePage() {
           {rest.map(({ key, tone, label, blurb, Icon, to }, k) => (
             <button key={key} type="button" className={`exTile t-${tone}`} style={{ ["--k" as string]: k }} onClick={() => navigate(to)}>
               {/* tinted fallback first, photo on top: a photo that fails to load (seen on iPhone) never leaves an empty white box */}
-              <span className="exPh" style={{ backgroundImage: PHOTOS[key] ? `url(${PHOTOS[key]}), linear-gradient(135deg, var(--ink2, #334), var(--bg, #eef3f7))` : undefined }}>
+              <span className="exPh">
+                {PHOTOS[key] && <img className="exImg" src={PHOTOS[key]} alt="" loading="eager" decoding="async" onError={e => { e.currentTarget.style.display = "none"; }} />}
                 <span className="exIco"><Icon size={18} aria-hidden="true" /></span>
                 {s && n(key) > 0 && <span className="exPill">{fmt(n(key))}</span>}
               </span>

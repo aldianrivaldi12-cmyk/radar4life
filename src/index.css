@@ -1098,3 +1098,9 @@ html[data-theme="dark"] .doc a{color:#3ee0a1}
 .form{border-radius:26px;padding:20px 18px;border:1px solid rgba(14,26,43,.06)}
 .form input:not([type=checkbox]):not([type=radio]),.form select,.form textarea{min-height:48px;border-radius:14px}
 .exPosters{scroll-snap-type:x proximity}
+
+/* Photos are real <img> elements (more reliable than CSS backgrounds on iPhone); the tinted gradient behind shows if one fails. */
+.exImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:0;border-radius:inherit}
+.exPh{background-image:linear-gradient(135deg,#1a3f6a,#0a1a2e);overflow:hidden}
+.exPh .exIco,.exPh .exPill{z-index:2}
+.exPoster .exIco,.exPoster .exRank,.exPoster .exTxt{z-index:2}

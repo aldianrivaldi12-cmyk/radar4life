@@ -136,8 +136,9 @@ export function relax(p: Parsed): { p: Parsed; dropped: string }[] {
 export const cleanTitle = (t: string) => t
   .replace(/\b(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(day)?\b\.?/gi, " ")
   .replace(/\b\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b/gi, " ")
-  .replace(/\b\d{1,2}[:.]\d{2}\s*(am|pm)?(\s*[-–]\s*\d{1,2}[:.]\d{2}\s*(am|pm)?)?/gi, " ")
-  .replace(/\b\d{1,2}\s*(am|pm)\b/gi, " ")
+  // times only: 08:45, 10.30am, 7pm. Never prices like £5.59.
+  .replace(/(?<![£$€\d.])\b\d{1,2}(:\d{2}|\.\d{2}\s*(am|pm))\s*(am|pm)?(\s*[-–]\s*\d{1,2}([:.]\d{2})?\s*(am|pm)?)?/gi, " ")
+  .replace(/(?<![£$€\d.])\b\d{1,2}\s*(am|pm)\b/gi, " ")
   .replace(/\s*[-–|,:·]\s*$/g, "").replace(/\s{2,}/g, " ").trim() || t;
 // The same session every hour, or every day, becomes one card with "+N more times".
 export function groupRepeats<T extends { title: string; placeName: string; startAt: number; more?: number }>(list: T[]): T[] {

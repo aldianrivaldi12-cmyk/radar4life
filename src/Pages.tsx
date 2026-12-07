@@ -224,7 +224,7 @@ export function OnlinePage() {
       <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Globe size={22} /> Online offers</h2>
       <p className="sub">Work anywhere in the UK.</p>
       <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
-      <SmartSearch f={f} examples={["free samples", "coupon codes", "under £5", "travel deals"]} />
+      <SmartSearch f={f} examples={["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} />
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (

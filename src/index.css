@@ -1104,3 +1104,11 @@ html[data-theme="dark"] .doc a{color:#3ee0a1}
 .exPh{background-image:linear-gradient(135deg,#1a3f6a,#0a1a2e);overflow:hidden}
 .exPh .exIco,.exPh .exPill{z-index:2}
 .exPoster .exIco,.exPoster .exRank,.exPoster .exTxt{z-index:2}
+
+/* iOS Safari renders nested rounded+clipped boxes that contain a blurred child as blank: no blur and no nested clip on the grid tiles. */
+.exTile .exIco{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(14,26,43,.72)}
+.exPh{overflow:visible;border-radius:19px 19px 0 0}
+.exPh .exImg{border-radius:19px 19px 0 0}
+@keyframes hFade{from{opacity:0}to{opacity:1}}
+.exTile{animation:hFade .45s ease forwards;animation-delay:calc(.2s + var(--k) * .05s)}
+.exTile:not(.ph) .exIco{background:rgba(14,26,43,.72);color:#fff}

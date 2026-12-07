@@ -1,4 +1,4 @@
-import { Baby, CalendarDays, Fuel, Gift, Plane, Receipt, ShoppingBasket, Shirt, Ticket, Users } from "lucide-react";
+import { Baby, CalendarDays, GraduationCap, Fuel, Gift, Plane, Receipt, ShoppingBasket, Shirt, Ticket, Users } from "lucide-react";
 
 // The areas Radar4Life covers. "to" says where a tap goes: the nearby radar, or the online list for things you do on a website.
 export const TOPICS = [
@@ -7,6 +7,7 @@ export const TOPICS = [
   { key: "freebies", tone: "rose", label: "Free stuff and samples", blurb: "Free samples, giveaways and things neighbours give away", Icon: Gift, to: "/radar?cat=freebies" },
   { key: "supermarket", tone: "amber", label: "Supermarket and yellow stickers", blurb: "Reduced food and weekly supermarket deals", Icon: ShoppingBasket, to: "/radar?cat=supermarket" },
   { key: "fuel", tone: "coral", label: "Fuel", blurb: "Cheaper petrol and diesel near you", Icon: Fuel, to: "/fuel" },
+  { key: "students", tone: "violet", label: "Students and under 25s", blurb: "Student discounts and youth prices. Proof of study or age needed", Icon: GraduationCap, to: "/online?cat=students" },
   { key: "bills", tone: "sky", label: "Bills and subscriptions", blurb: "Energy, broadband, mobile and insurance offers", Icon: Receipt, to: "/online?cat=bills" },
   { key: "travel", tone: "mint", label: "Travel", blurb: "Trains, buses, flights and days out", Icon: Plane, to: "/online?cat=travel" },
   { key: "fashion", tone: "sand", label: "Shopping and fashion", blurb: "Sales, codes and clearance from UK shops", Icon: Shirt, to: "/online?cat=fashion" },

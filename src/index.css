@@ -1120,3 +1120,7 @@ html[data-theme="dark"] .doc a{color:#3ee0a1}
 
 /* Online cards: the brand's initials instead of the same icon on every tile */
 .ocMono{font-family:"Fraunces",Georgia,serif;font-weight:700;font-size:30px;letter-spacing:-.02em;color:var(--a)}
+/* Long value labels wrap instead of being cut mid-word */
+.ocMeta{flex-wrap:wrap;white-space:normal;row-gap:0}
+.ocMeta strong{max-width:100%;overflow:visible;text-overflow:clip}
+.ocMeta span{overflow:visible;text-overflow:clip}

@@ -109,3 +109,45 @@ export function onlineOffers(nowSec: number): Candidate[] {
   }
   return out;
 }
+
+/*
+  Local Brighton offers (Muse, verified on each brand's own page 6 Dec 2026, BN postcodes). Shown near the place, link-only.
+  They expire on their own end date, or 7 days after the check. Online-only versions (Waterstones, TK Maxx, HMV) are not repeated here.
+*/
+type Local = { title: string; place: string; postcode: string; kind: "free" | "deals" | "clearance"; category: Candidate["category"]; label: string; url: string; until?: string; checked: string };
+const LOCAL: Local[] = [
+  { title: "Waitrose Lunch Meal Deal £5.50", place: "Waitrose Western Road", postcode: "BN1 2LA", kind: "deals", category: "supermarket", label: "£5.50", url: "https://www.waitrose.com/ecom/shop/featured/offers/meal-deals/96782", checked: "2026-12-06" },
+  { title: "Waitrose No.1 Dine In for 2 £15", place: "Waitrose Western Road", postcode: "BN1 2LA", kind: "deals", category: "supermarket", label: "£15", url: "https://www.waitrose.com/ecom/shop/featured/meal-deals/109", until: "2026-12-29", checked: "2026-12-06" },
+  { title: "M&S Slow Cooked Dine In £12 for two", place: "M&S Foodhall Carden Avenue", postcode: "BN1 8LW", kind: "deals", category: "supermarket", label: "£12 for two", url: "https://www.marksandspencer.com/food/l/ready-to-cook/mands-dine-in/slow-cooked-dine-in", checked: "2026-12-06" },
+  { title: "Iceland 3 for £5 Mix and Match", place: "Iceland Hove", postcode: "BN3 3YH", kind: "deals", category: "supermarket", label: "3 for £5", url: "https://www.iceland.co.uk/offers/3-for-5-mix-and-match", checked: "2026-12-06" },
+  { title: "Kids Eat Free at Bella Italia Brighton", place: "Bella Italia Brighton", postcode: "BN1 1HH", kind: "free", category: "food", label: "Kids eat free", url: "https://www.bellaitalia.co.uk/kids-eat-free-brighton", checked: "2026-12-06" },
+  { title: "Christmas Starter and Main for £20", place: "PizzaExpress Brighton Jubilee Street", postcode: "BN1 1GE", kind: "deals", category: "food", label: "£20", url: "https://www.pizzaexpress.com/christmas-2-for-20", until: "2027-01-04", checked: "2026-12-06" },
+  { title: "Zizzi Brighton 2-Course Lunch Menu £15.95", place: "Zizzi Brighton", postcode: "BN1 1HE", kind: "deals", category: "food", label: "£15.95", url: "https://www.zizzi.co.uk/italian-restaurants/south-east/brighton/menus/2-course-lunch-menu", checked: "2026-12-06" },
+  { title: "2 for £13 Classic Cocktails All Day", place: "Las Iguanas Brighton", postcode: "BN1 1GE", kind: "deals", category: "food", label: "2 for £13", url: "https://www.iguanas.co.uk/happy-hour-offer", checked: "2026-12-06" },
+  { title: "ASK Italian Christmas Set Menu from £24.95", place: "ASK Italian Brighton", postcode: "BN1 1AF", kind: "deals", category: "food", label: "£24.95", url: "https://www.askitalian.co.uk/occasions/christmas", until: "2027-01-04", checked: "2026-12-06" },
+  { title: "20% Off Food and Drink for Students", place: "Honest Burgers Brighton", postcode: "BN1 1AH", kind: "deals", category: "food", label: "20% off", url: "https://www.honestburgers.co.uk/student-offer/", checked: "2026-12-06" },
+  { title: "20p off drink with reusable cup at GAIL's", place: "GAIL's Bakery Brighton", postcode: "BN1 1YE", kind: "deals", category: "food", label: "20p off", url: "https://gails.com/pages/faqs", checked: "2026-12-06" },
+  { title: "15% off for students at Flour Pot Elm Grove", place: "The Flour Pot Bakery Elm Grove", postcode: "BN2 3DB", kind: "deals", category: "food", label: "15% off", url: "https://theflourpot.co.uk/pages/terms-conditions-1", checked: "2026-12-06" },
+  { title: "Free home delivery over £30 at Flour Pot", place: "The Flour Pot Bakery Sydney Street", postcode: "BN1 4EP", kind: "deals", category: "food", label: "Free delivery £30+", url: "https://theflourpot.co.uk/collections/bread", checked: "2026-12-06" },
+  { title: "Brighton i360 Family Saver package from £25", place: "Brighton i360 Brighton", postcode: "BN1 2LN", kind: "deals", category: "tickets", label: "£25", url: "https://www.brightoni360.co.uk/experiences/family-saver", checked: "2026-12-06" },
+  { title: "SEA LIFE Brighton: under-2s go free", place: "SEA LIFE Brighton", postcode: "BN2 1TB", kind: "free", category: "tickets", label: "Under-2s free", url: "https://www.visitsealife.com/brighton/tickets-prices/", checked: "2026-12-06" },
+  { title: "Palace Pier Supersaver wristband online from £24", place: "Brighton Palace Pier Brighton", postcode: "BN2 1TW", kind: "deals", category: "tickets", label: "£24", url: "https://www.brightonpier.co.uk/explore/book-wristbands/", checked: "2026-12-06" },
+  { title: "Brighton Dome group of 10+ saves 10% on tickets", place: "Brighton Dome Brighton", postcode: "BN1 1UE", kind: "deals", category: "tickets", label: "10% off groups", url: "https://brightondome.org/plan-your-visit/booking-tickets/", checked: "2026-12-06" },
+  { title: "Sports Direct Trainers Sale Up to 70% Off", place: "Sports Direct Brighton", postcode: "BN1 1RG", kind: "clearance", category: "fashion", label: "Up to 70% Off", url: "https://www.sportsdirect.com/sale/trainers", checked: "2026-12-06" },
+  { title: "Superdrug Free Nails Inc Gift with £12 Spend", place: "Superdrug Brighton", postcode: "BN1 2TF", kind: "deals", category: "beauty", label: "Free gift £12+", url: "https://www.superdrug.com/nails-inc/b/413034", checked: "2026-12-06" },
+];
+
+export function localOffers(nowSec: number): Candidate[] {
+  const out: Candidate[] = [];
+  for (const r of LOCAL) {
+    const checked = ymd(r.checked);
+    const end = Math.min(checked + 7 * DAY, r.until ? ymd(r.until, true) : Infinity);
+    if (end <= nowSec) continue;
+    out.push({
+      extId: `curated-local:${r.place}:${r.title}`.slice(0, 190),
+      type: r.kind, category: r.category, title: r.title, placeName: r.place, postcode: r.postcode, startAt: checked, endAt: end,
+      valueLabel: r.label, sourceUrl: r.url, checkedAt: checked,
+    });
+  }
+  return out;
+}

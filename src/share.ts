@@ -16,23 +16,24 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, lines: n
 }
 
 export async function offerImage(item: Item, now: number): Promise<Blob> {
-  const W = 1080, H = 1350, col = COLORS[item.type] ?? "#1fc98b";
+  // 9:16 Stories size. Instagram and TikTok cover about 250px at the top and 340px at the bottom, so all text stays between them.
+  const W = 1080, H = 1920, col = COLORS[item.type] ?? "#1fc98b";
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const x = cv.getContext("2d")!;
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#0b1a2e"); g.addColorStop(1, "#060d18");
   x.fillStyle = g; x.fillRect(0, 0, W, H);
-  const glow = x.createRadialGradient(W / 2, 430, 20, W / 2, 430, 520); glow.addColorStop(0, col + "55"); glow.addColorStop(1, "transparent");
+  const glow = x.createRadialGradient(W / 2, 560, 20, W / 2, 560, 640); glow.addColorStop(0, col + "55"); glow.addColorStop(1, "transparent");
   x.fillStyle = glow; x.fillRect(0, 0, W, H);
   try { await document.fonts.ready; } catch { /* use fallback font */ }
   const img = new Image();
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(charSvgColored(item.type, col, 400));
   await img.decode();
-  x.drawImage(img, W / 2 - 230, 200, 460, 460);
+  x.drawImage(img, W / 2 - 230, 330, 460, 460);
   x.textAlign = "center"; x.fillStyle = "#eef2f7";
   x.font = "700 78px 'Bricolage Grotesque Variable', system-ui, sans-serif";
   const lines = wrap(x, item.title, W - 160, 3);
-  lines.forEach((l, i) => x.fillText(l, W / 2, 780 + i * 92));
-  const y = 780 + lines.length * 92 + 30;
+  lines.forEach((l, i) => x.fillText(l, W / 2, 930 + i * 92));
+  const y = 930 + lines.length * 92 + 30;
   if (item.valueLabel) {
     x.font = "700 56px 'Bricolage Grotesque Variable', system-ui, sans-serif";
     const w = x.measureText(item.valueLabel).width + 80;
@@ -41,9 +42,11 @@ export async function offerImage(item: Item, now: number): Promise<Blob> {
   }
   x.fillStyle = "#9fb0c6"; x.font = "500 44px 'Bricolage Grotesque Variable', system-ui, sans-serif";
   const where = (item.online ? "Online · " : "") + item.placeName;
-  x.fillText(`${where} · ${formatLeft(item.endAt, now)}`.slice(0, 48), W / 2, y + 190);
+  x.fillText(`${where} · ${formatLeft(item.endAt, now)}`.slice(0, 48), W / 2, y + 200);
   x.fillStyle = "#19d38e"; x.font = "700 52px 'Bricolage Grotesque Variable', system-ui, sans-serif";
-  x.fillText("radar4life.com", W / 2, H - 90);
+  x.fillText("radar4life.com", W / 2, 1530);
+  x.fillStyle = "#9fb0c6"; x.font = "500 38px 'Bricolage Grotesque Variable', system-ui, sans-serif";
+  x.fillText("Free and cheap offers near you", W / 2, 1590);
   return await new Promise<Blob>((res, rej) => cv.toBlob(b => (b ? res(b) : rej(new Error("no image"))), "image/png"));
 }
 

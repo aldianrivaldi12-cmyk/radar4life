@@ -1112,3 +1112,8 @@ html[data-theme="dark"] .doc a{color:#3ee0a1}
 @keyframes hFade{from{opacity:0}to{opacity:1}}
 .exTile{animation:hFade .45s ease forwards;animation-delay:calc(.2s + var(--k) * .05s)}
 .exTile:not(.ph) .exIco{background:rgba(14,26,43,.72);color:#fff}
+/* Safari lays out button contents with align-items:flex-start, which collapsed the photo box (all children are absolute) to zero width. */
+.exTile{align-items:stretch}
+.exPh{width:100%;flex:none;box-sizing:border-box}
+.exTxt2{width:100%;box-sizing:border-box}
+.exPoster{align-items:stretch}

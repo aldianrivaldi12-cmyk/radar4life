@@ -3,7 +3,6 @@ import { runCollectors, OSM_ADAPTERS } from "./collector";
 import { fixAreas } from "./osm";
 import { OA_SCHEMA } from "./openactive";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
-import { MUSE_SCHEMA, museDoor } from "./muse";
 import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
 import { SEO_ROUTES, type SeoItem, seoCity, seoPath, withSeo } from "./seo";
@@ -15,7 +14,7 @@ export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TI
   SENTRY_DSN?: string;
   AWIN_TOKEN?: string;
   AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string; GOOGLE_CLIENT_ID?: string;
-  FUEL_CLIENT_ID?: string; FUEL_CLIENT_SECRET?: string; FUEL_API_BASE?: string; MUSE_KEY?: string }
+  FUEL_CLIENT_ID?: string; FUEL_CLIENT_SECRET?: string; FUEL_API_BASE?: string }
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS subscribers (email TEXT PRIMARY KEY, area TEXT NOT NULL DEFAULT 'brighton', created_at INTEGER NOT NULL, ip_hash TEXT NOT NULL, consent TEXT NOT NULL)`,
@@ -39,7 +38,6 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS outs (day TEXT NOT NULL, source TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, source))`,
   ...OA_SCHEMA,
   ...FUEL_SCHEMA,
-  ...MUSE_SCHEMA,
   ...OFFICE_SCHEMA,
 ];
 let schemaReady: Promise<unknown> | null = null;
@@ -509,7 +507,6 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         if (!pc) return json({ error: "Postcode needed" }, 400);
         return json(await geocode(env, pc));
       }
-      if (p === "/api/muse/ingest") return museDoor(req, env);
       if (p.startsWith("/api/admin/")) {
         if (!(await isAdmin(req, env))) return json({ error: "Not allowed" }, 401);
         if (p === "/api/admin/check") return json({ ok: true });

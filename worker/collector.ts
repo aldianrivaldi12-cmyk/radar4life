@@ -2,7 +2,6 @@ import { geocode, now, type Env } from "./index";
 import { fetchOpenActive } from "./openactive";
 import { fetchOsm } from "./osm";
 import { onlineOffers } from "./online";
-import { museCandidates } from "./muse";
 
 export type Candidate = {
   extId: string;
@@ -194,7 +193,7 @@ const osm: Adapter = {
 // Each Worker invocation may make a limited number of subrequests (every D1 query counts), so the heavy
 // OpenStreetMap adapter runs in its own cron invocation (15 and 45 minutes past), apart from the others.
 // Hand-checked online offers (worker/online.ts): link-only, expire 14 days after their last check.
-const curated: Adapter = { name: "curated", enabled: () => true, fetch: async env => [...onlineOffers(now()), ...(await museCandidates(env, now()))] };
+const curated: Adapter = { name: "curated", enabled: () => true, fetch: async () => onlineOffers(now()) };
 
 export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts, openactive];
 // curated runs here, in its own invocation, so it never competes with the OpenActive sync for the per-invocation D1 query limit.

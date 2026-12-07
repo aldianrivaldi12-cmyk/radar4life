@@ -210,20 +210,24 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   );
 }
 
+const ONLINE_CATS = ["all", "students", ...CATS.slice(1)];
+const isYouth = (i: Item) => /\b(students?|unidays|u25|under[- ]?(22|25|30)s?|youth|ages? \d\d to \d\d)\b/i.test(i.title);
 export function OnlinePage() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [err, setErr] = useState("");
-  const [cat, setCat] = useState(() => qp("cat", CATS));
+  const [cat, setCat] = useState(() => qp("cat", ONLINE_CATS));
   const saved = useSaved(), reported = useReported(), now = useNow();
   useEffect(() => { fetchOnline().then(setItems).catch(e => setErr(e.message)); }, []);
   const f = useFilter(items, true);
-  const base = useMemo(() => (items ?? []).filter(i => cat === "all" || i.category === cat), [items, cat]);
+  // Student and youth offers need proof of age or study, so they sit in their own tab and stay out of the main list unless you search for them.
+  const searching = f.q.trim() !== "";
+  const base = useMemo(() => (items ?? []).filter(i => cat === "students" ? isYouth(i) : (cat === "all" ? (searching || !isYouth(i)) : i.category === cat)), [items, cat, searching]);
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Globe size={22} /> Online offers</h2>
       <p className="sub">Work anywhere in the UK.</p>
-      <div className="chips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
+      <div className="chips">{ONLINE_CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
       <SmartSearch f={f} examples={["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} />
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}

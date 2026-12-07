@@ -5,6 +5,7 @@
   python3 scripts/preview.py --live          # the real radar4life.com (needs the domain allowed for this session)
   python3 scripts/preview.py --dark          # dark theme
   python3 scripts/preview.py --full /explore # whole page, one file per device (no sheet)
+  python3 scripts/preview.py --prod-api      # this local build with the real data from radar4life.com (test before pushing)
 
 Writes /tmp/preview/<page>-<device>.png and /tmp/preview/<page>-sheet.png (all three devices next to each other).
 Local mode needs `npx vite build` first; it serves dist/ itself and answers /api/* with demo data, so numbers are not real.
@@ -65,7 +66,7 @@ def free_port():
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    live, dark, full = "--live" in sys.argv, "--dark" in sys.argv, "--full" in sys.argv
+    live, dark, full, prod = "--live" in sys.argv, "--dark" in sys.argv, "--full" in sys.argv, "--prod-api" in sys.argv
     pages = args or ["/", "/radar"]
     srv = None
     if live:
@@ -81,6 +82,8 @@ def main():
         if live or not u.startswith(base):
             # local mode: real photos still load when the session allows those hosts; anything else is blocked
             return r.continue_() if live or any(h in u for h in ("images.unsplash.com", "wikimedia.org")) else r.abort()
+        if prod and "/api/" in u:  # this build, real data: test changes before pushing
+            return r.fulfill(response=r.fetch(url=u.replace(base, "https://radar4life.com")))
         if "/api/items" in u: return r.fulfill(json={"items": data["online"] if "online=1" in u else data["items"]})
         if "/api/fuel" in u: return r.fulfill(json=data["fuel"])
         if "/api/stats" in u: return r.fulfill(json=data["stats"])

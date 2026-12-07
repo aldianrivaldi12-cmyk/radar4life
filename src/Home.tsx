@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BadgeCheck, Bell, Clock, Compass, Database, EyeOff, Fuel, Globe, HandHeart, Layers, LocateFixed, Map as MapIcon, Store, X as XIcon, Check } from "lucide-react";
 import { LiveLeft } from "./live";
-import { daypart, forgetTaste, getTaste, score, tasteTotal, why } from "./smart";
+import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal, why } from "./smart";
 import { useOffers } from "./Pages";
 import { charSvg } from "./chars";
 import { RIGHTS } from "./rights";
@@ -37,7 +37,7 @@ function pickToday(items: Item[], now: number): Item[] {
   const seen = new Set<string>();
   const ok = items.filter(i => !i.online && i.endAt > now + 600 && !SHELF.test(`${i.title} ${i.placeName}`) && !seen.has(i.title + i.placeName) && !!seen.add(i.title + i.placeName));
   const taste = getTaste(), lift = daypart(now).lift;
-  return ok.map(i => [i, score(i, now, taste, lift)] as const).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
+  return spread(groupRepeats(ok).map(i => [i, score(i, now, taste, lift)] as const).sort((a, b) => b[1] - a[1]).map(x => x[0])).slice(0, 6);
 }
 
 export function HomePage({ geo }: { geo: Geo }) {

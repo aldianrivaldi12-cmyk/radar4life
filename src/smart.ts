@@ -42,6 +42,9 @@ export function score(i: Item, now: number, taste: Taste = {}, lift: string[] = 
   if (t > 0) s += 3 * ((taste[i.category] ?? 0) / t);
   if (lift.includes(i.category)) s += 0.8;
   if ((i.failed ?? 0) > (i.worked ?? 0)) s -= 2;
+  // Paid gym and pool sessions are cheap, but they are a timetable, not an offer: they stay findable, never the headline.
+  if (i.source === "openactive" && !/\bfree\b/i.test(i.valueLabel)) s -= 3.5;
+  if (i.source === "manual" || i.source === "curated") s += 1.5; // picked and checked by hand
   if (/book (swap|exchange|share)|little (free )?library|book box/i.test(i.title)) s -= 2; // always there, so never the headline
   return s;
 }
@@ -131,13 +134,31 @@ export function relax(p: Parsed): { p: Parsed; dropped: string }[] {
   if (d.type && d.cats.length) out.push({ p: { ...d, type: undefined }, dropped: d.labels[0] });
   return out;
 }
-// Repeated sessions (the same swim every hour) become one card with "+N more times".
+// Session titles often carry their own day and time ("Lane Swim Fast Mon 08:45"); the card shows the time already.
+export const cleanTitle = (t: string) => t
+  .replace(/\b(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(day)?\b\.?/gi, " ")
+  .replace(/\b\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b/gi, " ")
+  .replace(/\b\d{1,2}[:.]\d{2}\s*(am|pm)?(\s*[-–]\s*\d{1,2}[:.]\d{2}\s*(am|pm)?)?/gi, " ")
+  .replace(/\b\d{1,2}\s*(am|pm)\b/gi, " ")
+  .replace(/\s*[-–|,:·]\s*$/g, "").replace(/\s{2,}/g, " ").trim() || t;
+// The same session every hour, or every day, becomes one card with "+N more times".
 export function groupRepeats<T extends { title: string; placeName: string; startAt: number; more?: number }>(list: T[]): T[] {
   const m = new Map<string, T>(), order: string[] = [];
   for (const i of list) {
-    const k = i.title.toLowerCase() + "|" + i.placeName.toLowerCase(), have = m.get(k);
-    if (!have) { m.set(k, { ...i }); order.push(k); continue; }
+    const title = cleanTitle(i.title), k = title.toLowerCase() + "|" + i.placeName.toLowerCase(), have = m.get(k);
+    if (!have) { m.set(k, { ...i, title }); order.push(k); continue; }
     have.more = (have.more ?? 0) + 1 + (i.more ?? 0);
+    if (i.startAt < have.startAt) Object.assign(have, { ...i, title, more: have.more });
   }
   return order.map(k => m.get(k)!);
+}
+// Variety at the top: no more than two from the same place in the first dozen.
+export function spread<T extends { placeName: string }>(list: T[]): T[] {
+  const top: T[] = [], later: T[] = [], seen = new Map<string, number>();
+  for (const i of list) {
+    const k = i.placeName.toLowerCase(), n = seen.get(k) ?? 0;
+    if (top.length < 12 && n >= 2) { later.push(i); continue; }
+    seen.set(k, n + 1); (top.length < 12 ? top : later).push(i);
+  }
+  return [...top, ...later];
 }

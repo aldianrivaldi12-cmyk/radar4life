@@ -43,14 +43,16 @@ export const useReported = () => {
 export const useRadius = () => useStored<number>("r4l_radius", 10);
 
 export function useLocation() {
-  const [loc, setLoc] = useStored<Loc>("r4l_loc", DEFAULT_LOC);
+  const [raw, setLoc] = useStored<Loc>("r4l_loc", DEFAULT_LOC);
+  // "Near you" read badly in sentences ("Best right now near Near you"); older saved locations are renamed on read.
+  const loc = raw.label === "Near you" ? { ...raw, label: "your location" } : raw;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const shareGps = () => {
     if (!navigator.geolocation) { setError("Your browser can't share location."); return; }
     setBusy(true); setError("");
     navigator.geolocation.getCurrentPosition(
-      p => { setLoc({ lat: p.coords.latitude, lng: p.coords.longitude, label: "Near you" }); setBusy(false); },
+      p => { setLoc({ lat: p.coords.latitude, lng: p.coords.longitude, label: "your location" }); setBusy(false); },
       () => { setError("Location blocked. Type your postcode instead."); setBusy(false); },
       { enableHighAccuracy: false, timeout: 10000 }
     );

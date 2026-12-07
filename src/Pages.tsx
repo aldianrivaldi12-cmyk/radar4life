@@ -3,7 +3,7 @@ import { BellRing, Check, Globe, MapPin, Sparkles, Radar as RadarIcon, ShieldChe
 import { Card, DensityToggle, artIds } from "./Card";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
-import { daypart, getTaste, groupRepeats, matches, parseQuery, relax, score, why } from "./smart";
+import { daypart, getTaste, groupRepeats, spread, matches, parseQuery, relax, score, why } from "./smart";
 import { openState } from "./hours";
 import { type Item, fetchItems, fetchOnline, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
@@ -53,7 +53,8 @@ function useFilter(items: Item[] | null, _online: boolean) {
       near: (a, b) => (a.distanceMiles ?? 1e9) - (b.distanceMiles ?? 1e9), soon: (a, b) => a.endAt - b.endAt,
       save: (a, b) => b.savingPence - a.savingPence, new: (a, b) => b.checkedAt - a.checkedAt,
     };
-    return out.sort(by[sort] ?? by.best);
+    out.sort(by[sort] ?? by.best);
+    return sort === "best" ? spread(out) : out;
   };
   const active = q.trim() !== "" || kind !== "all" || openOnly;
   const reset = () => { setQ(""); setKind("all"); setOpenOnly(false); };

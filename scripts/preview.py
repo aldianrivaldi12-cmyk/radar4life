@@ -83,7 +83,8 @@ def main():
             # local mode: real photos still load when the session allows those hosts; anything else is blocked
             return r.continue_() if live or any(h in u for h in ("images.unsplash.com", "wikimedia.org")) else r.abort()
         if prod and "/api/" in u:  # this build, real data: test changes before pushing
-            return r.fulfill(response=r.fetch(url=u.replace(base, "https://radar4life.com")))
+            try: return r.fulfill(response=r.fetch(url=u.replace(base, "https://radar4life.com")))
+            except Exception: return  # page already closed
         if "/api/items" in u: return r.fulfill(json={"items": data["online"] if "online=1" in u else data["items"]})
         if "/api/fuel" in u: return r.fulfill(json=data["fuel"])
         if "/api/stats" in u: return r.fulfill(json=data["stats"])
@@ -106,7 +107,7 @@ def main():
                 pg.wait_for_timeout(2600)  # let entrance animations finish
                 f = OUT / f"{page.strip('/').replace('/', '_') or 'home'}-{name}{'-dark' if dark else ''}.png"
                 pg.screenshot(path=str(f), full_page=full)
-                shots.append((name, f)); c.close()
+                shots.append((name, f)); pg.unroute_all(behavior="ignoreErrors"); c.close()
             if full: print(*[f for _, f in shots]); continue  # full pages are too tall for a sheet
             # sheet: the three first screens at the same height, labelled
             ims = [(n, Image.open(f)) for n, f in shots]

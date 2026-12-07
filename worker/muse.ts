@@ -88,7 +88,7 @@ export async function museDoor(req: Request, env: Env): Promise<Response> {
     await limited(env, bad, 10, 900);
     return json({ error: "Not allowed" }, 401);
   }
-  if (req.method !== "POST") return json({ error: "POST JSON: {rows:[...]}, {withdraw:[ext ids]} and/or {report: text}" }, 405);
+  if (req.method !== "POST") return json({ error: "POST JSON: {rows:[...]}, {withdraw:[ext ids]} and/or {report:"text"}" }, 405);
   const b = await readJson<{ rows?: In[]; withdraw?: string[]; report?: string }>(req, 90000);
   const t = now();
   const out = { accepted: 0, refused: [] as { index: number; title: string; reason: string }[], withdrawn: 0, extIds: [] as string[] };

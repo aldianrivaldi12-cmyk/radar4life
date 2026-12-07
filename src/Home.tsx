@@ -150,7 +150,7 @@ export function HomePage({ geo }: { geo: Geo }) {
               {i.valueLabel && <span className="hVal">{i.valueLabel}</span>}
               <b>{i.title}</b>
               <small>{i.placeName}{i.distanceMiles != null ? ` · ${i.distanceMiles.toFixed(1)} mi` : ""}</small>
-              <span className="hWhy">✦ {why(i, now)}</span>
+              {why(i, now) && <span className="hWhy">✦ {why(i, now)}</span>}
               <em>{i.startAt > now ? formatStart(i.startAt) : <LiveLeft end={i.endAt} now={now} />}</em>
             </button>
           ))}
@@ -193,7 +193,7 @@ export function HomePage({ geo }: { geo: Geo }) {
                 {i.valueLabel && <span className="hVal">{i.valueLabel}</span>}
                 <b>{i.title}</b>
                 <small>{i.placeName}{i.distanceMiles != null ? ` · ${i.distanceMiles.toFixed(1)} mi` : ""}</small>
-                <span className="hWhy">✦ {why(i, now)}</span>
+                {why(i, now) && <span className="hWhy">✦ {why(i, now)}</span>}
               </button>
             ))}
           </div>

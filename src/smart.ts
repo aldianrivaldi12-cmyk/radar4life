@@ -55,10 +55,8 @@ export function why(i: Item, now: number): string {
   else if (until > 0 && new Date(i.startAt * 1000).toDateString() === new Date((now + 86400) * 1000).toDateString()) parts.push("Tomorrow");
   const o = i.online ? null : openState(i.hours, now);
   if (o?.open) parts.push("Open now");
-  if (i.distanceMiles != null && i.distanceMiles < 1) parts.push(`${Math.max(1, Math.round(i.distanceMiles * 20))} min walk`);
-  else if (i.distanceMiles != null && !parts.length) parts.push(`${i.distanceMiles.toFixed(1)} mi away`);
-  if (!parts.length) parts.push(i.type === "free" ? "Free" : "Good value");
-  return parts.slice(0, 2).join(" · ");
+  if (i.distanceMiles != null && i.distanceMiles < 0.6) parts.push(`${Math.max(1, Math.round(i.distanceMiles * 20))} min walk`);
+  return parts.slice(0, 1).join(""); // one short reason, or none
 }
 
 // ---------- plain-English search ----------

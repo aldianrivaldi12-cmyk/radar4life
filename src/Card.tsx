@@ -100,36 +100,41 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
     onClickCapture: (e: React.MouseEvent) => { if (moved.current) { e.stopPropagation(); e.preventDefault(); moved.current = false; } },
   };
     return (
-    <article ref={box} className={"offer o3 f-" + item.type + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} {...swipe} style={{ ...(dx ? { transform: `translateX(${dx}px) rotate(${dx / 60}deg)`, transition: "none" } : {}), "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
+    <article ref={box} className={"oc f-" + item.type + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} {...swipe} style={{ ...(dx ? { transform: `translateX(${dx}px) rotate(${dx / 60}deg)`, transition: "none" } : {}), "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
       {dx > 0 && <span className={"swipeHint" + (dx > 84 ? " go" : "")} aria-hidden="true"><Bookmark size={14} fill={dx > 84 ? "currentColor" : "none"} />{saved ? (dx > 84 ? "Release to remove" : "Remove") : dx > 84 ? "Release to save" : "Save"}</span>}
-      <div className="o3hero">
-      {photo && <><img className="bg" src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : setStockBad(true))} /><div className="shade" /></>}
-        <div className="o3top">
-          <span className={"lbl lbl-" + item.type}><Icon size={14} aria-hidden="true" />{LABEL[item.type] ?? item.type}</span>
-          <span className="kind">{kind}</span>
-          {(item.sponsored || item.affiliate) && <span className="adpill">{item.sponsored ? "Sponsored" : "Ad"}</span>}
-          <button className={"bm" + (saved ? " on" : "")} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={19} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>
-        </div>
-        {reason && <div className="whyPick"><span aria-hidden="true">✦</span> {reason}</div>}
-        {pct && <span className="fStk" aria-hidden="true">-{pct}%</span>}
-        <div className={isEvent ? "fRow" : undefined}>
-          {isEvent && <div className="fDate" aria-hidden="true"><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small><b>{d.getDate()}</b><small>{d.toLocaleDateString("en-GB", { month: "short" })}</small></div>}
-          <h3>{item.title}</h3>
-        </div>
-        <div className="o3meta">{item.valueLabel && <b>{item.valueLabel}</b>}<span>{item.online && item.source === "curated" ? `Checked ${formatAgo(item.checkedAt, now)}` : item.startAt > now ? formatStart(item.startAt) : <LiveLeft end={item.endAt} now={now} />}{item.more ? ` · +${item.more} more ${item.more === 1 ? "time" : "times"}` : ""}</span></div>
-        {code && <button type="button" className={"fCode" + (copied ? " ok" : "")} onClick={copy} aria-label={`Copy code ${code}`}><span>{code}</span><em>{copied ? "Copied" : "Copy"}</em></button>}
-        {photo && <div className="pnote">{art ? "Illustration · not a photo of this place" : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby" : "Photo of this place"}</div>}
-        {hrs && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
-        <div className="where">{item.logoUrl && <img className="vlogo" src={item.logoUrl} alt="" width={22} height={22} loading="lazy" decoding="async" />}{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{trip ? ` · ${trip.min >= 60 ? `${Math.floor(trip.min / 60)} h ${trip.min % 60} min` : `${trip.min} min`} ${trip.m === "walk" ? "walk" : "drive"}` : ""}</div>
-      </div>
+      <button type="button" className="ocMain" onClick={() => { if (!open) likeCat(item.category); setOpen(o => !o); }} aria-expanded={open}>
+        <span className="ocThumb" style={{ ["--a" as string]: ART[item.type] ?? "#1fc98b" }}>
+          {photo ? <img src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : setStockBad(true))} />
+            : isEvent ? null : <Icon size={28} aria-hidden="true" />}
+          {isEvent && <span className={"ocDate" + (photo ? "" : " big")} aria-hidden="true"><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small>{d.getDate()}</span>}
+          {pct && <span className="ocPct" aria-hidden="true">-{pct}%</span>}
+        </span>
+        <span className="ocBody">
+          <span className="ocTop">
+            <i className="ocKind">{LABEL[item.type] ?? item.type}</i>
+            {(item.sponsored || item.affiliate) && <i className="ocAd">{item.sponsored ? "Sponsored" : "Ad"}</i>}
+            {reason && <i className="ocWhy">{reason}</i>}
+          </span>
+          <b className="ocTitle">{item.title}</b>
+          <span className="ocMeta">
+            {item.valueLabel && <strong>{item.valueLabel}</strong>}
+            <span>{item.online && item.source === "curated" ? `Checked ${formatAgo(item.checkedAt, now)}` : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={item.endAt} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>
+          </span>
+          <span className="ocWhere">{item.online ? `Online · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{hrs ? ` · ${hrs.open ? "Open" : "Closed"}` : ""}</span>
+        </span>
+      </button>
+      <button className={"bm" + (saved ? " on" : "")} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={18} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>
+      {code && <button type="button" className={"fCode" + (copied ? " ok" : "")} onClick={copy} aria-label={`Copy code ${code}`}><span>{code}</span><em>{copied ? "Copied" : "Copy code"}</em></button>}
       <div className="offerBody">
-        <div className="o3act">
-          <button className="o3main" onClick={() => { if (!open) likeCat(item.category); setOpen(o => !o); }} aria-expanded={open}>{open ? "Less" : "Details"}</button>
-          {!item.online && <a className="o3dir" href={`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`} target="_blank" rel="noopener noreferrer"><Navigation size={15} aria-hidden="true" /> Directions</a>}
-          {item.sponsored && !item.online && item.website && <a className="o3dir" onClick={() => trackOut(item.source)} href={item.website} target="_blank" rel="sponsored noopener noreferrer">Website</a>}
-          {item.online && item.sourceUrl && <a className="o3dir" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
-        </div>
         {open && <>
+        <div className="o3act">
+          {!item.online && <a className="o3main" href={`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`} target="_blank" rel="noopener noreferrer"><Navigation size={15} aria-hidden="true" /> Directions</a>}
+          {item.sponsored && !item.online && item.website && <a className="o3dir" onClick={() => trackOut(item.source)} href={item.website} target="_blank" rel="sponsored noopener noreferrer">Website</a>}
+          {item.online && item.sourceUrl && <a className="o3main" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
+        </div>
+        {hrs && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
+        {trip && <div className="trust">About {trip.min >= 60 ? `${Math.floor(trip.min / 60)} h ${trip.min % 60} min` : `${trip.min} min`} {trip.m === "walk" ? "walk" : "drive"} from you.</div>}
+        {photo && <div className="trust">{art ? "Picture is an illustration, not this place." : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby." : "Photo of this place."}</div>}
         {(item.sponsored || item.affiliate) && <div className="tags">{item.sponsored ? "Sponsored" : ""}{item.sponsored && item.affiliate ? " · " : ""}{item.affiliate ? "Ad" : ""}</div>}
         <div className="trust">
           Checked {formatAgo(item.checkedAt, now)} via {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source}</a> : item.source}

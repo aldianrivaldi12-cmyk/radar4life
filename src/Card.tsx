@@ -38,6 +38,8 @@ const ICON: Record<string, LucideIcon> = { free: Gift, coupons: Ticket, deals: T
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
 
 
+// A steady colour per place, so two cards from different shops never look alike even without a photo.
+const hueOf = (n: string) => { let h = 0; for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % 360; return h; };
 const monogram = (n: string) => {
   const w = n.replace(/\(.*?\)/g, "").replace(/['’]/g, "").replace(/[^A-Za-z0-9£ ]/g, " ").trim().split(/\s+/).filter(Boolean);
   if (w.length === 1 && /^[A-Z0-9]{2,4}$/.test(w[0])) return w[0]; // HMV, IKEA, BT
@@ -87,6 +89,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const [stockBad, setStockBad] = useState(false);
   const art = stock && !stockBad ? stock : undefined;
   const photo = real || !!art;
+  const hasMono = /[A-Za-z0-9]/.test(item.placeName ?? "");
   const hrs = item.online ? null : openState(item.hours, now);
   // Each kind of offer has its own face: a ticket with the code for coupons, a date block for events, a price sticker for clearance.
   const pct = item.type === "clearance" ? /(\d{1,2})\s*%/.exec(item.valueLabel)?.[1] : undefined;
@@ -115,16 +118,16 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
     <article ref={box} className={"oc f-" + item.type + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} {...swipe} style={{ ...(dx ? { transform: `translateX(${dx}px) rotate(${dx / 60}deg)`, transition: "none" } : {}), "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
       {dx > 0 && <span className={"swipeHint" + (dx > 84 ? " go" : "")} aria-hidden="true"><Bookmark size={14} fill={dx > 84 ? "currentColor" : "none"} />{saved ? (dx > 84 ? "Release to remove" : "Remove") : dx > 84 ? "Release to save" : "Save"}</span>}
       <button type="button" className="ocMain" onClick={() => { if (!open) likeCat(item.category); setOpen(o => !o); }} aria-expanded={open}>
-        <span className="ocThumb" style={{ ["--a" as string]: ART[item.type] ?? "#1fc98b" }}>
+        <span className={"ocThumb" + (!photo && !isEvent && hasMono ? " mono" : "")} style={{ ["--a" as string]: ART[item.type] ?? "#1fc98b", ["--h" as string]: hueOf(item.placeName) }}>
           {photo ? <img src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : setStockBad(true))} />
-            : isEvent ? null : item.online && item.source === "curated" ? <span className="ocMono" aria-hidden="true">{monogram(item.placeName)}</span> : <Icon size={28} aria-hidden="true" />}
+            : isEvent ? null : hasMono ? <span className="ocMono" aria-hidden="true">{monogram(item.placeName)}<Icon size={13} className="ocMi" /></span> : <Icon size={28} aria-hidden="true" />}
           {isEvent && <span className={"ocDate" + (photo ? "" : " big")} aria-hidden="true"><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small>{d.getDate()}</span>}
           {pct && <span className="ocPct" aria-hidden="true">-{pct}%</span>}
         </span>
         <span className="ocBody">
           <span className="ocTop">
             <i className="ocKind">{LABEL[item.type] ?? item.type}</i>
-            {(() => { const [t, I, k] = provOf(item.source); return <i className={"ocSrc s-" + k} title={t}><I size={11} aria-hidden="true" />{t}</i>; })()}
+            {(() => { const [t, I, k] = provOf(item.source); return k === "hand" ? <i className="ocSrc s-hand tick" title={t} aria-label={t}><I size={13} aria-hidden="true" /></i> : <i className={"ocSrc s-" + k} title={t}><I size={11} aria-hidden="true" />{t}</i>; })()}
             {(item.sponsored || item.affiliate) && <i className="ocAd">{item.sponsored ? "Sponsored" : "Ad"}</i>}
             {reason && <i className="ocWhy">{reason}</i>}
           </span>

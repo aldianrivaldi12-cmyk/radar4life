@@ -180,7 +180,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         setActiveId(id);
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
       }} /></Suspense>}
-      <div className="seg rTypes">{TYPES.map(t => <button key={t} className={"pill" + (t === type ? " on" : "") + (t !== "all" && items !== null && !counts[t] ? " none" : "")} onClick={() => setType(t)}>{cap(t)}{t !== "all" && counts[t] ? <small>{counts[t]}</small> : null}</button>)}</div>
+      <div className="seg rTypes">{TYPES.filter(t => t === "all" || items === null || counts[t] || t === type).map(t => <button key={t} className={"pill" + (t === type ? " on" : "")} onClick={() => setType(t)}>{cap(t)}{t !== "all" && counts[t] ? <small>{counts[t]}</small> : null}</button>)}</div>
       {sheet && (
         <div className="sheetBg" onClick={() => setSheet(false)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label="Filter offers" onClick={e => e.stopPropagation()}>

@@ -1218,3 +1218,22 @@ html[data-theme="dark"] .ocSrc.s-hand{color:#3ee0a1}html[data-theme="dark"] .ocS
 .pStat small{display:block;margin-top:3px;font-size:11px;color:rgba(255,255,255,.58);max-width:92px;margin-left:auto;line-height:1.2}
 @media (max-width:380px){.pStat b{font-size:22px}}
 @media (min-width:900px){.pHead{padding:22px 26px;gap:16px}.pHead h2{font-size:26px}.pStat b{font-size:34px}.pHead p{font-size:14px}}
+
+/* Panel round: place tiles, quiet source tick, desktop radar, calmer poster text */
+.ocThumb.mono{background:linear-gradient(150deg,hsl(var(--h) 72% 90%),hsl(calc(var(--h) + 30) 70% 82%));color:hsl(var(--h) 55% 28%)}
+html[data-theme="dark"] .ocThumb.mono{background:linear-gradient(150deg,hsl(var(--h) 45% 24%),hsl(calc(var(--h) + 30) 50% 16%));color:hsl(var(--h) 85% 80%)}
+.ocThumb.mono .ocMono{position:relative;font-family:"Bricolage Grotesque Variable","Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:30px;letter-spacing:-.04em;color:inherit;display:grid;place-items:center}
+.ocThumb.mono .ocMi{position:absolute;right:-16px;bottom:-12px;opacity:.55}
+.ocSrc.tick{padding:0;background:none;opacity:.85}
+.exShade{background:linear-gradient(180deg,rgba(6,13,24,.38) 0%,rgba(6,13,24,.18) 30%,rgba(6,13,24,.9) 100%)}
+.exRank{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.exHero::after,.artHero::after{content:"";position:absolute;pointer-events:none;z-index:-1;opacity:0}
+@media (min-width:900px){
+  .exHero::after,.artHero::after{opacity:1;right:-70px;top:50%;width:420px;height:420px;margin-top:-210px;border-radius:50%;
+    background:conic-gradient(from 0deg,rgba(25,211,142,.0) 0deg,rgba(25,211,142,.34) 60deg,rgba(25,211,142,0) 61deg),
+      repeating-radial-gradient(circle,rgba(25,211,142,.22) 0 1.5px,transparent 1.5px 52px);
+    -webkit-mask:radial-gradient(circle,#000 55%,transparent 72%);mask:radial-gradient(circle,#000 55%,transparent 72%);animation:exSweep 7s linear infinite}
+  @keyframes exSweep{to{transform:rotate(360deg)}}
+}
+@media (prefers-reduced-motion:reduce){.exHero::after,.artHero::after{animation:none}}
+.artHero{isolation:isolate}

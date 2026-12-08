@@ -7,7 +7,7 @@ import { shareOffer } from "./share";
 import { LiveLeft } from "./live";
 import { bump as likeCat } from "./smart";
 import { openState } from "./hours";
-import { CAT_TONE, colorFor, kindOf, stockFor } from "./topics";
+import { CAT_TONE, colorFor, isNamed, kindOf, photoQuery, stockFor } from "./topics";
 
 // Card density: "Compact" fits more offers on a phone screen. Kept on this device only.
 const readDense = () => { try { return localStorage.getItem("r4l_dense") === "1"; } catch { return false; } };
@@ -91,7 +91,10 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const [cb, ci, ca] = colorFor(kind, item.category);
   const stock = !real && !item.online && allowArt ? stockFor(kind, item.category, item.id, `${item.title} ${item.placeName ?? ""}`) : undefined;
   const [stockBad, setStockBad] = useState(false);
-  const art = stock && !stockBad ? stock : undefined;
+  const [dynBad, setDynBad] = useState(false);
+  const pq = photoQuery(item.title);
+  const dyn = stock && pq && !dynBad && !isNamed(kind, `${item.title} ${item.placeName ?? ""}`) ? `/api/photo?q=${encodeURIComponent(pq)}` : undefined;
+  const art = dyn ?? (stock && !stockBad ? stock : undefined);
   const photo = real || !!art;
   const hasMono = /[A-Za-z0-9]/.test(item.placeName ?? "");
   const hrs = item.online ? null : openState(item.hours, now);
@@ -123,7 +126,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
       {dx > 0 && <span className={"swipeHint" + (dx > 84 ? " go" : "")} aria-hidden="true"><Bookmark size={14} fill={dx > 84 ? "currentColor" : "none"} />{saved ? (dx > 84 ? "Release to remove" : "Remove") : dx > 84 ? "Release to save" : "Save"}</span>}
       <button type="button" className="ocMain" onClick={() => { if (!open) likeCat(item.category); setOpen(o => !o); }} aria-expanded={open}>
         <span className={"ocThumb" + (!photo && !isEvent && hasMono ? " mono" : "")} style={{ ["--a" as string]: ART[item.type] ?? "#1fc98b", ["--h" as string]: hueOf(item.placeName) }}>
-          {photo ? <img src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : setStockBad(true))} />
+          {photo ? <img src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : dyn ? setDynBad(true) : setStockBad(true))} />
             : isEvent ? null : hasMono ? <span className="ocMono" aria-hidden="true">{monogram(item.placeName)}<Icon size={13} className="ocMi" /></span> : <Icon size={28} aria-hidden="true" />}
           {isEvent && <span className={"ocDate" + (photo ? "" : " big")} aria-hidden="true"><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small>{d.getDate()}</span>}
           {pct && <span className="ocPct" aria-hidden="true">-{pct}%</span>}
@@ -177,7 +180,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
           <button className="ghost" disabled={iConfirmed || reported} onClick={sayValid}>{iConfirmed ? "Thanks" : "Still valid?"}</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>
         </div>
-        {art && <div className="trust">Illustration: <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></div>}
+        {art && <div className="trust">Illustration: {dyn ? <a href="https://openverse.org" target="_blank" rel="noopener noreferrer">Openverse (public domain)</a> : <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a>}</div>}
         {real && item.imagePage && <div className="trust"><a href={item.imagePage} target="_blank" rel="noopener noreferrer">{item.imagePage.endsWith("#nearby") ? "Nearby photo" : "Photo"}: Wikimedia Commons</a></div>}
         </>}
       </div>

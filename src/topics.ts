@@ -88,6 +88,7 @@ const WORDS: [RegExp, string][] = [
   [/train|rail|railcard/i, "1684934899514-772e03714de5"], [/petrol|diesel|fuel/i, "1644246905181-c3753e9a82bd"],
   [/concert|gig|festival/i, "1459749411175-04bf5292ceea"],
 ];
+export const isNamed = (kind: string, name: string) => !!KIND_PHOTOS[kind] || WORDS.some(([re]) => re.test(name));
 export function stockFor(kind: string, category: string, id: number, name = ""): string | undefined {
   if (KIND_PHOTOS[kind]) return KIND_PHOTOS[kind];
   for (const [re, pid] of WORDS) if (re.test(name)) return U(pid);
@@ -122,3 +123,10 @@ export const KIND_COLOR: Record<string, [string, string, string]> = {
   "Online": ["#dbeafe", "#1e4a99", "#3b82f6"],
 };
 export const colorFor = (kind: string, category: string) => KIND_COLOR[kind] ?? CAT_COLOR[category] ?? CAT_COLOR.services;
+
+// Two or three telling words from an offer's name, to look up a matching free photo ("Winter coats, last sizes" gives "winter coats").
+const STOP = new Set("the and for with off any all your you our from per free get save buy one two three first last sizes size selected more over under only code student students new now deal deals sale clearance offer offers price prices half full day days week month year years from plus including book books pack set mix match entry ticket tickets kids adult adults family people up to of in on at by or a an is are was be as it its this that these those 2027 2026".split(" "));
+export function photoQuery(title: string): string {
+  const w = title.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z ]/g, " ").split(/\s+/).filter(x => x.length > 2 && !STOP.has(x));
+  return w.slice(0, 2).join(" ");
+}

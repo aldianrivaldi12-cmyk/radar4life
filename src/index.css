@@ -1185,7 +1185,7 @@ html[data-theme="dark"] .artIc{background:color-mix(in srgb,var(--k) 20%,#122033
 .rDisc::before{content:"";position:absolute;inset:22%;border-radius:50%;box-shadow:0 0 0 1px rgba(25,211,142,.28)}
 .rDisc::after{content:"";position:absolute;inset:6%;border-radius:50%;box-shadow:0 0 0 1px rgba(25,211,142,.2)}
 .rdSweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 72%,rgba(25,211,142,.7));animation:artSpin 4s linear infinite}
-.rdCore{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff}
+.rDisc .rdDot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff}
 .rDisc i{position:absolute;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#3ee0a1;box-shadow:0 0 6px #19d38e;animation:rdBlip 4s ease-out infinite;opacity:.35}
 @keyframes rdBlip{0%{opacity:1;transform:scale(1.5)}30%,100%{opacity:.3;transform:scale(1)}}
 .rIcon.on .rDisc{box-shadow:inset 0 0 0 2px #19d38e}
@@ -1335,7 +1335,6 @@ html[data-theme="light"] .hHero.v3 .hForm input{background:#fff;color:var(--ink)
 html[data-theme="light"] .hHero.v3 .hLocBtn{background:#fff;color:var(--ink);border:1px solid rgba(14,26,43,.12);box-shadow:0 10px 20px -14px rgba(14,26,43,.4)}
 html[data-theme="light"] .rdRing{border-color:rgba(20,163,115,.3)}
 html[data-theme="light"] .rdRing.r3{border-color:rgba(20,163,115,.16)}
-html[data-theme="light"] .rdCore{box-shadow:0 16px 30px -12px rgba(14,26,43,.45),0 0 0 7px rgba(25,211,142,.2)}
 html[data-theme="light"] .rdPin span{box-shadow:inset 3px 0 0 var(--c),0 12px 22px -12px rgba(14,26,43,.45)}
 html[data-theme="light"] .hf2{background:#fff;color:var(--muted);box-shadow:0 16px 28px -14px rgba(14,26,43,.45)}
 html[data-theme="light"] .hf2 b{color:#b86e00;text-shadow:none}
@@ -1474,3 +1473,39 @@ html[data-theme="light"] .exTile .exPill{background:#fff;color:#0e1a2b;box-shado
   .hWhy2 .hNums{grid-template-columns:1fr 1fr}
 }
 .hWhy2 .hNums>div:last-child:nth-child(odd){grid-column:1/-1}
+
+/* ===== Light treatment for the remaining dark panels (light theme only) ===== */
+html[data-theme="light"] .pHead{--pk:#0a8f68;color:var(--ink);background:radial-gradient(110% 130% at 100% 0%,color-mix(in srgb,var(--pk) 20%,transparent),transparent 62%),radial-gradient(90% 90% at 0% 100%,rgba(76,155,255,.12),transparent 60%),linear-gradient(180deg,#fff,#f1f7fb);border:1px solid rgba(14,26,43,.07);box-shadow:0 16px 34px -24px rgba(14,26,43,.35)}
+html[data-theme="light"] .p-amber{--pk:#b36b00}
+html[data-theme="light"] .p-sky{--pk:#1f6fd1}
+html[data-theme="light"] .p-violet{--pk:#6a4bd6}
+html[data-theme="light"] .pHead h2{color:var(--ink)}
+html[data-theme="light"] .pHead p{color:var(--muted,#51627a)}
+html[data-theme="light"] .pStat small{color:var(--muted,#51627a)}
+html[data-theme="light"] .pIcon{background:color-mix(in srgb,var(--pk) 13%,#fff)}
+html[data-theme="light"] .pSweep{opacity:.5}
+
+html[data-theme="light"] .artHero,html[data-theme="light"] .rHero{color:var(--ink);background:radial-gradient(120% 90% at 100% 0%,rgba(18,184,134,.22),transparent 58%),radial-gradient(90% 80% at 0% 100%,rgba(76,155,255,.16),transparent 60%),linear-gradient(180deg,#fff,#f1f7fb);border:1px solid rgba(14,26,43,.06);box-shadow:0 18px 40px -24px rgba(14,26,43,.3)}
+html[data-theme="light"] .artHero h2,html[data-theme="light"] .rHero h2{color:var(--ink)}
+html[data-theme="light"] .artLede,html[data-theme="light"] .rHero p{color:var(--muted,#51627a)}
+html[data-theme="light"] .artFacts li{color:#0a6f52;background:#fff;box-shadow:inset 0 0 0 1px rgba(14,26,43,.08)}
+html[data-theme="light"] .artFacts svg{color:#0a8f68}
+html[data-theme="light"] .artMeta{color:var(--muted,#51627a)}
+html[data-theme="light"] .artIcon{color:#0a8f68;background:#fff;box-shadow:inset 0 0 0 1px rgba(18,184,134,.3),0 8px 20px -10px rgba(18,184,134,.5)}
+html[data-theme="light"] .artSweep{opacity:.55}
+html[data-theme="light"] .rKick{color:#0a8f68}
+html[data-theme="light"] .rBig{color:var(--ink);font-size:clamp(52px,15vw,68px)}
+
+html[data-theme="light"] .fuelCard{color:var(--ink);background:#fff;border:1px solid rgba(14,26,43,.07);box-shadow:0 14px 30px -24px rgba(14,26,43,.45)}
+html[data-theme="light"] .fuelCard.fcFirst{box-shadow:0 0 0 2px #ffb020,0 18px 34px -20px rgba(255,176,32,.6)}
+html[data-theme="light"] .fuelCard h3{color:var(--ink)}
+html[data-theme="light"] .fcTag{background:#fff1ec;color:#9a2a1a}
+html[data-theme="light"] .fcWhere{color:var(--muted,#51627a)}
+html[data-theme="light"] .fuelCard:not(.fcFirst) .fcGo{background:#eef3f8;color:var(--ink)}
+
+/* Radar disc button: fixed size so it always draws, light variant */
+.rIcon .rDisc{width:42px;height:42px;flex:none}
+html[data-theme="light"] .rDisc{background:radial-gradient(circle,#f2fcf8 0,#d2f1e4 100%);box-shadow:inset 0 0 0 1px rgba(10,143,104,.35)}
+html[data-theme="light"] .rDisc .rdDot{background:#0a8f68;box-shadow:none}
+html[data-theme="light"] .rDisc i{background:#0a8f68;box-shadow:0 0 6px rgba(10,143,104,.6)}
+html[data-theme="light"] .rIcon.on{background:#fff;border-color:#0a8f68}

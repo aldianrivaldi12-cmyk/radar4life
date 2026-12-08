@@ -114,7 +114,7 @@ function RadarDisc({ n, on }: { n: number; on: boolean }) {
     <span className={"rDisc" + (on ? " on" : "")} aria-hidden="true">
       <span className="rdSweep" />
       {Array.from({ length: dots }, (_, k) => { const a = (k * 137.5 + 20) % 360, r = 0.34 + ((k * 0.23) % 0.5); return <i key={k} style={{ left: `${50 + Math.cos(a * Math.PI / 180) * r * 50}%`, top: `${50 + Math.sin(a * Math.PI / 180) * r * 50}%`, animationDelay: `${(a / 360) * 4}s` }} />; })}
-      <span className="rdCore" />
+      <span className="rdDot" />
     </span>
   );
 }

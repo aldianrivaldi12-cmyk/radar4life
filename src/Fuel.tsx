@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Fuel as FuelIcon, LocateFixed, Navigation } from "lucide-react";
 import { formatAgo, useNow, type useLocation } from "./lib";
 import { RollNum } from "./live";
+import { PageHead } from "./PageHead";
 
 type Station = { id: string; name: string; brand: string; postcode: string; city: string; lat: number; lng: number; pence: number; updatedAt: number | null; miles: number; motorway: boolean; supermarket: boolean };
 type Res = { enabled: boolean; loading?: boolean; label?: string; count?: number; average?: number | null; stations: Station[] };
@@ -35,8 +36,7 @@ export function FuelPage({ geo }: { geo: Geo }) {
   const cheapest = list[0]?.pence;
   return (
     <>
-      <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><FuelIcon size={22} aria-hidden="true" /> Cheapest fuel {/^near/i.test(loc.label) ? loc.label.toLowerCase() : `near ${loc.label}`}</h2>
-      <p className="sub">Official prices from the UK Fuel Finder scheme. Check at the pump.</p>
+      <PageHead icon={FuelIcon} tone="amber" title={`Cheapest fuel ${/^near/i.test(loc.label) ? loc.label.toLowerCase() : `near ${loc.label}`}`} sub="Official prices from the UK Fuel Finder scheme. Check at the pump." stat={cheapest !== undefined ? `${cheapest.toFixed(1)}p` : undefined} statLabel={cheapest !== undefined ? (fuel === "e10" ? "E10 petrol, cheapest" : "B7 diesel, cheapest") : undefined} />
       <div className="chips" role="group" aria-label="Fuel type">
         <button className={"pill" + (fuel === "e10" ? " on" : "")} onClick={() => setFuel("e10")}>Petrol (E10)</button>
         <button className={"pill" + (fuel === "b7" ? " on" : "")} onClick={() => setFuel("b7")}>Diesel (B7)</button>

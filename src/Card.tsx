@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type Item, formatAgo, formatStart, navigate, trackOut, tripFor, wantTrip } from "./lib";
 import { useAccount, vote } from "./account";
-import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays } from "lucide-react";
+import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { shareOffer } from "./share";
 import { LiveLeft } from "./live";
@@ -27,6 +27,12 @@ export function artIds(list: Item[]): Set<number> {
   for (const i of list) { if (i.imageUrl) continue; const k = kindOf(i) + "|" + i.category; if (!seen.has(k)) { ok.add(i.id); seen.add(k); } } // a real photo never needs the stand-in; if it fails to load, no stand-in either
   return ok;
 }
+// Where an offer came from, in words anyone understands. Open data and partner feeds are read by machine; the rest a person has looked at.
+const PROV: Record<string, [string, LucideIcon, string]> = {
+  openactive: ["Open data", Database, "open"], osm: ["Open data", Database, "open"],
+  ticketmaster: ["Partner feed", Link2, "feed"], awin: ["Partner feed", Link2, "feed"], tickts: ["Partner feed", Link2, "feed"],
+};
+const provOf = (source: string): [string, LucideIcon, string] => PROV[source] ?? ["Checked by hand", BadgeCheck, "hand"];
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 const ICON: Record<string, LucideIcon> = { free: Gift, coupons: Ticket, deals: Tag, clearance: Percent, events: CalendarDays };
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
@@ -118,6 +124,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
         <span className="ocBody">
           <span className="ocTop">
             <i className="ocKind">{LABEL[item.type] ?? item.type}</i>
+            {(() => { const [t, I, k] = provOf(item.source); return <i className={"ocSrc s-" + k} title={t}><I size={11} aria-hidden="true" />{t}</i>; })()}
             {(item.sponsored || item.affiliate) && <i className="ocAd">{item.sponsored ? "Sponsored" : "Ad"}</i>}
             {reason && <i className="ocWhy">{reason}</i>}
           </span>

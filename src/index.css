@@ -1198,3 +1198,23 @@ html[data-theme="dark"] .artIc{background:color-mix(in srgb,var(--k) 20%,#122033
 html[data-theme="dark"] .trustLine{background:rgba(25,211,142,.08);color:rgba(255,255,255,.72)}
 html[data-theme="dark"] .trustLine b{color:#fff}
 html[data-theme="dark"] .trustLine em,html[data-theme="dark"] .trustLine svg{color:#3ee0a1}
+
+/* Where the offer came from */
+.ocSrc{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:11px;font-weight:650;letter-spacing:.005em;color:color-mix(in srgb,var(--ink) 58%,transparent)}
+.ocSrc svg{flex:none}
+.ocSrc.s-hand{color:#0b7a56}.ocSrc.s-open{color:#2557c4}.ocSrc.s-feed{color:#8a5a00}
+html[data-theme="dark"] .ocSrc.s-hand{color:#3ee0a1}html[data-theme="dark"] .ocSrc.s-open{color:#8fb4ff}html[data-theme="dark"] .ocSrc.s-feed{color:#ffc766}
+
+/* ===== Working-page header (Saved, Online, Fuel) ===== */
+.pHead{--pk:#19d38e;position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;margin:6px 0 12px;padding:16px 16px;border-radius:22px;color:#fff;background:radial-gradient(110% 120% at 100% 0%,color-mix(in srgb,var(--pk) 26%,transparent),transparent 58%),linear-gradient(160deg,#0b1626,#13263f);box-shadow:0 18px 34px -24px rgba(8,18,34,.8)}
+.p-amber{--pk:#ffb020}.p-sky{--pk:#5aa2ff}.p-violet{--pk:#a98bff}
+.pSweep{position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;pointer-events:none;background:repeating-radial-gradient(circle,color-mix(in srgb,var(--pk) 22%,transparent) 0 1px,transparent 1px 24px);-webkit-mask-image:radial-gradient(circle,#000 25%,transparent 70%);mask-image:radial-gradient(circle,#000 25%,transparent 70%)}
+.pIcon{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:var(--pk);background:color-mix(in srgb,var(--pk) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pk) 32%,transparent)}
+.pText{position:relative;flex:1;min-width:0}
+.pHead h2{margin:0;color:#fff;font-size:21px;line-height:1.1;letter-spacing:-.03em;font-weight:780;background:none}
+.pHead p{margin:3px 0 0;font-size:13px;line-height:1.35;color:rgba(255,255,255,.66)}
+.pStat{position:relative;flex:none;text-align:right}
+.pStat b{display:block;font-size:26px;line-height:1;font-weight:790;letter-spacing:-.04em;color:var(--pk);font-variant-numeric:tabular-nums}
+.pStat small{display:block;margin-top:3px;font-size:11px;color:rgba(255,255,255,.58);max-width:92px;margin-left:auto;line-height:1.2}
+@media (max-width:380px){.pStat b{font-size:22px}}
+@media (min-width:900px){.pHead{padding:22px 26px;gap:16px}.pHead h2{font-size:26px}.pStat b{font-size:34px}.pHead p{font-size:14px}}

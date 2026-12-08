@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { BellRing, Check, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
+import { BellRing, Bookmark, Check, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
 import { Card, DensityToggle, artIds } from "./Card";
+import { PageHead } from "./PageHead";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
@@ -255,7 +256,7 @@ export function OnlinePage() {
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Globe size={22} /> Online offers</h2>
+      <PageHead icon={Globe} title="Online offers" tone="sky" sub="Work anywhere in the UK." stat={items ? items.length : undefined} statLabel={items ? "live online" : undefined} />
       <p className="sub">Work anywhere in the UK.</p>
       <div className="chips">{ONLINE_CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
       <TrustLine />
@@ -286,9 +287,7 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const total = (items ?? []).reduce((s, i) => s + i.savingPence, 0);
   return (
     <>
-      <h2>Saved</h2>
-      <p className="sub">Kept on this device only. No account needed.</p>
-      {total > 0 && <div className="panel">You could save <b>{pounds(total)}</b> with these.</div>}
+      <PageHead icon={Bookmark} title="Saved" tone="violet" sub="Kept on this device only. No account needed." stat={total > 0 ? pounds(total) : saved.ids.length || undefined} statLabel={total > 0 ? "you could save" : saved.ids.length ? "kept" : undefined} />
       {err && <p className="err">{err}</p>}
       {saved.ids.length === 0 && (
         <div className="panel empty">

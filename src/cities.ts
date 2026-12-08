@@ -26,3 +26,15 @@ export const cityTopic = (path: string) => {
   const city = CITIES.find(c => c.slug === a);
   return city && (TOPICS as readonly string[]).includes(b) ? { city, topic: b } : null;
 };
+
+// One real photo per city page header (Unsplash licence). Cities without a confident match show no photo.
+export const CITY_PHOTOS: Record<string, { id: string; by: string; user: string }> = {
+  brighton: { id: "1763236606698-931549215a5c", by: "T", user: "tanyabarrow" },
+  london: { id: "1744871618335-64483938455f", by: "Jonny Pettman", user: "jonny_pettman" },
+  manchester: { id: "1700083040406-46bfbce15c66", by: "Winston Tjia", user: "winstontjia" },
+  birmingham: { id: "1795528101981-ad7f7732f7d4", by: "Miles Hill", user: "mileshillk" },
+  liverpool: { id: "1790440353032-bd59c9727405", by: "Tino Chinyandura", user: "tinochinyandura" },
+  glasgow: { id: "1593517396463-fed24592c65e", by: "Adam Marikar", user: "adammarikar" },
+  edinburgh: { id: "1569271726612-dabfbb0364d0", by: "Julia Solonina", user: "julie_soul" },
+  cardiff: { id: "1600370421022-a46e01c33f95", by: "Callum Blacoe", user: "blayco" },
+};

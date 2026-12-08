@@ -8,6 +8,7 @@ import { kindOf } from "./topics";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
 import { openState } from "./hours";
 import { type Item, fetchItems, fetchOnline, pounds, navigate, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
+import { CITY_PHOTOS, cityFor } from "./cities";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
 const CATS = ["all", "food", "supermarket", "shopping", "fashion", "beauty", "home", "tech", "travel", "entertainment", "tickets", "family", "fuel", "services", "bills", "community", "freebies"];
@@ -137,6 +138,7 @@ function TrustLine() {
 export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { loc, busy, error, shareGps, lookupPostcode } = geo;
   const [radius, setRadius] = useRadius();
+  const cityPhoto = useMemo(() => { const c = cityFor(window.location.pathname); return c && CITY_PHOTOS[c.slug] ? { c, p: CITY_PHOTOS[c.slug] } : null; }, []);
   const [type, setType] = useState(() => { const seg = window.location.pathname.split("/")[2] ?? ""; return TYPES.includes(seg) ? seg : qp("type", TYPES); });
   const [cat, setCat] = useState(() => qp("cat", CATS));
   const [pc, setPc] = useState("");
@@ -173,6 +175,10 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   }, [sheet]);
   return (
     <>
+      {cityPhoto && <div className="cityBanner" style={{ backgroundImage: `url(https://images.unsplash.com/photo-${cityPhoto.p.id}?auto=format&fit=crop&w=900&q=65)` }}>
+        <b>Free and cheap in {cityPhoto.c.name}</b>
+        <a href={`https://unsplash.com/@${cityPhoto.p.user}`} target="_blank" rel="noopener noreferrer">Photo: {cityPhoto.p.by} / Unsplash</a>
+      </div>}
       <div className="rTop">
         <div className="rHead">
           <h2>{items === null ? "Scanning…" : `${list.length} nearby`}</h2>

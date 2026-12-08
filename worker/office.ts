@@ -221,12 +221,16 @@ export async function officeFeed(env: Env, admin: boolean) {
       env.DB.prepare("SELECT path, SUM(n) n FROM hits WHERE day>=? GROUP BY path ORDER BY n DESC LIMIT 5").bind(d7).all<Row>(),
       env.DB.prepare("SELECT source, SUM(n) n FROM outs WHERE day>=? GROUP BY source ORDER BY n DESC LIMIT 5").bind(d7).all<Row>(),
     ]);
-    const [jobs, trend, devices, errs] = await Promise.all([
+    const [jobs, trend, devices, errs, misses, confirmsN] = await Promise.all([
       env.DB.prepare("SELECT k FROM office_state WHERE k LIKE 'job:%'").all<Row>(),
       env.DB.prepare("SELECT day, SUM(n) n FROM hits WHERE day>=? GROUP BY day ORDER BY day").bind(d7).all<Row>(),
       one("SELECT COUNT(*) n FROM office_push"),
       env.DB.prepare("SELECT ts, text FROM office_log WHERE dept='Engineering' ORDER BY id DESC LIMIT 5").all<Row>(),
+      env.DB.prepare("SELECT q, SUM(n) n FROM misses WHERE day>=? GROUP BY q ORDER BY n DESC LIMIT 8").bind(d7).all<Row>(),
+      one("SELECT COUNT(*) n FROM confirms WHERE created_at>?", t - 7 * 86400),
     ]);
+    out.misses = misses.results ?? [];
+    out.confirmsLast7Days = confirmsN.n ?? 0;
     out.jobsDone = (jobs.results ?? []).map(r => String(r.k).slice(4));
     out.trend = (trend.results ?? []).map(r => ({ day: r.day, n: r.n }));
     out.pushDevices = devices.n ?? 0;

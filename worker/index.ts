@@ -35,6 +35,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS push_sent (endpoint TEXT NOT NULL, item_id INTEGER NOT NULL, PRIMARY KEY (endpoint, item_id))`,
   `CREATE TABLE IF NOT EXISTS source_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, ran_at INTEGER NOT NULL, fetched INTEGER NOT NULL DEFAULT 0, saved INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0, error TEXT)`,
   `CREATE TABLE IF NOT EXISTS hits (day TEXT NOT NULL, path TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))`,
+  `CREATE TABLE IF NOT EXISTS confirms (item_id INTEGER NOT NULL, device_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (item_id, device_id))`,
+  `CREATE TABLE IF NOT EXISTS misses (day TEXT NOT NULL, q TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, q))`,
   `CREATE TABLE IF NOT EXISTS outs (day TEXT NOT NULL, source TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, source))`,
   ...OA_SCHEMA,
   ...FUEL_SCHEMA,
@@ -145,7 +147,7 @@ async function sourceScores(env: Env) {
 // Only reads rows inside the search box, so it stays fast with UK-wide data.
 async function liveItems(env: Env, box?: Box, ids?: number[], online = false) {
   const t = now();
-  let sql = `SELECT i.*, (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) AS report_count, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='works') AS worked, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='failed') AS failed FROM items i WHERE i.hidden=0 AND i.end_at>? AND (i.start_at<=? OR (i.type='events' AND i.start_at<=?))`;
+  let sql = `SELECT i.*, (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) AS report_count, (SELECT COUNT(*) FROM confirms c WHERE c.item_id=i.id) AS confirmed, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='works') AS worked, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='failed') AS failed FROM items i WHERE i.hidden=0 AND i.end_at>? AND (i.start_at<=? OR (i.type='events' AND i.start_at<=?))`;
   const args: unknown[] = [t, t, t + 7 * 86400];
   if (ids?.length) { sql += ` AND i.id IN (${ids.map(() => "?").join(",")})`; args.push(...ids); }
   else if (online) { sql += ` AND i.online=1`; }
@@ -199,7 +201,7 @@ const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number |
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, valueLabel: r.value_label, savingPence: r.saving_pence,
   source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: r.image_page ?? null, hours: r.hours ?? null, checkedAt: r.checked_at, sponsored: !!r.sponsored,
-  online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0,
+  online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, confirmed: r.confirmed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
   sourceScore: score ? score[r.source] ?? null : null,
 });
@@ -467,6 +469,23 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const b = (await readJson(req)) as { itemId?: number; deviceId?: string };
         if (!b.itemId || !b.deviceId || b.deviceId.length > 64) return json({ error: "Bad request" }, 400);
         await env.DB.prepare("INSERT OR IGNORE INTO reports (item_id,device_id,created_at) VALUES (?,?,?)").bind(b.itemId, b.deviceId, now()).run();
+        return json({ ok: true });
+      }
+      if (p === "/api/confirm" && req.method === "POST") {
+        const b = (await readJson(req)) as { itemId?: number; deviceId?: string };
+        if (!b.itemId || !b.deviceId || b.deviceId.length > 64) return json({ error: "Bad request" }, 400);
+        await env.DB.prepare("INSERT OR IGNORE INTO confirms (item_id,device_id,created_at) VALUES (?,?,?)").bind(b.itemId, b.deviceId, now()).run();
+        const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM confirms WHERE item_id=?").bind(b.itemId).first<{ n: number }>();
+        return json({ ok: true, confirmed: n?.n ?? 0 });
+      }
+      if (p === "/api/miss" && req.method === "POST") {
+        // Anonymous counter of searches that found nothing. No IP, no device id. Anything that looks personal is dropped.
+        const b = (await readJson(req)) as { q?: string };
+        const q = String(b.q ?? "").toLowerCase().replace(/\s+/g, " ").trim().slice(0, 50);
+        if (q.length < 3 || /[@\/:]|\d{4,}|https?|www\./.test(q) || !/^[\p{L}\p{N} £$&'+.,-]+$/u.test(q)) return json({ ok: true });
+        const day = new Date().toISOString().slice(0, 10);
+        const rows = await env.DB.prepare("SELECT COUNT(*) AS n FROM misses WHERE day=?").bind(day).first<{ n: number }>();
+        if ((rows?.n ?? 0) < 400) await env.DB.prepare("INSERT INTO misses (day,q,n) VALUES (?,?,1) ON CONFLICT(day,q) DO UPDATE SET n=n+1").bind(day, q).run();
         return json({ ok: true });
       }
       if (p === "/api/travel" && req.method === "GET") {

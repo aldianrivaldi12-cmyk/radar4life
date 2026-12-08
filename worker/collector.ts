@@ -242,6 +242,8 @@ async function cleanup(env: Env) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM ext_map WHERE item_id IN (SELECT id FROM items WHERE end_at<? AND source!='manual')").bind(cutoff),
     env.DB.prepare("DELETE FROM reports WHERE item_id IN (SELECT id FROM items WHERE end_at<?)").bind(cutoff),
+    env.DB.prepare("DELETE FROM confirms WHERE item_id IN (SELECT id FROM items WHERE end_at<?)").bind(cutoff),
+    env.DB.prepare("DELETE FROM misses WHERE day<?").bind(new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10)),
     env.DB.prepare("DELETE FROM items WHERE end_at<?").bind(cutoff),
     env.DB.prepare("DELETE FROM source_runs WHERE ran_at<?").bind(now() - 14 * 86400),
     env.DB.prepare("DELETE FROM submissions WHERE status!='pending' AND created_at<?").bind(now() - 30 * 86400),

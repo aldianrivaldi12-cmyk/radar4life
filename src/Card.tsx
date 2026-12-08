@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { type Item, formatAgo, formatStart, navigate, trackOut, tripFor, wantTrip } from "./lib";
+import { type Item, formatAgo, formatStart, navigate, confirmValid, useConfirmed, trackOut, tripFor, wantTrip } from "./lib";
 import { useAccount, vote } from "./account";
 import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -54,6 +54,10 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const acct = useAccount();
   const [counts, setCounts] = useState<{ worked: number; failed: number } | null>(null);
   const [voteErr, setVoteErr] = useState("");
+  const conf = useConfirmed();
+  const [confN, setConfN] = useState<number | null>(null);
+  const confirmedN = confN ?? item.confirmed ?? 0, iConfirmed = conf.ids.includes(item.id);
+  const sayValid = async () => { conf.add(item.id); const n = await confirmValid(item.id); if (n !== null) setConfN(n); };
   const [photoBad, setPhotoBad] = useState(false);
   const [open, setOpen] = useState(false);
   const mine = acct.votes[item.id];
@@ -165,10 +169,12 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
             <button className={"vote" + (mine === "failed" ? " picked" : "")} onClick={() => cast("failed")} aria-pressed={mine === "failed"}>Did not work</button>
           </div>
         )}
+        {confirmedN > 0 && <div className="trust">{confirmedN} {confirmedN === 1 ? "person" : "people"} said it is still valid</div>}
         {voteErr && <div className="trust" role="alert">{voteErr}</div>}
         <div className="acts">
           {!item.online && item.website && <a className="web" href={item.website} target="_blank" rel="noopener noreferrer nofollow">Visit website</a>}
           <button className="ghost" onClick={() => { shareOffer(item, now).catch(() => { /* share cancelled or unsupported */ }); }} aria-label="Share this offer"><Share2 size={15} /> Share to Stories</button>
+          <button className="ghost" disabled={iConfirmed || reported} onClick={sayValid}>{iConfirmed ? "Thanks" : "Still valid?"}</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>
         </div>
         {art && <div className="trust">Illustration: <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></div>}

@@ -13,6 +13,7 @@ type Data = {
   fuel: { stations: number; withE10: number; withB7: number; loading: boolean; lastRunAt: number | null; lastError: string | null };
   community?: { pendingSubmissions: number; reportsLast7Days: number; hiddenItems: number };
   growth?: { subscribers: number; pushSubscribers: number; viewsLast7Days: number; topPages: Row[] };
+  misses?: { q: string; n: number }[]; confirmsLast7Days?: number;
   revenue?: { outboundClicksLast7Days: Row[] };
   research: { curatedLive: number; curatedExpiringIn3Days: number };
   runs: { source: string; ran_at: number; error: string | null }[];
@@ -77,7 +78,7 @@ function build(d: Data): Card[] {
     { name: "Community", lead: "Claude", mission: "Reports and submissions.", tone: d.community ? (d.community.pendingSubmissions > 0 ? "warn" : "ok") : "manual",
       lines: d.community ? [`${d.community.pendingSubmissions} submissions waiting for review`, `${d.community.reportsLast7Days} reports in 7 days, ${d.community.hiddenItems} items hidden`] : [PRIVATE] },
     { name: "Growth and SEO", lead: "Claude", mission: "Be found, without paid tricks.", tone: "manual",
-      trend: d.trend, lines: d.growth ? [`${d.growth.viewsLast7Days} page views in 7 days (anonymous counters)`, `${d.growth.subscribers} newsletter signups, ${d.growth.pushSubscribers} push alerts on`, ...d.growth.topPages.slice(0, 3).map(p => `${p.path}: ${p.n}`)] : [PRIVATE] },
+      trend: d.trend, lines: d.growth ? [`${d.growth.viewsLast7Days} page views in 7 days (anonymous counters)`, `Searches with no result (7 days): ${(d.misses ?? []).map(m => `${m.q} x${m.n}`).join(", ") || "none yet"}`, `${d.confirmsLast7Days ?? 0} \"still valid\" taps in 7 days`, `${d.growth.subscribers} newsletter signups, ${d.growth.pushSubscribers} push alerts on`, ...d.growth.topPages.slice(0, 3).map(p => `${p.path}: ${p.n}`)] : [PRIVATE] },
     { name: "Revenue", lead: "Claude with Aldian", mission: "Honest income, sponsored always labelled.", tone: "manual",
       lines: d.revenue ? [...(d.revenue.outboundClicksLast7Days.length ? d.revenue.outboundClicksLast7Days.map(o => `${o.source}: ${o.n} outbound clicks in 7 days`) : ["No outbound clicks recorded in 7 days"]),
         "Manual notes: Webgains waiting for the email, Awin appeal after about 30 Jan 2027, Impact appeal optional."] : [PRIVATE] },

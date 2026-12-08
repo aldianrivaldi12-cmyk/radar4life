@@ -2,11 +2,12 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { BellRing, Bookmark, Check, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
 import { Card, DensityToggle, artIds } from "./Card";
 import { PageHead } from "./PageHead";
+import { JoinBox } from "./Join";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
 import { openState } from "./hours";
-import { type Item, fetchItems, fetchOnline, pounds, navigate, report, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
+import { type Item, fetchItems, fetchOnline, pounds, navigate, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
 const CATS = ["all", "food", "supermarket", "shopping", "fashion", "beauty", "home", "tech", "travel", "entertainment", "tickets", "family", "fuel", "services", "bills", "community", "freebies"];
@@ -156,6 +157,13 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const empty = items !== null && list.length === 0;
   useEffect(() => { if (empty && onlineAll === null) fetchOnline().then(setOnlineAll).catch(() => setOnlineAll([])); }, [empty, onlineAll]);
   const onlineN = (onlineAll ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat) && (!f.q.trim() || matches(i, f.parsed, now, kindOf(i)))).length;
+  // Count searches that found nothing nearby and nothing online, once per search per visit. Anonymous counter, no device id.
+  useEffect(() => {
+    const q = f.q.trim().toLowerCase();
+    if (!empty || onlineAll === null || onlineN > 0 || q.length < 3) return;
+    const t = setTimeout(() => { try { const k = "r4l_miss:" + q; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch { /* ok */ } reportMiss(q); }, 1500);
+    return () => clearTimeout(t);
+  }, [empty, onlineAll, onlineN, f.q]);
   const counts = useMemo(() => { const m: Record<string, number> = {}; for (const i of items ?? []) m[i.type] = (m[i.type] ?? 0) + 1; return m; }, [items]);
   useEffect(() => {
     if (!sheet) return;
@@ -228,6 +236,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
         ))}
       </div>
+      {items !== null && list.length > 0 && <JoinBox where="radar" />}
       <button className="pill sticker" onClick={() => navigate("/submit?type=clearance&cat=supermarket")}><Tag size={16} /> Spotted a yellow sticker? Tell the radar</button>
       <aside className="trustNote">
         <ShieldCheck size={22} />
@@ -303,6 +312,7 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
       ))}
       </div>}
+      {saved.ids.length > 0 && <JoinBox where="saved" />}
     </>
   );
 }

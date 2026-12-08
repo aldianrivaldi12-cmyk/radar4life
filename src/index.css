@@ -1237,3 +1237,14 @@ html[data-theme="dark"] .ocThumb.mono{background:linear-gradient(150deg,hsl(var(
 }
 @media (prefers-reduced-motion:reduce){.exHero::after,.artHero::after{animation:none}}
 .artHero{isolation:isolate}
+
+.joinBox{display:flex;flex-direction:column;gap:8px;margin:18px 0}
+.joinBox b{display:flex;align-items:center;gap:8px}
+.joinBox .sub{margin:0}
+.joinBox form{display:flex;flex-direction:column;gap:10px;position:relative}
+.joinBox .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.joinBox form.joinForm{display:flex;flex-direction:column;gap:10px;width:100%;flex:none;padding:0;border:0}
+.joinForm label{display:flex;flex-direction:column;gap:5px;min-width:0}
+.joinForm label.check{flex-direction:row;align-items:flex-start;gap:10px;font-size:14px}
+.joinForm label.check input{flex:none;width:auto;margin-top:3px}
+.joinForm input[type=email]{width:100%;min-height:48px;border-radius:14px}

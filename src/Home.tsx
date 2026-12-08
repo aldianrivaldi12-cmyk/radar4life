@@ -7,7 +7,7 @@ import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal
 import { useOffers } from "./Pages";
 import { charSvg } from "./chars";
 import { RIGHTS } from "./rights";
-import { type Item, type useLocation, navigate, report, useNow, useRadius, useReported, useSaved } from "./lib";
+import { type Item, type useLocation, DEFAULT_LOC, navigate, report, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 type Geo = ReturnType<typeof useLocation>;
@@ -46,6 +46,14 @@ export function HomePage({ geo }: { geo: Geo }) {
     first.current = locKey; setPending(true); lookupPostcode(v);
   };
   const gps = () => { first.current = locKey; setPending(true); shareGps(); };
+  // If the visitor already allowed location for this site, use it straight away (no prompt).
+  const auto = useRef(false);
+  useEffect(() => {
+    if (auto.current || loc.label !== DEFAULT_LOC.label || !navigator.permissions?.query) return;
+    auto.current = true;
+    navigator.permissions.query({ name: "geolocation" }).then(r => { if (r.state === "granted") shareGps(); }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const rights = RIGHTS.reduce((s, g) => s + g.items.length, 0);
   const count = (t: string) => local.filter(i => i.type === t).length;
   // Cheapest petrol nearby, shown live on the Fuel tile. Hidden until the official data answers.
@@ -83,11 +91,13 @@ export function HomePage({ geo }: { geo: Geo }) {
           <p className="hPulse"><b /> {items === null ? "Scanning near you" : n > 0 ? <><em>{n}</em> live offers within {radius} miles of {loc.label}</> : `Scanning around ${loc.label}`}</p>
           <h2 id="hTitle">Free and cheap, <span>near you.</span> <span>Today.</span></h2>
           <p className="hLead">Free things, coupons, deals, clearance, events and fuel. No account, no cookies.</p>
+          {stats && <p className="hBig"><b>{stats.total.toLocaleString("en-GB")}</b> live offers across the UK{ago ? <> · checked {ago} min ago</> : null}</p>}
           <form className="hForm" onSubmit={scan}>
             <input aria-label="Your postcode" autoComplete="postal-code" placeholder="Postcode" value={pc} onChange={e => setPc(e.target.value)} />
             <button type="button" className="hLocBtn" onClick={gps} disabled={busy} aria-label="Use my location"><LocateFixed size={20} aria-hidden="true" /></button>
             <button type="submit" className="hGo" disabled={busy}>Find <ArrowRight size={18} aria-hidden="true" /></button>
           </form>
+          {loc.label === DEFAULT_LOC.label && <button type="button" className="hNear" onClick={gps} disabled={busy}><LocateFixed size={15} aria-hidden="true" /> Use my location instead of {DEFAULT_LOC.label}</button>}
           {error && <p className="hErr" role="alert">{error}</p>}
         </div>
         <div className="hStage hRadar" aria-hidden="true">

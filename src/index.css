@@ -1299,3 +1299,7 @@ html[data-theme="dark"] .ocThumb.mono{background:linear-gradient(150deg,hsl(var(
  .hHero.v3 .hRadar .hf1{display:flex;left:8%;right:auto;bottom:150px;transform:none}
  .hHero.v3 .hRadar .hf2{right:8%;bottom:112px}
 }
+.hBig{margin:10px 0 0;font-size:15px;color:rgba(255,255,255,.78)}
+.hBig b{font-size:26px;font-weight:800;color:#2ee6a1;letter-spacing:-.02em;margin-right:4px}
+.hNear{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:none;border:0;padding:6px 0;color:#9fe9cf;font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.hBig{margin-bottom:16px;line-height:1.3}

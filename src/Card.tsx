@@ -7,7 +7,7 @@ import { shareOffer } from "./share";
 import { LiveLeft } from "./live";
 import { bump as likeCat } from "./smart";
 import { openState } from "./hours";
-import { CAT_TONE, KIND_PHOTOS, PHOTOS, colorFor, kindOf } from "./topics";
+import { CAT_TONE, colorFor, kindOf, stockFor } from "./topics";
 
 // Card density: "Compact" fits more offers on a phone screen. Kept on this device only.
 const readDense = () => { try { return localStorage.getItem("r4l_dense") === "1"; } catch { return false; } };
@@ -21,10 +21,10 @@ export function DensityToggle() {
   };
   return <button type="button" className={"pill dense" + (dense ? " on" : "")} aria-pressed={dense} onClick={flip}>Compact view</button>;
 }
-// A stand-in illustration repeated on every card of a category looks cheap, so only the first card of each kind gets one; real photos always show.
+// Every offer without its own photo gets a stock photo from its category pool (a different one per offer); real photos always show.
 export function artIds(list: Item[]): Set<number> {
-  const seen = new Set<string>(), ok = new Set<number>();
-  for (const i of list) { if (i.imageUrl) continue; const k = kindOf(i) + "|" + i.category; if (!seen.has(k)) { ok.add(i.id); seen.add(k); } } // a real photo never needs the stand-in; if it fails to load, no stand-in either
+  const ok = new Set<number>();
+  for (const i of list) if (!i.imageUrl && !i.online) ok.add(i.id);
   return ok;
 }
 // Where an offer came from, in words anyone understands. Open data and partner feeds are read by machine; the rest a person has looked at.
@@ -89,7 +89,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const real = !!item.imageUrl && !photoBad;
   const kind = kindOf(item);
   const [cb, ci, ca] = colorFor(kind, item.category);
-  const stock = !real && !item.online && allowArt ? (KIND_PHOTOS[kind] ?? PHOTOS[item.category]) : undefined;
+  const stock = !real && !item.online && allowArt ? stockFor(kind, item.category, item.id, `${item.title} ${item.placeName ?? ""}`) : undefined;
   const [stockBad, setStockBad] = useState(false);
   const art = stock && !stockBad ? stock : undefined;
   const photo = real || !!art;

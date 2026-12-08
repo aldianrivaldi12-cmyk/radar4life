@@ -57,6 +57,43 @@ export const KIND_PHOTOS: Record<string, string> = {
   "Volunteering": UF("1758599668429-121d54188b9c"),
 };
 
+// Several photos per category, so a list of cards does not repeat one picture. The pick is steady for each offer (by its id).
+const POOL_IDS: Record<string, string[]> = {
+  family: ["1759678595341-fb3d4412c55b", "1561049527-9743861dce35", "1755003842792-9d2b7ad08862", "1561745084-d3f8a7b32629"],
+  community: ["1552912470-ee2e96439539", "1718942900361-d01a1ee8d077", "1570365473297-4a454f76ff0e", "1775500344027-2b9c25c30a94"],
+  freebies: ["1549465220-1a8b9238cd48", "1512909006721-3d6018887383", "1513201099705-a9746e1e201f", "1608755728617-aefab37d2edd"],
+  supermarket: ["1583258292688-d0213dc5a3a8", "1542838132-92c53300491e", "1516594798947-e65505dbb29d", "1607349913338-fca6f7fc42d0"],
+  fuel: ["1695561324569-5e47c76dc0a3", "1644246905181-c3753e9a82bd", "1709536240401-58dff8e8d597", "1635627026254-b652e62d1d07"],
+  travel: ["1635388244110-d43e1c8ff208", "1684934899514-772e03714de5", "1692342380430-6fa4010758bb", "1682011210841-f3d567675501"],
+  fashion: ["1441984904996-e0b6ba687e04", "1771153607881-7b1a0d54b396", "1692750200600-3ae9b8dab4a3"],
+  tickets: ["1470229722913-7c0e2dbbafd3", "1459749411175-04bf5292ceea", "1533174072545-7a4b6ad7a6c3"],
+  entertainment: ["1536440136628-849c177e76a1", "1459749411175-04bf5292ceea", "1533174072545-7a4b6ad7a6c3"],
+  home: ["1554995207-c18c203602cb", "1641232458416-feace752b346", "1550581190-9c1c48d21d6c"],
+  bills: ["1624258391922-0b3056c471e7", "1709880945165-d2208c6ad2ec", "1485988412941-77a35537dae4", "1588058365815-c96ac30ee30f"],
+};
+POOL_IDS.food = POOL_IDS.supermarket; POOL_IDS.shopping = POOL_IDS.fashion; POOL_IDS.tech = POOL_IDS.bills; POOL_IDS.services = POOL_IDS.bills;
+// Offers whose name says what they are get a photo of that thing; everything else falls back to the category pool.
+const WORDS: [RegExp, string][] = [
+  [/pizza/i, "1513104890138-7c749659a591"], [/cocktail/i, "1623408859815-22534357b3db"],
+  [/coffee|cafe|café|gail|pret\b|costa|starbucks|flour pot|bakery/i, "1635902981695-4bb5b00f5713"],
+  [/puppy|dog|cat food|felix|pet\b|treats/i, "1714068691210-073dc52c6c1d"],
+  [/laptop|macbook|ipad|lenovo|computer|apple creator/i, "1496181133206-80ce9b88a853"],
+  [/furniture|bookcase|sofa|billy|flooring|blind|bed\b|mattress/i, "1687180498602-5a1046defaa4"],
+  [/trainer|shoe|clog|birkenstock|adidas|nike|sneaker|boots? /i, "1460353581641-37baddab0fa2"],
+  [/theatre|theater|dome|musical/i, "1610890690846-5149750c8634"], [/wine|prosecco|beer|ale\b/i, "1562601579-599dec564e06"],
+  [/coach|flixbus|megabus|\bbus\b/i, "1786545638116-1e78f52d1783"], [/golf/i, "1564607890610-2172bf275043"],
+  [/cinema|odeon|vue\b|cineworld|film/i, "1608170825938-a8ea0305d46c"], [/toy|christmas|santa|advent/i, "1511731357620-952d10f3234c"],
+  [/makeup|cosmetic|beauty|perfume|skincare|lipstick/i, "1522335789203-aabd1fc54bc9"], [/headphone|earbuds|speaker|audio ?book/i, "1505740420928-5e560c06d30e"],
+  [/fabric|swatch|textile|curtain/i, "1624516268152-1e48624026ed"],
+  [/train|rail|railcard/i, "1684934899514-772e03714de5"], [/petrol|diesel|fuel/i, "1644246905181-c3753e9a82bd"],
+  [/concert|gig|festival/i, "1459749411175-04bf5292ceea"],
+];
+export function stockFor(kind: string, category: string, id: number, name = ""): string | undefined {
+  if (KIND_PHOTOS[kind]) return KIND_PHOTOS[kind];
+  for (const [re, pid] of WORDS) if (re.test(name)) return U(pid);
+  const pool = POOL_IDS[category];
+  return pool ? U(pool[Math.abs(id) % pool.length]) : PHOTOS[category];
+}
 // What kind of place or offer this is, so people can judge it for themselves (like the category line on a map).
 export function kindOf(i: { title: string; valueLabel: string; online: boolean; source: string; category: string }): string {
   const t = `${i.title} ${i.valueLabel}`, v = i.valueLabel;

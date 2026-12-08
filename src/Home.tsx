@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, BadgeCheck, Bell, Clock, Compass, Database, EyeOff, Fuel, Globe, HandHeart, Layers, LocateFixed, Map as MapIcon, Store, X as XIcon, Check } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bell, Compass, Database, EyeOff, Fuel, Globe, HandHeart, Layers, LocateFixed, Map as MapIcon, Store, X as XIcon, Check } from "lucide-react";
 import { Card, artIds } from "./Card";
 import { CITIES } from "./cities";
-import { LiveLeft } from "./live";
 import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal } from "./smart";
 import { useOffers } from "./Pages";
 import { charSvg } from "./chars";
@@ -14,7 +13,6 @@ type Geo = ReturnType<typeof useLocation>;
 
 // Book swap boxes and phone-box libraries are real, but they would crowd out time-limited offers on the front page.
 const SHELF = /book (swap|exchange|share)|little (free )?library|telephone box|phone box|book box/i;
-const RIBBON = ["Free", "Coupons", "Deals", "Clearance", "Events", "Fuel", "Free help"];
 
 const useCountUp = (n: number) => n; // final number straight away, no counting up
 
@@ -23,6 +21,44 @@ function pickToday(items: Item[], now: number): Item[] {
   const ok = items.filter(i => !i.online && i.endAt > now + 600 && !SHELF.test(`${i.title} ${i.placeName}`) && !seen.has(i.title + i.placeName) && !!seen.add(i.title + i.placeName));
   const taste = getTaste(), lift = daypart(now).lift;
   return spread(groupRepeats(ok).map(i => [i, score(i, now, taste, lift)] as const).sort((a, b) => b[1] - a[1]).map(x => x[0])).slice(0, 6);
+}
+
+type Slide = { id: string; photo?: string; by?: string; user?: string; kick: string; title: string; sub: string; cta: string; to: string; chip?: string };
+const ph = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1000&q=70`;
+// Slides follow the season. Winter set for now; other months fall back to the all-year set below.
+function seasonOf(d: Date): "xmas" | "other" { const m = d.getMonth(), day = d.getDate(); return (m === 10 && day >= 15) || m === 11 || (m === 0 && day <= 6) ? "xmas" : "other"; }
+
+function HeroSlider({ slides }: { slides: Slide[] }) {
+  const [i, setI] = useState(0);
+  const [hold, setHold] = useState(false);
+  const x0 = useRef<number | null>(null);
+  const n = slides.length;
+  useEffect(() => {
+    if (hold || n < 2 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setTimeout(() => setI(k => (k + 1) % n), 5500);
+    return () => clearTimeout(t);
+  }, [i, hold, n]);
+  const go = (k: number) => setI(((k % n) + n) % n);
+  return (
+    <div className="hSlider" role="region" aria-roledescription="carousel" aria-label="What is on near you"
+      onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}
+      onTouchStart={e => { x0.current = e.touches[0].clientX; setHold(true); }}
+      onTouchEnd={e => { const d = x0.current == null ? 0 : e.changedTouches[0].clientX - x0.current; x0.current = null; setHold(false); if (Math.abs(d) > 40) go(i + (d < 0 ? 1 : -1)); }}>
+      {slides.map((s, k) => (
+        <div key={s.id} className={"hSlide" + (k === i ? " on" : "")} aria-hidden={k !== i} style={s.photo ? { backgroundImage: `url(${ph(s.photo)})` } : undefined}>
+          <div className="hSlideBody">
+            <span className="hSlideKick">{s.kick}</span>
+            <b>{s.title}</b>
+            <span className="hSlideSub">{s.sub}</span>
+            {s.chip && <em className="hSlideChip">{s.chip}</em>}
+            <button type="button" tabIndex={k === i ? 0 : -1} onClick={() => navigate(s.to)}>{s.cta} <ArrowRight size={16} aria-hidden="true" /></button>
+          </div>
+          {s.by && <a className="hSlideCredit" tabIndex={k === i ? 0 : -1} href={`https://unsplash.com/@${s.user}`} target="_blank" rel="noopener noreferrer">Photo: {s.by} / Unsplash</a>}
+        </div>
+      ))}
+      <div className="hDots">{slides.map((s, k) => <button type="button" key={s.id} className={k === i ? "on" : ""} aria-label={`Slide ${k + 1}: ${s.kick}`} onClick={() => go(k)} />)}</div>
+    </div>
+  );
 }
 
 export function HomePage({ geo }: { geo: Geo }) {
@@ -64,7 +100,6 @@ export function HomePage({ geo }: { geo: Geo }) {
       .then(d => { if (live) setFuel(d?.enabled && d.stations?.[0] ? d.stations[0].pence : null); }).catch(() => {});
     return () => { live = false; };
   }, [loc.lat, loc.lng]);
-  const shown = today.slice(0, 3);
   const saved = useSaved(), reported = useReported();
   const arts = useMemo(() => artIds(today), [today]);
   const [stats, setStats] = useState<{ total: number; sources?: number; places?: number; lastChecked?: number | null; forecourts?: number } | null>(null);
@@ -80,13 +115,34 @@ export function HomePage({ geo }: { geo: Geo }) {
     return local.filter(i => liked.has(i.category) && !seenT.has(i.id) && i.endAt > now).map(i => [i, score(i, now, taste, dp.lift)] as const).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
   }, [taste, local, today, now, dp.lift]);
   const artsY = useMemo(() => artIds(forYou), [forYou]);
-  const soon = today.find(i => i.startAt <= now && i.endAt - now < 86400);
+  const shelves = useMemo(() => {
+    const seenS = new Set(today.slice(0, 6).map(i => i.id));
+    return ([["free", "Free near you"], ["events", "Coming up near you"], ["deals", "Deals today"]] as const).map(([type, title]) => ({
+      type, title,
+      list: local.filter(i => i.type === type && i.endAt > now + 600 && !seenS.has(i.id) && !SHELF.test(`${i.title} ${i.placeName}`)).slice(0, 8),
+    })).filter(sh => sh.list.length >= 2);
+  }, [local, today, now]);
+  const cnt = (t: string) => { const c = count(t); return c > 0 ? `${c} live near ${loc.label}` : undefined; };
+  const slides: Slide[] = useMemo(() => {
+    const L: Slide[] = seasonOf(new Date()) === "xmas" ? [
+      { id: "xmas", photo: "1575627693896-218836d20576", by: "Sam Headland", user: "samjheadland", kick: "Christmas near you", title: "Markets, lights and free festive fun", sub: "Christmas events and seasonal offers close to you.", cta: "See events", to: "/radar?type=events", chip: cnt("events") },
+      { id: "warm", photo: "1513427123250-82a01b806f1b", by: "orva studio", user: "orvastudio", kick: "Warm up for less", title: "Free drinks and cafe deals", sub: "Hot chocolate, coffee and two-for-one offers.", cta: "See free things", to: "/radar?type=free", chip: cnt("free") },
+      { id: "sale", photo: "1768733992493-5112f33fd9d5", by: "T", user: "tanyabarrow", kick: "Winter sales", title: "Clearance and coupons on your high street", sub: "Price drops and vouchers, checked and timed.", cta: "See clearance", to: "/radar?type=clearance", chip: cnt("clearance") },
+      { id: "family", photo: "1768852662798-a9afcf9a06c0", by: "Jim Luo", user: "jimluo", kick: "Family days out", title: "Cheap and free things for the kids", sub: "Kids-eat-free, free sessions and family deals.", cta: "See deals", to: "/radar?type=deals", chip: cnt("deals") },
+    ] : [
+      { id: "all", photo: "1763236606698-931549215a5c", kick: "Near you today", title: "Free and cheap, right now", sub: "Free things, coupons, deals, clearance and events around you.", cta: "Open the radar", to: "/radar", chip: n > 0 ? `${n} live near ${loc.label}` : undefined },
+      { id: "free2", kick: "Free", title: "Free things near you", sub: "Samples, freebies and free sessions, checked and timed.", cta: "See free things", to: "/radar?type=free", chip: cnt("free") },
+      { id: "deals2", kick: "Deals", title: "Deals and coupons today", sub: "Two-for-one and money off, with the time on every offer.", cta: "See deals", to: "/radar?type=deals", chip: cnt("deals") },
+    ];
+    if (fuel != null) L.push({ id: "fuel", kick: "Fuel", title: `Cheapest petrol nearby: ${fuel.toFixed(1)}p`, sub: "Official UK Government fuel price data.", cta: "Compare fuel", to: "/fuel" });
+    return L;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fuel, loc.label, items]);
 
   return (
     <div className="home">
       <section className="hHero v3" aria-labelledby="hTitle">
         <div className="hSweep" aria-hidden="true" />
-        {loc.label === DEFAULT_LOC.label && <div className="hPhoto" aria-hidden="true" style={{ backgroundImage: "url(https://images.unsplash.com/photo-1763236606698-931549215a5c?auto=format&fit=crop&w=900&q=65)" }} />}
         <div className="hGridBg" aria-hidden="true" />
         <div className="hCopy">
           <p className="hPulse"><b /> {items === null ? "Scanning near you" : n > 0 ? <><em>{n}</em> live offers within {radius} miles of {loc.label}</> : `Scanning around ${loc.label}`}</p>
@@ -101,18 +157,7 @@ export function HomePage({ geo }: { geo: Geo }) {
           {loc.label === DEFAULT_LOC.label && <button type="button" className="hNear" onClick={gps} disabled={busy}><LocateFixed size={15} aria-hidden="true" /> Use my location instead of {DEFAULT_LOC.label}</button>}
           {error && <p className="hErr" role="alert">{error}</p>}
         </div>
-        <div className="hStage hRadar" aria-hidden="true">
-          <div className="rdScope"><i className="rdRing r1" /><i className="rdRing r2" /><i className="rdRing r3" /><i className="rdSweep" /></div>
-          <span className="rdCore"><i /><span dangerouslySetInnerHTML={{ __html: charSvg("free", 40) }} /></span>
-          {(shown.length ? today.slice(0, 4) : [null, null, null, null]).map((i, k) => (
-            <div key={i ? i.id : k} className={"rdPin p" + k + (i ? "" : " ghost")} style={{ ["--c" as string]: i ? COLORS[i.type] ?? "#1fc98b" : "#1fc98b", ["--k" as string]: k }}>
-              <b />{i ? <span>{(i.valueLabel || i.title).slice(0, 26)}</span> : <span />}
-            </div>
-          ))}
-          {soon && <div className="hFloat hf1"><Clock size={14} />{soon.title.length > 22 ? soon.title.slice(0, 21) + "…" : soon.title}<LiveLeft end={soon.endAt} now={now} /></div>}
-          {fuel != null && <div className="hFloat hf2"><Fuel size={14} /><span>Cheapest petrol</span><b>{fuel.toFixed(1)}p</b></div>}
-          <div className="hRibbon"><div className="hRibTrack">{[...RIBBON, ...RIBBON, ...RIBBON].map((t, k) => <span key={k}>{t}</span>)}</div></div>
-        </div>
+        <HeroSlider slides={slides} />
       </section>
 
       <section className="hApps" aria-label="Services">
@@ -142,12 +187,24 @@ export function HomePage({ geo }: { geo: Geo }) {
         {items === null && <div className="hSkel" aria-hidden="true"><i /><i /><i /></div>}
         {items !== null && today.length === 0 && <p className="hEmpty">Nothing time-limited live near {loc.label} right now. The radar can look wider, and the Online tab has freebies and coupons for everyone.</p>}
         <div className="cardGrid">
-          {today.slice(0, 4).map((i, k) => (
+          {today.slice(0, 6).map((i, k) => (
             <Card key={i.id} item={i} idx={k} now={now} art={arts.has(i.id)} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
               onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
           ))}
         </div>
       </section>
+
+      {shelves.map(sh => (
+        <section className="hSec" key={sh.type} aria-label={sh.title}>
+          <div className="hHead"><h3>{sh.title}</h3><button type="button" className="hMore" onClick={() => navigate(`/radar?type=${sh.type}`)}>See all <ArrowRight size={15} aria-hidden="true" /></button></div>
+          <div className="hShelf">
+            {sh.list.map((i, k) => (
+              <Card key={i.id} item={i} idx={k} now={now} art={false} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+                onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
+            ))}
+          </div>
+        </section>
+      ))}
 
       <section className="hWhy2" aria-labelledby="hWhyT">
         <div className="hGridBg" aria-hidden="true" />
@@ -165,12 +222,14 @@ export function HomePage({ geo }: { geo: Geo }) {
           <div><EyeOff size={20} aria-hidden="true" /><b>Private by design</b><span>No account, no cookies. Your location stays on your phone.</span></div>
           <div><Database size={20} aria-hidden="true" /><b>Official data first</b><span>UK Government Fuel Finder, GOV.UK, OpenActive and OpenStreetMap.</span></div>
         </div>
+        <details className="hVsWrap"><summary>Searching yourself vs Radar4Life</summary>
         <div className="hVs" role="table" aria-label="Searching yourself compared with Radar4Life">
           <div role="row" className="hVsHead"><span role="columnheader" /><span role="columnheader">Searching yourself</span><span role="columnheader">Radar4Life</span></div>
           {([["Sites to check", "Ten tabs", "One radar"], ["Old deals", "Often expired", "Time on every offer"], ["Sign-ups", "Accounts and emails", "None"], ["Paid placements", "Hidden in results", "Always labelled"]] as const).map(([a, b, c]) => (
             <div role="row" key={a}><span role="cell">{a}</span><span role="cell" className="no"><XIcon size={14} aria-hidden="true" />{b}</span><span role="cell" className="yes"><Check size={14} aria-hidden="true" />{c}</span></div>
           ))}
         </div>
+        </details>
         <button type="button" className="hWhyGo" onClick={() => navigate("/radar")}>Open the radar <ArrowRight size={18} aria-hidden="true" /></button>
       </section>
 

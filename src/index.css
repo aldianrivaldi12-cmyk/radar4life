@@ -1178,3 +1178,23 @@ html[data-theme="dark"] .artIc{background:color-mix(in srgb,var(--k) 20%,#122033
   .artSec{padding:22px 22px 20px}
   .artPlain{grid-column:1/-1;padding:10px 32px 28px}
 }
+
+/* ===== Live radar disc (Radar page) and trust line ===== */
+.rIcon.rDiscBtn,.rIcon:has(.rDisc){padding:0;overflow:hidden}
+.rDisc{position:relative;display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle,#0e2238 0,#08121f 100%);box-shadow:inset 0 0 0 1px rgba(25,211,142,.35)}
+.rDisc::before{content:"";position:absolute;inset:22%;border-radius:50%;box-shadow:0 0 0 1px rgba(25,211,142,.28)}
+.rDisc::after{content:"";position:absolute;inset:6%;border-radius:50%;box-shadow:0 0 0 1px rgba(25,211,142,.2)}
+.rdSweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 72%,rgba(25,211,142,.7));animation:artSpin 4s linear infinite}
+.rdCore{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff}
+.rDisc i{position:absolute;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#3ee0a1;box-shadow:0 0 6px #19d38e;animation:rdBlip 4s ease-out infinite;opacity:.35}
+@keyframes rdBlip{0%{opacity:1;transform:scale(1.5)}30%,100%{opacity:.3;transform:scale(1)}}
+.rIcon.on .rDisc{box-shadow:inset 0 0 0 2px #19d38e}
+@media (prefers-reduced-motion:reduce){.rdSweep,.rDisc i{animation:none}}
+.trustLine{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 2px;padding:8px 12px;border-radius:14px;border:0;cursor:pointer;text-align:left;font:inherit;font-size:13px;line-height:1.3;color:color-mix(in srgb,var(--ink) 75%,transparent);background:color-mix(in srgb,#19d38e 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,#19d38e 24%,transparent)}
+.trustLine svg{flex:none;color:#0b9a6a}
+.trustLine span{flex:1;min-width:0}
+.trustLine b{font-weight:700;color:var(--ink)}
+.trustLine em{flex:none;font-style:normal;font-weight:650;color:#0b7a56;white-space:nowrap}
+html[data-theme="dark"] .trustLine{background:rgba(25,211,142,.08);color:rgba(255,255,255,.72)}
+html[data-theme="dark"] .trustLine b{color:#fff}
+html[data-theme="dark"] .trustLine em,html[data-theme="dark"] .trustLine svg{color:#3ee0a1}

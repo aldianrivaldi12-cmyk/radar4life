@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { BellRing, Check, Globe, MapPin, Sparkles, Radar as RadarIcon, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
+import { BellRing, Check, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
 import { Card, DensityToggle, artIds } from "./Card";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
@@ -103,6 +103,35 @@ function SmartSearch({ f, examples = EXAMPLES }: { f: ReturnType<typeof useFilte
   );
 }
 
+
+// A small live radar: the sweep turns, one dot per few offers. It also opens and closes the big radar.
+function RadarDisc({ n, on }: { n: number; on: boolean }) {
+  const dots = Math.min(6, Math.max(0, Math.ceil(n / 3)));
+  return (
+    <span className={"rDisc" + (on ? " on" : "")} aria-hidden="true">
+      <span className="rdSweep" />
+      {Array.from({ length: dots }, (_, k) => { const a = (k * 137.5 + 20) % 360, r = 0.34 + ((k * 0.23) % 0.5); return <i key={k} style={{ left: `${50 + Math.cos(a * Math.PI / 180) * r * 50}%`, top: `${50 + Math.sin(a * Math.PI / 180) * r * 50}%`, animationDelay: `${(a / 360) * 4}s` }} />; })}
+      <span className="rdCore" />
+    </span>
+  );
+}
+
+// One line that says how fresh the data is. The number comes from the server, never from the page.
+let statsCache: Promise<{ lastChecked?: number | null; total?: number } | null> | null = null;
+function TrustLine() {
+  const [s, setS] = useState<{ lastChecked?: number | null; total?: number } | null>(null);
+  const now = useNow();
+  useEffect(() => { statsCache ??= fetch("/api/stats").then(r => r.json()).catch(() => null); statsCache.then(setS); }, []);
+  const mins = s?.lastChecked ? Math.max(1, Math.round((now - s.lastChecked) / 60)) : null;
+  return (
+    <button type="button" className="trustLine" onClick={() => navigate("/about")}>
+      <ShieldCheck size={15} aria-hidden="true" />
+      <span>{mins == null ? "Every offer shows its source and check time" : <>Newest check <b>{mins < 60 ? `${mins} min` : `${Math.round(mins / 60)} h`} ago</b>. Every offer shows its source</>}</span>
+      <em>How we check</em>
+    </button>
+  );
+}
+
 export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { loc, busy, error, shareGps, lookupPostcode } = geo;
   const [radius, setRadius] = useRadius();
@@ -140,11 +169,12 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           <h2>{items === null ? "Scanning…" : `${list.length} nearby`}</h2>
           <button type="button" className="rLoc" onClick={() => setSheet(true)}><MapPin size={14} aria-hidden="true" />{loc.label} · {radius} mi</button>
         </div>
-        <button type="button" className={"rIcon" + (showScope ? " on" : "")} onClick={flipScope} aria-pressed={showScope} aria-label={showScope ? "Hide radar" : "Show radar"}><RadarIcon size={20} aria-hidden="true" /></button>
+        <button type="button" className={"rIcon" + (showScope ? " on" : "")} onClick={flipScope} aria-pressed={showScope} aria-label={showScope ? "Hide radar" : "Show radar"}><RadarDisc n={list.length} on={showScope} /></button>
         <button type="button" className="rFilter" onClick={() => setSheet(true)}><SlidersHorizontal size={17} aria-hidden="true" />Filter{nActive > 0 && <u>{nActive}</u>}</button>
       </div>
       {error && <div className="err">{error}</div>}
       <SmartSearch f={f} />
+      <TrustLine />
       {showScope && <Suspense fallback={<section className="scope" style={{ minHeight: "clamp(362px, calc(75vw + 92px), 482px)" }} aria-busy="true" />}><Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} loading={items === null} onRadius={setRadius} onPick={id => {
         setActiveId(id);
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
@@ -228,6 +258,7 @@ export function OnlinePage() {
       <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Globe size={22} /> Online offers</h2>
       <p className="sub">Work anywhere in the UK.</p>
       <div className="chips">{ONLINE_CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
+      <TrustLine />
       <SmartSearch f={f} examples={["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} />
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}

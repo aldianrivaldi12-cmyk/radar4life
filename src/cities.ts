@@ -12,3 +12,17 @@ export const CITIES: City[] = [
   { slug: "cardiff", name: "Cardiff", lat: 51.4816, lng: -3.1791 },
 ];
 export const cityFor = (path: string) => CITIES.find(c => path.replace(/\/+$/, "") === "/" + c.slug) ?? null;
+
+// Search-friendly landing pages: /brighton/free, /manchester/deals. Same live radar, opened on one kind of offer.
+export const TOPICS = ["free", "deals", "events", "clearance"] as const;
+export const TOPIC_TEXT: Record<string, { h1: (c: string) => string; desc: (c: string) => string; intro: (c: string) => string }> = {
+  free: { h1: c => `Free things to do in ${c} today`, desc: c => `Free events, sessions, samples and freebies in and around ${c}, live on a radar. Every offer shows its source and when it was last checked.`, intro: c => `Free things in and around ${c} that are on now or starting soon.` },
+  deals: { h1: c => `Deals and cheap offers in ${c} today`, desc: c => `Cheap deals and offers in and around ${c}: set menus, meal deals and discounts, live on a radar with the source shown on each.`, intro: c => `Deals and cheap offers near ${c} that are live right now.` },
+  events: { h1: c => `Free and cheap events in ${c} this week`, desc: c => `Free and cheap events in and around ${c} this week, from community sessions to markets, with the date, place and source shown.`, intro: c => `Events in and around ${c} that are free or cheap.` },
+  clearance: { h1: c => `Clearance and sale offers in ${c}`, desc: c => `Clearance and sale offers in shops around ${c}, live on a radar with the discount, the shop and the last check shown.`, intro: c => `Shops around ${c} with clearance and sale prices on now.` },
+};
+export const cityTopic = (path: string) => {
+  const [, a, b] = path.replace(/\/+$/, "").split("/");
+  const city = CITIES.find(c => c.slug === a);
+  return city && (TOPICS as readonly string[]).includes(b) ? { city, topic: b } : null;
+};

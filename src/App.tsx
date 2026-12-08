@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Radar, Home, Globe, Bookmark, Compass, Sun, Moon, ChevronLeft } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
-import { cityFor } from "./cities";
+import { cityFor, cityTopic, TOPIC_TEXT } from "./cities";
 import { HomePage } from "./Home";
 import { FuelPage } from "./Fuel";
 import { Onboarding } from "./Onboarding";
@@ -31,9 +31,10 @@ export default function App() {
   const [path, setPath] = useState(clean(window.location.pathname));
   const [, redraw] = useState(0);
   const real = useLocation();
-  const city = cityFor(path);
+  const ct = cityTopic(path);
+  const city = cityFor(path) ?? ct?.city ?? null;
   const geo = city ? { ...real, loc: { lat: city.lat, lng: city.lng, label: city.name } } : real;
-  useEffect(() => { if (city) document.title = `Free and cheap things in ${city.name} today | Radar4Life`; }, [city]);
+  useEffect(() => { if (city) document.title = ct ? `${TOPIC_TEXT[ct.topic].h1(city.name)} | Radar4Life` : `Free and cheap things in ${city.name} today | Radar4Life`; }, [city, ct]);
   useEffect(() => { trackView(path); }, [path]);
   useEffect(() => { const on = () => { setPath(clean(window.location.pathname)); redraw(n => n + 1); }; window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
   const go = (p: string) => navigate(p);

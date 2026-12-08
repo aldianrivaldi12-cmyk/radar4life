@@ -1,11 +1,12 @@
 // Puts real, crawlable content (heading, list of live offers, structured data) into the HTML of the home page and city pages.
 // React replaces this content as soon as the app starts, so people see the normal app; crawlers that do not run JavaScript see the offers.
-import { CITIES, type City } from "../src/cities";
+import { CITIES, TOPICS, TOPIC_TEXT, cityTopic, type City } from "../src/cities";
 
-export const SEO_ROUTES = ["/", ...CITIES.map(c => "/" + c.slug)];
+export const SEO_ROUTES = ["/", ...CITIES.map(c => "/" + c.slug), ...CITIES.flatMap(c => TOPICS.map(t => `/${c.slug}/${t}`))];
 export type SeoItem = { id: number; type: string; category: string; title: string; place_name: string; postcode: string; start_at: number; end_at: number; value_label: string; source_url: string | null; online: number };
 
-export const seoCity = (path: string): City | null => CITIES.find(c => path === "/" + c.slug) ?? null;
+export const seoCity = (path: string): City | null => CITIES.find(c => path === "/" + c.slug) ?? cityTopic(path)?.city ?? null;
+export const seoTopic = (path: string) => cityTopic(path)?.topic ?? null;
 export const seoPath = (pathname: string) => (pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname);
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -40,20 +41,23 @@ function structured(path: string, city: City | null, items: SeoItem[]) {
 }
 
 function body(path: string, city: City | null, items: SeoItem[]) {
-  const h1 = city ? `Free and cheap things in ${city.name} today` : "Free and cheap offers near you across the UK";
-  const intro = city
+  const topic = seoTopic(path);
+  const h1 = city && topic ? TOPIC_TEXT[topic].h1(city.name) : city ? `Free and cheap things in ${city.name} today` : "Free and cheap offers near you across the UK";
+  const intro = city && topic ? TOPIC_TEXT[topic].intro(city.name) + " Offers show where they came from and when they were last checked." : city
     ? `A live radar of free events, sessions, coupons, deals and clearance in and around ${city.name}. Offers show where they came from and when they were last checked.`
     : "A live radar of free events, community sessions, coupons, deals and clearance across the UK. Offers show where they came from and when they were last checked.";
   const list = items.length
     ? `<ul>${items.map(i => `<li><b>${esc(i.title)}</b>, ${esc(i.online ? "online" : i.place_name)}${i.value_label ? `, ${esc(i.value_label)}` : ""}. ${i.start_at > 0 ? `${esc(when(i.start_at))}` : ""}</li>`).join("")}</ul>`
     : "<p>Open the radar to see what is live near you right now.</p>";
-  const others = CITIES.filter(c => c.slug !== city?.slug).map(c => `<a href="/${c.slug}">${esc(c.name)}</a>`).join(" · ");
-  return `<section id="seo-content"><h1>${esc(h1)}</h1><p>${esc(intro)}</p>${list}<p>Other cities: ${others}</p><p><a href="/online">Online offers</a> · <a href="/how-we-are-paid">How we are paid</a> · <a href="/about">About</a></p></section>`;
+  const others = CITIES.filter(c => c.slug !== city?.slug).map(c => `<a href="/${c.slug}${topic ? "/" + topic : ""}">${esc(c.name)}</a>`).join(" · ");
+  const more = city ? TOPICS.filter(t => t !== topic).map(t => `<a href="/${city.slug}/${t}">${esc(TOPIC_TEXT[t].h1(city.name))}</a>`).join(" · ") : "";
+  return `<section id="seo-content"><h1>${esc(h1)}</h1><p>${esc(intro)}</p>${list}${more ? `<p>${more}</p>` : ""}<p>Other cities: ${others}</p><p><a href="/online">Online offers</a> · <a href="/how-we-are-paid">How we are paid</a> · <a href="/about">About</a></p></section>`;
 }
 
 export function withSeo(res: Response, path: string, items: SeoItem[]): Response {
   const city = seoCity(path);
   const head = structured(path, city, items);
+  const noindex = seoTopic(path) !== null && items.length === 0;
   const out = new HTMLRewriter()
     .on("div#root", { element(e) { e.append(body(path, city, items), { html: true }); } })
     .on("head", { element(e) { if (head) e.append(head, { html: true }); } })
@@ -61,5 +65,6 @@ export function withSeo(res: Response, path: string, items: SeoItem[]): Response
   const headers = new Headers(out.headers);
   headers.delete("etag");
   headers.set("cache-control", "public, max-age=300");
+  if (noindex) headers.set("x-robots-tag", "noindex, follow"); // an empty topic page is thin content, so keep it out of search until it has offers
   return new Response(out.body, { status: out.status, headers });
 }

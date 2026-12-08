@@ -136,7 +136,7 @@ function TrustLine() {
 export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { loc, busy, error, shareGps, lookupPostcode } = geo;
   const [radius, setRadius] = useRadius();
-  const [type, setType] = useState(() => qp("type", TYPES));
+  const [type, setType] = useState(() => { const seg = window.location.pathname.split("/")[2] ?? ""; return TYPES.includes(seg) ? seg : qp("type", TYPES); });
   const [cat, setCat] = useState(() => qp("cat", CATS));
   const [pc, setPc] = useState("");
   const [activeId, setActiveId] = useState<number | null>(null);

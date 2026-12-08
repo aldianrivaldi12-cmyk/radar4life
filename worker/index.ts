@@ -5,7 +5,7 @@ import { OA_SCHEMA } from "./openactive";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
-import { SEO_ROUTES, type SeoItem, seoCity, seoPath, withSeo } from "./seo";
+import { SEO_ROUTES, type SeoItem, seoCity, seoPath, seoTopic, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 
 export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string;
@@ -214,10 +214,11 @@ async function seoItems(env: Env, path: string): Promise<SeoItem[]> {
   const city = seoCity(path);
   const cols = "id,type,category,title,place_name,postcode,start_at,end_at,value_label,source_url,online";
   const live = `hidden=0 AND end_at>? AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=items.id)<${AUTO_HIDE_REPORTS}`;
+  const topic = seoTopic(path);
   if (city) {
     const r = 15, dLng = r / (69 * Math.max(Math.cos((city.lat * Math.PI) / 180), 0.2));
-    return (await env.DB.prepare(`SELECT ${cols} FROM items WHERE ${live} AND online=0 AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? ORDER BY start_at ASC LIMIT 15`)
-      .bind(t, city.lat - r / 69, city.lat + r / 69, city.lng - dLng, city.lng + dLng).all<SeoItem>()).results;
+    return (await env.DB.prepare(`SELECT ${cols} FROM items WHERE ${live} AND online=0${topic ? " AND type=?" : ""} AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? ORDER BY start_at ASC LIMIT 15`)
+      .bind(t, ...(topic ? [topic] : []), city.lat - r / 69, city.lat + r / 69, city.lng - dLng, city.lng + dLng).all<SeoItem>()).results;
   }
   return (await env.DB.prepare(`SELECT ${cols} FROM items WHERE ${live} ORDER BY start_at ASC LIMIT 12`).bind(t).all<SeoItem>()).results;
 }

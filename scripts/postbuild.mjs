@@ -17,6 +17,26 @@ for (const c of cities) {
   mkdirSync(`dist/${c.slug}`, { recursive: true });
   writeFileSync(`dist/${c.slug}/index.html`, h);
 }
+const TOPICS = {
+  free: [c => `Free things to do in ${c} today`, c => `Free events, sessions, samples and freebies in and around ${c}, live on a radar. Every offer shows its source and when it was last checked.`],
+  deals: [c => `Deals and cheap offers in ${c} today`, c => `Cheap deals and offers in and around ${c}: set menus, meal deals and discounts, live on a radar with the source shown on each.`],
+  events: [c => `Free and cheap events in ${c} this week`, c => `Free and cheap events in and around ${c} this week, from community sessions to markets, with the date, place and source shown.`],
+  clearance: [c => `Clearance and sale offers in ${c}`, c => `Clearance and sale offers in shops around ${c}, live on a radar with the discount, the shop and the last check shown.`],
+};
+const topicPages = [];
+for (const c of cities) for (const [t, [h, d]] of Object.entries(TOPICS)) {
+  const title = `${h(c.name)} | Radar4Life`, desc = d(c.name), url = `${SITE}/${c.slug}/${t}`;
+  const out = base
+    .replace(/<title>.*?<\/title>/s, `<title>${esc(title)}</title>`)
+    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}" />`)
+    .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(title)}" />`)
+    .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(desc)}" />`)
+    .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${url}" />`)
+    .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${url}" />`);
+  mkdirSync(`dist/${c.slug}/${t}`, { recursive: true });
+  writeFileSync(`dist/${c.slug}/${t}/index.html`, out);
+  topicPages.push(`${c.slug}/${t}`);
+}
 const STATIC = {
   about: ["About Radar4Life | Free and cheap, near you", "Radar4Life is a live UK radar of free events, community sessions, coupons, deals and clearance, with the source and last check shown on every offer.", "About Radar4Life", "Radar4Life is a live radar of free and cheap things across the UK. Every offer shows where it came from and when it was last checked."],
   "free-help": ["Free help you may be owed | Radar4Life", "Official UK schemes and discounts: Healthy Start, free school meals, Warm Home Discount, NHS help with costs and more, with links to the official pages.", "Free help you may be owed", "Official schemes and discounts across the UK, with links to the official pages. Rules differ by nation and council."],
@@ -38,7 +58,7 @@ for (const [slug, [title, desc, h1, text]] of Object.entries(STATIC)) {
   mkdirSync(`dist/${slug}`, { recursive: true });
   writeFileSync(`dist/${slug}/index.html`, h);
 }
-const pages = ["", "explore", "best", "online", "venues", "submit", "privacy", "terms", "about", "contact", "how-we-are-paid", "free-help", ...cities.map(c => c.slug)];
+const pages = ["", "explore", "best", "online", "venues", "submit", "privacy", "terms", "about", "contact", "how-we-are-paid", "free-help", "fuel", ...cities.map(c => c.slug), ...topicPages];
 const day = new Date().toISOString().slice(0, 10);
 writeFileSync("dist/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `<url><loc>${SITE}/${p}</loc><lastmod>${day}</lastmod></url>`).join("\n")}\n</urlset>\n`);
-console.log(`postbuild: ${cities.length} city pages + sitemap`);
+console.log(`postbuild: ${cities.length} city pages + ${topicPages.length} topic pages + sitemap`);

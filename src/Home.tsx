@@ -86,6 +86,7 @@ export function HomePage({ geo }: { geo: Geo }) {
     <div className="home">
       <section className="hHero v3" aria-labelledby="hTitle">
         <div className="hSweep" aria-hidden="true" />
+        {loc.label === DEFAULT_LOC.label && <div className="hPhoto" aria-hidden="true" style={{ backgroundImage: "url(https://images.unsplash.com/photo-1763236606698-931549215a5c?auto=format&fit=crop&w=900&q=65)" }} />}
         <div className="hGridBg" aria-hidden="true" />
         <div className="hCopy">
           <p className="hPulse"><b /> {items === null ? "Scanning near you" : n > 0 ? <><em>{n}</em> live offers within {radius} miles of {loc.label}</> : `Scanning around ${loc.label}`}</p>

@@ -1303,3 +1303,8 @@ html[data-theme="dark"] .ocThumb.mono{background:linear-gradient(150deg,hsl(var(
 .hBig b{font-size:26px;font-weight:800;color:#2ee6a1;letter-spacing:-.02em;margin-right:4px}
 .hNear{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:none;border:0;padding:6px 0;color:#9fe9cf;font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .hBig{margin-bottom:16px;line-height:1.3}
+.hHero.v3 .hPhoto{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center 30%;opacity:.34;border-radius:inherit;pointer-events:none;
+ -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.55) 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.55) 55%,transparent 100%)}
+@media (prefers-reduced-motion:no-preference){.hHero.v3 .hPhoto{animation:hPhIn 1.2s ease both}@keyframes hPhIn{from{opacity:0}to{opacity:.34}}}
+.hHero.v3 .hPhoto{opacity:.6;background-position:center 40%;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.35) 0%,#000 45%,rgba(0,0,0,.6) 80%,transparent 100%);mask-image:linear-gradient(180deg,rgba(0,0,0,.35) 0%,#000 45%,rgba(0,0,0,.6) 80%,transparent 100%)}
+@media (prefers-reduced-motion:no-preference){.hHero.v3 .hPhoto{animation-name:hPhIn2}@keyframes hPhIn2{from{opacity:0}to{opacity:.6}}}

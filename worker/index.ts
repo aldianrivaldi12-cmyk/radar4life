@@ -301,20 +301,30 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       const authRes = await handleAuth(req, env, url);
       if (authRes) return authRes;
       if (p === "/api/photo" && req.method === "GET") {
-        // A free, public-domain (CC0) photo that matches a few words of an offer's name, found once via Openverse and remembered.
+        // A free, public-domain (or CC0) photo from Wikimedia Commons that matches a few words of an offer's name, found once and remembered.
         const q = (url.searchParams.get("q") ?? "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
         if (q.length < 3) return json({ error: "Not found" }, 404);
-        const UA = { "User-Agent": "Radar4Life/1.0 (radar4life.com)" };
-        if (url.searchParams.get("debug") === "1") { const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm&page_size=2`, { headers: UA }); return json({ status: r.status, body: (await r.text()).slice(0, 500) }); }
+        const UA = { "User-Agent": "Radar4Life/1.0 (https://radar4life.com; hello@radar4life.com)" };
+        const find = async () => {
+          const api = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=15&gsrsearch=${encodeURIComponent("filetype:bitmap " + q)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640`;
+          const r = await fetch(api, { headers: UA });
+          if (!r.ok) return { ok: false, src: "", status: r.status };
+          const d = (await r.json()) as { query?: { pages?: Record<string, { imageinfo?: { thumburl?: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value?: string }> }[] }> } };
+          const pages = Object.values(d.query?.pages ?? {});
+          for (const pg of pages) {
+            const ii = pg.imageinfo?.[0]; if (!ii?.thumburl || ii.mime !== "image/jpeg" || ii.width < ii.height || ii.width < 800) continue;
+            const lic = ii.extmetadata?.LicenseShortName?.value ?? "";
+            if (/^(CC0|Public domain|PD)/i.test(lic)) return { ok: true, src: ii.thumburl, status: 200 };
+          }
+          return { ok: true, src: "", status: 200 };
+        };
+        if (url.searchParams.get("debug") === "1") return json(await find());
         let row = await env.DB.prepare("SELECT src,at FROM photo_cache WHERE q=?").bind(q).first<{ src: string; at: number }>();
         if (!row || (!row.src && now() - row.at > 86400 * 3)) {
-          let src = "", ok = false;
-          try {
-            const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm&mature=false&page_size=6&category=photograph`, { headers: UA });
-            if (r.ok) { ok = true; const d = (await r.json()) as { results?: { thumbnail?: string; width?: number; height?: number }[] }; src = (d.results ?? []).find(x => x.thumbnail && (x.width ?? 0) >= (x.height ?? 0))?.thumbnail ?? d.results?.[0]?.thumbnail ?? ""; }
-          } catch { /* the search service can be down; the card then keeps its stock photo */ }
-          if (ok) await env.DB.prepare("INSERT OR REPLACE INTO photo_cache (q,src,at) VALUES (?,?,?)").bind(q, src, now()).run();
-          row = { src, at: now() };
+          let r2 = { ok: false, src: "" };
+          try { r2 = await find(); } catch { /* Commons can be down; the card then keeps its stock photo */ }
+          if (r2.ok) await env.DB.prepare("INSERT OR REPLACE INTO photo_cache (q,src,at) VALUES (?,?,?)").bind(q, r2.src, now()).run();
+          row = { src: r2.src, at: now() };
         }
         if (!row.src) return json({ error: "Not found" }, 404);
         const img = await fetch(row.src, { headers: UA });

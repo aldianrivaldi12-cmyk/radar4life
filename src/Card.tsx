@@ -180,7 +180,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
           <button className="ghost" disabled={iConfirmed || reported} onClick={sayValid}>{iConfirmed ? "Thanks" : "Still valid?"}</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>
         </div>
-        {art && <div className="trust">Illustration: {dyn ? <a href="https://openverse.org" target="_blank" rel="noopener noreferrer">Openverse (public domain)</a> : <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a>}</div>}
+        {art && <div className="trust">Illustration: {dyn ? <a href="https://commons.wikimedia.org" target="_blank" rel="noopener noreferrer">Wikimedia Commons (public domain)</a> : <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a>}</div>}
         {real && item.imagePage && <div className="trust"><a href={item.imagePage} target="_blank" rel="noopener noreferrer">{item.imagePage.endsWith("#nearby") ? "Nearby photo" : "Photo"}: Wikimedia Commons</a></div>}
         </>}
       </div>

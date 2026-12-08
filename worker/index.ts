@@ -301,33 +301,40 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       const authRes = await handleAuth(req, env, url);
       if (authRes) return authRes;
       if (p === "/api/photo" && req.method === "GET") {
-        // A free, public-domain (or CC0) photo from Wikimedia Commons that matches a few words of an offer's name, found once and remembered.
+        // A free Wikimedia Commons photo (public domain, CC0, CC BY or CC BY-SA) that matches a few words of an offer's name, found once and remembered with its credit.
         const q = (url.searchParams.get("q") ?? "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
         if (q.length < 3) return json({ error: "Not found" }, 404);
         const UA = { "User-Agent": "Radar4Life/1.0 (https://radar4life.com; hello@radar4life.com)" };
-        const find = async () => {
-          const api = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=15&gsrsearch=${encodeURIComponent("filetype:bitmap " + q)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640`;
+        type Pick = { u: string; a: string; l: string; p: string };
+        const find = async (): Promise<{ ok: boolean; pick: Pick | null; status: number }> => {
+          const api = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=${encodeURIComponent("filetype:bitmap " + q)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640`;
           const r = await fetch(api, { headers: UA });
-          if (!r.ok) return { ok: false, src: "", status: r.status };
-          const d = (await r.json()) as { query?: { pages?: Record<string, { imageinfo?: { thumburl?: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value?: string }> }[] }> } };
-          const pages = Object.values(d.query?.pages ?? {});
-          for (const pg of pages) {
-            const ii = pg.imageinfo?.[0]; if (!ii?.thumburl || ii.mime !== "image/jpeg" || ii.width < ii.height || ii.width < 800) continue;
+          if (!r.ok) return { ok: false, pick: null, status: r.status };
+          const d = (await r.json()) as { query?: { pages?: Record<string, { imageinfo?: { thumburl?: string; descriptionurl?: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value?: string }> }[] }> } };
+          let best: Pick | null = null, bestRank = 9;
+          for (const pg of Object.values(d.query?.pages ?? {})) {
+            const ii = pg.imageinfo?.[0]; if (!ii?.thumburl || ii.mime !== "image/jpeg" || ii.width < ii.height * 1.1 || ii.width < 900) continue;
             const lic = ii.extmetadata?.LicenseShortName?.value ?? "";
-            if (/^(CC0|Public domain|PD)/i.test(lic)) return { ok: true, src: ii.thumburl, status: 200 };
+            const rank = /^(CC0|Public domain|PD)/i.test(lic) ? 0 : /^CC BY(-SA)? [234]\.0|^CC BY(-SA)? 4\.0/i.test(lic) ? 1 : 9;
+            if (rank >= 9 || rank >= bestRank) continue;
+            const artist = (ii.extmetadata?.Artist?.value ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 60) || "Wikimedia Commons user";
+            best = { u: ii.thumburl, a: artist, l: lic, p: ii.descriptionurl ?? "https://commons.wikimedia.org" }; bestRank = rank;
           }
-          return { ok: true, src: "", status: 200 };
+          return { ok: true, pick: best, status: 200 };
         };
         if (url.searchParams.get("debug") === "1") return json(await find());
         let row = await env.DB.prepare("SELECT src,at FROM photo_cache WHERE q=?").bind(q).first<{ src: string; at: number }>();
         if (!row || (!row.src && now() - row.at > 86400 * 3)) {
-          let r2 = { ok: false, src: "" };
-          try { r2 = await find(); } catch { /* Commons can be down; the card then keeps its stock photo */ }
-          if (r2.ok) await env.DB.prepare("INSERT OR REPLACE INTO photo_cache (q,src,at) VALUES (?,?,?)").bind(q, r2.src, now()).run();
-          row = { src: r2.src, at: now() };
+          let got: { ok: boolean; pick: Pick | null } = { ok: false, pick: null };
+          try { got = await find(); } catch { /* Commons can be down; the card then keeps its stock photo */ }
+          const src = got.pick ? JSON.stringify(got.pick) : "";
+          if (got.ok) await env.DB.prepare("INSERT OR REPLACE INTO photo_cache (q,src,at) VALUES (?,?,?)").bind(q, src, now()).run();
+          row = { src, at: now() };
         }
         if (!row.src) return json({ error: "Not found" }, 404);
-        const img = await fetch(row.src, { headers: UA });
+        const pick = JSON.parse(row.src) as Pick;
+        if (url.searchParams.get("meta") === "1") return json({ by: pick.a, license: pick.l, page: pick.p });
+        const img = await fetch(pick.u, { headers: UA });
         if (!img.ok || !(img.headers.get("content-type") ?? "").startsWith("image/")) return json({ error: "Not found" }, 404);
         return new Response(img.body, { headers: { "content-type": img.headers.get("content-type")!, "cache-control": "public, max-age=2592000" } });
       }

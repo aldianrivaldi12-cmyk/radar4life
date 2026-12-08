@@ -96,6 +96,13 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const dyn = stock && pq && !dynBad && !isNamed(kind, `${item.title} ${item.placeName ?? ""}`) ? `/api/photo?q=${encodeURIComponent(pq)}` : undefined;
   const art = dyn ?? (stock && !stockBad ? stock : undefined);
   const photo = real || !!art;
+  const [credit, setCredit] = useState<{ by: string; license: string; page: string } | null>(null);
+  useEffect(() => {
+    if (!open || !dyn || credit) return;
+    let live = true;
+    fetch(dyn + "&meta=1").then(r => (r.ok ? r.json() : null)).then(c => { if (live && c) setCredit(c); }).catch(() => { /* no credit line if the lookup fails */ });
+    return () => { live = false; };
+  }, [open, dyn, credit]);
   const hasMono = /[A-Za-z0-9]/.test(item.placeName ?? "");
   const hrs = item.online ? null : openState(item.hours, now);
   // Each kind of offer has its own face: a ticket with the code for coupons, a date block for events, a price sticker for clearance.
@@ -180,7 +187,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
           <button className="ghost" disabled={iConfirmed || reported} onClick={sayValid}>{iConfirmed ? "Thanks" : "Still valid?"}</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>
         </div>
-        {art && <div className="trust">Illustration: {dyn ? <a href="https://commons.wikimedia.org" target="_blank" rel="noopener noreferrer">Wikimedia Commons (public domain)</a> : <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a>}</div>}
+        {art && <div className="trust">{dyn ? (credit ? <>Photo: <a href={credit.page} target="_blank" rel="noopener noreferrer">{credit.by}</a>, {credit.license}, via Wikimedia Commons</> : "Photo from Wikimedia Commons") : <>Illustration: <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></>}</div>}
         {real && item.imagePage && <div className="trust"><a href={item.imagePage} target="_blank" rel="noopener noreferrer">{item.imagePage.endsWith("#nearby") ? "Nearby photo" : "Photo"}: Wikimedia Commons</a></div>}
         </>}
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BadgeCheck, Bell, Clock, Compass, Database, EyeOff, Fuel, Globe, HandHeart, Layers, LocateFixed, Map as MapIcon, Store, X as XIcon, Check } from "lucide-react";
 import { Card, artIds } from "./Card";
+import { CITIES } from "./cities";
 import { LiveLeft } from "./live";
 import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal } from "./smart";
 import { useOffers } from "./Pages";
@@ -89,20 +90,14 @@ export function HomePage({ geo }: { geo: Geo }) {
           </form>
           {error && <p className="hErr" role="alert">{error}</p>}
         </div>
-        <div className="hStage" aria-hidden="true">
-          <div className="hPhone">
-            <div className="hIsland" />
-            <div className="hScreen">
-              <div className="hsHead"><span className="hsDot" />Live near {loc.label}</div>
-              {shown.length ? shown.map((i, k) => (
-                <div key={i.id} className="hsCard" style={{ ["--c" as string]: COLORS[i.type] ?? "#1fc98b", ["--k" as string]: k }}>
-                  <span className="hsIco" dangerouslySetInnerHTML={{ __html: charSvg(i.type, 22) }} />
-                  <span className="hsTxt"><b>{i.title}</b><small>{i.valueLabel || i.placeName}</small></span>
-                </div>
-              )) : [0, 1, 2].map(k => <div key={k} className="hsCard ghost" style={{ ["--k" as string]: k }}><span className="hsIco" /><span className="hsTxt"><i /><i /></span></div>)}
+        <div className="hStage hRadar" aria-hidden="true">
+          <div className="rdScope"><i className="rdRing r1" /><i className="rdRing r2" /><i className="rdRing r3" /><i className="rdSweep" /></div>
+          <span className="rdCore"><i /><span dangerouslySetInnerHTML={{ __html: charSvg("free", 40) }} /></span>
+          {(shown.length ? today.slice(0, 4) : [null, null, null, null]).map((i, k) => (
+            <div key={i ? i.id : k} className={"rdPin p" + k + (i ? "" : " ghost")} style={{ ["--c" as string]: i ? COLORS[i.type] ?? "#1fc98b" : "#1fc98b", ["--k" as string]: k }}>
+              <b />{i ? <span>{(i.valueLabel || i.title).slice(0, 26)}</span> : <span />}
             </div>
-          </div>
-          <span className="hSticker" dangerouslySetInnerHTML={{ __html: charSvg("free", 46) }} />
+          ))}
           {soon && <div className="hFloat hf1"><Clock size={14} />{soon.title.length > 22 ? soon.title.slice(0, 21) + "…" : soon.title}<LiveLeft end={soon.endAt} now={now} /></div>}
           {fuel != null && <div className="hFloat hf2"><Fuel size={14} /><span>Cheapest petrol</span><b>{fuel.toFixed(1)}p</b></div>}
           <div className="hRibbon"><div className="hRibTrack">{[...RIBBON, ...RIBBON, ...RIBBON].map((t, k) => <span key={k}>{t}</span>)}</div></div>
@@ -124,6 +119,11 @@ export function HomePage({ geo }: { geo: Geo }) {
         <button type="button" className="hApp" style={{ ["--c" as string]: "#b9a3ff", ["--k" as string]: 7 }} onClick={() => navigate("/free-help")}>
           <span className="hAppIco"><HandHeart size={26} aria-hidden="true" /></span><u>{rights}</u><span className="hAppL">Free help</span>
         </button>
+      </section>
+
+      <section className="hCities" aria-label="Browse by city">
+        <span>Looking elsewhere?</span>
+        <div>{CITIES.map(c => <a key={c.slug} href={`/${c.slug}`}>{c.name}</a>)}</div>
       </section>
 
       <section className="hSec" aria-labelledby="hToday">

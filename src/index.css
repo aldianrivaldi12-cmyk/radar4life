@@ -1248,3 +1248,54 @@ html[data-theme="dark"] .ocThumb.mono{background:linear-gradient(150deg,hsl(var(
 .joinForm label.check{flex-direction:row;align-items:flex-start;gap:10px;font-size:14px}
 .joinForm label.check input{flex:none;width:auto;margin-top:3px}
 .joinForm input[type=email]{width:100%;min-height:48px;border-radius:14px}
+
+/* ===== Home hero v4: live radar instead of the phone mock ===== */
+.hHero.v3 .hStage.hRadar{--R:84px;height:262px;margin:6px -20px 0;overflow:visible}
+.rdScope{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.rdRing{position:absolute;left:50%;top:46%;border-radius:50%;border:1.5px solid rgba(120,200,235,.22);transform:translate(-50%,-50%)}
+.rdRing.r1{width:calc(var(--R)*2);height:calc(var(--R)*2)}
+.rdRing.r2{width:calc(var(--R)*3.4);height:calc(var(--R)*3.4)}
+.rdRing.r3{width:calc(var(--R)*4.8);height:calc(var(--R)*4.8);border-color:rgba(120,200,235,.12)}
+.rdSweep{position:absolute;left:50%;top:46%;width:calc(var(--R)*5.2);height:calc(var(--R)*5.2);margin:calc(var(--R)*-2.6) 0 0 calc(var(--R)*-2.6);border-radius:50%;background:conic-gradient(from 0deg,transparent 0 72%,rgba(25,211,142,.10) 88%,rgba(25,211,142,.55) 100%);animation:rdSpin 5s linear infinite}
+@keyframes rdSpin{to{transform:rotate(360deg)}}
+.rdCore{position:absolute;left:50%;top:46%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 14px 30px -10px rgba(0,0,0,.7),0 0 0 6px rgba(25,211,142,.18);z-index:3}
+.rdCore>span{display:grid;place-items:center;position:relative;z-index:1}
+.rdCore i{position:absolute;inset:0;border-radius:50%;border:3px solid #19d38e;animation:rdPing 2.4s ease-out infinite}
+@keyframes rdPing{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+.rdPin{position:absolute;z-index:4;display:flex;align-items:center;gap:7px;opacity:0;animation:rdPop 8s ease-in-out infinite;animation-delay:calc(var(--k)*1.7s)}
+.rdPin b{flex:none;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 30%,transparent),0 0 14px var(--c)}
+.rdPin span{max-width:132px;padding:7px 11px;border-radius:12px;background:#fff;color:#0e1a2b;font-size:12px;font-weight:800;letter-spacing:-.01em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset 3px 0 0 var(--c),0 12px 22px -12px rgba(0,0,0,.7)}
+.rdPin.ghost span{width:84px;height:26px;background:rgba(255,255,255,.14);box-shadow:none}
+.rdPin.p0{left:5%;top:11%}.rdPin.p1{right:5%;top:17%;flex-direction:row-reverse}
+.rdPin.p2{left:4%;top:56%}.rdPin.p3{right:4%;top:62%;flex-direction:row-reverse}
+@keyframes rdPop{0%{opacity:0;transform:scale(.5)}9%{opacity:1;transform:scale(1.06)}13%,62%{opacity:1;transform:scale(1)}78%,100%{opacity:0;transform:scale(.92)}}
+.hHero.v3 .hRadar .hf1{left:50%;top:auto;bottom:62px;transform:translateX(-102%) rotate(-3deg)}
+.hHero.v3 .hRadar .hf2{left:50%;top:auto;bottom:58px;transform:translateX(6%) rotate(3deg)}
+.hHero.v3 .hRadar .hRibbon{bottom:14px}
+.hCities{margin:14px 2px 2px;display:flex;flex-direction:column;gap:8px}
+.hCities>span{font-size:13px;font-weight:700;color:var(--muted,#5d6b80)}
+.hCities div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px;-webkit-overflow-scrolling:touch}
+.hCities div::-webkit-scrollbar{display:none}
+.hCities a{flex:none;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:14.5px;font-weight:650;text-decoration:none}
+.hCities a:active{transform:scale(.96)}
+@media (min-width:820px){
+  .hHero.v3 .hStage.hRadar{--R:128px;height:500px;margin:0 -44px 0 0}
+  .rdCore{width:84px;height:84px;margin:-42px 0 0 -42px}
+  .rdPin span{font-size:13.5px;max-width:190px;padding:9px 14px}
+  .hHero.v3 .hRadar .hf1{bottom:92px}.hHero.v3 .hRadar .hf2{bottom:88px}
+  .hHero.v3 .hRadar .hRibbon{bottom:40px}
+  .hCities{flex-direction:row;align-items:center;gap:14px}
+  .hCities div{flex-wrap:wrap;overflow:visible}
+}
+@media (prefers-reduced-motion:reduce){.rdSweep,.rdCore i{animation:none}.rdPin{animation:none;opacity:1}}
+.hHero.v3>.hSweep{display:none}
+.hHero.v3 .hStage.hRadar{height:292px}
+.hHero.v3 .hRadar .hf1{bottom:84px}.hHero.v3 .hRadar .hf2{bottom:80px}
+.hHero.v3 .hRadar .rdCore{top:40%}.hHero.v3 .hRadar .rdRing,.hHero.v3 .hRadar .rdSweep{top:40%}
+@media (min-width:820px){.hHero.v3 .hStage.hRadar{height:500px}.hHero.v3 .hRadar .hf1{bottom:110px}.hHero.v3 .hRadar .hf2{bottom:106px}.hHero.v3 .hRadar .rdCore,.hHero.v3 .hRadar .rdRing,.hHero.v3 .hRadar .rdSweep{top:46%}}
+.hHero.v3 .hRadar .hf1{display:none}
+.hHero.v3 .hRadar .hf2{left:auto;right:14px;bottom:70px;transform:none}
+@media (min-width:820px){
+ .hHero.v3 .hRadar .hf1{display:flex;left:8%;right:auto;bottom:150px;transform:none}
+ .hHero.v3 .hRadar .hf2{right:8%;bottom:112px}
+}

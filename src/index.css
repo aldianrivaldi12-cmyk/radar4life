@@ -1313,3 +1313,7 @@ html[data-theme="dark"] .ocThumb.mono{background:linear-gradient(150deg,hsl(var(
 .cityBanner>*{position:relative}
 .cityBanner b{font-size:19px;font-weight:800;letter-spacing:-.01em;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 .cityBanner a{color:rgba(255,255,255,.8);font-size:11px;text-decoration:none;white-space:nowrap}
+/* Softer sweep: a thin trailing wedge that fades outward, so it reads as a radar beam, not a block. */
+.hHero.v3 .hRadar .rdSweep{width:calc(var(--R)*4.8);height:calc(var(--R)*4.8);margin:calc(var(--R)*-2.4) 0 0 calc(var(--R)*-2.4);
+ background:conic-gradient(from 0deg,transparent 0 84%,rgba(25,211,142,.07) 93%,rgba(25,211,142,.34) 100%);
+ -webkit-mask-image:radial-gradient(circle,#000 8%,rgba(0,0,0,.55) 45%,transparent 70%);mask-image:radial-gradient(circle,#000 8%,rgba(0,0,0,.55) 45%,transparent 70%)}

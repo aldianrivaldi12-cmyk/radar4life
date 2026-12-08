@@ -212,7 +212,7 @@ export function HomePage({ geo }: { geo: Geo }) {
         <h3 id="hWhyT">Every free and cheap thing near you. <span>One radar, checked and honest.</span></h3>
         <div className="hNums">
           <div><b>{stats ? stats.total.toLocaleString("en-GB") : "–"}</b><span>live offers in the UK</span></div>
-          <div><b>{stats?.places ? stats.places.toLocaleString("en-GB") : "–"}</b><span>places and venues, checked automatically</span></div>
+          {stats?.places ? <div><b>{stats.places.toLocaleString("en-GB")}</b><span>places and venues, checked automatically</span></div> : null}
           <div><b>{stats?.forecourts ? stats.forecourts.toLocaleString("en-GB") : "–"}</b><span>forecourts with official fuel prices</span></div>
           <div><b>{ago == null ? "–" : ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`}</b><span>since the newest check</span></div>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, CloudRain, Coffee, Heart, PiggyBank, Sparkles, Star, Sun, Baby } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CloudRain, Coffee, Heart, PiggyBank, Search, Sparkles, Star, Sun, Baby } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { TOPICS, PHOTOS } from "./topics";
 import { navigate } from "./lib";
@@ -28,6 +28,8 @@ export function ExplorePage() {
   const n = (key: string) => { if (key === "fuel") return s?.forecourts ?? 0; const c = s?.byCategory?.[key]; return c ? c.local + c.online : 0; };
   const top = [...TOPICS].sort((a, b) => n(b.key) - n(a.key));
   const featured = top.slice(0, 3), rest = top.slice(3);
+  const [q, setQ] = useState("");
+  const go = (e: React.FormEvent) => { e.preventDefault(); const t = q.trim(); navigate(t ? `/radar?q=${encodeURIComponent(t)}` : "/radar"); };
   // The poster row re-ordered when the numbers arrived and the browser kept it scrolled to the end; start at #1.
   const posters = useRef<HTMLDivElement>(null);
   useEffect(() => { posters.current?.scrollTo({ left: 0 }); }, [s]);
@@ -37,8 +39,12 @@ export function ExplorePage() {
         <div className="hGridBg" aria-hidden="true" />
         <div className="exOrb" aria-hidden="true"><i /><i /><i /></div>
         <span className="exKick"><Sparkles size={14} aria-hidden="true" /> Live across the UK</span>
-        <b className="exBig" aria-live="polite">{s ? <CountUp n={s.total} /> : "–"}</b>
-        <span className="exSub">free and cheap things on the radar right now</span>
+        <h2 className="exTitle"><b className="exBig" aria-live="polite">{s ? <CountUp n={s.total} /> : "–"}</b> <span className="exSub">free and cheap things on the radar right now</span></h2>
+        <form className="exSearch" onSubmit={go} role="search">
+          <Search size={18} aria-hidden="true" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search: free kids, coffee…" aria-label="Search the radar" enterKeyHint="search" />
+          <button type="submit" aria-label="Search"><ArrowRight size={18} aria-hidden="true" /></button>
+        </form>
         <div className="exStats">
           <em><b>{s ? fmt(s.local) : "–"}</b>to visit</em>
           <em><b>{s ? fmt(s.online) : "–"}</b>online</em>

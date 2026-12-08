@@ -300,6 +300,27 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       await ensureSchema(env);
       const authRes = await handleAuth(req, env, url);
       if (authRes) return authRes;
+      if (p === "/api/photo" && req.method === "GET") {
+        // A free, public-domain (CC0) photo that matches a few words of an offer's name, found once via Openverse and remembered.
+        const q = (url.searchParams.get("q") ?? "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+        if (q.length < 3) return json({ error: "Not found" }, 404);
+        const UA = { "User-Agent": "Radar4Life/1.0 (radar4life.com)" };
+        if (url.searchParams.get("debug") === "1") { const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm&page_size=2`, { headers: UA }); return json({ status: r.status, body: (await r.text()).slice(0, 500) }); }
+        let row = await env.DB.prepare("SELECT src,at FROM photo_cache WHERE q=?").bind(q).first<{ src: string; at: number }>();
+        if (!row || (!row.src && now() - row.at > 86400 * 3)) {
+          let src = "", ok = false;
+          try {
+            const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm&mature=false&page_size=6&category=photograph`, { headers: UA });
+            if (r.ok) { ok = true; const d = (await r.json()) as { results?: { thumbnail?: string; width?: number; height?: number }[] }; src = (d.results ?? []).find(x => x.thumbnail && (x.width ?? 0) >= (x.height ?? 0))?.thumbnail ?? d.results?.[0]?.thumbnail ?? ""; }
+          } catch { /* the search service can be down; the card then keeps its stock photo */ }
+          if (ok) await env.DB.prepare("INSERT OR REPLACE INTO photo_cache (q,src,at) VALUES (?,?,?)").bind(q, src, now()).run();
+          row = { src, at: now() };
+        }
+        if (!row.src) return json({ error: "Not found" }, 404);
+        const img = await fetch(row.src, { headers: UA });
+        if (!img.ok || !(img.headers.get("content-type") ?? "").startsWith("image/")) return json({ error: "Not found" }, 404);
+        return new Response(img.body, { headers: { "content-type": img.headers.get("content-type")!, "cache-control": "public, max-age=2592000" } });
+      }
       if ((p === "/api/hit" || p === "/api/out") && req.method === "POST") {
         // Counts only: one number per day per page (or per offer source). No cookie, no IP address, no device code.
         if (/bot|crawl|spider|headless|preview/i.test(req.headers.get("user-agent") ?? "")) return json({ ok: true });

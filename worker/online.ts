@@ -127,6 +127,23 @@ const ROWS: Row[] = [
   { title: "Student broadband deals, check your postcode", brand: "Virgin Media", kind: "deals", category: "bills", label: "£26.99/month", url: "https://www.virginmedia.com/broadband/student", checked: "2026-12-07" },
   { title: "Student SIM with 60GB data, .ac.uk email", brand: "giffgaff", kind: "deals", category: "bills", label: "£10/month", url: "https://www.giffgaff.com/students", until: "2027-08-04", checked: "2026-12-07" },
   { title: "Student membership, verify via UNiDAYS", brand: "PureGym", kind: "deals", category: "services", label: "Up to 30% off", url: "https://www.puregym.com/students/", checked: "2026-12-07" },
+  // General sweep (Muse, 7 Dec 2026). Claude re-read each page on 7 Dec and kept only what the page itself shows; wording narrowed where the page was narrower.
+  { title: "Club Pret: 50% off drinks for £5 a month", brand: "Pret A Manger", kind: "deals", category: "food", label: "50% off drinks, £5/month", url: "https://www.pret.co.uk/en-GB/club-pret", until: "2027-01-10", checked: "2026-12-07" },
+  { title: "Clubcard Plus: 10% off two shops a month, first month free", brand: "Tesco", kind: "deals", category: "supermarket", label: "10% off 2 shops, 1st mo free", url: "https://www.tesco.com/Clubcard/Clubcard-Plus", checked: "2026-12-07" },
+  { title: "Clearance: most items half price or less", brand: "Next", kind: "clearance", category: "fashion", label: "Half price or less", url: "https://www.next.co.uk/clearance", checked: "2026-12-07" },
+  { title: "Mens sale up to 70% off", brand: "Sports Direct", kind: "deals", category: "fashion", label: "Up to 70% off mens sale", url: "https://www.sportsdirect.com/sale/mens", checked: "2026-12-07" },
+  { title: "Sale up to 50% off", brand: "Dunelm", kind: "deals", category: "home", label: "Up to 50% off sale", url: "https://www.dunelm.com/category/sale/all-sale", checked: "2026-12-07" },
+  { title: "Up to 70% off Christmas deals", brand: "eBay UK", kind: "deals", category: "shopping", label: "Up to 70% off in eBay Deals", url: "https://www.ebay.co.uk/deals", checked: "2026-12-07" },
+  { title: "10% cashback on selected Canon lenses", brand: "Canon", kind: "deals", category: "tech", label: "10% cashback on Canon lenses", url: "https://www.canon.co.uk/offers/cashback/", until: "2027-01-27", checked: "2026-12-07" },
+  { title: "2027 1 Day Pass online from £34, save up to £29", brand: "Alton Towers", kind: "deals", category: "tickets", label: "From £34 online, save £29", url: "https://www.altontowers.com/tickets-passes/special-offers/", checked: "2026-12-07" },
+  { title: "Children under 90cm go free", brand: "Alton Towers", kind: "free", category: "tickets", label: "Under 90cm go free", url: "https://www.altontowers.com/tickets-passes/special-offers/", checked: "2026-12-07" },
+  { title: "Online Saver day ticket from £32, save up to 50%", brand: "LEGOLAND Windsor", kind: "deals", category: "tickets", label: "Save up to 50%, from £32", url: "https://www.legoland.co.uk/offers/tickets-offers/", checked: "2026-12-07" },
+  { title: "Day ticket plus Adventure Golf from £36", brand: "LEGOLAND Windsor", kind: "deals", category: "tickets", label: "Ticket + golf from £36", url: "https://www.legoland.co.uk/offers/tickets-offers/", checked: "2026-12-07" },
+  { title: "Children under 90cm go free", brand: "LEGOLAND Windsor", kind: "free", category: "tickets", label: "Under 90cm go free", url: "https://www.legoland.co.uk/offers/tickets-offers/", checked: "2026-12-07" },
+  { title: "Over 20% off day tickets booked in advance", brand: "Paultons Park", kind: "deals", category: "tickets", label: "Over 20% off in advance", url: "https://paultonspark.co.uk/blog/paultons-park-discounts-offers-and-vouchers", checked: "2026-12-07" },
+  { title: "Kids under 1m go free", brand: "Paultons Park", kind: "free", category: "tickets", label: "Kids under 1m go free", url: "https://paultonspark.co.uk/blog/paultons-park-discounts-offers-and-vouchers", checked: "2026-12-07" },
+  { title: "50% off second day tickets", brand: "Paultons Park", kind: "deals", category: "tickets", label: "50% off second day", url: "https://paultonspark.co.uk/blog/paultons-park-discounts-offers-and-vouchers", checked: "2026-12-07" },
+  { title: "All You Can Ride eTicket from £30 (price varies by date)", brand: "Blackpool Pleasure Beach", kind: "deals", category: "tickets", label: "From £30", url: "https://www.blackpoolpleasurebeach.com/opening-times-prices/", checked: "2026-12-07" },
 ];
 
 const DAY = 86400;

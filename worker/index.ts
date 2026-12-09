@@ -8,7 +8,7 @@ import { notifyAll, pushReady } from "./push";
 import { SEO_ROUTES, type SeoItem, seoCity, seoPath, seoTopic, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 
-export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; PIXABAY_KEY?: string;
+export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; PIXABAY_KEY?: string; PIXABAY_VIDEO_KEY?: string;
   TICKTS_ON?: string;
   OVERPASS_URL?: string;
   SENTRY_DSN?: string;
@@ -330,7 +330,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           }
           return { ok: true, pick: best, status: 200 };
         };
-        if (url.searchParams.get("debug") === "1") return json(env.PIXABAY_KEY ? await findPixabay() : await find());
+        if (url.searchParams.get("debug") === "1") return json({ pixabayKeySeen: !!env.PIXABAY_KEY, pixabayVideoKeySeen: !!env.PIXABAY_VIDEO_KEY, ...(env.PIXABAY_KEY ? await findPixabay() : await find()) });
         const ck = env.PIXABAY_KEY ? "px:" + q : q;
         let row = await env.DB.prepare("SELECT src,at FROM photo_cache WHERE q=?").bind(ck).first<{ src: string; at: number }>();
         if (!row || (!row.src && now() - row.at > 86400 * 3)) {

@@ -152,6 +152,8 @@ export function photoAsk(i: { title: string; placeName?: string | null; category
   const name = `${i.title} ${i.placeName ?? ""}`;
   const q = SEM.find(([re]) => re.test(name))?.[1] ?? (i.category === "food" ? "restaurant dining table" : "");
   const chain = ["food", "supermarket", "tickets", "fashion", "beauty", "home"].includes(i.category);
-  const b = chain ? (i.placeName ?? "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(w => w && !CITY.has(w)).slice(0, 2).join(" ") : "";
+  // The place's own photo is only asked for when its name carries a town ("Palace Pier Brighton"), so a shop in another town is never shown.
+  const w = (i.placeName ?? "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean).filter((x, k, a) => a.indexOf(x) === k);
+  const b = chain && w.some(x => CITY.has(x)) ? w.slice(0, 3).join(" ") : "";
   return q || b.length >= 3 ? { q, b } : undefined;
 }

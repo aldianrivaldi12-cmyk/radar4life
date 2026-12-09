@@ -316,7 +316,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           let best: Pick | null = null, bestRank = 9;
           for (const pg of Object.values(d.query?.pages ?? {})) {
             const ii = pg.imageinfo?.[0]; if (!ii?.thumburl || ii.mime !== "image/jpeg" || ii.width < ii.height * 1.1 || ii.width < 900) continue;
-            if (must) { const t = (pg.title ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " "); if (!must.every(w => t.includes(w))) continue; }
+            if (must) { const t = (pg.title ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " "); if (!must.every(w => t.includes(w)) || /\b(car|cars|motor|motortreff|aerial|luftaufnahme|map|logo|plan)\b/.test(t)) continue; }
             const lic = ii.extmetadata?.LicenseShortName?.value ?? "";
             const rank = /^(CC0|Public domain|PD)/i.test(lic) ? 0 : /^CC BY(-SA)? [234]\.0|^CC BY(-SA)? 4\.0/i.test(lic) ? 1 : 9;
             if (rank >= 9 || rank >= bestRank) continue;

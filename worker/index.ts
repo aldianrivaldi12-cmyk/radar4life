@@ -357,6 +357,36 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         if (!img.ok || !(img.headers.get("content-type") ?? "").startsWith("image/")) return json({ error: "Not found" }, 404);
         return new Response(img.body, { headers: { "content-type": img.headers.get("content-type")!, "cache-control": "public, max-age=2592000" } });
       }
+      if (p === "/api/video" && req.method === "GET" && env.PIXABAY_VIDEO_KEY) {
+        // A short free Pixabay clip for a banner, found once, remembered, and served through this Worker (never hotlinked).
+        const q = (url.searchParams.get("q") ?? "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+        if (q.length < 3) return json({ error: "Not found" }, 404);
+        const key = "v:" + q;
+        let row = await env.DB.prepare("SELECT src,at FROM photo_cache WHERE q=?").bind(key).first<{ src: string; at: number }>();
+        if (!row || (!row.src && now() - row.at > 86400 * 3)) {
+          let src = "", ok = false;
+          try {
+            const r = await fetch(`https://pixabay.com/api/videos/?key=${encodeURIComponent(env.PIXABAY_VIDEO_KEY)}&q=${encodeURIComponent(q)}&safesearch=true&per_page=5&order=popular`);
+            if (r.ok) {
+              ok = true;
+              const d = (await r.json()) as { hits?: { user?: string; pageURL?: string; duration?: number; videos?: Record<string, { url?: string; size?: number }> }[] };
+              const h = d.hits?.find(x => x.videos?.tiny?.url && (x.duration ?? 0) <= 40);
+              if (h) src = JSON.stringify({ u: h.videos!.tiny!.url!, a: (h.user ?? "Pixabay user").slice(0, 60), l: "Pixabay Content Licence", p: h.pageURL ?? "https://pixabay.com" });
+            }
+          } catch { /* the banner keeps its photo */ }
+          if (ok) await env.DB.prepare("INSERT OR REPLACE INTO photo_cache (q,src,at) VALUES (?,?,?)").bind(key, src, now()).run();
+          row = { src, at: now() };
+        }
+        if (!row.src) return json({ error: "Not found" }, 404);
+        const pick = JSON.parse(row.src) as { u: string; a: string; l: string; p: string };
+        if (url.searchParams.get("debug") === "1") return json(pick);
+        const range = req.headers.get("range");
+        const v = await fetch(pick.u, { headers: range ? { range } : {} });
+        if (!v.ok && v.status !== 206) return json({ error: "Not found" }, 404);
+        const h = new Headers({ "content-type": "video/mp4", "cache-control": "public, max-age=2592000", "accept-ranges": "bytes" });
+        for (const k of ["content-length", "content-range"]) { const x = v.headers.get(k); if (x) h.set(k, x); }
+        return new Response(v.body, { status: v.status, headers: h });
+      }
       if ((p === "/api/hit" || p === "/api/out") && req.method === "POST") {
         // Counts only: one number per day per page (or per offer source). No cookie, no IP address, no device code.
         if (/bot|crawl|spider|headless|preview/i.test(req.headers.get("user-agent") ?? "")) return json({ ok: true });

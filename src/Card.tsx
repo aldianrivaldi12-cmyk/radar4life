@@ -7,7 +7,7 @@ import { shareOffer } from "./share";
 import { LiveLeft } from "./live";
 import { bump as likeCat } from "./smart";
 import { openState } from "./hours";
-import { CAT_TONE, colorFor, isNamed, kindOf, photoQuery, stockFor } from "./topics";
+import { CAT_TONE, KIND_PHOTOS, colorFor, kindOf, photoAsk, stockFor } from "./topics";
 
 // Card density: "Compact" fits more offers on a phone screen. Kept on this device only.
 const readDense = () => { try { return localStorage.getItem("r4l_dense") === "1"; } catch { return false; } };
@@ -92,8 +92,8 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const stock = !real && !item.online && allowArt ? stockFor(kind, item.category, item.id, `${item.title} ${item.placeName ?? ""}`) : undefined;
   const [stockBad, setStockBad] = useState(false);
   const [dynBad, setDynBad] = useState(false);
-  const pq = photoQuery(item.title);
-  const dyn = stock && pq && !dynBad && !isNamed(kind, `${item.title} ${item.placeName ?? ""}`) ? `/api/photo?q=${encodeURIComponent(pq)}` : undefined;
+  const ask = !KIND_PHOTOS[kind] ? photoAsk(item) : undefined;
+  const dyn = stock && ask && !dynBad ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}` : undefined;
   const art = dyn ?? (stock && !stockBad ? stock : undefined);
   const photo = real || !!art;
   const [credit, setCredit] = useState<{ by: string; license: string; page: string } | null>(null);

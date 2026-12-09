@@ -301,27 +301,22 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       const authRes = await handleAuth(req, env, url);
       if (authRes) return authRes;
       if (p === "/api/photo" && req.method === "GET") {
-        // A free Wikimedia Commons photo (public domain, CC0, CC BY or CC BY-SA) that matches a few words of an offer's name, found once and remembered with its credit.
-        const q = (url.searchParams.get("q") ?? "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
-        if (q.length < 3) return json({ error: "Not found" }, 404);
+        // A free photo that matches an offer. First the place's own photo from Wikimedia Commons (only when the file name carries the place name), then a Pixabay photo for what the offer is, then any Commons photo. Found once, remembered with its credit.
+        const clean = (v: string, n: number) => v.toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+        const q = clean(url.searchParams.get("q") ?? "", 40), brand = clean(url.searchParams.get("b") ?? "", 40);
+        if (q.length < 3 && brand.length < 3) return json({ error: "Not found" }, 404);
         const UA = { "User-Agent": "Radar4Life/1.0 (https://radar4life.com; hello@radar4life.com)" };
         type Pick = { u: string; a: string; l: string; p: string };
-        const findPixabay = async (): Promise<{ ok: boolean; pick: Pick | null; status: number }> => {
-          // Pixabay (free key): photos are cached by us and served through this Worker, never hotlinked.
-          const r = await fetch(`https://pixabay.com/api/?key=${encodeURIComponent(env.PIXABAY_KEY!)}&q=${encodeURIComponent(q)}&image_type=photo&orientation=horizontal&safesearch=true&min_width=640&per_page=5&order=popular`, { headers: UA });
-          if (!r.ok) return { ok: false, pick: null, status: r.status };
-          const d = (await r.json()) as { hits?: { webformatURL?: string; user?: string; pageURL?: string }[] };
-          const h = d.hits?.find((x) => x.webformatURL);
-          return { ok: true, pick: h ? { u: h.webformatURL!, a: (h.user ?? "Pixabay user").slice(0, 60), l: "Pixabay Content Licence", p: h.pageURL ?? "https://pixabay.com" } : null, status: 200 };
-        };
-        const find = async (): Promise<{ ok: boolean; pick: Pick | null; status: number }> => {
-          const api = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=${encodeURIComponent("filetype:bitmap " + q)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640`;
+        type Found = { ok: boolean; pick: Pick | null; status: number };
+        const commons = async (term: string, must?: string[]): Promise<Found> => {
+          const api = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=${encodeURIComponent("filetype:bitmap " + term)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640`;
           const r = await fetch(api, { headers: UA });
           if (!r.ok) return { ok: false, pick: null, status: r.status };
-          const d = (await r.json()) as { query?: { pages?: Record<string, { imageinfo?: { thumburl?: string; descriptionurl?: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value?: string }> }[] }> } };
+          const d = (await r.json()) as { query?: { pages?: Record<string, { title?: string; imageinfo?: { thumburl?: string; descriptionurl?: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value?: string }> }[] }> } };
           let best: Pick | null = null, bestRank = 9;
           for (const pg of Object.values(d.query?.pages ?? {})) {
             const ii = pg.imageinfo?.[0]; if (!ii?.thumburl || ii.mime !== "image/jpeg" || ii.width < ii.height * 1.1 || ii.width < 900) continue;
+            if (must) { const t = (pg.title ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " "); if (!must.every(w => t.includes(w))) continue; }
             const lic = ii.extmetadata?.LicenseShortName?.value ?? "";
             const rank = /^(CC0|Public domain|PD)/i.test(lic) ? 0 : /^CC BY(-SA)? [234]\.0|^CC BY(-SA)? 4\.0/i.test(lic) ? 1 : 9;
             if (rank >= 9 || rank >= bestRank) continue;
@@ -330,19 +325,33 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           }
           return { ok: true, pick: best, status: 200 };
         };
-        if (url.searchParams.get("debug") === "1") return json({ pixabayKeySeen: !!env.PIXABAY_KEY, pixabayVideoKeySeen: !!env.PIXABAY_VIDEO_KEY, ...(env.PIXABAY_KEY ? await findPixabay() : await find()) });
-        const ck = env.PIXABAY_KEY ? "px:" + q : q;
-        let row = await env.DB.prepare("SELECT src,at FROM photo_cache WHERE q=?").bind(ck).first<{ src: string; at: number }>();
-        if (!row || (!row.src && now() - row.at > 86400 * 3)) {
-          let got: { ok: boolean; pick: Pick | null } = { ok: false, pick: null };
-          if (env.PIXABAY_KEY) { try { got = await findPixabay(); } catch { /* fall back to Commons */ } }
-          if (!got.pick) { try { got = await find(); } catch { /* Commons can be down; the card then keeps its stock photo */ } }
-          const src = got.pick ? JSON.stringify(got.pick) : "";
-          if (got.ok) await env.DB.prepare("INSERT OR REPLACE INTO photo_cache (q,src,at) VALUES (?,?,?)").bind(ck, src, now()).run();
-          row = { src, at: now() };
-        }
-        if (!row.src) return json({ error: "Not found" }, 404);
-        const pick = JSON.parse(row.src) as Pick;
+        const pixabay = async (term: string): Promise<Found> => {
+          // Pixabay (free key): photos are cached by us and served through this Worker, never hotlinked.
+          const r = await fetch(`https://pixabay.com/api/?key=${encodeURIComponent(env.PIXABAY_KEY!)}&q=${encodeURIComponent(term)}&image_type=photo&orientation=horizontal&safesearch=true&min_width=640&per_page=5&order=popular`, { headers: UA });
+          if (!r.ok) return { ok: false, pick: null, status: r.status };
+          const d = (await r.json()) as { hits?: { webformatURL?: string; user?: string; pageURL?: string }[] };
+          const h = d.hits?.find((x) => x.webformatURL);
+          return { ok: true, pick: h ? { u: h.webformatURL!, a: (h.user ?? "Pixabay user").slice(0, 60), l: "Pixabay Content Licence", p: h.pageURL ?? "https://pixabay.com" } : null, status: 200 };
+        };
+        const byTerm = async (): Promise<Found> => {
+          if (env.PIXABAY_KEY && q) { try { const f = await pixabay(q); if (f.pick) return f; } catch { /* fall back to Commons */ } }
+          return q ? commons(q) : { ok: true, pick: null, status: 200 };
+        };
+        const byBrand = async (): Promise<Found> => commons(brand, brand.split(" ").filter(w => w.length > 1));
+        if (url.searchParams.get("debug") === "1") return json({ pixabayKeySeen: !!env.PIXABAY_KEY, brand: brand ? await byBrand() : null, term: await byTerm() });
+        const cached = async (key: string, finder: () => Promise<Found>): Promise<Pick | null> => {
+          let row = await env.DB.prepare("SELECT src,at FROM photo_cache WHERE q=?").bind(key).first<{ src: string; at: number }>();
+          if (!row || (!row.src && now() - row.at > 86400 * 3)) {
+            let got: Found = { ok: false, pick: null, status: 0 };
+            try { got = await finder(); } catch { /* a source can be down; the card then keeps its stock photo */ }
+            const src = got.pick ? JSON.stringify(got.pick) : "";
+            if (got.ok) await env.DB.prepare("INSERT OR REPLACE INTO photo_cache (q,src,at) VALUES (?,?,?)").bind(key, src, now()).run();
+            row = { src, at: now() };
+          }
+          return row.src ? (JSON.parse(row.src) as Pick) : null;
+        };
+        const pick = (brand.length >= 3 ? await cached("b:" + brand, byBrand) : null) ?? (q ? await cached((env.PIXABAY_KEY ? "px:" : "") + q, byTerm) : null);
+        if (!pick) return json({ error: "Not found" }, 404);
         if (url.searchParams.get("meta") === "1") return json({ by: pick.a, license: pick.l, page: pick.p });
         const img = await fetch(pick.u, { headers: UA });
         if (!img.ok || !(img.headers.get("content-type") ?? "").startsWith("image/")) return json({ error: "Not found" }, 404);

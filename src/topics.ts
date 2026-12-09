@@ -130,3 +130,28 @@ export function photoQuery(title: string): string {
   const w = title.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z ]/g, " ").split(/\s+/).filter(x => x.length > 2 && !STOP.has(x));
   return w.slice(0, 2).join(" ");
 }
+
+// What an offer is really about, as a short photo search (checked before the keyword photos, so "Christmas Starter and Main" at a pizza restaurant shows pizza, not Santa).
+const SEM: [RegExp, string][] = [
+  [/pizzaexpress|pizza express|pizza/i, "pizza restaurant"], [/zizzi|bella italia|ask italian|prezzo|carluccio|italian/i, "italian restaurant dining"],
+  [/honest burger|burger/i, "burger restaurant"], [/las iguanas|cocktail/i, "cocktail bar"],
+  [/gail|bakery|flour pot|pret\b|costa|cafe|café|coffee/i, "bakery cafe coffee"],
+  [/restaurant|menu|dine in|dining|lunch|dinner|brunch|kids eat free|food and drink|set menu/i, "restaurant dining table"],
+  [/waitrose|m&s|marks|iceland|tesco|sainsbury|aldi|lidl|co-op|supermarket|meal deal|foodhall/i, "supermarket aisle"],
+  [/superdrug|nails|beauty/i, "nail polish beauty products"], [/sea ?life|aquarium/i, "aquarium fish tank"],
+  [/palace pier|\bpier\b/i, "seaside pier amusement"], [/i360|observation/i, "observation tower view"],
+  [/swim|lane swim/i, "swimming pool lanes"], [/badminton/i, "badminton court"], [/pickleball/i, "pickleball court"], [/rugby/i, "rugby players"],
+  [/gym|circuits|fitness/i, "gym weights fitness"], [/carol|choir|church/i, "church choir candles"], [/record fair|vinyl/i, "vinyl records"],
+  [/sports direct|trainers/i, "running shoes"], [/dome|theatre|musical/i, "theatre stage red seats"],
+  [/gallery|exhibition|art centre|fine art|whitewall|art in the/i, "art gallery"], [/museum|heritage centre/i, "museum exhibition"],
+  [/mince pies|christmas fair|crafts?/i, "christmas market crafts"],
+];
+const CITY = new Set("brighton hove london lewes worthing shoreham eastbourne crawley woking winchester sevenoaks otford".split(" "));
+// The photo search for a card: [what it is, the place's own name (for its real photo)], or none when nothing says what it is.
+export function photoAsk(i: { title: string; placeName?: string | null; category: string }): { q: string; b: string } | undefined {
+  const name = `${i.title} ${i.placeName ?? ""}`;
+  const q = SEM.find(([re]) => re.test(name))?.[1] ?? (i.category === "food" ? "restaurant dining table" : "");
+  const chain = ["food", "supermarket", "tickets", "fashion", "beauty", "home"].includes(i.category);
+  const b = chain ? (i.placeName ?? "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(w => w && !CITY.has(w)).slice(0, 2).join(" ") : "";
+  return q || b.length >= 3 ? { q, b } : undefined;
+}

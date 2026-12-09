@@ -149,12 +149,13 @@ const SEM: [RegExp, string][] = [
 ];
 const CITY = new Set("brighton hove london lewes worthing shoreham eastbourne crawley woking winchester sevenoaks otford".split(" "));
 // The photo search for a card: [what it is, the place's own name (for its real photo)], or none when nothing says what it is.
-export function photoAsk(i: { title: string; placeName?: string | null; category: string }): { q: string; b: string } | undefined {
+const KIND_Q: Record<string, string> = { "Book swap": "little free library books", Museum: "museum exhibition", Gallery: "art gallery", Library: "library bookshelves", "Community fridge": "community fridge food sharing", "Give box": "donation box charity", "Free shop": "charity shop clothes", Volunteering: "volunteers community garden" };
+export function photoAsk(i: { id: number; title: string; placeName?: string | null; category: string }, kind = ""): { q: string; b: string; n: number } | undefined {
   const name = `${i.title} ${i.placeName ?? ""}`;
-  const q = SEM.find(([re]) => re.test(name))?.[1] ?? (i.category === "food" ? "restaurant dining table" : "");
+  const q = KIND_Q[kind] ?? SEM.find(([re]) => re.test(name))?.[1] ?? (i.category === "food" ? "restaurant dining table" : "");
   const chain = ["food", "supermarket", "tickets", "fashion", "beauty", "home"].includes(i.category);
   // The place's own photo is only asked for when its name carries a town ("Palace Pier Brighton"), so a shop in another town is never shown.
   const w = (i.placeName ?? "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean).filter((x, k, a) => a.indexOf(x) === k);
   const b = chain && w.some(x => CITY.has(x)) ? w.slice(0, 3).join(" ") : "";
-  return q || b.length >= 3 ? { q, b } : undefined;
+  return q || b.length >= 3 ? { q, b, n: Math.abs(i.id) } : undefined;
 }

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { type Item, formatAgo, formatStart, navigate, confirmValid, useConfirmed, trackOut, tripFor, wantTrip } from "./lib";
 import { useAccount, vote } from "./account";
-import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2 } from "lucide-react";
+import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2, Globe, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { shareOffer } from "./share";
 import { LiveLeft } from "./live";
 import { bump as likeCat } from "./smart";
 import { openState } from "./hours";
-import { CAT_TONE, KIND_PHOTOS, colorFor, kindOf, photoAsk, stockFor } from "./topics";
+import { CAT_TONE, colorFor, kindOf, photoAsk, stockFor } from "./topics";
 
 // Card density: "Compact" fits more offers on a phone screen. Kept on this device only.
 const readDense = () => { try { return localStorage.getItem("r4l_dense") === "1"; } catch { return false; } };
@@ -91,9 +91,11 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const [cb, ci, ca] = colorFor(kind, item.category);
   const stock = !real && !item.online && allowArt ? stockFor(kind, item.category, item.id, `${item.title} ${item.placeName ?? ""}`) : undefined;
   const [stockBad, setStockBad] = useState(false);
+  // The place's own website, or the official offer page; never the map data page it was found on.
+  const site = item.website ?? (item.sourceUrl && !/openstreetmap\.org/.test(item.sourceUrl) ? item.sourceUrl : null);
   const [dynBad, setDynBad] = useState(false);
-  const ask = !KIND_PHOTOS[kind] ? photoAsk(item) : undefined;
-  const dyn = stock && ask && !dynBad ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}` : undefined;
+  const ask = photoAsk(item, kind);
+  const dyn = stock && ask && !dynBad ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}&n=${ask.n}` : undefined;
   const art = dyn ?? (stock && !stockBad ? stock : undefined);
   const photo = real || !!art;
   const [credit, setCredit] = useState<{ by: string; license: string; page: string } | null>(null);
@@ -159,7 +161,8 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
         {open && <>
         <div className="o3act">
           {!item.online && <a className="o3main" href={`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`} target="_blank" rel="noopener noreferrer"><Navigation size={15} aria-hidden="true" /> Directions</a>}
-          {item.sponsored && !item.online && item.website && <a className="o3dir" onClick={() => trackOut(item.source)} href={item.website} target="_blank" rel="sponsored noopener noreferrer">Website</a>}
+          {!item.online && site && <a className="o3dir" onClick={() => trackOut(item.source)} href={site} target="_blank" rel={item.sponsored ? "sponsored noopener noreferrer" : "noopener noreferrer nofollow"}><Globe size={15} aria-hidden="true" /> Website</a>}
+          {!item.online && !site && <a className="o3dir" href={`https://www.google.com/search?q=${encodeURIComponent(`${item.placeName ?? item.title} ${item.postcode ?? ""}`.trim())}`} target="_blank" rel="noopener noreferrer nofollow"><Search size={15} aria-hidden="true" /> Search online</a>}
           {item.online && item.sourceUrl && <a className="o3main" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
         </div>
         {hrs && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
@@ -182,7 +185,6 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
         {confirmedN > 0 && <div className="trust">{confirmedN} {confirmedN === 1 ? "person" : "people"} said it is still valid</div>}
         {voteErr && <div className="trust" role="alert">{voteErr}</div>}
         <div className="acts">
-          {!item.online && item.website && <a className="web" href={item.website} target="_blank" rel="noopener noreferrer nofollow">Visit website</a>}
           <button className="ghost" onClick={() => { shareOffer(item, now).catch(() => { /* share cancelled or unsupported */ }); }} aria-label="Share this offer"><Share2 size={15} /> Share to Stories</button>
           <button className="ghost" disabled={iConfirmed || reported} onClick={sayValid}>{iConfirmed ? "Thanks" : "Still valid?"}</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>

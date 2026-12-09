@@ -333,6 +333,13 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           const h = d.hits?.find((x) => x.webformatURL);
           return { ok: true, pick: h ? { u: h.webformatURL!, a: (h.user ?? "Pixabay user").slice(0, 60), l: "Pixabay Content Licence", p: h.pageURL ?? "https://pixabay.com" } : null, status: 200 };
         };
+        const pixabayList = async (term: string): Promise<{ ok: boolean; list: Pick[] }> => {
+          // Up to 20 photos for one search, kept together so cards that share a search can show different ones with one lookup.
+          const r = await fetch(`https://pixabay.com/api/?key=${encodeURIComponent(env.PIXABAY_KEY!)}&q=${encodeURIComponent(term)}&image_type=photo&orientation=horizontal&safesearch=true&min_width=640&per_page=20&order=popular`, { headers: UA });
+          if (!r.ok) return { ok: false, list: [] };
+          const d = (await r.json()) as { hits?: { webformatURL?: string; user?: string; pageURL?: string }[] };
+          return { ok: true, list: (d.hits ?? []).filter(x => x.webformatURL).map(h => ({ u: h.webformatURL!, a: (h.user ?? "Pixabay user").slice(0, 60), l: "Pixabay Content Licence", p: h.pageURL ?? "https://pixabay.com" })) };
+        };
         const byTerm = async (): Promise<Found> => {
           if (env.PIXABAY_KEY && q) { try { const f = await pixabay(q); if (f.pick) return f; } catch { /* fall back to Commons */ } }
           return q ? commons(q) : { ok: true, pick: null, status: 200 };
@@ -350,7 +357,20 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           }
           return row.src ? (JSON.parse(row.src) as Pick) : null;
         };
-        const pick = (brand.length >= 3 ? await cached("b:" + brand, byBrand) : null) ?? (q ? await cached((env.PIXABAY_KEY ? "px:" : "") + q, byTerm) : null);
+        const cachedList = async (key: string, term: string): Promise<Pick[]> => {
+          let row = await env.DB.prepare("SELECT src,at FROM photo_cache WHERE q=?").bind(key).first<{ src: string; at: number }>();
+          if (!row || (row.src === "[]" && now() - row.at > 86400 * 3)) {
+            let got: { ok: boolean; list: Pick[] } = { ok: false, list: [] };
+            try { got = await pixabayList(term); } catch { /* the card keeps its stock photo */ }
+            if (got.ok) await env.DB.prepare("INSERT OR REPLACE INTO photo_cache (q,src,at) VALUES (?,?,?)").bind(key, JSON.stringify(got.list), now()).run();
+            row = { src: JSON.stringify(got.list), at: now() };
+          }
+          try { return JSON.parse(row.src) as Pick[]; } catch { return []; }
+        };
+        const n = Math.max(0, parseInt(url.searchParams.get("n") ?? "0", 10) || 0);
+        let pick: Pick | null = brand.length >= 3 ? await cached("b:" + brand, byBrand) : null;
+        if (!pick && q && env.PIXABAY_KEY) { const list = await cachedList("pxl:" + q, q); if (list.length) pick = list[n % list.length]; }
+        if (!pick && q) pick = await cached(q, async () => (q ? commons(q) : { ok: true, pick: null, status: 200 }));
         if (!pick) return json({ error: "Not found" }, 404);
         if (url.searchParams.get("meta") === "1") return json({ by: pick.a, license: pick.l, page: pick.p });
         const img = await fetch(pick.u, { headers: UA });

@@ -8,7 +8,7 @@ import { notifyAll, pushReady } from "./push";
 import { SEO_ROUTES, type SeoItem, seoCity, seoPath, seoTopic, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 
-export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string;
+export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; PIXABAY_KEY?: string;
   TICKTS_ON?: string;
   OVERPASS_URL?: string;
   SENTRY_DSN?: string;
@@ -306,6 +306,14 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         if (q.length < 3) return json({ error: "Not found" }, 404);
         const UA = { "User-Agent": "Radar4Life/1.0 (https://radar4life.com; hello@radar4life.com)" };
         type Pick = { u: string; a: string; l: string; p: string };
+        const findPixabay = async (): Promise<{ ok: boolean; pick: Pick | null; status: number }> => {
+          // Pixabay (free key): photos are cached by us and served through this Worker, never hotlinked.
+          const r = await fetch(`https://pixabay.com/api/?key=${encodeURIComponent(env.PIXABAY_KEY!)}&q=${encodeURIComponent(q)}&image_type=photo&orientation=horizontal&safesearch=true&min_width=640&per_page=5&order=popular`, { headers: UA });
+          if (!r.ok) return { ok: false, pick: null, status: r.status };
+          const d = (await r.json()) as { hits?: { webformatURL?: string; user?: string; pageURL?: string }[] };
+          const h = d.hits?.find((x) => x.webformatURL);
+          return { ok: true, pick: h ? { u: h.webformatURL!, a: (h.user ?? "Pixabay user").slice(0, 60), l: "Pixabay Content Licence", p: h.pageURL ?? "https://pixabay.com" } : null, status: 200 };
+        };
         const find = async (): Promise<{ ok: boolean; pick: Pick | null; status: number }> => {
           const api = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=${encodeURIComponent("filetype:bitmap " + q)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640`;
           const r = await fetch(api, { headers: UA });
@@ -322,13 +330,15 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           }
           return { ok: true, pick: best, status: 200 };
         };
-        if (url.searchParams.get("debug") === "1") return json(await find());
-        let row = await env.DB.prepare("SELECT src,at FROM photo_cache WHERE q=?").bind(q).first<{ src: string; at: number }>();
+        if (url.searchParams.get("debug") === "1") return json(env.PIXABAY_KEY ? await findPixabay() : await find());
+        const ck = env.PIXABAY_KEY ? "px:" + q : q;
+        let row = await env.DB.prepare("SELECT src,at FROM photo_cache WHERE q=?").bind(ck).first<{ src: string; at: number }>();
         if (!row || (!row.src && now() - row.at > 86400 * 3)) {
           let got: { ok: boolean; pick: Pick | null } = { ok: false, pick: null };
-          try { got = await find(); } catch { /* Commons can be down; the card then keeps its stock photo */ }
+          if (env.PIXABAY_KEY) { try { got = await findPixabay(); } catch { /* fall back to Commons */ } }
+          if (!got.pick) { try { got = await find(); } catch { /* Commons can be down; the card then keeps its stock photo */ } }
           const src = got.pick ? JSON.stringify(got.pick) : "";
-          if (got.ok) await env.DB.prepare("INSERT OR REPLACE INTO photo_cache (q,src,at) VALUES (?,?,?)").bind(q, src, now()).run();
+          if (got.ok) await env.DB.prepare("INSERT OR REPLACE INTO photo_cache (q,src,at) VALUES (?,?,?)").bind(ck, src, now()).run();
           row = { src, at: now() };
         }
         if (!row.src) return json({ error: "Not found" }, 404);

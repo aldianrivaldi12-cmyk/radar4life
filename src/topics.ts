@@ -141,6 +141,7 @@ const SEM: [RegExp, string][] = [
   [/superdrug|nails|beauty/i, "nail polish beauty products"], [/sea ?life|aquarium/i, "aquarium fish tank"],
   [/palace pier|\bpier\b/i, "seaside pier amusement"], [/i360|observation/i, "observation tower view"],
   [/swim|lane swim/i, "swimming pool lanes"], [/badminton/i, "badminton court"], [/pickleball/i, "pickleball court"], [/rugby/i, "rugby players"],
+  [/quintet|brass|orchestra|chamber|concert|gig\b|live music|saturday sessions/i, "orchestra concert hall"],
   [/gym|circuits|fitness/i, "gym weights fitness"], [/carol|choir|church/i, "church choir candles"], [/record fair|vinyl/i, "vinyl records"],
   [/sports direct|trainers/i, "running shoes"], [/dome|theatre|musical/i, "theatre stage red seats"],
   [/gallery|exhibition|art centre|fine art|whitewall|art in the/i, "art gallery"], [/museum|heritage centre/i, "museum exhibition"],

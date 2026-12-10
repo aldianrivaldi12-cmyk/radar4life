@@ -63,7 +63,7 @@ const ROWS: Row[] = [
   { title: "Winter Fuel Payment: £100 to £300", brand: "GOV.UK", kind: "deals", category: "bills", label: "£100-£300", url: "https://www.gov.uk/winter-fuel-payment", checked: "2026-12-05" },
   { title: "Council Tax Reduction: up to 100% off", brand: "GOV.UK", kind: "deals", category: "bills", label: "Up to 100% off", url: "https://www.gov.uk/apply-council-tax-reduction", checked: "2026-12-05" },
   { title: "Help to Save: 50p bonus per £1 saved", brand: "GOV.UK", kind: "deals", category: "bills", label: "50p per £1 saved", url: "https://www.gov.uk/get-help-savings-low-income", checked: "2026-12-05" },
-  { title: "Virgin Media social tariff broadband", brand: "Virgin Media", kind: "deals", category: "bills", label: "From £12.50/month", url: "https://www.virginmedia.com/broadband", checked: "2026-12-05", days: 7 },
+  { title: "Virgin Media social tariff broadband", brand: "Virgin Media", kind: "deals", category: "bills", label: "From £12.50/month", url: "https://www.virginmedia.com/broadband/low-income-families", checked: "2026-12-10", days: 14 },
   { title: "BT Home Essentials low-cost broadband", brand: "BT", kind: "deals", category: "bills", label: "From £16.50/month", url: "https://www.bt.com/broadband/home-essentials", checked: "2026-12-05", days: 7 },
   { title: "Free TV licence at 75 on Pension Credit", brand: "TV Licensing", kind: "free", category: "bills", label: "Free", url: "https://www.tvlicensing.co.uk/types-and-costs/discounts-concessions", checked: "2026-12-05" },
   { title: "Save a third on train fares with a Railcard", brand: "Railcard", kind: "deals", category: "travel", label: "1/3 off rail fares", url: "https://www.railcard.co.uk/", checked: "2026-12-05" },

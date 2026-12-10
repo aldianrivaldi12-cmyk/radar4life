@@ -9,6 +9,7 @@ const TYPES: [string, string][] = [["", "All"], ["free", "Free"], ["events", "Ev
 const mapsLink = (i: Item) => `https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}`;
 // Free vector map (OpenStreetMap data served by OpenFreeMap: no key, commercial use allowed, credit shown on the map).
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
+maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs"); // the worker file must be served by us; Vite does not copy it for v6
 
 // A map to explore like Google Maps: search, filter chips, pins that merge into numbered bubbles, "Search this area" after you move,
 // a blue dot for you, and a card at the bottom with photo, time left, directions and website.

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Radar, Home, Globe, Bookmark, Compass, Sun, Moon, ChevronLeft } from "lucide-react";
+import { Radar, Home, Globe, Bookmark, Compass, Map as MapIcon, Sun, Moon, ChevronLeft } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
 import { cityFor, cityTopic, TOPIC_TEXT } from "./cities";
 import { HomePage } from "./Home";
@@ -25,7 +25,7 @@ function ThemeButton() {
 
 const MapPage = lazy(() => import("./MapPage").then(m => ({ default: m.MapPage })));
 
-const TABS = [["/", Home, "Home"], ["/radar", Radar, "Radar"], ["/explore", Compass, "Explore"], ["/online", Globe, "Online"], ["/saved", Bookmark, "Saved"]] as const;
+const TABS = [["/", Home, "Home"], ["/radar", Radar, "Radar"], ["/map", MapIcon, "Map"], ["/explore", Compass, "Explore"], ["/online", Globe, "Online"], ["/saved", Bookmark, "Saved"]] as const;
 
 export default function App() {
   const clean = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);

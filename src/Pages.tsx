@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { BellRing, Bookmark, Check, Globe, Map as MapIcon, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
+import { BellRing, Bookmark, Check, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
 import { Card, DensityToggle, artIds } from "./Card";
 import { PageHead } from "./PageHead";
 import { JoinBox } from "./Join";
@@ -185,7 +185,6 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           <button type="button" className="rLoc" onClick={() => setSheet(true)}><MapPin size={14} aria-hidden="true" />{loc.label} · {radius} mi</button>
         </div>
         <button type="button" className={"rIcon" + (showScope ? " on" : "")} onClick={flipScope} aria-pressed={showScope} aria-label={showScope ? "Hide radar" : "Show radar"}><RadarDisc n={list.length} on={showScope} /></button>
-        <button type="button" className="rFilter" onClick={() => navigate("/map")}><MapIcon size={17} aria-hidden="true" />Map</button>
         <button type="button" className="rFilter" onClick={() => setSheet(true)}><SlidersHorizontal size={17} aria-hidden="true" />Filter{nActive > 0 && <u>{nActive}</u>}</button>
       </div>
       {error && <div className="err">{error}</div>}

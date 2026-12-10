@@ -25,7 +25,7 @@ function ThemeButton() {
 }
 
 const loadMap = () => import("./MapPage").then(m => ({ default: m.MapPage }));
-if (typeof window !== "undefined") { const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 3000)); idle(() => { void loadMap(); fetch("https://tiles.openfreemap.org/styles/positron").then(r => r.json()).then(j => { const u = Object.values(j.sources ?? {}).map((x) => (x as { url?: string }).url).find(Boolean); if (u) void fetch(u); }).catch(() => { /* warm-up only */ }); }); }
+if (typeof window !== "undefined") { const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 3000)); idle(() => { void loadMap(); fetch("https://tiles.openfreemap.org/styles/bright").then(r => r.json()).then(j => { const u = Object.values(j.sources ?? {}).map((x) => (x as { url?: string }).url).find(Boolean); if (u) void fetch(u); }).catch(() => { /* warm-up only */ }); }); }
 const MapPage = lazy(loadMap); //() => import("./MapPage").then(m => ({ default: m.MapPage })));
 
 const TABS = [["/", Home, "Home"], ["/radar", Radar, "Radar"], ["/map", MapIcon, "Map"], ["/explore", Compass, "Explore"], ["/online", Globe, "Online"], ["/saved", Bookmark, "Saved"]] as const;

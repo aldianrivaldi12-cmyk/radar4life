@@ -309,7 +309,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         type Pick = { u: string; a: string; l: string; p: string };
         type Found = { ok: boolean; pick: Pick | null; status: number };
         const commons = async (term: string, must?: string[]): Promise<Found> => {
-          const api = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=${encodeURIComponent("filetype:bitmap " + term)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640`;
+          const api = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=${encodeURIComponent("filetype:bitmap " + term)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=420`;
           const r = await fetch(api, { headers: UA });
           if (!r.ok) return { ok: false, pick: null, status: r.status };
           const d = (await r.json()) as { query?: { pages?: Record<string, { title?: string; imageinfo?: { thumburl?: string; descriptionurl?: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value?: string }> }[] }> } };
@@ -373,7 +373,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         if (!pick && q) pick = await cached(q, async () => (q ? commons(q) : { ok: true, pick: null, status: 200 }));
         if (!pick) return json({ error: "Not found" }, 404);
         if (url.searchParams.get("meta") === "1") return json({ by: pick.a, license: pick.l, page: pick.p });
-        const img = await fetch(pick.u, { headers: UA });
+        const img = await fetch(pick.u.replace(/_640\.(jpg|jpeg)$/i, "_340.$1"), { headers: UA }); // Pixabay documents _340 as a smaller size of the same photo
         if (!img.ok || !(img.headers.get("content-type") ?? "").startsWith("image/")) return json({ error: "Not found" }, 404);
         return new Response(img.body, { headers: { "content-type": img.headers.get("content-type")!, "cache-control": "public, max-age=2592000" } });
       }

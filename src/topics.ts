@@ -76,7 +76,7 @@ POOL_IDS.food = POOL_IDS.supermarket; POOL_IDS.shopping = POOL_IDS.fashion; POOL
 const WORDS: [RegExp, string][] = [
   [/pizza/i, "1513104890138-7c749659a591"], [/cocktail/i, "1623408859815-22534357b3db"],
   [/coffee|cafe|café|gail|pret\b|costa|starbucks|flour pot|bakery/i, "1635902981695-4bb5b00f5713"],
-  [/puppy|dog|cat food|felix|pet\b|treats/i, "1714068691210-073dc52c6c1d"],
+  [/puppy|\bdogs?\b|cat food|felix|pet\b|treats/i, "1714068691210-073dc52c6c1d"],
   [/laptop|macbook|ipad|lenovo|computer|apple creator/i, "1496181133206-80ce9b88a853"],
   [/furniture|bookcase|sofa|billy|flooring|blind|bed\b|mattress/i, "1687180498602-5a1046defaa4"],
   [/trainer|shoe|clog|birkenstock|adidas|nike|sneaker|boots? /i, "1460353581641-37baddab0fa2"],
@@ -104,7 +104,7 @@ export function kindOf(i: { title: string; valueLabel: string; online: boolean; 
   if (/^free items$/i.test(v)) return /free ?shop/i.test(i.title) ? "Free shop" : "Give box";
   if (/^free to use$/i.test(v)) return "Library";
   if (/book/i.test(t)) return "Book swap";
-  if (/fridge|food/i.test(t)) return "Community fridge";
+  if (/fridge|free food|food (share|bank)/i.test(t)) return "Community fridge";
   if (/museum/i.test(t)) return "Museum";
   if (/galler/i.test(t)) return "Gallery";
   if (i.source === "goodgym") return "Volunteering";
@@ -152,15 +152,40 @@ const CITY = new Set("brighton hove london lewes worthing shoreham eastbourne cr
 const KIND_Q: Record<string, string> = { "Book swap": "little free library books", Museum: "museum exhibition", Gallery: "art gallery", Library: "library bookshelves", "Community fridge": "community fridge food sharing", "Give box": "donation box charity", "Free shop": "charity shop clothes", Volunteering: "volunteers community garden" };
 const ONLINE_Q: Record<string, string> = { supermarket: "supermarket shopping trolley", food: "fast food meal", fashion: "fashion clothing store", shopping: "shopping bags retail", tech: "laptop technology", home: "home interior living room", travel: "travel airport holiday", tickets: "tickets event crowd", bills: "household bills calculator", beauty: "beauty cosmetics makeup", entertainment: "entertainment movie night", freebies: "gift box present", family: "family fun", community: "community people", services: "customer service" };
 // The thing being sold ("Birkenstock Blair clog, save 40%" gives "clog"): the last plain word of the offer's first part.
+const TANGIBLE = /^(clogs?|boots?|treadmill|goal|wine|trainers?|shoes?|bookcase|sofa|laptops?|tv|headphones|jacket|coats?|dress|bed|mattress|toys?|bikes?|tent|watch|camera|printer|chocolate|coffee|tea|cheese|pizza|cake|beer|gin|whisky|perfume|vacuum|kettle|oven|fridge|chair|table|lamp|rug|towels?|duvet|pillows?)$/i;
 const productWord = (title: string): string => {
   const head = title.split(/,| save | off | from | for |£|\d+%/i)[0];
   title = head.split(/\s+/).filter(x => !/^[A-Z0-9]{4,}$/.test(x)).join(" "); // drop voucher codes such as GIFTWELL
   const w = title.toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(x => x.length > 3 && !STOP.has(x) && !/^(multibuy|clearance|saver|menu|meal|buy|extra|online|instore|store|rrp|only|more)$/.test(x));
-  return w[w.length - 1] ?? "";
+  const last = w[w.length - 1] ?? "";
+  return TANGIBLE.test(last) ? last : "";
 };
+// Brand or issuer to a picture of what they do (checked before generic words, so "Eurostar" never gets a random keyword).
+const BRAND_Q: [RegExp, string][] = [
+  [/waitrose|iceland|asda|tesco|sainsbury|lidl|aldi|morrisons|co-?op\b|m&s|marks/i, "supermarket aisle"],
+  [/eurostar|lner|scotrail|railcard|national rail|avanti|gwr|trainline|northern rail/i, "train station platform"],
+  [/flixbus|megabus|national express|coachcard|tfl\b|\bbus\b/i, "bus coach travel"],
+  [/royal albert hall|atg|theatre|odeon|picturehouse|cineworld|\bvue\b/i, "theatre stage red seats"],
+  [/alton towers|legoland|blackpool|pleasure beach|theme park/i, "theme park rollercoaster"],
+  [/gov\.uk|tv licens|council tax|dwp|hmrc|warm home|pension credit|help to save/i, "household bills calculator"],
+  [/librivox|gutenberg|storynory|standard ebooks|digitalbook|audiobook/i, "ebook reader books"],
+  [/spotify|apple music|deezer/i, "headphones music"],
+  [/\bapple\b|samsung|\bdell\b|\bhp\b|logitech|currys|lenovo|laptop/i, "laptop technology"],
+  [/\bo2\b|giffgaff|virgin media|vodafone|\bee\b|\bthree\b|\bsim\b|broadband/i, "smartphone mobile"],
+  [/starbucks|pret\b|costa|gail/i, "bakery cafe coffee"],
+  [/domino|pizza/i, "pizza restaurant"], [/kfc|mcdonald|burger king|subway|deliveroo|just eat|uber eats|nando/i, "fast food meal"],
+  [/superdrug|health & beauty|tena\b/i, "nail polish beauty products"],
+  [/puregym|\bgym\b|decathlon/i, "gym weights fitness"],
+  [/national trust|english heritage|historic/i, "country house garden"],
+  [/amazon|prime|parcel|royal mail/i, "parcel delivery boxes"],
+  [/too good to go|surprise bag/i, "bakery bread bag"], [/freegle|freecycle/i, "recycling reuse items"],
+  [/felix|purina|burns|pets? at home|dog|cat food/i, "dog cat pet food"], [/blinds/i, "window blinds"], [/loaf|sofa|furniture|ikea|b&m|dunelm/i, "home interior living room"],
+  [/\bnext\b(?! (week|month|year|day|to|door))|tk maxx|schuh|uniqlo|primark|h&m|clearance/i, "fashion clothing store"], [/hmv|vinyl/i, "vinyl records"],
+  [/waterstones|books?\b|paperback/i, "bookshop shelves"],
+];
 export function photoAsk(i: { id: number; title: string; placeName?: string | null; category: string; online?: boolean }, kind = ""): { q: string; b: string; n: number } | undefined {
   const name = `${i.title} ${i.placeName ?? ""}`;
-  const q = KIND_Q[kind] ?? SEM.find(([re]) => re.test(name))?.[1] ?? (i.online ? productWord(i.title) || ONLINE_Q[i.category] || "" : i.category === "food" ? "restaurant dining table" : ONLINE_Q[i.category] ?? "");
+  const q = KIND_Q[kind] ?? BRAND_Q.find(([re]) => re.test(`${i.placeName ?? ""} ${i.title}`))?.[1] ?? SEM.find(([re]) => re.test(name))?.[1] ?? (i.online ? productWord(i.title) || ONLINE_Q[i.category] || "" : i.category === "food" ? "restaurant dining table" : ONLINE_Q[i.category] ?? "");
   const chain = ["food", "supermarket", "tickets", "fashion", "beauty", "home"].includes(i.category);
   // The place's own photo is only asked for when its name carries a town ("Palace Pier Brighton"), so a shop in another town is never shown.
   const w = (i.placeName ?? "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean).filter((x, k, a) => a.indexOf(x) === k);

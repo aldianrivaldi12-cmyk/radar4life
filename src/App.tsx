@@ -7,6 +7,7 @@ import { LogoMark } from "./LogoMark";
 import { FuelPage } from "./Fuel";
 import { Onboarding } from "./Onboarding";
 import { ExplorePage } from "./Explore";
+import { IdeasPage } from "./Ideas";
 import { goBack, navigate, trackView, useLocation } from "./lib";
 import { AccountChip, AccountPage } from "./Account";
 import { AboutPage, ContactPage, HowPaidPage, InsightsPage, NewsletterPage, PrivacyPage, RightsPage, SubmitPage, TermsPage, VenuesPage } from "./Info";
@@ -49,13 +50,14 @@ export default function App() {
       <div className="brand">{showBack && <button type="button" className="backBtn" aria-label="Back" onClick={goBack}><ChevronLeft size={22} aria-hidden="true" /></button>}<LogoMark className="brandLogo" size={38} /><h1>Radar4Life</h1><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1}>
-      {path === "/" ? <HomePage geo={geo} />  : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
+      {path === "/" ? <HomePage geo={geo} />  : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/ideas" ? <IdeasPage /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
       </main>
       {path !== "/" && <Onboarding />}
       <footer className="foot">
         <button onClick={() => go("/submit")}>Add an offer</button><span>·</span>
         <button onClick={() => go("/free-help")}>Free help</button><span>·</span>
         <button onClick={() => go("/map")}>Map</button><span>·</span>
+        <button onClick={() => go("/ideas")}>Ideas</button><span>·</span>
         <button onClick={() => go("/alerts")}>Alerts</button><span>·</span>
         <button onClick={() => go("/venues")}>For venues</button><span>·</span>
         <button onClick={() => go("/newsletter")}>Weekly email</button><span>·</span>

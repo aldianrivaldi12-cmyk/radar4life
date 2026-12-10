@@ -39,6 +39,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS misses (day TEXT NOT NULL, q TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, q))`,
   `CREATE TABLE IF NOT EXISTS outs (day TEXT NOT NULL, source TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, source))`,
   `CREATE TABLE IF NOT EXISTS photo_cache (q TEXT PRIMARY KEY, src TEXT NOT NULL, at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS ideas (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', nick TEXT NOT NULL DEFAULT '', device_id TEXT NOT NULL, created_at INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS idea_votes (idea_id INTEGER NOT NULL, device_id TEXT NOT NULL, PRIMARY KEY (idea_id, device_id))`,
+  `CREATE TABLE IF NOT EXISTS idea_reports (idea_id INTEGER NOT NULL, device_id TEXT NOT NULL, PRIMARY KEY (idea_id, device_id))`,
   ...OA_SCHEMA,
   ...FUEL_SCHEMA,
   ...OFFICE_SCHEMA,
@@ -419,7 +422,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const day = new Date().toISOString().slice(0, 10);
         if (p === "/api/hit") {
           const raw = String(b.path ?? "").slice(0, 60).replace(/\/+$/, "") || "/";
-          const known = ["/", "/radar", "/explore", "/best", "/map", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", ...SEO_ROUTES];
+          const known = ["/", "/radar", "/explore", "/best", "/map", "/ideas", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", ...SEO_ROUTES];
           await env.DB.prepare("INSERT INTO hits (day,path,n) VALUES (?,?,1) ON CONFLICT(day,path) DO UPDATE SET n=n+1").bind(day, known.includes(raw) ? raw : "other").run();
         } else {
           const src = /^[a-z0-9_-]{1,30}$/.test(String(b.source ?? "")) ? String(b.source) : "other";
@@ -577,6 +580,39 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const b = (await readJson(req)) as { endpoint?: string };
         if (b.endpoint) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint=?").bind(String(b.endpoint)).run();
         return json({ ok: true });
+      }
+      if (p === "/api/ideas" && req.method === "GET") {
+        // Public ideas board: anonymous, no accounts. Newest or most voted first; reported ideas stay hidden.
+        const d = (url.searchParams.get("d") ?? "").slice(0, 64), top = url.searchParams.get("sort") !== "new";
+        const { results } = await env.DB.prepare(`SELECT i.id, i.title, i.body, i.nick, i.created_at AS at, (SELECT COUNT(*) FROM idea_votes v WHERE v.idea_id=i.id) AS votes, (SELECT COUNT(*) FROM idea_votes v WHERE v.idea_id=i.id AND v.device_id=?) AS mine FROM ideas i WHERE i.hidden=0 ORDER BY ${top ? "votes DESC, i.created_at DESC" : "i.created_at DESC"} LIMIT 80`).bind(d).all();
+        return json({ ideas: results });
+      }
+      if (p === "/api/ideas" && req.method === "POST") {
+        const b = (await readJson(req)) as { title?: string; body?: string; nick?: string; deviceId?: string };
+        const title = String(b.title ?? "").replace(/\s+/g, " ").trim(), body = String(b.body ?? "").replace(/[ \t]+/g, " ").trim(), nick = String(b.nick ?? "").replace(/\s+/g, " ").trim().slice(0, 20);
+        if (!b.deviceId || b.deviceId.length > 64) return json({ error: "Bad request" }, 400);
+        if (title.length < 6 || title.length > 90) return json({ error: "Give your idea a short title (6 to 90 characters)." }, 400);
+        if (body.length > 500) return json({ error: "Keep the details under 500 characters." }, 400);
+        if (/https?:|www\.|\w\.(com|co\.uk|net|org|io)\b|@\w|\+?\d[\d ]{8,}\d/i.test(`${title} ${body} ${nick}`)) return json({ error: "No links, emails or phone numbers, please." }, 400);
+        if (/\b(fuck|shit|cunt|bastard|bitch|wank|nigg|paki|slut|whore|retard)/i.test(`${title} ${body} ${nick}`)) return json({ error: "Please keep it friendly." }, 400);
+        const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM ideas WHERE device_id=? AND created_at>?").bind(b.deviceId, now() - 86400).first<{ n: number }>();
+        if ((recent?.n ?? 0) >= 3) return json({ error: "That is 3 ideas today. Come back tomorrow." }, 429);
+        const r = await env.DB.prepare("INSERT INTO ideas (title,body,nick,device_id,created_at) VALUES (?,?,?,?,?)").bind(title, body, nick, b.deviceId, now()).run();
+        return json({ ok: true, id: r.meta.last_row_id });
+      }
+      if ((p === "/api/ideas/vote" || p === "/api/ideas/report") && req.method === "POST") {
+        const b = (await readJson(req)) as { id?: number; deviceId?: string };
+        if (!b.id || !b.deviceId || b.deviceId.length > 64) return json({ error: "Bad request" }, 400);
+        if (p.endsWith("report")) {
+          await env.DB.prepare("INSERT OR IGNORE INTO idea_reports (idea_id,device_id) VALUES (?,?)").bind(b.id, b.deviceId).run();
+          await env.DB.prepare("UPDATE ideas SET hidden=1 WHERE id=? AND (SELECT COUNT(*) FROM idea_reports WHERE idea_id=?)>=3").bind(b.id, b.id).run();
+          return json({ ok: true });
+        }
+        const had = await env.DB.prepare("SELECT 1 AS x FROM idea_votes WHERE idea_id=? AND device_id=?").bind(b.id, b.deviceId).first();
+        if (had) await env.DB.prepare("DELETE FROM idea_votes WHERE idea_id=? AND device_id=?").bind(b.id, b.deviceId).run();
+        else await env.DB.prepare("INSERT OR IGNORE INTO idea_votes (idea_id,device_id) VALUES (?,?)").bind(b.id, b.deviceId).run();
+        const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM idea_votes WHERE idea_id=?").bind(b.id).first<{ n: number }>();
+        return json({ ok: true, votes: n?.n ?? 0, mine: had ? 0 : 1 });
       }
       if (p === "/api/report" && req.method === "POST") {
         const b = (await readJson(req)) as { itemId?: number; deviceId?: string };

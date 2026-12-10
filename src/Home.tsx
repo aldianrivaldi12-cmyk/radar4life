@@ -6,7 +6,8 @@ import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal
 import { useOffers } from "./Pages";
 import { charSvg } from "./chars";
 import { RIGHTS } from "./rights";
-import { type Item, type useLocation, DEFAULT_LOC, navigate, report, useNow, useRadius, useReported, useSaved } from "./lib";
+import { kindOf, photoAsk } from "./topics";
+import { type Item, type useLocation, DEFAULT_LOC, leftOf, navigate, report, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 type Geo = ReturnType<typeof useLocation>;
@@ -74,6 +75,14 @@ export function HomePage({ geo }: { geo: Geo }) {
   const { items } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `home,${loc.lat},${loc.lng},${radius}`);
   const local = useMemo(() => (items ?? []).filter(i => !i.online), [items]);
   const today = useMemo(() => pickToday(items ?? [], now), [items, now]);
+  // "One free thing today": the best free place or event near you, with a button for another one.
+  const [freeK, setFreeK] = useState(0);
+  const freePicks = useMemo(() => {
+    const taste = getTaste(), lift = daypart(now).lift, seen = new Set<string>();
+    return local.filter(i => i.type === "free").map(i => ({ i, s: score(i, now, taste, lift) })).sort((a, b) => b.s - a.s).map(x => x.i)
+      .filter(i => { const k = (i.placeName || i.title).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
+  }, [local, now]);
+  const oneFree = freePicks.length ? freePicks[freeK % freePicks.length] : null;
   const n = useCountUp(local.length); // same number the Radar page shows
   const locKey = `${loc.lat},${loc.lng}`;
   const first = useRef(locKey);
@@ -185,6 +194,25 @@ export function HomePage({ geo }: { geo: Geo }) {
         <span>Looking elsewhere?</span>
         <div>{CITIES.map(c => <a key={c.slug} href={`/${c.slug}`}>{c.name}</a>)}</div>
       </section>
+
+      {oneFree && (() => {
+        const k = kindOf(oneFree), ask = photoAsk(oneFree, k);
+        const src = oneFree.imageUrl ?? (ask ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}&n=${ask.n}` : "");
+        return (
+          <section className="hOne" aria-labelledby="hOneT">
+            {src && <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={e => { e.currentTarget.style.display = "none"; }} />}
+            <div className="hOneIn">
+              <span className="hOneTag">One free thing today</span>
+              <h3 id="hOneT">{oneFree.title}</h3>
+              <p>{oneFree.placeName}{oneFree.distanceMiles != null ? ` · ${oneFree.distanceMiles.toFixed(1)} mi` : ""} · {leftOf(oneFree, now)}</p>
+              <div className="hOneAct">
+                <a className="hOneGo" href={`https://www.google.com/maps/dir/?api=1&destination=${oneFree.lat},${oneFree.lng}`} target="_blank" rel="noopener noreferrer">Directions</a>
+                {freePicks.length > 1 && <button type="button" onClick={() => setFreeK(x => x + 1)}>Another one</button>}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       <section className="hSec" aria-labelledby="hToday">
         <div className="hHead"><h3 id="hToday">Best right now near {loc.label}</h3><button type="button" className="hMore" onClick={() => navigate("/radar")}>See all <ArrowRight size={15} aria-hidden="true" /></button></div>

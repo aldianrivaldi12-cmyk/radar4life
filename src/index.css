@@ -1577,3 +1577,15 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .exMapWrap.withRec .exCount{bottom:226px}
 .exMapWrap.withRec .exLocate{bottom:236px}
 .exChips .pill.interest{background:rgba(255,255,255,.92)}
+/* One free thing today */
+.hOne{position:relative;overflow:hidden;border-radius:26px;min-height:190px;margin:14px 0;background:linear-gradient(135deg,#0f6b4c,#1fc98b);color:#fff;display:flex;align-items:flex-end;box-shadow:0 22px 40px -26px rgba(14,26,43,.6)}
+.hOne img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hOne::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,20,16,.05) 20%,rgba(8,20,16,.78))}
+.hOneIn{position:relative;z-index:1;padding:18px;display:grid;gap:6px;width:100%}
+.hOneTag{justify-self:start;font-size:12.5px;font-weight:700;background:#fff;color:#0f6b4c;padding:4px 11px;border-radius:999px}
+.hOne h3{margin:0;font-size:22px;line-height:1.15;color:#fff;letter-spacing:-.01em}
+.hOne p{margin:0;font-size:14px;color:rgba(255,255,255,.92)}
+.hOneAct{display:flex;gap:8px;margin-top:6px}
+.hOneAct>*{border:0;border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer}
+.hOneGo{background:#fff;color:#0f6b4c}
+.hOneAct button{background:rgba(255,255,255,.22);color:#fff;backdrop-filter:blur(8px)}

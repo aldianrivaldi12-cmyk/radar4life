@@ -24,7 +24,7 @@ export function DensityToggle() {
 // Every offer without its own photo gets a stock photo from its category pool (a different one per offer); real photos always show.
 export function artIds(list: Item[]): Set<number> {
   const ok = new Set<number>();
-  for (const i of list) if (!i.imageUrl) ok.add(i.id);
+  for (const i of list) ok.add(i.id); // also those with their own photo, in case that file no longer loads
   return ok;
 }
 // Where an offer came from, in words anyone understands. Open data and partner feeds are read by machine; the rest a person has looked at.

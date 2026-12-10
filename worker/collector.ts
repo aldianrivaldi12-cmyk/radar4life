@@ -1,7 +1,7 @@
 import { geocode, now, type Env } from "./index";
 import { fetchOpenActive } from "./openactive";
 import { fetchOsm } from "./osm";
-import { onlineOffers, localOffers } from "./online";
+import { onlineOffers, localOffers, RETIRED } from "./online";
 
 export type Candidate = {
   extId: string;
@@ -239,6 +239,12 @@ async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "
 
 async function cleanup(env: Env) {
   const cutoff = now() - 7 * 86400;
+  for (const id of RETIRED) {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM items WHERE id IN (SELECT item_id FROM ext_map WHERE ext_id=?)").bind(id.slice(0, 190)),
+      env.DB.prepare("DELETE FROM ext_map WHERE ext_id=?").bind(id.slice(0, 190)),
+    ]);
+  }
   await env.DB.batch([
     env.DB.prepare("DELETE FROM ext_map WHERE item_id IN (SELECT id FROM items WHERE end_at<? AND source!='manual')").bind(cutoff),
     env.DB.prepare("DELETE FROM reports WHERE item_id IN (SELECT id FROM items WHERE end_at<?)").bind(cutoff),

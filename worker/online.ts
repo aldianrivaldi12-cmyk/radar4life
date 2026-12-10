@@ -393,3 +393,6 @@ export function localOffers(nowSec: number): Candidate[] {
   }
   return out;
 }
+
+// Offers removed from the lists above after a re-check. The cleanup deletes any copy that is still live in the database.
+export const RETIRED = ["curated-local:Zizzi Brighton:Zizzi Brighton 2-Course Lunch Menu £15.95"];

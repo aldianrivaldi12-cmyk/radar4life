@@ -79,7 +79,10 @@ export function HomePage({ geo }: { geo: Geo }) {
   const [freeK, setFreeK] = useState(0);
   const freePicks = useMemo(() => {
     const taste = getTaste(), lift = daypart(now).lift, seen = new Set<string>();
-    return local.filter(i => i.type === "free").map(i => ({ i, s: score(i, now, taste, lift) })).sort((a, b) => b.s - a.s).map(x => x.i)
+    // Close by, and with time to get there: nothing further than 8 miles (widening to 25 if nothing is near) and nothing ending within 2 hours.
+    const free = local.filter(i => i.type === "free" && i.endAt - now > 7200);
+    const near = free.filter(i => (i.distanceMiles ?? 99) <= 8), pool = near.length ? near : free.filter(i => (i.distanceMiles ?? 99) <= 25);
+    return pool.map(i => ({ i, s: score(i, now, taste, lift) })).sort((a, b) => b.s - a.s).map(x => x.i)
       .filter(i => { const k = (i.placeName || i.title).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
   }, [local, now]);
   const oneFree = freePicks.length ? freePicks[freeK % freePicks.length] : null;

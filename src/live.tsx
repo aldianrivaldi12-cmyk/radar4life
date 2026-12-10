@@ -19,7 +19,7 @@ export function LiveLeft({ end, now }: { end: number; now: number }) {
   if (s <= 0) return <span className="live ended">Ended</span>;
   if (s >= 86400) { const h = Math.floor(s / 3600); return <span className="live">{Math.floor(h / 24)}d {h % 24}h left</span>; }
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  return <span className={"live tick" + (s < 3600 ? " hot" : "")} aria-label={`Ends in ${h} hours ${m} minutes`}><i aria-hidden="true" />Ends in {h > 0 ? `${h}:${pad(m)}` : m}:{pad(sec)}</span>;
+  return <span className={"live tick" + (s < 3600 ? " hot" : "")} aria-label={`Ends in ${h} ${h === 1 ? "hour" : "hours"} ${m} ${m === 1 ? "minute" : "minutes"}`}><i aria-hidden="true" />Ends in {h > 0 ? `${h}:${pad(m)}` : m}:{pad(sec)}</span>;
 }
 
 // The real price from the first frame; the board just flickers on like a forecourt sign (never shows a wrong number).

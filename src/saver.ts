@@ -102,3 +102,13 @@ export function totals(m: Match[]) {
   const upTo = m.reduce((n, x) => n + (x.sure ? x.upTo ?? 0 : 0), 0);
   return { sure, upTo };
 }
+
+/* £1 days out: each line was read on the attraction's own page on 10 Dec 2026. Proof of the benefit is needed on arrival. */
+export type DayOut = { id: string; title: string; where: string; ben: Ben[]; note: string; url: string; src: string };
+export const DAYS_OUT: DayOut[] = [
+  { id: "hrp", title: "Tower of London, Hampton Court, Kensington Palace", where: "London", ben: ["uc", "pc", "other"], note: "£1 tickets for Universal Credit, Working Tax Credit, Pension Credit, ESA, Income Support and Jobseeker's Allowance. Up to four tickets per household, booked online. Under 5s do not need a ticket. Hillsborough Castle and Banqueting House take part too.", url: "https://www.hrp.org.uk/one-pound-tickets/frequently-asked-questions/", src: "Historic Royal Palaces" },
+  { id: "rct", title: "Windsor Castle, Buckingham Palace, Holyroodhouse, Royal Mews, King's Galleries", where: "Windsor, London, Edinburgh", ben: ["uc", "pc", "other"], note: "£1 tickets for the same benefits. Show your Universal Credit statement (app or paper) or your DWP letter for Pension Credit.", url: "https://www.rct.uk/one-pound-tickets", src: "Royal Collection Trust" },
+  { id: "kew", title: "Kew Gardens and Wakehurst", where: "London and West Sussex", ben: ["uc", "pc"], note: "£1 for Universal Credit or Pension Credit. Book online or pay £1 at the gate.", url: "https://www.kew.org/kew-gardens/visit-kew-gardens/ways-to-save", src: "Royal Botanic Gardens, Kew" },
+  { id: "rhs", title: "RHS Gardens: Wisley, Hyde Hall, Rosemoor, Harlow Carr, Bridgewater", where: "Surrey, Essex, Devon, Yorkshire, Salford", ben: ["uc", "pc", "other"], note: "£1 for you and up to five people with you (6 in total) on Universal Credit, Pension Credit or ESA. Book ahead and show proof on arrival. Standard garden entry only, not separately ticketed events.", url: "https://www.rhs.org.uk/gardens/wisley/plan-your-visit", src: "RHS" },
+];
+export const daysOut = (a: Ans): DayOut[] => (a.ben.length === 0 ? [] : DAYS_OUT.filter(d => d.ben.some(b => a.ben.includes(b))));

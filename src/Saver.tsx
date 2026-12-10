@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { navigate } from "./lib";
-import { EMPTY, answered, match, totals, type Ans, type Ben, type Extra, type Kid, type Match } from "./saver";
+import { EMPTY, answered, daysOut, match, totals, type Ans, type Ben, type Extra, type Kid, type Match } from "./saver";
 
 const KEY = "r4l_saver";
 const load = (): Ans => { try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return EMPTY; } };
@@ -67,6 +67,17 @@ export function SaverPage() {
           </section>
           {likely.length > 0 && <><h3 className="svH">Likely for you<small>{likely.length}</small></h3>{likely.map((x, i) => <Card key={x.id} m={x} n={i} />)}</>}
           {maybe.length > 0 && <><h3 className="svH">Worth checking<small>{maybe.length}</small></h3>{maybe.map((x, i) => <Card key={x.id} m={x} n={i} />)}</>}
+          {daysOut(a).length > 0 && <>
+            <h3 className="svH">£1 days out<small>{daysOut(a).length}</small></h3>
+            {daysOut(a).map((d, i) => (
+              <a key={d.id} className="svCard sure" style={{ ["--n" as string]: i }} href={d.url} target="_blank" rel="noopener noreferrer">
+                <b>{d.title}</b>
+                <span className="svVal">£1 per person · {d.where}</span>
+                <span className="svWhy">{d.note}</span>
+                <span className="svSrc">Official source: {d.src} ↗</span>
+              </a>
+            ))}
+          </>}
           <p className="svSafe"><b>Scam warning.</b> GOV.UK says there is no Cost of Living Payment in 2026. Messages that say otherwise are scams. Never pay to claim.</p>
         </>
       )}

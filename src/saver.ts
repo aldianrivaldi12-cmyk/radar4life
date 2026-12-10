@@ -71,6 +71,16 @@ export function match(a: Ans): Match[] {
     why: "Some benefits give free prescriptions, dental treatment and eye tests. The NHS Low Income Scheme covers people just above the line.", how: "Check each service on the NHS pages.",
     url: "https://www.nhsbsa.nhs.uk/nhs-low-income-scheme", src: "NHS" });
 
+  if (eng) out.push({ id: "fcfj", title: "Free courses for jobs", value: "Free course fees, 400+ qualifications", sure: false,
+    why: "Adults aged 19 or over without a level 3 qualification (A level standard) can take a funded level 3 course. Income and benefit rules apply, and Universal Credit claimants have their own rules.", how: "Check the official page, then search for a course and a college near you. Scotland, Wales and Northern Ireland run their own schemes.",
+    url: "https://www.gov.uk/guidance/free-courses-for-jobs", src: "GOV.UK" });
+  if (eng) out.push({ id: "enma", title: "Free English, maths and digital skills", value: "Free up to level 2 (English, maths) and level 1 (digital)", sure: true,
+    why: "Adults aged 19 or over without a GCSE grade 4 (or equivalent) in English or maths have a legal right to fully funded study. ESOL is free too if English is not your first language.", how: "Search for courses on the National Careers Service site, or ask a local college or adult learning service.",
+    url: "https://nationalcareers.service.gov.uk/find-a-course", src: "National Careers Service / DfE" });
+  if (benefits) out.push({ id: "leis", title: "Council leisure card", value: "Around 40% off swimming and gym, where offered", sure: false,
+    why: "A few councils give people on certain benefits a discount card for leisure centres. Brighton and Hove does, at about 40% off. Check yours.", how: "Search your council's website for 'leisure card', or ask at your local leisure centre. Bring proof of your benefit and ID.",
+    url: "https://www.gov.uk/find-local-council", src: "GOV.UK (find your council) / Brighton & Hove City Council" });
+
   // Railcards: the saving is a third off, so it pays back after three times its price in fares.
   const rails: Match[] = [];
   const rc = (id: string, t: string, who: string, price: number, extra = "1/3 off most train tickets") => rails.push({ id, title: t, value: `${extra}. Costs £${price} a year, so it pays back after about £${price * 3} of fares`, sure: true, why: who, how: "Buy online or in the Railcard app. Check the rules for times and routes.", url: "https://www.railcard.co.uk/", src: "railcard.co.uk" });

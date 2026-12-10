@@ -154,7 +154,8 @@ const ONLINE_Q: Record<string, string> = { supermarket: "supermarket shopping tr
 // The thing being sold ("Birkenstock Blair clog, save 40%" gives "clog"): the last plain word of the offer's first part.
 const productWord = (title: string): string => {
   const head = title.split(/,| save | off | from | for |£|\d+%/i)[0];
-  const w = head.toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(x => x.length > 3 && !STOP.has(x) && !/^(multibuy|clearance|saver|menu|meal|buy|extra|online|instore|store|rrp|only|more)$/.test(x));
+  title = head.split(/\s+/).filter(x => !/^[A-Z0-9]{4,}$/.test(x)).join(" "); // drop voucher codes such as GIFTWELL
+  const w = title.toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(x => x.length > 3 && !STOP.has(x) && !/^(multibuy|clearance|saver|menu|meal|buy|extra|online|instore|store|rrp|only|more)$/.test(x));
   return w[w.length - 1] ?? "";
 };
 export function photoAsk(i: { id: number; title: string; placeName?: string | null; category: string; online?: boolean }, kind = ""): { q: string; b: string; n: number } | undefined {

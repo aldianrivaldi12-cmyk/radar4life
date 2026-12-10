@@ -8,7 +8,7 @@ import { KIND_PHOTOS, PHOTOS, colorFor, kindOf, photoAsk } from "./topics";
 const TYPES: [string, string][] = [["", "All"], ["free", "Free"], ["events", "Events"], ["deals", "Deals"], ["coupons", "Coupons"]];
 const mapsLink = (i: Item) => `https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}`;
 // Free vector map (OpenStreetMap data served by OpenFreeMap: no key, commercial use allowed, credit shown on the map).
-const STYLE = "https://tiles.openfreemap.org/styles/liberty";
+const STYLE = "https://tiles.openfreemap.org/styles/positron";
 
 // A map to explore like Google Maps: search, filter chips, pins that merge into numbered bubbles, "Search this area" after you move,
 // a blue dot for you, and a card at the bottom with photo, time left, directions and website.
@@ -56,7 +56,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 
   useEffect(() => {
     if (!el.current) return;
-    const map = new maplibregl.Map({ container: el.current, style: STYLE, center: [geo.loc.lng, geo.loc.lat], zoom: 13, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+    const map = new maplibregl.Map({ container: el.current, style: STYLE, center: [geo.loc.lng, geo.loc.lat], zoom: 13, fadeDuration: 0, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
     map.touchZoomRotate.disableRotation();
     mapRef.current = map;
     const meEl = document.createElement("div"); meEl.className = "mapMe"; meEl.setAttribute("aria-label", "You are here");
@@ -96,7 +96,6 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     map.on("moveend", () => { draw(); clearTimeout(t); t = setTimeout(load, 500); });
     map.on("dragstart", () => setMoved(true));
     map.on("click", () => setPick(null));
-    load();
     return () => { clearTimeout(t); markers.forEach(m => m.remove()); map.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo.loc.lat, geo.loc.lng]);

@@ -193,6 +193,13 @@ export function HomePage({ geo }: { geo: Geo }) {
         </button>
       </section>
 
+      <button type="button" className="hSave" onClick={() => navigate("/hemat")}>
+        <span className="hSaveTag">New · Hemat Saya</span>
+        <b>What could you be saving?</b>
+        <span>Five taps. See the official help, discounts and cards that fit you, with the money counted.</span>
+        <span className="hSaveGo">Find my savings <ArrowRight size={16} aria-hidden="true" /></span>
+      </button>
+
       <section className="hCities" aria-label="Browse by city">
         <span>Looking elsewhere?</span>
         <div>{CITIES.map(c => <a key={c.slug} href={`/${c.slug}`}>{c.name}</a>)}</div>

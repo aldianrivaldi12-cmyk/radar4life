@@ -1614,3 +1614,10 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .svSafe{margin:16px 2px;padding:12px 14px;border-radius:16px;background:#fff4e0;font-size:14px}
 .svNext{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:18px}
 .svFine{color:var(--muted);font-size:12.5px;margin:14px 2px}
+
+.hSave{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;margin:14px 0 4px;padding:18px;border:0;border-radius:26px;text-align:left;color:#fff;font:inherit;cursor:pointer;background:radial-gradient(120% 90% at 100% 0%,#0f6b4c 0%,#0a3a33 55%,#07222a 100%);box-shadow:0 22px 40px -26px rgba(7,34,42,.9)}
+.hSave b{font-size:22px;letter-spacing:-.02em;line-height:1.1}
+.hSave>span:not(.hSaveTag):not(.hSaveGo){font-size:14.5px;color:#bfe9d8}
+.hSaveTag{font-size:12.5px;font-weight:700;color:#19d38e}
+.hSaveGo{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:9px 16px;border-radius:999px;background:#19d38e;color:#06281d;font-weight:700;font-size:14.5px}
+.hSave:active{transform:scale(.985)}

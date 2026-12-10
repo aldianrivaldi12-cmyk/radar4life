@@ -381,16 +381,21 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         // A short free Pixabay clip for a banner, found once, remembered, and served through this Worker (never hotlinked).
         const q = (url.searchParams.get("q") ?? "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
         if (q.length < 3) return json({ error: "Not found" }, 404);
-        const key = "v2:" + q;
+        const hd = url.searchParams.get("hd") === "1", vn = Math.min(4, Math.max(0, parseInt(url.searchParams.get("n") ?? "0") || 0));
+        const key = hd ? `hd:${q}:${vn}` : "v2:" + q;
         let row = await env.DB.prepare("SELECT src,at FROM photo_cache WHERE q=?").bind(key).first<{ src: string; at: number }>();
         if (!row || (!row.src && now() - row.at > 86400 * 3)) {
           let src = "", ok = false;
           try {
-            const r = await fetch(`https://pixabay.com/api/videos/?key=${encodeURIComponent(env.PIXABAY_VIDEO_KEY)}&q=${encodeURIComponent(q)}&safesearch=true&per_page=5&order=popular`);
+            const r = await fetch(`https://pixabay.com/api/videos/?key=${encodeURIComponent(env.PIXABAY_VIDEO_KEY)}&q=${encodeURIComponent(q)}&safesearch=true&per_page=10&order=popular`);
             if (r.ok) {
               ok = true;
               const d = (await r.json()) as { hits?: { user?: string; pageURL?: string; duration?: number; videos?: Record<string, { url?: string; size?: number }> }[] };
-              const h = d.hits?.find(x => x.videos?.tiny?.url && (x.duration ?? 0) <= 40 && (x.videos.tiny.size ?? 9e9) <= 3_000_000);
+              if (hd) {
+                const hh = (d.hits ?? []).filter(x => (x.duration ?? 0) <= 30 && (x.videos?.large?.url || x.videos?.medium?.url))[vn];
+                if (hh) { const v = hh.videos!.large?.url ? hh.videos!.large : hh.videos!.medium; src = JSON.stringify({ u: v!.url!, a: (hh.user ?? "Pixabay user").slice(0, 60), l: "Pixabay Content Licence", p: hh.pageURL ?? "https://pixabay.com" }); }
+              }
+              const h = hd ? undefined : d.hits?.find(x => x.videos?.tiny?.url && (x.duration ?? 0) <= 40 && (x.videos.tiny.size ?? 9e9) <= 3_000_000);
               if (h) src = JSON.stringify({ u: h.videos!.tiny!.url!, a: (h.user ?? "Pixabay user").slice(0, 60), l: "Pixabay Content Licence", p: h.pageURL ?? "https://pixabay.com" });
             }
           } catch { /* the banner keeps its photo */ }

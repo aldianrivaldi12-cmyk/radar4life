@@ -159,7 +159,7 @@ const productWord = (title: string): string => {
 };
 export function photoAsk(i: { id: number; title: string; placeName?: string | null; category: string; online?: boolean }, kind = ""): { q: string; b: string; n: number } | undefined {
   const name = `${i.title} ${i.placeName ?? ""}`;
-  const q = KIND_Q[kind] ?? SEM.find(([re]) => re.test(name))?.[1] ?? (i.online ? productWord(i.title) || ONLINE_Q[i.category] || "" : i.category === "food" ? "restaurant dining table" : "");
+  const q = KIND_Q[kind] ?? SEM.find(([re]) => re.test(name))?.[1] ?? (i.online ? productWord(i.title) || ONLINE_Q[i.category] || "" : i.category === "food" ? "restaurant dining table" : ONLINE_Q[i.category] ?? "");
   const chain = ["food", "supermarket", "tickets", "fashion", "beauty", "home"].includes(i.category);
   // The place's own photo is only asked for when its name carries a town ("Palace Pier Brighton"), so a shop in another town is never shown.
   const w = (i.placeName ?? "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean).filter((x, k, a) => a.indexOf(x) === k);

@@ -133,7 +133,7 @@ export function relax(p: Parsed): { p: Parsed; dropped: string }[] {
   return out;
 }
 // Session titles often carry their own day and time ("Lane Swim Fast Mon 08:45"); the card shows the time already.
-export const cleanTitle = (t: string) => t
+export const cleanTitle = (t: string) => /\([^)]*(\d{1,2}([:.]\d{2})?\s*(am|pm)|\b(mon|tue|wed|thu|fri|sat|sun))/i.test(t) ? t : t
   .replace(/\b(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(day)?\b\.?/gi, " ")
   .replace(/\b\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b/gi, " ")
   // times only: 08:45, 10.30am, 7pm. Never prices like £5.59.

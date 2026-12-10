@@ -42,6 +42,7 @@ export function score(i: Item, now: number, taste: Taste = {}, lift: string[] = 
   if (t > 0) s += 3 * ((taste[i.category] ?? 0) / t);
   if (lift.includes(i.category)) s += 0.8;
   if ((i.failed ?? 0) > (i.worked ?? 0)) s -= 2;
+  s += Math.max(-2, Math.min(3, ((i.hot ?? 0) - (i.cold ?? 0)) * 0.5)); // what people voted Hot or Cold
   // Paid gym and pool sessions are cheap, but they are a timetable, not an offer: they stay findable, never the headline.
   if (i.source === "openactive" && !/\bfree\b/i.test(i.valueLabel)) s -= 3.5;
   if (i.source === "manual" || i.source === "curated") s += 1.5; // picked and checked by hand

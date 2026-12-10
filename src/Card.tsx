@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { type Item, formatAgo, isStanding, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
+import { type Item, formatAgo, isStanding, heatVote, myHeat, heatOf, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
 import { useAccount, vote } from "./account";
-import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2, Globe, Search } from "lucide-react";
+import { Flame, Snowflake, Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2, Globe, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { shareOffer } from "./share";
 import { LiveLeft } from "./live";
@@ -58,6 +58,8 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const [confN, setConfN] = useState<number | null>(null);
   const confirmedN = confN ?? item.confirmed ?? 0, iConfirmed = conf.ids.includes(item.id);
   const sayValid = async () => { conf.add(item.id); const n = await confirmValid(item.id); if (n !== null) setConfN(n); };
+  const [heat, setHeat] = useState({ hot: item.hot ?? 0, cold: item.cold ?? 0, mine: myHeat(item.id) as 0 | 1 | -1 });
+  const rate = async (v: 1 | -1) => { const r = await heatVote(item.id, v); if (r) setHeat(r); };
   const [photoBad, setPhotoBad] = useState(false);
   const [open, setOpen] = useState(false);
   const mine = acct.votes[item.id];
@@ -134,6 +136,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
             {(() => { const [t, I, k] = provOf(item.source); return k === "hand" ? <i className="ocSrc s-hand" title={t}><I size={11} aria-hidden="true" />Checked</i> : <i className={"ocSrc s-" + k} title={t}><I size={11} aria-hidden="true" />{t}</i>; })()}
             {(item.sponsored || item.affiliate) && <i className="ocAd">{item.sponsored ? "Sponsored" : "Ad"}</i>}
             {reason && <i className="ocWhy">{reason}</i>}
+            {heatOf(heat) >= 3 && <i className="ocHot"><Flame size={11} aria-hidden="true" />{heatOf(heat)}</i>}
           </span>
           <b className="ocTitle">{item.title}</b>
           <span className="ocMeta">
@@ -147,6 +150,10 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
       {code && <button type="button" className={"fCode" + (copied ? " ok" : "")} onClick={copy} aria-label={`Copy code ${code}`}><span>{code}</span><em>{copied ? "Copied" : "Copy code"}</em></button>}
       <div className="offerBody">
         {open && <>
+        <div className="heatRow" role="group" aria-label="Is this a good offer?">
+          <button type="button" className={"heatBtn hot" + (heat.mine === 1 ? " on" : "")} aria-pressed={heat.mine === 1} onClick={() => rate(1)}><Flame size={15} aria-hidden="true" /> Hot <b>{heat.hot}</b></button>
+          <button type="button" className={"heatBtn cold" + (heat.mine === -1 ? " on" : "")} aria-pressed={heat.mine === -1} onClick={() => rate(-1)}><Snowflake size={15} aria-hidden="true" /> Cold <b>{heat.cold}</b></button>
+        </div>
         <div className="o3act">
           {!item.online && <a className="o3main" href={`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`} target="_blank" rel="noopener noreferrer"><Navigation size={15} aria-hidden="true" /> Directions</a>}
           {!item.online && site && <a className="o3dir" onClick={() => trackOut(item.source)} href={site} target="_blank" rel={item.sponsored ? "sponsored noopener noreferrer" : "noopener noreferrer nofollow"}><Globe size={15} aria-hidden="true" /> Website</a>}

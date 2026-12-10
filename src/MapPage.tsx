@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { fetchItems, leftOf, navigate, useLocation, useNow, useSaved, type Item } from "./lib";
+import { fetchItems, heatOf, leftOf, navigate, useLocation, useNow, useSaved, type Item } from "./lib";
+import { daypart, getTaste, score, why } from "./smart";
 import { COLORS } from "./Scope";
 import { KIND_PHOTOS, PHOTOS, colorFor, kindOf, photoAsk } from "./topics";
 
 const TYPES: [string, string][] = [["", "All"], ["free", "Free"], ["events", "Events"], ["deals", "Deals"], ["coupons", "Coupons"]];
+// Ideas by interest, like the category buttons on Google Maps. Each one is a group of our own categories.
+const TOPICS: [string, string, string[]][] = [
+  ["family", "Family", ["family"]], ["food", "Food and drink", ["food", "supermarket"]], ["culture", "Museums and fun", ["entertainment"]],
+  ["community", "Community", ["community", "freebies"]], ["tickets", "Tickets", ["tickets"]], ["money", "Money help", ["bills", "services"]],
+  ["shop", "Shopping", ["shopping", "fashion", "beauty", "home", "tech"]],
+];
 const mapsLink = (i: Item) => `https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}`;
 // Free vector map (OpenStreetMap data served by OpenFreeMap: no key, commercial use allowed, credit shown on the map).
 const STYLE = "https://tiles.openfreemap.org/styles/bright";
@@ -20,6 +27,8 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const now = useNow();
   const saved = useSaved();
   const [type, setType] = useState("");
+  const [topic, setTopic] = useState("");
+  const [view, setView] = useState<[number, number, number, number] | null>(null);
   const [q, setQ] = useState("");
   const [seen, setSeen] = useState<Map<number, Item>>(new Map());
   const [pick, setPick] = useState<Item | null>(null);
@@ -32,9 +41,20 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const itemsRef = useRef<Item[]>([]);
   const shown = useMemo(() => {
     const w = q.toLowerCase().split(/\s+/).filter(Boolean);
-    return [...seen.values()].filter(i => !i.online && (!type || i.type === type) && w.every(x => `${i.title} ${i.placeName ?? ""} ${i.category}`.toLowerCase().includes(x)));
-  }, [seen, type, q]);
+    const cats = TOPICS.find(t => t[0] === topic)?.[2];
+    return [...seen.values()].filter(i => !i.online && (!type || i.type === type) && (!cats || cats.includes(i.category)) && w.every(x => `${i.title} ${i.placeName ?? ""} ${i.category}`.toLowerCase().includes(x)));
+  }, [seen, type, topic, q]);
   itemsRef.current = shown;
+  // "Picked for you here": the best things inside the part of the map you are looking at, by the same ranking as the Radar (time left, distance, what people voted Hot, what you tend to open).
+  const picks = useMemo(() => {
+    const nowS = Math.floor(Date.now() / 1000), taste = getTaste(), lift = daypart(nowS).lift;
+    const inView = view ? shown.filter(i => i.lat >= view[0] && i.lat <= view[1] && i.lng >= view[2] && i.lng <= view[3]) : shown;
+    const seenPlace = new Set<string>();
+    return inView.map(i => ({ i, s: score(i, nowS, taste, lift) })).sort((a, b) => b.s - a.s).map(x => x.i)
+      .filter(i => { const k = (i.placeName || i.title).toLowerCase(); if (seenPlace.has(k)) return false; seenPlace.add(k); return true; }).slice(0, 10);
+  }, [shown, view]);
+  const choose = (i: Item) => { setPick(i); mapRef.current?.flyTo({ center: [i.lng, i.lat], zoom: Math.max(mapRef.current.getZoom(), 15), duration: 500 }); };
+  const surprise = () => { const pool = picks.slice(0, 8); if (pool.length) choose(pool[Math.floor(Math.random() * pool.length)]); };
 
   // Load what is in view (centre and radius of the visible area), merge with what was already loaded.
   const load = async () => {
@@ -94,19 +114,21 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     drawRef.current = draw;
     let t: ReturnType<typeof setTimeout>;
     map.on("zoomend", draw);
-    map.on("moveend", () => { draw(); clearTimeout(t); t = setTimeout(load, 500); });
+    const sync = () => { const b = map.getBounds(); setView([b.getSouth(), b.getNorth(), b.getWest(), b.getEast()]); };
+    map.on("load", sync);
+    map.on("moveend", () => { draw(); sync(); clearTimeout(t); t = setTimeout(load, 500); });
     map.on("dragstart", () => setMoved(true));
     map.on("click", () => setPick(null));
     return () => { clearTimeout(t); markers.forEach(m => m.remove()); map.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo.loc.lat, geo.loc.lng]);
 
-  useEffect(() => { drawRef.current(); }, [seen, type, q, pick]);
+  useEffect(() => { drawRef.current(); }, [seen, type, topic, q, pick]);
 
   const count = shown.length;
   const here = () => mapRef.current?.flyTo({ center: [geo.loc.lng, geo.loc.lat], zoom: 14, duration: 600 });
   return (
-    <div className="exMapWrap">
+    <div className={"exMapWrap" + (!pick && picks.length ? " withRec" : "")}>
       <div ref={el} className="exMap" />
       <div className="exTop">
         <div className="exSearch" role="search">
@@ -115,12 +137,31 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           {q && <button type="button" className="exClear" onClick={() => setQ("")} aria-label="Clear search">×</button>}
         </div>
         <div className="exChips" role="group" aria-label="Show on map">
-          {TYPES.map(([v, l]) => <button key={v} className={"pill" + (type === v ? " on" : "")} onClick={() => { setType(v); setPick(null); }}>{l}</button>)}
+          {TYPES.map(([v, l]) => <button key={v} className={"pill" + (type === v && !topic ? " on" : "")} onClick={() => { setType(v); setTopic(""); setPick(null); }}>{l}</button>)}
+          {TOPICS.map(([v, l]) => <button key={v} className={"pill interest" + (topic === v ? " on" : "")} onClick={() => { setTopic(topic === v ? "" : v); setPick(null); }}>{l}</button>)}
         </div>
       </div>
       {moved && !busy && <button type="button" className="exArea" onClick={load}>Search this area</button>}
       <span className="exCount" aria-live="polite">{busy ? "Loading…" : `${count} on map`}</span>
       <button className="exLocate" aria-label="Back to my location" onClick={here}>◎</button>
+      {!pick && picks.length > 0 && (
+        <div className="exRec" role="region" aria-label="Picked for you here">
+          <div className="exRecHead"><b>Picked for you here</b><button type="button" onClick={surprise}>Surprise me</button></div>
+          <div className="exRecRow">
+            {picks.map(i => {
+              const k = kindOf(i), ask = photoAsk(i, k);
+              const src = i.imageUrl ?? (ask ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}&n=${ask.n}` : (KIND_PHOTOS[k] ?? PHOTOS[i.category]));
+              const reason = why(i, now), hot = heatOf(i);
+              return (
+                <button key={i.id} type="button" className="exRecCard" onClick={() => choose(i)}>
+                  {src && <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+                  <span><b>{i.title}</b><em>{i.placeName}{i.distanceMiles != null ? ` · ${i.distanceMiles.toFixed(1)} mi` : ""}</em>{(reason || hot >= 2) && <i>{hot >= 2 ? `Hot ${hot}` : reason}</i>}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {pick && (() => {
         const kind = kindOf(pick), [cb, ci, ca] = colorFor(kind, pick.category);
         const real = !!pick.imageUrl && !imgBad;

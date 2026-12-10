@@ -36,6 +36,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS source_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, ran_at INTEGER NOT NULL, fetched INTEGER NOT NULL DEFAULT 0, saved INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0, error TEXT)`,
   `CREATE TABLE IF NOT EXISTS hits (day TEXT NOT NULL, path TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))`,
   `CREATE TABLE IF NOT EXISTS confirms (item_id INTEGER NOT NULL, device_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (item_id, device_id))`,
+  `CREATE TABLE IF NOT EXISTS heat (item_id INTEGER NOT NULL, device_id TEXT NOT NULL, v INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (item_id, device_id))`,
+  `CREATE INDEX IF NOT EXISTS idx_heat_item ON heat (item_id)`,
   `CREATE TABLE IF NOT EXISTS misses (day TEXT NOT NULL, q TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, q))`,
   `CREATE TABLE IF NOT EXISTS outs (day TEXT NOT NULL, source TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, source))`,
   `CREATE TABLE IF NOT EXISTS photo_cache (q TEXT PRIMARY KEY, src TEXT NOT NULL, at INTEGER NOT NULL)`,
@@ -151,7 +153,7 @@ async function sourceScores(env: Env) {
 // Only reads rows inside the search box, so it stays fast with UK-wide data.
 async function liveItems(env: Env, box?: Box, ids?: number[], online = false) {
   const t = now();
-  let sql = `SELECT i.*, (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) AS report_count, (SELECT COUNT(*) FROM confirms c WHERE c.item_id=i.id) AS confirmed, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='works') AS worked, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='failed') AS failed FROM items i WHERE i.hidden=0 AND i.end_at>? AND (i.start_at<=? OR (i.type='events' AND i.start_at<=?))`;
+  let sql = `SELECT i.*, (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) AS report_count, (SELECT COUNT(*) FROM confirms c WHERE c.item_id=i.id) AS confirmed, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='works') AS worked, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='failed') AS failed, (SELECT COUNT(*) FROM heat h WHERE h.item_id=i.id AND h.v=1) AS hot, (SELECT COUNT(*) FROM heat h WHERE h.item_id=i.id AND h.v=-1) AS cold FROM items i WHERE i.hidden=0 AND i.end_at>? AND (i.start_at<=? OR (i.type='events' AND i.start_at<=?))`;
   const args: unknown[] = [t, t, t + 7 * 86400];
   if (ids?.length) { sql += ` AND i.id IN (${ids.map(() => "?").join(",")})`; args.push(...ids); }
   else if (online) { sql += ` AND i.online=1`; }
@@ -205,7 +207,7 @@ const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number |
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, valueLabel: r.value_label, savingPence: r.saving_pence,
   source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: r.image_page ?? null, hours: r.hours ?? null, checkedAt: r.checked_at, sponsored: !!r.sponsored,
-  online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, confirmed: r.confirmed ?? 0,
+  online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, hot: r.hot ?? 0, cold: r.cold ?? 0, confirmed: r.confirmed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
   sourceScore: score ? score[r.source] ?? null : null,
 });
@@ -619,6 +621,16 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         if (!b.itemId || !b.deviceId || b.deviceId.length > 64) return json({ error: "Bad request" }, 400);
         await env.DB.prepare("INSERT OR IGNORE INTO reports (item_id,device_id,created_at) VALUES (?,?,?)").bind(b.itemId, b.deviceId, now()).run();
         return json({ ok: true });
+      }
+      if (p === "/api/heat" && req.method === "POST") {
+        // Hot / Cold vote on an offer. One vote per random id kept on the visitor's phone; tapping the same side again takes it back. No account, cookie or IP.
+        const b = (await readJson(req)) as { itemId?: number; v?: number; deviceId?: string };
+        if (!b.itemId || !b.deviceId || b.deviceId.length > 64 || (b.v !== 1 && b.v !== -1)) return json({ error: "Bad request" }, 400);
+        const had = await env.DB.prepare("SELECT v FROM heat WHERE item_id=? AND device_id=?").bind(b.itemId, b.deviceId).first<{ v: number }>();
+        if (had?.v === b.v) await env.DB.prepare("DELETE FROM heat WHERE item_id=? AND device_id=?").bind(b.itemId, b.deviceId).run();
+        else await env.DB.prepare("INSERT INTO heat (item_id,device_id,v,at) VALUES (?,?,?,?) ON CONFLICT(item_id,device_id) DO UPDATE SET v=excluded.v, at=excluded.at").bind(b.itemId, b.deviceId, b.v, now()).run();
+        const c = await env.DB.prepare("SELECT SUM(v=1) AS hot, SUM(v=-1) AS cold FROM heat WHERE item_id=?").bind(b.itemId).first<{ hot: number | null; cold: number | null }>();
+        return json({ ok: true, hot: c?.hot ?? 0, cold: c?.cold ?? 0, mine: had?.v === b.v ? 0 : b.v });
       }
       if (p === "/api/confirm" && req.method === "POST") {
         const b = (await readJson(req)) as { itemId?: number; deviceId?: string };

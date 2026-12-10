@@ -6,7 +6,7 @@ export type Item = {
   id: number; type: string; category: string; title: string; placeName: string; postcode: string;
   lat: number; lng: number; startAt: number; endAt: number; valueLabel: string; savingPence: number;
   source: string; sourceUrl: string | null; website: string | null; imageUrl: string | null; logoUrl?: string | null; imagePage: string | null; hours?: string | null; checkedAt: number; sponsored: boolean;
-  distanceMiles: number | null; more?: number; sourceScore: number | null; online: boolean; affiliate: boolean; worked: number; failed: number; confirmed?: number;
+  distanceMiles: number | null; more?: number; sourceScore: number | null; online: boolean; affiliate: boolean; worked: number; failed: number; hot?: number; cold?: number; confirmed?: number;
 };
 export type Loc = { lat: number; lng: number; label: string };
 export const DEFAULT_LOC: Loc = { lat: 50.8225, lng: -0.1372, label: "Brighton" };
@@ -18,6 +18,20 @@ const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.st
 const ping = (url: string, body: unknown) => { try { fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => { /* counting is best effort */ }); } catch { /* ignore */ } };
 export const trackView = (path: string) => ping("/api/hit", { path });
 export const trackOut = (source: string) => ping("/api/out", { source });
+
+// Hot / Cold votes: what this phone voted is kept on the phone; the counts live on the server.
+export type Heat = Record<string, 1 | -1>;
+export async function heatVote(itemId: number, v: 1 | -1): Promise<{ hot: number; cold: number; mine: 0 | 1 | -1 } | null> {
+  try {
+    const r = await fetch("/api/heat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId, v, deviceId: deviceId() }) });
+    if (!r.ok) return null;
+    const d = (await r.json()) as { hot: number; cold: number; mine: 0 | 1 | -1 };
+    const h = read<Heat>("r4l_heat", {}); if (d.mine) h[itemId] = d.mine; else delete h[itemId]; write("r4l_heat", h);
+    return d;
+  } catch { return null; }
+}
+export const myHeat = (itemId: number): 0 | 1 | -1 => read<Heat>("r4l_heat", {})[itemId] ?? 0;
+export const heatOf = (i: { hot?: number; cold?: number }) => (i.hot ?? 0) - (i.cold ?? 0);
 
 export function deviceId() {
   let id = read<string>("r4l_device", "");

@@ -7,7 +7,7 @@ const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
 import { openState } from "./hours";
-import { type Item, fetchItems, fetchOnline, pounds, navigate, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved } from "./lib";
+import { type Item, fetchItems, fetchOnline, pounds, navigate, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved, heatOf } from "./lib";
 import { CITY_PHOTOS, cityFor } from "./cities";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
@@ -29,7 +29,7 @@ export function useOffers(params: Record<string, string>, key: string) {
   return { items, err };
 }
 
-const SORTS: [string, string][] = [["best", "Best right now"], ["near", "Nearest"], ["soon", "Ending soon"], ["save", "Biggest saving"], ["new", "Recently checked"]];
+const SORTS: [string, string][] = [["best", "Best right now"], ["near", "Nearest"], ["soon", "Ending soon"], ["hot", "Hottest"], ["save", "Biggest saving"], ["new", "Recently checked"]];
 function useFilter(items: Item[] | null, _online: boolean) {
   const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get("q") ?? "");
   const [sort, setSort] = useState("best");
@@ -54,6 +54,7 @@ function useFilter(items: Item[] | null, _online: boolean) {
     const by: Record<string, (a: Item, b: Item) => number> = {
       best: (a, b) => (sc.get(b.id) ?? 0) - (sc.get(a.id) ?? 0),
       near: (a, b) => (a.distanceMiles ?? 1e9) - (b.distanceMiles ?? 1e9), soon: (a, b) => a.endAt - b.endAt,
+      hot: (a, b) => heatOf(b) - heatOf(a) || (sc.get(b.id) ?? 0) - (sc.get(a.id) ?? 0),
       save: (a, b) => b.savingPence - a.savingPence, new: (a, b) => b.checkedAt - a.checkedAt,
     };
     out.sort(by[sort] ?? by.best);

@@ -1,5 +1,5 @@
 import { charSvgColored } from "./chars";
-import { type Item, formatAgo, formatLeft } from "./lib";
+import { type Item, formatAgo, leftOf } from "./lib";
 
 const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 
@@ -42,7 +42,7 @@ export async function offerImage(item: Item, now: number): Promise<Blob> {
   }
   x.fillStyle = "#9fb0c6"; x.font = "500 44px 'Bricolage Grotesque Variable', system-ui, sans-serif";
   const where = (item.online ? "Online · " : "") + item.placeName;
-  x.fillText(`${where} · ${item.source === "curated" ? "Checked " + formatAgo(item.checkedAt, now) : formatLeft(item.endAt, now)}`.slice(0, 48), W / 2, y + 200);
+  x.fillText(`${where} · ${item.source === "curated" ? "Checked " + formatAgo(item.checkedAt, now) : leftOf(item, now)}`.slice(0, 48), W / 2, y + 200);
   x.fillStyle = "#19d38e"; x.font = "700 52px 'Bricolage Grotesque Variable', system-ui, sans-serif";
   x.fillText("radar4life.com", W / 2, 1530);
   x.fillStyle = "#9fb0c6"; x.font = "500 38px 'Bricolage Grotesque Variable', system-ui, sans-serif";

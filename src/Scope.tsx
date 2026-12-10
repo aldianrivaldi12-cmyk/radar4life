@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { charSvg } from "./chars";
-import { type Item, type Loc, formatLeft } from "./lib";
+import { type Item, type Loc, leftOf } from "./lib";
 
 export const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 
@@ -88,7 +88,7 @@ export function Scope({ loc, items, radius, activeId, now, loading, onPick, onRa
                 <i className="k k1" aria-hidden="true" /><i className="k k2" aria-hidden="true" /><i className="k k3" aria-hidden="true" /><i className="k k4" aria-hidden="true" />
       </div>
       <div className="peek" aria-live="polite">
-        {active ? (<><b>{active.title}</b><span>{active.valueLabel ? `${active.valueLabel} · ` : ""}{formatLeft(active.endAt, now)} · {(active.distanceMiles ?? 0).toFixed(1)} mi</span></>)
+        {active ? (<><b>{active.title}</b><span>{active.valueLabel ? `${active.valueLabel} · ` : ""}{leftOf(active, now)} · {(active.distanceMiles ?? 0).toFixed(1)} mi</span></>)
           : <span>{items.length ? "Tap a glowing dot to lock on" : loading ? "Looking for offers near you" : "Try a bigger radius or check back soon"}</span>}
       </div>
       <div className="legend">

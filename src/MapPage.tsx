@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { fetchItems, formatLeft, navigate, useLocation, useNow, useSaved, type Item } from "./lib";
+import { fetchItems, leftOf, navigate, useLocation, useNow, useSaved, type Item } from "./lib";
 import { COLORS } from "./Scope";
 import { KIND_PHOTOS, PHOTOS, colorFor, kindOf, photoAsk } from "./topics";
 
@@ -136,7 +136,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             <span className="exKind">{kind}</span>
             <h3>{pick.title}</h3>
             <div className="where">{pick.placeName}{pick.distanceMiles != null ? `, ${pick.distanceMiles.toFixed(1)} mi` : ""}</div>
-            <div className="timeLeft">{pick.valueLabel ? `${pick.valueLabel} · ` : ""}{formatLeft(pick.endAt, now)}</div>
+            <div className="timeLeft">{pick.valueLabel ? `${pick.valueLabel} · ` : ""}{leftOf(pick, now)}</div>
             <div className="acts">
               <a className="save wide" href={mapsLink(pick)} target="_blank" rel="noopener noreferrer">Directions</a>
               {site

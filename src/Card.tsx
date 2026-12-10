@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { type Item, formatAgo, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
+import { type Item, formatAgo, isStanding, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
 import { useAccount, vote } from "./account";
 import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2, Globe, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -138,7 +138,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
           <b className="ocTitle">{item.title}</b>
           <span className="ocMeta">
             {item.valueLabel && <strong>{item.valueLabel}</strong>}
-            <span>{item.source === "curated" ? `Checked ${formatAgo(item.checkedAt, now)}` : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={item.endAt} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>
+            <span>{item.source === "curated" ? `Checked ${formatAgo(item.checkedAt, now)}` : isStanding(item) ? "Always free to visit" : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={item.endAt} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>
           </span>
           <span className="ocWhere">{item.online ? `${/\bin[- ]store\b/i.test(item.title) ? "In store" : "Online"} · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{hrs ? ` · ${hrs.open ? "Open" : "Closed"}` : ""}</span>
         </span>

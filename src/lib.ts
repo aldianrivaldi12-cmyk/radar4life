@@ -88,6 +88,9 @@ export function useNow() {
   useEffect(() => { const t = setInterval(() => setN(Math.floor(Date.now() / 1000)), 30000); return () => clearInterval(t); }, []);
   return n;
 }
+// Map-data places (libraries, museums, fridges) are always there: their stored end date is only a freshness window, never a real deadline.
+export const isStanding = (i: { source: string }) => i.source === "osm";
+export const leftOf = (i: { source: string; endAt: number }, now: number) => (isStanding(i) ? "Always free to visit" : formatLeft(i.endAt, now));
 export const formatLeft = (end: number, now: number) => {
   const s = end - now; if (s <= 0) return "Ended";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);

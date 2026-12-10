@@ -24,7 +24,7 @@ export function DensityToggle() {
 // Every offer without its own photo gets a stock photo from its category pool (a different one per offer); real photos always show.
 export function artIds(list: Item[]): Set<number> {
   const ok = new Set<number>();
-  for (const i of list) if (!i.imageUrl && !i.online) ok.add(i.id);
+  for (const i of list) if (!i.imageUrl) ok.add(i.id);
   return ok;
 }
 // Where an offer came from, in words anyone understands. Open data and partner feeds are read by machine; the rest a person has looked at.
@@ -76,7 +76,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const real = !!item.imageUrl && !photoBad;
   const kind = kindOf(item);
   const [cb, ci, ca] = colorFor(kind, item.category);
-  const stock = !real && !item.online && allowArt ? stockFor(kind, item.category, item.id, `${item.title} ${item.placeName ?? ""}`) : undefined;
+  const stock = !real && allowArt ? stockFor(kind, item.category, item.id, `${item.title} ${item.placeName ?? ""}`) : undefined;
   const [stockBad, setStockBad] = useState(false);
   // The place's own website, or the official offer page; never the map data page it was found on.
   const site = item.website ?? (item.sourceUrl && !/openstreetmap\.org/.test(item.sourceUrl) ? item.sourceUrl : null);
@@ -153,7 +153,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
           {item.online && item.sourceUrl && <a className="o3main" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
         </div>
         {hrs && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
-        {photo && <div className="trust">{art ? "Picture is an illustration, not this place." : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby." : "Photo of this place."}</div>}
+        {photo && <div className="trust">{art ? (item.online ? "Picture is an illustration, not the exact product." : "Picture is an illustration, not this place.") : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby." : "Photo of this place."}</div>}
         {(item.sponsored || item.affiliate) && <div className="tags">{item.sponsored ? "Sponsored" : ""}{item.sponsored && item.affiliate ? " · " : ""}{item.affiliate ? "Ad" : ""}</div>}
         <div className="trust">
           Checked {formatAgo(item.checkedAt, now)} via {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source}</a> : item.source}

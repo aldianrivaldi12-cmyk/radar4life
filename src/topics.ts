@@ -150,9 +150,16 @@ const SEM: [RegExp, string][] = [
 const CITY = new Set("brighton hove london lewes worthing shoreham eastbourne crawley woking winchester sevenoaks otford".split(" "));
 // The photo search for a card: [what it is, the place's own name (for its real photo)], or none when nothing says what it is.
 const KIND_Q: Record<string, string> = { "Book swap": "little free library books", Museum: "museum exhibition", Gallery: "art gallery", Library: "library bookshelves", "Community fridge": "community fridge food sharing", "Give box": "donation box charity", "Free shop": "charity shop clothes", Volunteering: "volunteers community garden" };
-export function photoAsk(i: { id: number; title: string; placeName?: string | null; category: string }, kind = ""): { q: string; b: string; n: number } | undefined {
+const ONLINE_Q: Record<string, string> = { supermarket: "supermarket shopping trolley", food: "fast food meal", fashion: "fashion clothing store", shopping: "shopping bags retail", tech: "laptop technology", home: "home interior living room", travel: "travel airport holiday", tickets: "tickets event crowd", bills: "household bills calculator", beauty: "beauty cosmetics makeup", entertainment: "entertainment movie night", freebies: "gift box present", family: "family fun", community: "community people", services: "customer service" };
+// The thing being sold ("Birkenstock Blair clog, save 40%" gives "clog"): the last plain word of the offer's first part.
+const productWord = (title: string): string => {
+  const head = title.split(/,| save | off | from | for |£|\d+%/i)[0];
+  const w = head.toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(x => x.length > 3 && !STOP.has(x) && !/^(multibuy|clearance|saver|menu|meal|buy|extra|online|instore|store|rrp|only|more)$/.test(x));
+  return w[w.length - 1] ?? "";
+};
+export function photoAsk(i: { id: number; title: string; placeName?: string | null; category: string; online?: boolean }, kind = ""): { q: string; b: string; n: number } | undefined {
   const name = `${i.title} ${i.placeName ?? ""}`;
-  const q = KIND_Q[kind] ?? SEM.find(([re]) => re.test(name))?.[1] ?? (i.category === "food" ? "restaurant dining table" : "");
+  const q = KIND_Q[kind] ?? SEM.find(([re]) => re.test(name))?.[1] ?? (i.online ? productWord(i.title) || ONLINE_Q[i.category] || "" : i.category === "food" ? "restaurant dining table" : "");
   const chain = ["food", "supermarket", "tickets", "fashion", "beauty", "home"].includes(i.category);
   // The place's own photo is only asked for when its name carries a town ("Palace Pier Brighton"), so a shop in another town is never shown.
   const w = (i.placeName ?? "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean).filter((x, k, a) => a.indexOf(x) === k);

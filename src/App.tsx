@@ -23,7 +23,9 @@ function ThemeButton() {
   );
 }
 
-const MapPage = lazy(() => import("./MapPage").then(m => ({ default: m.MapPage })));
+const loadMap = () => import("./MapPage").then(m => ({ default: m.MapPage }));
+if (typeof window !== "undefined") { const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 3000)); idle(() => { void loadMap(); }); }
+const MapPage = lazy(loadMap); //() => import("./MapPage").then(m => ({ default: m.MapPage })));
 
 const TABS = [["/", Home, "Home"], ["/radar", Radar, "Radar"], ["/map", MapIcon, "Map"], ["/explore", Compass, "Explore"], ["/online", Globe, "Online"], ["/saved", Bookmark, "Saved"]] as const;
 

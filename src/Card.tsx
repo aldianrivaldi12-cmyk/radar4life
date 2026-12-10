@@ -125,12 +125,13 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
           {photo ? <img src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : dyn ? setDynBad(true) : setStockBad(true))} />
             : isEvent ? null : hasMono ? <span className="ocMono" aria-hidden="true">{monogram(item.placeName)}<Icon size={13} className="ocMi" /></span> : <Icon size={28} aria-hidden="true" />}
           {isEvent && <span className={"ocDate" + (photo ? "" : " big")} aria-hidden="true"><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small>{d.getDate()}</span>}
+          {photo && <span className="ocKi" aria-hidden="true"><Icon size={13} /></span>}
           {pct && <span className="ocPct" aria-hidden="true">-{pct}%</span>}
         </span>
         <span className="ocBody">
           <span className="ocTop">
             <i className="ocKind">{LABEL[item.type] ?? item.type}</i>
-            {(() => { const [t, I, k] = provOf(item.source); return k === "hand" ? <i className="ocSrc s-hand tick" title={t} aria-label={t}><I size={13} aria-hidden="true" /></i> : <i className={"ocSrc s-" + k} title={t}><I size={11} aria-hidden="true" />{t}</i>; })()}
+            {(() => { const [t, I, k] = provOf(item.source); return k === "hand" ? <i className="ocSrc s-hand" title={t}><I size={11} aria-hidden="true" />Checked</i> : <i className={"ocSrc s-" + k} title={t}><I size={11} aria-hidden="true" />{t}</i>; })()}
             {(item.sponsored || item.affiliate) && <i className="ocAd">{item.sponsored ? "Sponsored" : "Ad"}</i>}
             {reason && <i className="ocWhy">{reason}</i>}
           </span>

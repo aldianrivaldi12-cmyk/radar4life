@@ -47,6 +47,13 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     } catch { /* keep what is already on the map */ } finally { setBusy(false); setMoved(false); }
   };
 
+  // Start fetching the offers at once, while the map style and tiles are still downloading.
+  useEffect(() => {
+    let live = true;
+    fetchItems({ lat: String(geo.loc.lat), lng: String(geo.loc.lng), radius: "6" }).then(got => { if (live) setSeen(prev => { const n = new Map(prev); for (const i of got) n.set(i.id, i); return n; }); }).catch(() => { /* the map load below tries again */ });
+    return () => { live = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!el.current) return;
     const map = new maplibregl.Map({ container: el.current, style: STYLE, center: [geo.loc.lng, geo.loc.lat], zoom: 13, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });

@@ -1532,3 +1532,6 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .mapPin.on{width:30px;height:30px;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 35%,transparent),0 4px 12px rgba(14,26,43,.45)}
 .mapMe{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 8px rgba(37,99,235,.2)}
 .exMap .maplibregl-ctrl-bottom-right{bottom:70px}
+
+.hShelf>.oc{touch-action:pan-x pan-y}
+.ocKi{position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.94);color:var(--a);box-shadow:0 1px 4px rgba(0,0,0,.25)}

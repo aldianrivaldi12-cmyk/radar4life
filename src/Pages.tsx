@@ -7,7 +7,7 @@ const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf } from "./topics";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
 import { openState } from "./hours";
-import { type Item, fetchItems, fetchOnline, pounds, navigate, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved, heatOf } from "./lib";
+import { type Item, fetchItems, fetchOnline, pounds, navigate, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved, heatOf, isStanding } from "./lib";
 import { CITY_PHOTOS, cityFor } from "./cities";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
@@ -147,7 +147,13 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const saved = useSaved(), reported = useReported(), now = useNow();
   const { items, err } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
   const f = useFilter(items, false);
-  const base = useMemo(() => (items ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
+  const pre = useMemo(() => (items ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
+  // Two kinds of card: offers that end ("Live now") and places that are always free ("Always there"). Live first when there are enough of them.
+  const nLive = useMemo(() => pre.filter(i => !isStanding(i)).length, [pre]);
+  const [whenPick, setWhenPick] = useState<"all" | "live" | "always" | null>(null);
+  const when = whenPick ?? (nLive >= 6 ? "live" : "all");
+  const base = useMemo(() => pre.filter(i => when === "all" || (when === "live") === !isStanding(i)), [pre, when]);
+  const kindList = useMemo(() => { const m = new Map<string, number>(); base.forEach(i => { const k = kindOf(i); m.set(k, (m.get(k) ?? 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); }, [base]);
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   // Radar view and filters stay out of the way: one row of kinds, everything else in a sheet from the bottom.
   const [sheet, setSheet] = useState(false);
@@ -195,6 +201,19 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         setActiveId(id);
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
       }} /></Suspense>}
+      {items !== null && pre.length > 0 && nLive > 0 && nLive < pre.length && (
+        <div className="seg rWhen" role="group" aria-label="Live now or always there">
+          {([["live", "Live now", nLive], ["always", "Always free", pre.length - nLive], ["all", "All", pre.length]] as const).map(([k, l, n]) => (
+            <button key={k} type="button" className={"pill" + (when === k ? " on" : "")} aria-pressed={when === k} onClick={() => setWhenPick(k)}>{l} · {n}</button>
+          ))}
+        </div>
+      )}
+      {items !== null && kindList.length > 1 && when !== "live" && (
+        <div className="chips rKinds" role="group" aria-label="Kind of place">
+          <button type="button" className={"pill" + (f.kind === "all" ? " on" : "")} onClick={() => f.setKind("all")}>Any kind</button>
+          {kindList.slice(0, 8).map(([k, n]) => <button key={k} type="button" className={"pill" + (f.kind === k ? " on" : "")} onClick={() => f.setKind(k)}>{k} · {n}</button>)}
+        </div>
+      )}
       <div className="seg rTypes">{TYPES.filter(t => t === "all" || items === null || counts[t] || t === type).map(t => <button key={t} className={"pill" + (t === type ? " on" : "")} onClick={() => setType(t)}>{cap(t)}{t !== "all" && counts[t] ? <small>{counts[t]}</small> : null}</button>)}</div>
       {sheet && (
         <div className="sheetBg" onClick={() => setSheet(false)}>

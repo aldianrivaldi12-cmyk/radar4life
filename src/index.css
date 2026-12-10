@@ -1515,3 +1515,20 @@ html[data-theme="light"] .rIcon.on{background:#fff;border-color:#0a8f68}
 .hSlide .hSlideBody{z-index:2}
 .hSlide::before{z-index:1}
 .hSlideCredit.vid{top:auto;bottom:8px}
+
+/* Map like Google Maps */
+.exTop{position:absolute;top:10px;left:10px;right:10px;z-index:5;display:grid;gap:8px;pointer-events:none}
+.exTop>*{pointer-events:auto}
+.exSearch{display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 6px;border-radius:999px;background:#fff;box-shadow:0 6px 22px -6px rgba(14,26,43,.35)}
+.exSearch input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink)}
+.exBack,.exClear{flex:none;height:36px;padding:0 14px;border-radius:999px;border:0;background:#eef2f7;color:var(--ink);font-weight:650;font-size:14px}
+.exClear{padding:0 12px;font-size:18px;background:none}
+html[data-theme="light"] .exTop .exChips,.exTop .exChips{position:static;top:auto;left:auto;right:auto;display:flex;gap:6px;overflow-x:auto;padding:0 0 2px;scrollbar-width:none}
+html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
+.exArea{position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:5;height:38px;padding:0 16px;border:0;border-radius:999px;background:#fff;color:var(--ink);font-weight:650;font-size:14px;box-shadow:0 6px 18px -6px rgba(14,26,43,.4)}
+.exCount{position:absolute;left:12px;bottom:92px;z-index:4;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.92);font-size:12px;font-weight:600;color:var(--ink)}
+.exLocate{z-index:5}
+.mapPin{width:22px;height:22px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 3px 8px rgba(14,26,43,.4);padding:0;cursor:pointer}
+.mapPin.on{width:30px;height:30px;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 35%,transparent),0 4px 12px rgba(14,26,43,.45)}
+.mapMe{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 8px rgba(37,99,235,.2)}
+.exMap .maplibregl-ctrl-bottom-right{bottom:70px}

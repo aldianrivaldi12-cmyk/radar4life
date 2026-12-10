@@ -1589,3 +1589,28 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .hOneAct>*{border:0;border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer}
 .hOneGo{background:#fff;color:#0f6b4c}
 .hOneAct button{background:rgba(255,255,255,.22);color:#fff;backdrop-filter:blur(8px)}
+
+/* Hemat Saya */
+.saver{padding-bottom:24px}
+.svQ{border:0;margin:14px 0 0;padding:0}
+.svQ legend{font-weight:700;font-size:16px;margin-bottom:6px;padding:0}
+.svHint{margin:0 0 6px;color:var(--muted);font-size:13.5px}
+.svOpts{display:flex;flex-wrap:wrap;gap:8px}
+.svNudge{color:var(--muted);font-size:14.5px;margin:16px 2px}
+.svTotal{margin:18px 0 6px;padding:18px;border-radius:24px;background:var(--signal-soft);box-shadow:inset 0 0 0 1.5px #19d38e}
+.svTotal small{display:block;color:var(--signal-ink);font-weight:700;font-size:13px}
+.svTotal b{display:block;font-size:34px;letter-spacing:-.03em;line-height:1.05;margin:4px 0;color:var(--scope)}
+.svTotal span{font-size:14.5px;color:#25543f}
+.svH{display:flex;align-items:baseline;gap:8px;margin:20px 2px 8px;font-size:18px}
+.svH small{color:var(--muted);font-size:13px;font-weight:600}
+.svCard{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;padding:14px 16px;border-radius:20px;background:var(--card);color:var(--ink);text-decoration:none;box-shadow:inset 4px 0 0 #8b6cf0,0 12px 24px -20px rgba(14,26,43,.5);animation:rise .5s ease both;animation-delay:calc(min(var(--n,0),6) * 45ms)}
+.svCard.sure{box-shadow:inset 4px 0 0 #19d38e,0 12px 24px -20px rgba(14,26,43,.5)}
+.svCard:active{transform:scale(.985)}
+.svCard b{font-size:16.5px;letter-spacing:-.01em}
+.svVal{font-weight:700;color:var(--signal-ink);font-size:15px}
+.svWhy{font-size:14.5px}
+.svHow{font-size:14px;color:var(--muted)}
+.svSrc{font-size:12.5px;color:var(--muted);margin-top:2px}
+.svSafe{margin:16px 2px;padding:12px 14px;border-radius:16px;background:#fff4e0;font-size:14px}
+.svNext{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:18px}
+.svFine{color:var(--muted);font-size:12.5px;margin:14px 2px}

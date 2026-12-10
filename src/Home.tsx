@@ -203,7 +203,7 @@ export function HomePage({ geo }: { geo: Geo }) {
           <div className="hHead"><h3>{sh.title}</h3><button type="button" className="hMore" onClick={() => navigate(`/radar?type=${sh.type}`)}>See all <ArrowRight size={15} aria-hidden="true" /></button></div>
           <div className="hShelf">
             {sh.list.map((i, k) => (
-              <Card key={i.id} item={i} idx={k} now={now} art={false} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+              <Card key={i.id} item={i} idx={k} now={now} art saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
                 onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
             ))}
           </div>

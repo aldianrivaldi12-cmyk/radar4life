@@ -286,6 +286,7 @@ const ROWS: Row[] = [
   { title: "Network Railcard: a third off in London and the South East", brand: "Railcard", kind: "deals", category: "travel", label: "1/3 off, £35/year", url: "https://www.railcard.co.uk/network/", checked: "2026-12-10", days: 21 },
   { title: "Disabled Persons Railcard: a third off for you and a companion, £20 a year", brand: "Railcard", kind: "deals", category: "travel", label: "1/3 off, £20/year", url: "https://www.disabledpersons-railcard.co.uk/", checked: "2026-12-10", days: 21 },
   { title: "TV Licence for blind people: half price at £90 a year", brand: "TV Licensing", kind: "deals", category: "bills", label: "Half price £90/yr", url: "https://www.tvlicensing.co.uk/blind", checked: "2026-12-10", days: 21 },
+  { title: "Meerkat Movies: 2-for-1 on Tuesdays and Wednesdays (Compare the Market app)", brand: "Vue", kind: "deals", category: "entertainment", label: "2-for-1 Tue-Wed", url: "https://www.myvue.com/offers/meerkat-movies", until: "2027-07-19", checked: "2026-12-10" },
 ];
 
 const DAY = 86400;
@@ -375,6 +376,8 @@ const LOCAL: Local[] = [
   { title: "Under-5s go free (pre-book a free ticket)", place: "Eden Project", postcode: "PL24 2SG", kind: "free", category: "entertainment", label: "Under-5s free", url: "https://www.edenproject.com/visit", checked: "2026-12-10" },
   { title: "Under-3s go free (free ticket needed)", place: "Longleat", postcode: "BA12 7NW", kind: "free", category: "entertainment", label: "Under-3s free", url: "https://help.longleat.co.uk/hc/en-gb/sections/360004996018-On-The-Day", checked: "2026-12-10" },
   { title: "Under-3s go free (booked ticket needed)", place: "Edinburgh Zoo", postcode: "EH12 6TS", kind: "free", category: "entertainment", label: "Under-3s free", url: "https://www.edinburghzoo.org.uk/tickets", checked: "2026-12-10" },
+  { title: "£10 Tuesdays: garden entry for £10 (to 29 Dec); under-4s always free", place: "Kew Gardens", postcode: "TW9 3AE", kind: "free", category: "entertainment", label: "£10 Tuesdays", url: "https://www.kew.org/kew-gardens/visit-kew-gardens/tickets", until: "2026-12-29", checked: "2026-12-10" },
+  { title: "Under-25s and students: tickets from £15", place: "Young Vic", postcode: "SE1 8LZ", kind: "deals", category: "tickets", label: "From £15 under-25s", url: "https://www.youngvic.org/visit/concessions-discounts/", checked: "2026-12-10" },
 ];
 
 export function localOffers(nowSec: number): Candidate[] {

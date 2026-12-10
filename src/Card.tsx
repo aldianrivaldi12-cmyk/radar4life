@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { type Item, formatAgo, formatStart, navigate, confirmValid, useConfirmed, trackOut, tripFor, wantTrip } from "./lib";
+import { type Item, formatAgo, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
 import { useAccount, vote } from "./account";
 import { Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2, Globe, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -72,19 +72,6 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const left = item.endAt - now;
   const tone = left < 3600 ? "hot" : left < 10800 ? "warm" : "cool";
   const box = useRef<HTMLElement>(null);
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const on = () => bump(n => n + 1);
-    window.addEventListener("r4l-trips", on);
-    return () => window.removeEventListener("r4l-trips", on);
-  }, []);
-  useEffect(() => {
-    if (item.online || !box.current || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { wantTrip(item.id); io.disconnect(); } }, { rootMargin: "200px" });
-    io.observe(box.current);
-    return () => io.disconnect();
-  }, [item.id, item.online]);
-  const trip = item.online ? undefined : tripFor(item.id);
   const Icon = ICON[item.type] ?? Tag;
   const real = !!item.imageUrl && !photoBad;
   const kind = kindOf(item);
@@ -166,7 +153,6 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
           {item.online && item.sourceUrl && <a className="o3main" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
         </div>
         {hrs && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
-        {trip && <div className="trust">About {trip.min >= 60 ? `${Math.floor(trip.min / 60)} h ${trip.min % 60} min` : `${trip.min} min`} {trip.m === "walk" ? "walk" : "drive"} from you.</div>}
         {photo && <div className="trust">{art ? "Picture is an illustration, not this place." : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby." : "Photo of this place."}</div>}
         {(item.sponsored || item.affiliate) && <div className="tags">{item.sponsored ? "Sponsored" : ""}{item.sponsored && item.affiliate ? " · " : ""}{item.affiliate ? "Ad" : ""}</div>}
         <div className="trust">

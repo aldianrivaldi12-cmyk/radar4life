@@ -271,7 +271,7 @@ export function OnlinePage() {
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <PageHead icon={Globe} title="Online offers" tone="sky" sub="Work anywhere in the UK." stat={items ? items.length : undefined} statLabel={items ? "live online" : undefined} />
+      <PageHead icon={Globe} title="Online offers" tone="sky" sub="Work anywhere in the UK." stat={items ? base.length : undefined} statLabel={items ? "live online" : undefined} />
       <p className="sub">Work anywhere in the UK.</p>
       <div className="chips">{ONLINE_CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
       <TrustLine />

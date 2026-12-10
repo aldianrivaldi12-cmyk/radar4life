@@ -29,7 +29,7 @@ export const cityTopic = (path: string) => {
 
 // One real photo per city page header (Unsplash licence). Cities without a confident match show no photo.
 export const CITY_PHOTOS: Record<string, { id: string; by: string; user: string }> = {
-  brighton: { id: "1763236606698-931549215a5c", by: "T", user: "tanyabarrow" },
+  brighton: { id: "1763236606698-931549215a5c", by: "@tanyabarrow", user: "tanyabarrow" },
   london: { id: "1744871618335-64483938455f", by: "Jonny Pettman", user: "jonny_pettman" },
   manchester: { id: "1700083040406-46bfbce15c66", by: "Winston Tjia", user: "winstontjia" },
   birmingham: { id: "1795528101981-ad7f7732f7d4", by: "Miles Hill", user: "mileshillk" },

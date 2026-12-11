@@ -6,6 +6,7 @@ import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal
 import { useOffers } from "./Pages";
 import { charSvg } from "./chars";
 import { RIGHTS } from "./rights";
+import { EMPTY as SV_EMPTY, answered as svAnswered, match as svMatch, totals as svTotals, type Ans as SvAns } from "./saver";
 import { kindOf, photoAsk } from "./topics";
 import { type Item, type useLocation, DEFAULT_LOC, leftOf, navigate, report, useNow, useRadius, useReported, useSaved } from "./lib";
 
@@ -107,6 +108,15 @@ export function HomePage({ geo }: { geo: Geo }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const rights = RIGHTS.reduce((s, g) => s + g.items.length, 0);
+  // Savings Finder card: if this phone already has answers, show the real counted figure instead of the pitch.
+  const hsMoney = useMemo(() => {
+    try {
+      const an: SvAns = { ...SV_EMPTY, ...JSON.parse(localStorage.getItem("r4l_saver") || "{}") };
+      if (!svAnswered(an)) return null;
+      const m = svMatch(an), t = svTotals(m), done: string[] = JSON.parse(localStorage.getItem("r4l_saver_done") || "[]");
+      return t.sure > 0 ? { sure: t.sure, total: m.length - 1, done: m.filter(x => done.includes(x.id)).length } : null;
+    } catch { return null; }
+  }, []);
   const count = (t: string) => local.filter(i => i.type === t).length;
   // Cheapest petrol nearby, shown live on the Fuel tile. Hidden until the official data answers.
   const [fuel, setFuel] = useState<number | null>(null);
@@ -193,11 +203,28 @@ export function HomePage({ geo }: { geo: Geo }) {
         </button>
       </section>
 
-      <button type="button" className="hSave" onClick={() => navigate("/savings")}>
-        <span className="hSaveTag">New · Savings Finder</span>
-        <b>What could you be saving?</b>
-        <span>Five taps. See the official help, discounts and cards that fit you, with the money counted.</span>
-        <span className="hSaveGo">Find my savings <ArrowRight size={16} aria-hidden="true" /></span>
+      <button type="button" className="hSave hSave2" onClick={() => navigate("/savings")} aria-label="Open Savings Finder">
+        <svg className="hsJar" viewBox="0 0 120 150" aria-hidden="true">
+          <defs>
+            <linearGradient id="hsGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#ffffff" stopOpacity=".34" /><stop offset=".5" stopColor="#ffffff" stopOpacity=".08" /><stop offset="1" stopColor="#ffffff" stopOpacity=".26" /></linearGradient>
+            <linearGradient id="hsGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe08a" /><stop offset="1" stopColor="#e0a526" /></linearGradient>
+          </defs>
+          <g className="hsPile">
+            <ellipse cx="60" cy="126" rx="34" ry="9" fill="url(#hsGold)" /><ellipse cx="60" cy="120" rx="34" ry="9" fill="#f4c553" /><ellipse cx="60" cy="114" rx="34" ry="9" fill="url(#hsGold)" />
+            <ellipse cx="46" cy="106" rx="20" ry="6" fill="#f4c553" /><ellipse cx="74" cy="104" rx="20" ry="6" fill="url(#hsGold)" />
+          </g>
+          <path d="M26 44 Q26 36 34 36 H86 Q94 36 94 44 V128 Q94 142 80 142 H40 Q26 142 26 128 Z" fill="url(#hsGlass)" stroke="rgba(255,255,255,.6)" strokeWidth="2" />
+          <rect x="30" y="22" width="60" height="14" rx="6" fill="#19d38e" /><rect x="30" y="22" width="60" height="5" rx="3" fill="#7bf0c4" opacity=".7" />
+          <path d="M36 52 V118" stroke="#fff" strokeOpacity=".4" strokeWidth="3" strokeLinecap="round" />
+          <g className="hsCoin c1"><circle cx="60" cy="8" r="11" fill="url(#hsGold)" stroke="#b9801a" strokeWidth="1.5" /><text x="60" y="13" textAnchor="middle" fontSize="13" fontWeight="800" fill="#7a4d00">£</text></g>
+          <g className="hsCoin c2"><circle cx="40" cy="10" r="8" fill="url(#hsGold)" stroke="#b9801a" strokeWidth="1.5" /><text x="40" y="14" textAnchor="middle" fontSize="10" fontWeight="800" fill="#7a4d00">£</text></g>
+        </svg>
+        <span className="hsTag">Savings Finder</span>
+        <b>{hsMoney ? `You may be owed about £${hsMoney.sure.toLocaleString("en-GB")}` : "Money you may be missing"}</b>
+        <span className="hsSub">{hsMoney ? `${hsMoney.done} of ${hsMoney.total} ticked off. Pick up where you left.` : "Five taps. We list the official help that fits you and count the money."}</span>
+        {!hsMoney && <span className="hsChips"><i>£100 energy payment</i><i>Up to £2,000 childcare</i><i>Free school meals</i></span>}
+        <span className="hsFine">Official GOV.UK sources · stays on your phone</span>
+        <span className="hSaveGo">{hsMoney ? "Continue" : "Find my savings"} <ArrowRight size={16} aria-hidden="true" /></span>
       </button>
 
       <button type="button" className="hGame hGame2" onClick={() => navigate("/game")} aria-label="Play Radar Catch, a free game">

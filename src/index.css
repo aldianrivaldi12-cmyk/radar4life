@@ -1846,3 +1846,22 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .svDone{background:transparent;color:var(--signal-ink);border:1.5px solid #19d38e;flex:1}.svDone.on{background:#19d38e;color:#06281d}
 .svCard2.done{opacity:.72}.svCard2.done .svBig{text-decoration:line-through;text-decoration-thickness:2px}
 .svGo,.svDone{white-space:nowrap}
+
+/* Home: Savings Finder card with a jar of coins */
+.hSave2{position:relative;overflow:hidden;gap:6px;padding:20px 18px 18px;background:radial-gradient(110% 100% at 100% 0%,#1b7a55 0%,#0b4a3c 48%,#07262c 100%)}
+.hSave2::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 88% 22%,rgba(255,214,102,.28),transparent 70%);pointer-events:none}
+.hsJar{position:absolute;right:10px;top:22px;width:104px;height:auto;filter:drop-shadow(0 12px 14px rgba(0,0,0,.35))}
+.hsTag{font-size:12.5px;font-weight:800;color:#ffd978;letter-spacing:.02em}
+.hSave2 b{max-width:62%;font-size:23px;line-height:1.12}
+.hSave2>.hsSub{max-width:66%;font-size:14.5px;color:#cfeee0}
+.hsChips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.hsChips i{font-style:normal;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(255,224,138,.16);color:#ffe9a8;box-shadow:inset 0 0 0 1px rgba(255,224,138,.35)}
+.hsFine{font-size:12px;color:#9fd3bd}
+.hSave2 .hSaveGo{background:linear-gradient(180deg,#ffe08a,#f0b93a);color:#3d2a00;box-shadow:0 8px 16px -8px rgba(240,185,58,.8)}
+.hsCoin{transform-box:fill-box;transform-origin:center;animation:hsDrop 3.6s ease-in infinite}
+.hsCoin.c2{animation-delay:1.7s}
+@keyframes hsDrop{0%{transform:translateY(-6px) rotate(-10deg);opacity:0}12%{opacity:1}60%{transform:translateY(54px) rotate(12deg);opacity:1}72%,100%{transform:translateY(64px) rotate(12deg);opacity:0}}
+.hsPile{animation:hsShine 3.6s ease-in-out infinite}
+@keyframes hsShine{50%{filter:brightness(1.18)}}
+@media (prefers-reduced-motion:reduce){.hsCoin,.hsPile{animation:none}.hsCoin{opacity:1}}
+@media (max-width:360px){.hSave2 b{max-width:100%}.hsJar{display:none}.hSave2>.hsSub{max-width:100%}}

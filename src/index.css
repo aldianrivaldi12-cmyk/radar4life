@@ -1926,3 +1926,12 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .gmStk .t1{border-color:rgba(25,211,142,.5)}.gmStk .t2{border-color:rgba(255,212,103,.7)}.gmStk .t3{border-color:#ffd467;background:rgba(255,212,103,.14)}
 .gmStk .t1 em,.gmStk .t2 em,.gmStk .t3 em{color:#ffd467}
 .game.gmFull .gmChal{border-color:rgba(255,212,103,.6);color:#ffe9a8}
+
+/* Daily missions */
+.gmMis{display:grid;gap:7px;padding:12px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.gmMis>b{font-size:14px;color:#fff}
+.gmMis>div{position:relative;display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18);font-size:13px;color:#d6ebe5;overflow:hidden}
+.gmMis>div>*{position:relative;z-index:1}.gmMis>div i{position:absolute;left:0;top:0;bottom:0;z-index:0;background:rgba(25,211,142,.22);transition:width .4s}
+.gmMis>div.ok{color:#fff}.gmMis>div.ok i{background:rgba(255,212,103,.35)}
+.gmMisNote{color:#9db9b3;font-size:11px;text-align:center}
+.gmMis{width:100%;box-sizing:border-box}

@@ -3,11 +3,25 @@ import { fetchItems, navigate, type Item, type useLocation } from "./lib";
 
 type Geo = ReturnType<typeof useLocation>;
 type Blip = { it: Item; ang: number; r: number; caught: boolean; pts: number; gold?: boolean; perfect?: boolean; kind?: "time" | "run"; drift?: number };
-type Save = { points: number; best: number; rounds: number; caught: number; streak: number; lastDay: string; shields: number; lvl: number; stars: Record<string, number>; daily?: { day: string; score: number; dots: string }; album?: Record<string, number> };
+type Save = { points: number; best: number; rounds: number; caught: number; streak: number; lastDay: string; shields: number; lvl: number; stars: Record<string, number>; daily?: { day: string; score: number; dots: string }; album?: Record<string, number>; missions?: { day: string; p: Record<string, number>; paid: string[] } };
 
 const KEY = "r4l_game";
 // Sticker album: every offer you catch adds to its category. 1, 5 and 20 catches earn a star each.
 const ALBUM: [string, string][] = [["food", "🍽️"], ["supermarket", "🛒"], ["shopping", "🛍️"], ["fashion", "👗"], ["beauty", "💄"], ["home", "🏠"], ["tech", "💻"], ["travel", "✈️"], ["entertainment", "🎭"], ["tickets", "🎟️"], ["family", "👨‍👩‍👧"], ["fuel", "⛽"], ["services", "🔧"], ["bills", "💡"], ["community", "🤝"], ["freebies", "🎁"]];
+// Daily missions: three small goals a day, the same for everyone, picked from the date. Progress lives on the phone only.
+const MISSIONS: { id: string; text: (n: number) => string; n: number[]; max?: boolean }[] = [
+  { id: "catch", text: n => `Catch ${n} offers`, n: [15, 25, 40] },
+  { id: "perfect", text: n => `Land ${n} Perfect catches`, n: [2, 4, 6] },
+  { id: "combo", text: n => `Reach combo x${n}`, n: [3, 4, 5], max: true },
+  { id: "gold", text: n => `Catch ${n} golden dot${n > 1 ? "s" : ""}`, n: [1, 2] },
+  { id: "rounds", text: n => `Play ${n} rounds`, n: [2, 3, 4] },
+];
+const MISSION_PTS = 30, MISSION_ALL = 50;
+function dayMissions(day: string) {
+  const r = rng(seedOf(`${day}|missions`)), pool = [...MISSIONS], out: { id: string; text: string; n: number; max?: boolean }[] = [];
+  while (out.length < 3 && pool.length) { const m = pool.splice(Math.floor(r() * pool.length), 1)[0]; const n = m.n[Math.floor(r() * m.n.length)]; out.push({ id: m.id, text: m.text(n), n, max: m.max }); }
+  return out;
+}
 const tierOf = (n: number) => (n >= 20 ? 3 : n >= 5 ? 2 : n >= 1 ? 1 : 0);
 const cap1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const ROUND = 45;          // seconds
@@ -213,6 +227,8 @@ export function GamePage({ geo }: { geo: Geo }) {
   const [sound, setSound] = useState(false);
   const [shared, setShared] = useState("");
   const [newStk, setNewStk] = useState<string[]>([]);
+  const [mDone, setMDone] = useState<string[]>([]);
+  const todayMis = dayMissions(today()), misP = save.missions?.day === today() ? save.missions : { day: "", p: {} as Record<string, number>, paid: [] as string[] };
   const beat = (() => { try { return Math.max(0, Math.min(1e6, Math.floor(Number(new URLSearchParams(window.location.search).get("beat"))) || 0)); } catch { return 0; } })();
   const ac = useRef<AudioContext | null>(null);
   const [power, setPower] = useState<Power | null>(null);
@@ -284,8 +300,17 @@ export function GamePage({ geo }: { geo: Geo }) {
     const alb = { ...(s.album ?? {}) }, fresh: string[] = [];
     for (const x of got) { const c = x.it.category; if (!c) continue; const before = tierOf(alb[c] ?? 0); alb[c] = (alb[c] ?? 0) + 1; if (tierOf(alb[c]) > before) { const e = ALBUM.find(a => a[0] === c), lab = `${e ? e[1] : "⭐"} ${cap1(c)} ${"★".repeat(tierOf(alb[c]))}`, k = fresh.findIndex(f => f.includes(` ${cap1(c)} `)); if (k >= 0) fresh[k] = lab; else fresh.push(lab); } }
     s.album = alb; setNewStk(fresh);
+    const G2 = g.current, ms = dayMissions(day), mp = s.missions?.day === day ? { day, p: { ...s.missions.p }, paid: [...s.missions.paid] } : { day, p: {} as Record<string, number>, paid: [] as string[] };
+    const gain: Record<string, number> = { catch: got.length, perfect: G2.perfects, combo: G2.best, gold: got.filter(x => x.gold).length, rounds: 1 };
+    let mpts = 0; const mnow: string[] = [];
+    for (const m of ms) {
+      mp.p[m.id] = m.max ? Math.max(mp.p[m.id] ?? 0, gain[m.id] ?? 0) : (mp.p[m.id] ?? 0) + (gain[m.id] ?? 0);
+      if (mp.p[m.id] >= m.n && !mp.paid.includes(m.id)) { mp.paid.push(m.id); mpts += MISSION_PTS; mnow.push(`${m.text} +${MISSION_PTS}`); }
+    }
+    if (ms.every(m => mp.paid.includes(m.id)) && !mp.paid.includes("all")) { mp.paid.push("all"); mpts += MISSION_ALL; mnow.push(`All 3 missions +${MISSION_ALL}`); }
+    s.missions = mp; setMDone(mnow);
     setRes(rs);
-    s.points += g.current.score + b; s.best = Math.max(s.best, g.current.score); s.rounds += 1; s.caught += got.length;
+    s.points += g.current.score + b + mpts; s.best = Math.max(s.best, g.current.score); s.rounds += 1; s.caught += got.length;
     store(s); setSave(s); setBonus(b); setCaught(got); setScore(g.current.score + b); setBestCombo(g.current.best); setPhase("done");
   }, [mode, level]);
 
@@ -525,6 +550,9 @@ export function GamePage({ geo }: { geo: Geo }) {
               : <button type="button" className="gmGhost gmDailyBtn" onClick={() => start("daily")} disabled={busy}>Daily sweep +bonus</button>}
           </div>
           {err && <p className="gmErr" role="alert">{err}</p>}
+          <div className="gmMis"><b>Daily missions · {todayMis.filter(m => (misP.p[m.id] ?? 0) >= m.n).length}/3</b>
+            {todayMis.map(m => { const v = Math.min(misP.p[m.id] ?? 0, m.n), ok = v >= m.n; return <div key={m.id} className={ok ? "ok" : ""}><span>{ok ? "✓ " : ""}{m.text}</span><small>{v}/{m.n}</small><i style={{ width: `${(v / m.n) * 100}%` }} /></div>; })}
+            <small className="gmMisNote">+{MISSION_PTS} points each, +{MISSION_ALL} for all three. Resets every day.</small></div>
           <details className="gmHowTo gmAlbum"><summary>Sticker album · {ALBUM.filter(a => tierOf(save.album?.[a[0]] ?? 0) > 0).length}/{ALBUM.length}</summary>
             <p className="gmAlbumTxt">Every offer you catch adds to its sticker. 1, 5 and 20 catches earn a star each.</p>
             <div className="gmStk">{ALBUM.map(([k, e]) => { const n = save.album?.[k] ?? 0, t = tierOf(n); return <span key={k} className={"t" + t} title={`${cap1(k)}: ${n} caught`}><i>{e}</i><small>{cap1(k)}</small><em>{t ? "★".repeat(t) : "–"}</em></span>; })}</div>
@@ -601,6 +629,7 @@ export function GamePage({ geo }: { geo: Geo }) {
           <div className="gmBig"><b>{shown}</b><span>points{bonus ? ` · includes ${bonus} daily bonus` : ""}</span></div>
           {near && <p className="gmNear">{near}</p>}
           {mode === "level" && res?.passed && res.newStars && <p className="gmNear gmUnlock">New title: {titleOf(level + 1)}!{level + 1 > THRONE ? "" : (level + 1) % 5 === 0 ? " Boss level next." : level % 5 === 0 ? ` Welcome to ${worldOf(level + 1).name}.` : ""}</p>}
+          {mDone.map(t => <p key={t} className="gmNear gmUnlock">Mission done: {t}</p>)}
           {newStk.length > 0 && <p className="gmNear gmUnlock">New sticker{newStk.length > 1 ? "s" : ""}: {newStk.join(" · ")}</p>}
           {beat > 0 && <p className="gmNear">{score > beat ? `You beat your friend by ${score - beat}!` : `${beat - score} short of your friend's ${beat}.`}</p>}
           <p className="gmStats">{caught.length}/{g.current.blips.length} caught · Best combo x{bestCombo} · {perfects} Perfect</p>

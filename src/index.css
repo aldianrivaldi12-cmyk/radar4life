@@ -1744,3 +1744,10 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .hgPlay{margin-top:10px;padding:12px 40px;border-radius:16px;background:linear-gradient(180deg,#fff,#d4ffee);color:#0a5f4f;font-weight:900;font-size:20px;letter-spacing:.1em;box-shadow:0 5px 0 #0a5f4f,0 10px 20px rgba(0,0,0,.25);animation:gmPulse 1.6s ease-in-out infinite}
 .hGame2:active .hgPlay{transform:translateY(4px);box-shadow:0 1px 0 #0a5f4f}
 @media (prefers-reduced-motion:reduce){.hgRadar u,.hgPlay{animation:none}}
+.hGame2 .hgBadge{color:#0a5f4f}
+.hGame2 .hgPlay{color:#0a5f4f;font-size:20px}
+.hGame2 b.hgTitle{font-size:46px;letter-spacing:-.02em;line-height:.92}
+.hGame2 .hgTitle span{display:block}
+.hGame2 .hgSub{max-width:21ch;font-size:14px}
+.hgRadar{width:150px;height:150px;right:-26px;top:-26px}
+.hGame2{min-height:230px}

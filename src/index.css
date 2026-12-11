@@ -1752,3 +1752,29 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .hgRadar{width:150px;height:150px;right:-26px;top:-26px}
 .hGame2{min-height:230px}
 .hGame2 .hgBadge,.hGame2 .hgPlay{color:#0a5f4f!important}
+/* Levels */
+.gmMap{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}.gmMap h2{margin:0;font-size:34px;font-weight:900;color:#fff}
+.gmNodes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;margin:6px 0}
+.gmNode{position:relative;border:0;border-radius:22px;padding:14px 4px 10px;background:rgba(255,255,255,.2);color:#fff;font:inherit;cursor:pointer;display:grid;gap:4px;justify-items:center;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.gmNode b{font-size:30px;font-weight:900}.gmNode span{display:flex;gap:2px;font-size:15px}.gmNode i{font-style:normal;color:rgba(255,255,255,.3)}.gmNode i.on{color:#ffd467;text-shadow:0 0 8px rgba(255,212,103,.8)}
+.gmNode.cur{background:#fff;color:#0a5f4f;box-shadow:0 4px 0 #0a5f4f,0 0 24px rgba(255,255,255,.6);animation:gmPulse 1.6s ease-in-out infinite}.gmNode.cur i{color:rgba(10,95,79,.25)}.gmNode.cur i.on{color:#e0a800}
+.gmNode.boss{background:linear-gradient(180deg,#e8c77d,#c6a15b);color:#2b1f06}.gmNode.boss.cur{background:#fff}
+.gmNode.lock{opacity:.4;cursor:default;box-shadow:none}
+.gmGoal{display:grid;gap:4px;text-align:center;margin-bottom:12px}.gmGoal b{font-size:30px;font-weight:900;letter-spacing:.06em}.gmGoal span{font-size:16px;color:#d9fff0}
+.gmCountWrap{margin:auto;display:flex;flex-direction:column;align-items:center}
+.gmLvl{width:100%;text-align:center;font-weight:800;font-size:13px;letter-spacing:.1em;color:#d9fff0;margin-top:8px;text-transform:uppercase}
+.gmNear{margin:0;font-weight:800;font-size:17px;color:#fff;background:rgba(255,255,255,.2);padding:8px 16px;border-radius:99px}
+.gmDailyBtn{border-color:#ffd467!important;color:#ffe9a8!important}
+/* Levels */
+.gmMap{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}.gmMap h2{margin:0;font-size:34px;font-weight:900;color:#fff}
+.gmNodes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;margin:6px 0}
+.gmNode{position:relative;border:0;border-radius:22px;padding:14px 4px 10px;background:rgba(255,255,255,.2);color:#fff;font:inherit;cursor:pointer;display:grid;gap:4px;justify-items:center;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.gmNode b{font-size:30px;font-weight:900}.gmNode span{display:flex;gap:2px;font-size:15px}.gmNode i{font-style:normal;color:rgba(255,255,255,.3)}.gmNode i.on{color:#ffd467;text-shadow:0 0 8px rgba(255,212,103,.8)}
+.gmNode.cur{background:#fff;color:#0a5f4f;box-shadow:0 4px 0 #0a5f4f,0 0 24px rgba(255,255,255,.6);animation:gmPulse 1.6s ease-in-out infinite}.gmNode.cur i{color:rgba(10,95,79,.25)}.gmNode.cur i.on{color:#e0a800}
+.gmNode.boss{background:linear-gradient(180deg,#e8c77d,#c6a15b);color:#2b1f06}.gmNode.boss.cur{background:#fff}
+.gmNode.lock{opacity:.4;cursor:default;box-shadow:none}
+.gmGoal{display:grid;gap:4px;text-align:center;margin-bottom:12px}.gmGoal b{font-size:30px;font-weight:900;letter-spacing:.06em}.gmGoal span{font-size:16px;color:#d9fff0}
+.gmCountWrap{margin:auto;display:flex;flex-direction:column;align-items:center}
+.gmLvl{width:100%;text-align:center;font-weight:800;font-size:13px;letter-spacing:.1em;color:#d9fff0;margin-top:8px;text-transform:uppercase}
+.gmNear{margin:0;font-weight:800;font-size:17px;color:#fff;background:rgba(255,255,255,.2);padding:8px 16px;border-radius:99px}
+.gmDailyBtn{border-color:#ffd467!important;color:#ffe9a8!important}

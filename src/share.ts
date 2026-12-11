@@ -61,3 +61,54 @@ export async function shareOffer(item: Item, now: number) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "radar4life-offer.png"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+
+// "Life Safe Hunter" card: only the total and the invitation. No answers, no postcode, nothing personal.
+export async function helpImage(total: number, count: number): Promise<Blob> {
+  // 9:16 Stories size. Text stays between the top 250px and bottom 340px that Instagram and TikTok cover.
+  const W = 1080, H = 1920, F = "'Bricolage Grotesque Variable', system-ui, sans-serif";
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d")!;
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#0b1a2e"); g.addColorStop(1, "#04100d");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const glow = x.createRadialGradient(W / 2, 800, 20, W / 2, 800, 720); glow.addColorStop(0, "rgba(25,211,142,.38)"); glow.addColorStop(1, "transparent");
+  x.fillStyle = glow; x.fillRect(0, 0, W, H);
+  try { await document.fonts.ready; } catch { /* use fallback font */ }
+  x.strokeStyle = "rgba(120,255,200,.25)"; x.lineWidth = 3;
+  for (let k = 1; k <= 4; k++) { x.beginPath(); x.arc(W / 2, 800, 150 * k, 0, 7); x.stroke(); }
+  x.textAlign = "center"; x.fillStyle = "#9fe9c9"; x.font = `700 46px ${F}`;
+  x.fillText("LIFE SAFE HUNTER", W / 2, 420);
+  x.fillStyle = "#eef2f7"; x.font = `600 62px ${F}`;
+  x.fillText("I found help I may be owed", W / 2, 540);
+  if (total > 0) {
+    x.fillStyle = "#19d38e"; x.font = `800 250px ${F}`;
+    x.fillText("£" + total.toLocaleString("en-GB"), W / 2, 880);
+    x.fillStyle = "#c7d4e4"; x.font = `500 50px ${F}`;
+    x.fillText("from official schemes this winter", W / 2, 970);
+  } else {
+    x.fillStyle = "#19d38e"; x.font = `800 200px ${F}`;
+    x.fillText(String(count), W / 2, 860);
+    x.fillStyle = "#c7d4e4"; x.font = `500 50px ${F}`;
+    x.fillText("official schemes to check", W / 2, 960);
+  }
+  x.fillStyle = "#eef2f7"; x.font = `700 66px ${F}`;
+  x.fillText("Check yours in one minute", W / 2, 1180);
+  x.fillStyle = "#9fb0c6"; x.font = `500 44px ${F}`;
+  x.fillText("Free. No sign-up. Answers stay on your phone.", W / 2, 1255);
+  x.fillStyle = "#19d38e"; x.font = `700 62px ${F}`;
+  x.fillText("radar4life.com/savings", W / 2, 1420);
+  x.fillStyle = "#6f8396"; x.font = `500 32px ${F}`;
+  x.fillText("A guide, not advice. Check each official page before you claim.", W / 2, 1490);
+  return await new Promise<Blob>((res, rej) => cv.toBlob(b => (b ? res(b) : rej(new Error("no image"))), "image/png"));
+}
+
+export async function shareHelp(total: number, count: number) {
+  const blob = await helpImage(total, count);
+  const file = new File([blob], "radar4life-help.png", { type: "image/png" });
+  const text = "Check what official help you may be owed. Free, no sign-up: radar4life.com/savings";
+  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+  if (nav.share && nav.canShare?.({ files: [file] })) {
+    try { await nav.share({ files: [file], text, url: "https://radar4life.com/savings" }); return; } catch (e) { if ((e as Error).name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "radar4life-help.png"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}

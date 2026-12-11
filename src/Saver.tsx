@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Apple, Baby, Bus, Calculator, Check, Dumbbell, Flame, GraduationCap, HeartPulse, House, PiggyBank, Snowflake, TrainFront, Utensils, Wifi, Zap, BookOpen, Sparkles, ExternalLink } from "lucide-react";
 import { navigate } from "./lib";
+import { shareHelp } from "./share";
 import { EMPTY, answered, daysOut, match, totals, type Ans, type Ben, type Extra, type Kid, type Match } from "./saver";
 
 const KEY = "r4l_saver";
@@ -135,6 +136,7 @@ export function SaverPage() {
       <div className="svNext">
         <button type="button" className="save" onClick={() => navigate("/radar")}>See live free and cheap near you</button>
         <button type="button" className="ghost" onClick={() => navigate("/free-help")}>All official schemes</button>
+        {ready && <button type="button" className="save svShare" onClick={() => shareHelp(t.sure, m.length)}>Share this with someone who needs it</button>}
         {ready && <button type="button" className="ghost" onClick={() => setA(EMPTY)}>Clear my answers</button>}
       </div>
       <p className="svFine">This is a guide, not advice. Rules and amounts change, so check the official page before you claim. We earn nothing from these links.</p>

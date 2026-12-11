@@ -334,30 +334,39 @@ export function GamePage({ geo }: { geo: Geo }) {
       const dt = G.last ? Math.min(0.1, (now - G.last) / 1000) : 0; G.last = now;
       G.sw = norm(G.sw + (G.dir * dt * Math.PI * 2) / (G.rev * (now < G.slowUntil ? 1.7 : 1))); const sw = G.sw;
       ctx.clearRect(0, 0, S, S);
-      const bg = ctx.createRadialGradient(cx, cx, 4, cx, cx, R); bg.addColorStop(0, "#0e2a3a"); bg.addColorStop(1, "#07141f");
+      const bg = ctx.createRadialGradient(cx, cx, 4, cx, cx, R); bg.addColorStop(0, "#10343f"); bg.addColorStop(0.6, "#08202b"); bg.addColorStop(1, "#040d15");
       ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.fill();
-      ctx.strokeStyle = "rgba(25,211,142,.22)"; ctx.lineWidth = 1;
-      for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(cx, cx, (R * k) / 3, 0, 7); ctx.stroke(); }
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.clip();
+      ctx.strokeStyle = "rgba(25,211,142,.2)"; ctx.lineWidth = 1;
+      for (let k = 1; k <= 4; k++) { ctx.beginPath(); ctx.arc(cx, cx, (R * k) / 4, 0, 7); ctx.stroke(); }
       ctx.beginPath(); ctx.moveTo(cx - R, cx); ctx.lineTo(cx + R, cx); ctx.moveTo(cx, cx - R); ctx.lineTo(cx, cx + R); ctx.stroke();
+      ctx.strokeStyle = "rgba(25,211,142,.07)"; for (let k = 1; k < 4; k++) { const d = (R * k) / 4; ctx.beginPath(); ctx.moveTo(cx - R, cx - d); ctx.lineTo(cx + R, cx - d); ctx.moveTo(cx - R, cx + d); ctx.lineTo(cx + R, cx + d); ctx.moveTo(cx - d, cx - R); ctx.lineTo(cx - d, cx + R); ctx.moveTo(cx + d, cx - R); ctx.lineTo(cx + d, cx + R); ctx.stroke(); }
+      const pulse = ((now / 2600) % 1); ctx.strokeStyle = `rgba(120,255,200,${0.16 * (1 - pulse)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cx, R * pulse, 0, 7); ctx.stroke();
+      ctx.restore();
+      ctx.globalCompositeOperation = "lighter";
       // sweep wedge
       for (const ba of G.twin ? [sw, sw + Math.PI] : [sw]) {
         const wedge = ctx.createConicGradient(G.dir === 1 ? ba - 1.1 : ba, cx, cx);
-        if (G.dir === 1) { wedge.addColorStop(0, "rgba(25,211,142,0)"); wedge.addColorStop(0.17, "rgba(25,211,142,.38)"); wedge.addColorStop(0.175, "rgba(25,211,142,0)"); }
+        if (G.dir === 1) { wedge.addColorStop(0, "rgba(25,211,142,0)"); wedge.addColorStop(0.17, "rgba(25,211,142,.5)"); wedge.addColorStop(0.175, "rgba(25,211,142,0)"); }
         else { wedge.addColorStop(0, "rgba(25,211,142,.38)"); wedge.addColorStop(0.17, "rgba(25,211,142,0)"); }
         ctx.fillStyle = wedge; ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.fill();
-        ctx.strokeStyle = "rgba(120,255,200,.95)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cx); ctx.lineTo(cx + Math.cos(ba) * R, cx + Math.sin(ba) * R); ctx.stroke();
+        const ex = cx + Math.cos(ba) * R, ey = cx + Math.sin(ba) * R, lg = ctx.createLinearGradient(cx, cx, ex, ey); lg.addColorStop(0, "rgba(120,255,200,.2)"); lg.addColorStop(1, "rgba(190,255,230,1)");
+        ctx.strokeStyle = "rgba(90,255,190,.25)"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(cx, cx); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.strokeStyle = lg; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(cx, cx); ctx.lineTo(ex, ey); ctx.stroke();
       }
       // you
-      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cx, 4, 0, 7); ctx.fill();
+      { const yg = ctx.createRadialGradient(cx, cx, 0, cx, cx, 16); yg.addColorStop(0, "rgba(255,255,255,.9)"); yg.addColorStop(1, "rgba(25,211,142,0)"); ctx.fillStyle = yg; ctx.beginPath(); ctx.arc(cx, cx, 16, 0, 7); ctx.fill(); }
       for (const b of G.blips) {
         if (b.caught) continue;
         const a = norm(b.ang), since = sinceFrac(G, a), lit = since < G.lit;
         const x = cx + Math.cos(b.ang) * b.r * R, y = cx + Math.sin(b.ang) * b.r * R, col = colour(b.it, b.gold);
         if (lit) {
-          const k = 1 - since / G.lit; ctx.globalAlpha = 0.25 + 0.75 * k; ctx.fillStyle = col;
-          ctx.beginPath(); ctx.arc(x, y, 9 + 5 * k, 0, 7); ctx.fill(); ctx.globalAlpha = 0.18 * k; ctx.beginPath(); ctx.arc(x, y, 22 + 8 * k, 0, 7); ctx.fill();
-          ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
-        } else if (!G.fog) { ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+          const k = 1 - since / G.lit, rr = 30 + 10 * k, gl = ctx.createRadialGradient(x, y, 0, x, y, rr);
+          gl.addColorStop(0, col); gl.addColorStop(0.28, col); gl.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.globalAlpha = 0.3 + 0.7 * k; ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill();
+          ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.globalAlpha = 0.5 * k; ctx.beginPath(); ctx.arc(x, y, 14 + 10 * (1 - k), 0, 7); ctx.stroke();
+          ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
+        } else if (!G.fog) { ctx.globalAlpha = 0.28 + 0.12 * Math.sin(now / 400 + b.ang * 5); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
       }
       for (const e of G.extras) {
         if (e.caught) continue;
@@ -384,12 +393,12 @@ export function GamePage({ geo }: { geo: Geo }) {
       for (const r of G.rings) { const k = (now - r.t) / 500; ctx.globalAlpha = 0.8 * (1 - k); ctx.strokeStyle = r.col; ctx.lineWidth = 3 * (1 - k) + 1; ctx.beginPath(); ctx.arc(r.x, r.y, 10 + 46 * k, 0, 7); ctx.stroke(); }
       G.parts = G.parts.filter(q => now - q.t < 700);
       for (const q of G.parts) { const k = (now - q.t) / 700; ctx.globalAlpha = 1 - k; ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x + q.vx * k * 46, q.y + q.vy * k * 46 + 10 * k * k, 3 * (1 - k) + 0.6, 0, 7); ctx.fill(); }
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
       if (G.white > 0 && now - G.white < 180) { ctx.globalAlpha = 0.35 * (1 - (now - G.white) / 180); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
       if (G.combo >= 5) { ctx.strokeStyle = "#C6A15B"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.stroke(); }
       G.flash = G.flash.filter(f => now - f.t < 800);
-      ctx.font = "800 15px system-ui,sans-serif"; ctx.textAlign = "center";
-      for (const f of G.flash) { const k = (now - f.t) / 800; ctx.globalAlpha = 1 - k; ctx.fillStyle = f.bad ? "#ff8a73" : f.gold ? "#e8c77d" : "#fff"; ctx.fillText(f.txt, f.x, f.y - 14 - 26 * k); }
+      ctx.font = "900 17px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(2,12,18,.85)";
+      for (const f of G.flash) { const k = (now - f.t) / 800, sc = 1 + 0.25 * Math.max(0, 1 - k * 5); ctx.globalAlpha = 1 - k * k; ctx.fillStyle = f.bad ? "#ff8a73" : f.gold ? "#ffd467" : "#fff"; ctx.font = `900 ${Math.round(17 * sc)}px system-ui,sans-serif`; ctx.strokeText(f.txt, f.x, f.y - 14 - 30 * k); ctx.fillText(f.txt, f.x, f.y - 14 - 30 * k); }
       ctx.globalAlpha = 1;
       raf.current = requestAnimationFrame(frame);
     };

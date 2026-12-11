@@ -1935,3 +1935,16 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .gmMis>div.ok{color:#fff}.gmMis>div.ok i{background:rgba(255,212,103,.35)}
 .gmMisNote{color:#9db9b3;font-size:11px;text-align:center}
 .gmMis{width:100%;box-sizing:border-box}
+
+/* Look polish: glow, glass, calmer result screen */
+.gmCv{box-shadow:0 0 0 2px rgba(120,255,200,.35),0 0 34px 2px rgba(25,211,142,.35),0 0 90px 10px rgba(25,211,142,.14),inset 0 0 40px rgba(0,0,0,.5)}
+.game.frenzy .gmCv{box-shadow:0 0 0 3px rgba(255,212,103,.8),0 0 44px 6px rgba(255,212,103,.5),0 0 110px 16px rgba(255,212,103,.22)}
+.gmHud{padding:8px 14px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.gmHud b{font-weight:900;letter-spacing:-.02em}
+.gmKey{flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:11px;opacity:.7}.gmKey i{box-shadow:0 0 6px currentColor}
+.gmResult .gmNear{font-size:13px;padding:6px 12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:700}
+.gmResult .gmUnlock{background:rgba(255,212,103,.16);border-color:rgba(255,212,103,.6);color:#ffe9a8;box-shadow:0 0 14px rgba(255,212,103,.2)}
+.gmResult .gmBig b{font-size:84px;font-weight:900;letter-spacing:-.04em;text-shadow:0 0 30px rgba(25,211,142,.7),0 4px 0 rgba(0,0,0,.25)}
+.gmResult .gmDots{font-size:14px;letter-spacing:.2em;opacity:.8;color:#7fe6bd}
+.gmResult .gmStars i.on{text-shadow:0 0 18px rgba(255,212,103,.9)}
+.gmResult{gap:10px}

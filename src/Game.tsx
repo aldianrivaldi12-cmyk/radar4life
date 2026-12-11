@@ -38,6 +38,31 @@ const bearing = (a: { lat: number; lng: number }, b: { lat: number; lng: number 
 };
 const base = (i: Item) => (i.source === "osm" ? 8 : i.type === "free" ? 10 : 6);
 const colour = (i: Item, gold?: boolean) => gold ? "#C6A15B" : (i.type === "free" ? "#19d38e" : i.type === "clearance" ? "#ff5a3c" : "#ffb020");
+const WORLDS = [
+  { name: "Seaside", c: ["#2fd3a0", "#15877c", "#0d4f66"] }, { name: "City", c: ["#6aa7ff", "#3b5fd0", "#1d2a6b"] }, { name: "Market", c: ["#ffb86b", "#e0703b", "#7a2e3a"] },
+  { name: "Night Fair", c: ["#b58cff", "#6a3fc4", "#2a1766"] }, { name: "Summit", c: ["#9be8ff", "#3d9bd1", "#14487a"] },
+];
+const worldOf = (lv: number) => WORLDS[Math.floor((lv - 1) / 5) % WORLDS.length];
+const POWERS = ["slow", "magnet", "bomb"] as const;
+type Power = (typeof POWERS)[number];
+const POWER_TXT: Record<Power, [string, string]> = { slow: ["Slow-mo", "Beam slows for 6 seconds"], magnet: ["Magnet", "Bigger tap area for 6 seconds"], bomb: ["Bomb", "Catches every lit dot now"] };
+
+function Mascot({ mood = "idle", size = 80 }: { mood?: "idle" | "happy" | "oops" | "fire"; size?: number }) {
+  const mouth = mood === "oops" ? "M38 66 Q50 58 62 66" : mood === "idle" ? "M40 62 Q50 68 60 62" : "M36 60 Q50 76 64 60";
+  return (
+    <svg className={"mascot m-" + mood} width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="Blip, the radar mascot">
+      <defs><linearGradient id="mb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#bff5df" /></linearGradient></defs>
+      <path className="mSweep" d="M50 50 L50 6 A44 44 0 0 1 88 28 Z" fill="rgba(25,211,142,.35)" />
+      <circle cx="50" cy="52" r="40" fill="url(#mb)" stroke="#0a5f4f" strokeWidth="4" />
+      <circle cx="50" cy="52" r="26" fill="none" stroke="rgba(10,95,79,.18)" strokeWidth="2" />
+      <g className="mEyes"><circle cx="37" cy="46" r="7" fill="#0a2a33" /><circle cx="63" cy="46" r="7" fill="#0a2a33" /><circle cx="39" cy="44" r="2.4" fill="#fff" /><circle cx="65" cy="44" r="2.4" fill="#fff" /></g>
+      <path d={mouth} fill={mood === "idle" || mood === "oops" ? "none" : "#0a2a33"} stroke="#0a2a33" strokeWidth="3.5" strokeLinecap="round" />
+      {mood === "fire" && <path d="M50 4 q8 10 0 18 q-8 -8 0 -18z" fill="#ffb020" />}
+      <circle cx="50" cy="92" r="4" fill="#0a5f4f" opacity=".5" />
+    </svg>
+  );
+}
+
 const norm = (a: number) => ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
 
 const seedOf = (str: string) => { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return h >>> 0; };
@@ -82,8 +107,13 @@ export function GamePage({ geo }: { geo: Geo }) {
   const [sound, setSound] = useState(false);
   const [shared, setShared] = useState("");
   const ac = useRef<AudioContext | null>(null);
+  const [power, setPower] = useState<Power | null>(null);
+  const [mood, setMood] = useState<"idle" | "happy" | "oops" | "fire">("idle");
+  const [fx, setFx] = useState("");
+  const moodT = useRef(0);
+  const musicT = useRef(0);
   const cv = useRef<HTMLCanvasElement>(null);
-  const g = useRef({ blips: [] as Blip[], t0: 0, score: 0, combo: 1, best: 1, rev: 3.2, lit: 0.5, need: 3, boss: false, flash: [] as { x: number; y: number; t: number; txt: string; bad?: boolean; gold?: boolean }[], parts: [] as { x: number; y: number; vx: number; vy: number; t: number; col: string }[], rings: [] as { x: number; y: number; t: number; col: string }[], white: 0, perfects: 0, size: 320 });
+  const g = useRef({ blips: [] as Blip[], t0: 0, score: 0, combo: 1, best: 1, rev: 3.2, lit: 0.5, need: 3, boss: false, sw: 0, last: 0, slowUntil: 0, magUntil: 0, catches: 0, flash: [] as { x: number; y: number; t: number; txt: string; bad?: boolean; gold?: boolean }[], parts: [] as { x: number; y: number; vx: number; vy: number; t: number; col: string }[], rings: [] as { x: number; y: number; t: number; col: string }[], white: 0, perfects: 0, size: 320 });
   const raf = useRef(0);
 
   const start = useCallback(async (m: "level" | "daily" | "practice" = "level", lv?: number) => {
@@ -93,7 +123,7 @@ export function GamePage({ geo }: { geo: Geo }) {
       const L = lv ?? level, cfg = lvlCfg(L), seed = m === "daily" ? `${today()}|${loc.label}` : m === "level" ? `L${L}|${loc.label}` : undefined, cnt = m === "level" ? cfg.dots : 12; let blips = pick(items, loc, seed, cnt);
       if (blips.length < 5) { items = await fetchItems({ lat: String(loc.lat), lng: String(loc.lng), radius: "40" }); blips = pick(items, loc, seed, cnt); }
       if (blips.length < 3) { setErr("Not enough offers near you for a round yet. Try another postcode on the home page."); setBusy(false); return; }
-      g.current = { blips, rev: m === "level" ? cfg.rev : 3.2, lit: m === "level" ? cfg.lit : 0.5, need: m === "level" ? Math.min(cfg.need, blips.length) : 0, boss: m === "level" && cfg.boss, t0: performance.now(), score: 0, combo: 1, best: 1, flash: [], parts: [], rings: [], white: 0, perfects: 0, size: g.current.size }; setMode(m); setLevel(L); setRes(null); setShared("");
+      g.current = { blips, rev: m === "level" ? cfg.rev : 3.2, lit: m === "level" ? cfg.lit : 0.5, need: m === "level" ? Math.min(cfg.need, blips.length) : 0, boss: m === "level" && cfg.boss, sw: 0, last: 0, slowUntil: 0, magUntil: 0, catches: 0, t0: performance.now(), score: 0, combo: 1, best: 1, flash: [], parts: [], rings: [], white: 0, perfects: 0, size: g.current.size }; setMode(m); setLevel(L); setRes(null); setShared(""); setPower(null); setMood("idle");
       setScore(0); setCombo(1); setLeft(ROUND); setCaught([]); setBestCombo(1); setBonus(0); setCd(3); setPhase("count");
     } catch { setErr("Could not load offers. Check your connection and try again."); }
     setBusy(false);
@@ -101,7 +131,8 @@ export function GamePage({ geo }: { geo: Geo }) {
 
   useEffect(() => {
     if (phase !== "count") return;
-    const t = setTimeout(() => { if (cd > 1) setCd(cd - 1); else { g.current.t0 = performance.now(); setPhase("play"); } }, 800);
+    tone(cd > 1 ? 440 : 660, 0.15);
+    const t = setTimeout(() => { if (cd > 1) setCd(cd - 1); else { g.current.t0 = performance.now(); g.current.last = 0; setPhase("play"); } }, 800);
     return () => clearTimeout(t);
   }, [phase, cd]);
   useEffect(() => {
@@ -145,7 +176,7 @@ export function GamePage({ geo }: { geo: Geo }) {
     const c = cv.current; if (!c) return;
     const ctx = c.getContext("2d"); if (!ctx) return;
     const fit = () => {
-      const w = Math.min(c.parentElement?.clientWidth ?? 320, 460), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const w = Math.max(220, Math.min(c.parentElement?.clientWidth ?? 320, 460, window.innerHeight - 330)), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
       c.style.width = c.style.height = w + "px"; c.width = c.height = Math.round(w * dpr); g.current.size = w; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     fit(); window.addEventListener("resize", fit);
@@ -153,7 +184,8 @@ export function GamePage({ geo }: { geo: Geo }) {
       const G = g.current, S = G.size, cx = S / 2, R = S / 2 - 6, el = (now - G.t0) / 1000;
       if (el >= ROUND) { finish(); return; }
       setLeft(Math.max(0, Math.ceil(ROUND - el)));
-      const sw = norm((el / G.rev) * Math.PI * 2);
+      const dt = G.last ? Math.min(0.1, (now - G.last) / 1000) : 0; G.last = now;
+      G.sw = norm(G.sw + (dt * Math.PI * 2) / (G.rev * (now < G.slowUntil ? 1.7 : 1))); const sw = G.sw;
       ctx.clearRect(0, 0, S, S);
       const bg = ctx.createRadialGradient(cx, cx, 4, cx, cx, R); bg.addColorStop(0, "#0e2a3a"); bg.addColorStop(1, "#07141f");
       ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.fill();
@@ -194,11 +226,22 @@ export function GamePage({ geo }: { geo: Geo }) {
     return () => { cancelAnimationFrame(raf.current); window.removeEventListener("resize", fit); };
   }, [phase, finish]);
 
-  const beep = (f: number) => {
+  const tone = (f: number, d = 0.16, type: OscillatorType = "sine", vol = 0.08, when = 0) => {
     if (!sound || !ac.current) return;
-    try { const a = ac.current, o = a.createOscillator(), v = a.createGain(); o.frequency.value = f; o.type = "sine"; v.gain.setValueAtTime(0.08, a.currentTime); v.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.16); o.connect(v); v.connect(a.destination); o.start(); o.stop(a.currentTime + 0.18); } catch { /* no audio */ }
+    try { const a = ac.current, o = a.createOscillator(), v = a.createGain(), t = a.currentTime + when; o.frequency.value = f; o.type = type; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(v); v.connect(a.destination); o.start(t); o.stop(t + d + 0.02); } catch { /* no audio */ }
   };
   const toggleSound = () => { if (!sound && !ac.current) { try { ac.current = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)(); } catch { /* none */ } } setSound(v => !v); };
+  const moodFor = (m: "happy" | "oops" | "fire", ms = 700) => { setMood(m); window.clearTimeout(moodT.current); moodT.current = window.setTimeout(() => setMood("idle"), ms); };
+  // Short looping tune while playing, only if the player turned sound on. It speeds up a little with the level.
+  useEffect(() => {
+    if (phase !== "play" || !sound) return;
+    const notes = [0, 3, 5, 7, 10, 7, 5, 3], root = 261.6 * (1 + (Math.floor((level - 1) / 5) % 5) * 0.12); let i = 0;
+    musicT.current = window.setInterval(() => { tone(root * 2 ** (notes[i % 8] / 12), 0.2, "triangle", 0.035); if (i % 8 === 0) tone(root / 2, 0.4, "sine", 0.05); i++; }, Math.max(150, 230 - level * 3));
+    return () => window.clearInterval(musicT.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, sound, level]);
+  useEffect(() => { if (phase === "done" && res?.passed) { [523, 659, 784, 1046].forEach((f, k) => tone(f, 0.25, "triangle", 0.07, k * 0.12)); } else if (phase === "done") tone(220, 0.4, "sine", 0.06); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
   const shareCard = async () => {
     const W = 1080, c = document.createElement("canvas"); c.width = W; c.height = 1350; const x = c.getContext("2d"); if (!x) return;
     x.fillStyle = "#F7F5EF"; x.fillRect(0, 0, W, 1350);
@@ -221,30 +264,49 @@ export function GamePage({ geo }: { geo: Geo }) {
     } catch { /* cancelled */ }
   };
 
+  const catchBlip = (hit: Blip, perfect: boolean, good: boolean) => {
+    const G = g.current, S = G.size, cx = S / 2, R = S / 2 - 6;
+    hit.caught = true; const gain = (hit.pts + (perfect ? 5 : 0)) * G.combo; G.score += gain; const before = G.combo; G.combo = Math.min(G.combo + 1, 5); G.best = Math.max(G.best, G.combo);
+    const hx = cx + Math.cos(hit.ang) * hit.r * R, hy = cx + Math.sin(hit.ang) * hit.r * R, now = performance.now(), col = colour(hit.it, hit.gold);
+    G.flash.push({ x: hx, y: hy, t: now, txt: `${perfect ? "PERFECT " : hit.gold ? "GOLDEN " : ""}+${gain}`, gold: hit.gold });
+    G.rings.push({ x: hx, y: hy, t: now, col: perfect ? "#fff" : col });
+    for (let k = 0; k < (perfect || hit.gold ? 22 : good ? 16 : 12); k++) { const a = Math.random() * 6.283, v = 0.5 + Math.random() * 0.9; G.parts.push({ x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: now, col: k % 3 === 0 ? "#fff" : col }); }
+    if (perfect) { G.white = now; G.perfects += 1; hit.perfect = true; setShake(k => k + 1); }
+    tone(520 * 2 ** (before / 12 * 2), 0.14, "triangle", 0.09); if (perfect || hit.gold) tone(1040, 0.2, "sine", 0.06, 0.06);
+    if (G.combo === 5 && before < 5) { G.flash.push({ x: cx, y: cx, t: now, txt: "ON FIRE!", gold: true }); G.white = now; setFx("fire"); window.setTimeout(() => setFx(""), 900); moodFor("fire", 1400); [784, 988, 1175].forEach((f, k) => tone(f, 0.2, "triangle", 0.07, k * 0.07)); } else moodFor("happy", 600);
+    G.catches += 1;
+    if (G.catches % 4 === 0) { const pw = POWERS[(G.catches / 4 - 1) % 3]; setPower(p => p ?? pw); G.flash.push({ x: cx, y: cx + 40, t: now, txt: "POWER-UP!", gold: true }); tone(880, 0.25, "square", 0.05); }
+    setScore(G.score); setCombo(G.combo); navigator.vibrate?.(18);
+    if (G.blips.every(b => b.caught)) finish();
+  };
+  const usePower = () => {
+    if (!power || phase !== "play") return;
+    const G = g.current, now = performance.now();
+    if (power === "slow") { G.slowUntil = now + 6000; setFx("slow"); window.setTimeout(() => setFx(""), 6000); tone(330, 0.4, "sawtooth", 0.04); }
+    else if (power === "magnet") { G.magUntil = now + 6000; setFx("magnet"); window.setTimeout(() => setFx(""), 6000); tone(660, 0.3, "square", 0.04); }
+    else {
+      const lit = G.blips.filter(b => !b.caught && norm(G.sw - norm(b.ang)) / (Math.PI * 2) < G.lit);
+      if (!lit.length) { G.flash.push({ x: G.size / 2, y: G.size / 2, t: now, txt: "No lit dots", bad: true }); return; }
+      lit.forEach(b => { if (!b.caught) catchBlip(b, false, true); }); G.white = now; setShake(k => k + 1); tone(110, 0.4, "sawtooth", 0.08);
+    }
+    setPower(null);
+  };
   const tap = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (phase !== "play") return;
     const G = g.current, S = G.size, cx = S / 2, R = S / 2 - 6, rect = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * S, py = ((e.clientY - rect.top) / rect.height) * S;
-    const el = (performance.now() - G.t0) / 1000, sw = norm((el / G.rev) * Math.PI * 2);
-    let hit: Blip | null = null, hd = 34, near = false;
+    const sw = G.sw, sp = performance.now() < G.slowUntil ? 1.7 : 1;
+    let hit: Blip | null = null, hd = performance.now() < G.magUntil ? 80 : 34, near = false;
     for (const b of G.blips) {
       if (b.caught) continue;
       const x = cx + Math.cos(b.ang) * b.r * R, y = cx + Math.sin(b.ang) * b.r * R, d = Math.hypot(px - x, py - y);
       if (d < hd) { hd = d; near = true; if (norm(sw - norm(b.ang)) / (Math.PI * 2) < G.lit) hit = b; }
     }
     if (hit) {
-      const since = (norm(sw - norm(hit.ang)) / (Math.PI * 2)) * G.rev, perfect = since <= 0.09, good = since <= 0.26;
-      hit.caught = true; const gain = (hit.pts + (perfect ? 5 : 0)) * G.combo; G.score += gain; G.combo = Math.min(G.combo + 1, 5); G.best = Math.max(G.best, G.combo);
-      const hx = cx + Math.cos(hit.ang) * hit.r * R, hy = cx + Math.sin(hit.ang) * hit.r * R, now = performance.now(), col = colour(hit.it, hit.gold);
-      G.flash.push({ x: hx, y: hy, t: now, txt: `${perfect ? "PERFECT " : hit.gold ? "GOLDEN " : ""}+${gain}`, gold: hit.gold });
-      G.rings.push({ x: hx, y: hy, t: now, col: perfect ? "#fff" : col });
-      for (let k = 0; k < (perfect || hit.gold ? 16 : good ? 12 : 10); k++) { const a = Math.random() * 6.283, v = 0.5 + Math.random() * 0.8; G.parts.push({ x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: now, col: k % 3 === 0 ? "#fff" : col }); }
-      if (perfect) { G.white = now; G.perfects += 1; hit.perfect = true; setShake(k => k + 1); }
-      beep(perfect || hit.gold ? 880 : 620);
-      setScore(G.score); setCombo(G.combo); navigator.vibrate?.(18);
-      if (G.blips.every(b => b.caught)) finish();
+      const since = (norm(sw - norm(hit.ang)) / (Math.PI * 2)) * G.rev * sp;
+      catchBlip(hit, since <= 0.09, since <= 0.26);
     } else if (near) {
-      G.combo = Math.max(1, G.combo - 1); G.score = Math.max(0, G.score - 3); G.flash.push({ x: px, y: py, t: performance.now(), txt: "Too early", bad: true }); setCombo(G.combo); setScore(G.score); beep(180);
+      G.combo = Math.max(1, G.combo - 1); G.score = Math.max(0, G.score - 3); G.flash.push({ x: px, y: py, t: performance.now(), txt: "Too early", bad: true }); setCombo(G.combo); setScore(G.score); tone(160, 0.2, "sawtooth", 0.05); moodFor("oops", 700);
     }
   };
 
@@ -255,15 +317,16 @@ export function GamePage({ geo }: { geo: Geo }) {
   const stars = mode === "level" ? (res?.stars ?? 0) : caught.length >= g.current.blips.length * 0.75 ? 3 : caught.length >= g.current.blips.length * 0.45 ? 2 : caught.length > 0 ? 1 : 0;
   const near = mode === "level" && res && !res.passed ? (res.boss && !res.goldOk ? "You need the golden dot on boss levels." : `${res.need - caught.length} more offer${res.need - caught.length === 1 ? "" : "s"} and you pass.`) : mode === "level" && res && res.stars < 3 ? `${g.current.blips.length - caught.length} more for 3 stars.` : "";
   return (
-    <div className={"game gmFull" + (phase === "play" ? " playing" : "")}>
+    <div className={"game gmFull" + (phase === "play" ? " playing" : "") + (fx ? " fx-" + fx : "")} style={{ ["--w1" as string]: worldOf(phase === "ready" ? save.lvl : level).c[0], ["--w2" as string]: worldOf(phase === "ready" ? save.lvl : level).c[1], ["--w3" as string]: worldOf(phase === "ready" ? save.lvl : level).c[2] }}>
       <div className="gmBg" aria-hidden="true"><i /><i /><i /></div>
       <button type="button" className="gmX" onClick={() => navigate("/")} aria-label="Close game">✕</button>
 
       {phase === "ready" && (
         <section className="gmTitle">
           <span className="gmGameTag">GAME</span>
+          <Mascot mood="idle" size={92} />
           <h1 className="gmLogo"><span>RADAR</span><span>CATCH</span></h1>
-          <p className="gmTag">Catch real offers near {loc.label}</p>
+          <p className="gmTag">World {Math.floor((save.lvl - 1) / 5) + 1} · {worldOf(save.lvl).name} · offers near {loc.label}</p>
           <div className="gmStat"><div><b>{rank.name}</b><span>rank</span></div><div><b>{save.points}</b><span>points</span></div><div><b>{save.streak}</b><span>day streak</span></div></div>
           <div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div>
           <span className="gmNext">{nxt ? `${nxt.at - save.points} points to ${nxt.name}` : "Top rank reached"}</span>
@@ -309,7 +372,7 @@ export function GamePage({ geo }: { geo: Geo }) {
 
       {phase === "count" && (
         <div className="gmCountWrap">
-          {mode === "level" && <div className="gmGoal"><b>LEVEL {level}</b><span>{g.current.boss ? "BOSS · catch the golden dot" : `Catch ${g.current.need} of ${g.current.blips.length}`}</span></div>}
+          {mode === "level" && <div className="gmGoal"><b>LEVEL {level}</b><span>{worldOf(level).name} · {g.current.boss ? "BOSS · catch the golden dot" : `Catch ${g.current.need} of ${g.current.blips.length}`}</span></div>}
           <div className="gmCount" key={cd} aria-live="assertive">{cd}</div>
         </div>
       )}
@@ -320,12 +383,17 @@ export function GamePage({ geo }: { geo: Geo }) {
           {mode === "level" && <div className="gmLvl">LEVEL {level} · catch {g.current.need}{g.current.boss ? " + golden dot" : ""}</div>}
           <div className="gmHud"><span className="gmSc" key={score}><small>SCORE</small><b>{score}</b></span><span className={"gmCombo c" + combo} key={"c" + combo}>COMBO x{combo}</span><span className="gmTm"><small>TIME</small><b>{left}</b></span></div>
           <div className="gmShake" key={shake}><canvas ref={cv} className="gmCv" onPointerDown={tap} role="img" aria-label="Radar. Tap glowing dots to catch offers." /></div>
+          <div className="gmDock">
+            <Mascot mood={mood} size={58} />
+            {power ? <button type="button" className="gmPower" onClick={usePower}><b>{POWER_TXT[power][0]}</b><span>{POWER_TXT[power][1]}</span></button> : <span className="gmPowerHint">Catch 4 offers to earn a power-up</span>}
+          </div>
           <div className="gmKey"><span><i style={{ background: "#19d38e" }} />Free</span><span><i style={{ background: "#ffb020" }} />Deal</span><span><i style={{ background: "#ff5a3c" }} />Clearance</span><span><i style={{ background: "#C6A15B" }} />Golden</span></div>
         </section>
       )}
 
       {phase === "done" && (
         <section className="gmResult">
+          <Mascot mood={mode === "level" && res && !res.passed ? "oops" : "happy"} size={84} />
           <span className="gmEyebrow">{mode === "level" ? (res?.passed ? `Level ${level} complete` : `Level ${level} · not yet`) : mode === "daily" ? "Daily sweep complete" : "Practice complete"}</span>
           <div className="gmStars" aria-label={`${stars} of 3 stars`}>{[1, 2, 3].map(k => <i key={k} className={k <= stars ? "on" : ""} style={{ animationDelay: k * 0.25 + "s" }}>★</i>)}</div>
           <div className="gmBig"><b>{shown}</b><span>points{bonus ? ` · includes ${bonus} daily bonus` : ""}</span></div>

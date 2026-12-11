@@ -1778,3 +1778,20 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .gmLvl{width:100%;text-align:center;font-weight:800;font-size:13px;letter-spacing:.1em;color:#d9fff0;margin-top:8px;text-transform:uppercase}
 .gmNear{margin:0;font-weight:800;font-size:17px;color:#fff;background:rgba(255,255,255,.2);padding:8px 16px;border-radius:99px}
 .gmDailyBtn{border-color:#ffd467!important;color:#ffe9a8!important}
+/* Video game pass: worlds, mascot, power-ups */
+.game.gmFull{background:radial-gradient(120% 70% at 50% 0%,var(--w1,#2fd3a0) 0%,var(--w2,#15877c) 38%,var(--w3,#0d4f66) 75%,#0a3a52 100%)}
+.mascot{filter:drop-shadow(0 6px 10px rgba(0,0,0,.25));animation:mFloat 2.4s ease-in-out infinite}
+.mascot .mSweep{transform-origin:50px 50px;animation:spin 3s linear infinite}.mascot .mEyes{transform-origin:50px 46px;animation:mBlink 4s infinite}
+.mascot.m-happy,.mascot.m-fire{animation:mHop .5s ease-out}.mascot.m-oops{animation:mShake .4s}
+@keyframes mFloat{50%{transform:translateY(-6px)}}@keyframes mBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes mHop{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-14px) scale(1.12)}100%{transform:translateY(0) scale(1)}}@keyframes mShake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.gmDock{display:flex;align-items:center;gap:12px;width:100%;min-height:62px}
+.gmPower{flex:1;border:0;border-radius:18px;padding:10px 14px;text-align:left;color:#0a5f4f;background:linear-gradient(180deg,#fff,#d4ffee);box-shadow:0 4px 0 #0a5f4f;font:inherit;cursor:pointer;display:grid;animation:gmPulse 1s ease-in-out infinite}
+.gmPower b{font-size:18px;font-weight:900}.gmPower span{font-size:12px}
+.gmPowerHint{flex:1;font-size:13px;color:#d9fff0;text-align:left}
+.fx-slow .gmCv{box-shadow:0 0 0 3px #8bd8ff,0 0 60px rgba(139,216,255,.8)!important}
+.fx-magnet .gmCv{box-shadow:0 0 0 3px #ffd467,0 0 60px rgba(255,212,103,.8)!important}
+.fx-fire .gmHud b{color:#ffd467}
+.fx-fire::after{content:"";position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(255,176,32,.7);animation:gmFlash .9s ease-out forwards}
+@keyframes gmFlash{to{opacity:0}}
+.gmShake,.game.gmFull .gmCv{flex:none}.gmPlay{gap:8px}

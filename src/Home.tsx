@@ -220,8 +220,8 @@ export function HomePage({ geo }: { geo: Geo }) {
           <g className="hsCoin c2"><circle cx="40" cy="10" r="8" fill="url(#hsGold)" stroke="#b9801a" strokeWidth="1.5" /><text x="40" y="14" textAnchor="middle" fontSize="10" fontWeight="800" fill="#7a4d00">£</text></g>
         </svg>
         <span className="hsTag">Savings Finder</span>
-        <b>{hsMoney ? `You may be owed about £${hsMoney.sure.toLocaleString("en-GB")}` : "Money you may be missing"}</b>
-        <span className="hsSub">{hsMoney ? `${hsMoney.done} of ${hsMoney.total} ticked off. Pick up where you left.` : "Five taps. We list the official help that fits you and count the money."}</span>
+        <b>{hsMoney ? `You may be owed £${hsMoney.sure.toLocaleString("en-GB")}` : "Money you may be missing"}</b>
+        <span className="hsSub">{hsMoney ? `${hsMoney.done} of ${hsMoney.total} done` : "Five taps. Official help that fits you."}</span>
         {!hsMoney && <span className="hsChips"><i>£100 energy payment</i><i>Up to £2,000 childcare</i><i>Free school meals</i></span>}
         <span className="hsFine">Official GOV.UK sources · stays on your phone</span>
         <span className="hSaveGo">{hsMoney ? "Continue" : "Find my savings"} <ArrowRight size={16} aria-hidden="true" /></span>

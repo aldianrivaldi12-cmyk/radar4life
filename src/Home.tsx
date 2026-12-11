@@ -218,6 +218,10 @@ export function HomePage({ geo }: { geo: Geo }) {
           <path d="M36 52 V118" stroke="#fff" strokeOpacity=".4" strokeWidth="3" strokeLinecap="round" />
           <g className="hsCoin c1"><circle cx="60" cy="8" r="11" fill="url(#hsGold)" stroke="#b9801a" strokeWidth="1.5" /><text x="60" y="13" textAnchor="middle" fontSize="13" fontWeight="800" fill="#7a4d00">£</text></g>
           <g className="hsCoin c2"><circle cx="40" cy="10" r="8" fill="url(#hsGold)" stroke="#b9801a" strokeWidth="1.5" /><text x="40" y="14" textAnchor="middle" fontSize="10" fontWeight="800" fill="#7a4d00">£</text></g>
+          <g className="hsCoin c3"><circle cx="78" cy="10" r="9" fill="url(#hsGold)" stroke="#b9801a" strokeWidth="1.5" /><text x="78" y="14" textAnchor="middle" fontSize="11" fontWeight="800" fill="#7a4d00">£</text></g>
+          <g className="hsSpark s1"><path d="M104 40 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" fill="#fff3b8" /></g>
+          <g className="hsSpark s2"><path d="M12 70 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6z" fill="#fff3b8" /></g>
+          <g className="hsSpark s3"><path d="M100 98 l1.4 3.6 3.6 1.4 -3.6 1.4 -1.4 3.6 -1.4 -3.6 -3.6 -1.4 3.6 -1.4z" fill="#ffe08a" /></g>
         </svg>
         <span className="hsTag">Savings Finder</span>
         <b>{hsMoney ? `You may be owed £${hsMoney.sure.toLocaleString("en-GB")}` : "Money you may be missing"}</b>

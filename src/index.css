@@ -1875,3 +1875,18 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .hsTag{font-size:11.5px}
 .hSave2 .hSaveGo{margin-top:6px;padding:7px 14px;font-size:13.5px}
 .hSave2 b{font-size:17px;max-width:72%}.hSave2>.hsSub{max-width:72%}.hsJar{width:60px;top:16px}
+
+/* Home Savings card: more alive */
+.hsJar{overflow:visible;transform-origin:50% 100%;animation:hsBob 3.6s ease-in-out infinite}
+@keyframes hsBob{0%,100%{transform:translateY(0) rotate(0)}12%{transform:translateY(1.5px) scaleY(.97)}18%{transform:translateY(-1px) scaleY(1.02)}50%{transform:translateY(-2px) rotate(-1.5deg)}}
+.hsCoin{animation-duration:2.4s}.hsCoin.c2{animation-delay:.8s}.hsCoin.c3{animation-delay:1.6s}
+.hsSpark{transform-box:fill-box;transform-origin:center;animation:hsTwinkle 2.2s ease-in-out infinite;opacity:0}
+.hsSpark.s2{animation-delay:.7s}.hsSpark.s3{animation-delay:1.4s}
+@keyframes hsTwinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(45deg)}}
+.hSave2::before{animation:hsGlow 4s ease-in-out infinite}
+@keyframes hsGlow{50%{opacity:.45}}
+.hSave2 .hSaveGo{position:relative;overflow:hidden}
+.hSave2 .hSaveGo::after{content:"";position:absolute;top:0;bottom:0;width:36%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-18deg);animation:hsSweep 3.4s ease-in-out infinite}
+@keyframes hsSweep{0%,55%{left:-50%}100%{left:130%}}
+.hSave2:active .hsJar{animation-duration:.6s}
+@media (prefers-reduced-motion:reduce){.hsJar,.hSave2::before,.hSave2 .hSaveGo::after,.hsSpark{animation:none}.hsSpark{opacity:.8}}

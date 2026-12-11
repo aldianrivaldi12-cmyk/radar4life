@@ -193,8 +193,8 @@ export function HomePage({ geo }: { geo: Geo }) {
         </button>
       </section>
 
-      <button type="button" className="hSave" onClick={() => navigate("/hemat")}>
-        <span className="hSaveTag">New · Hemat Saya</span>
+      <button type="button" className="hSave" onClick={() => navigate("/savings")}>
+        <span className="hSaveTag">New · Savings Finder</span>
         <b>What could you be saving?</b>
         <span>Five taps. See the official help, discounts and cards that fit you, with the money counted.</span>
         <span className="hSaveGo">Find my savings <ArrowRight size={16} aria-hidden="true" /></span>

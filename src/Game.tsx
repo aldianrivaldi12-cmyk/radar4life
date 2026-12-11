@@ -3,9 +3,13 @@ import { fetchItems, navigate, type Item, type useLocation } from "./lib";
 
 type Geo = ReturnType<typeof useLocation>;
 type Blip = { it: Item; ang: number; r: number; caught: boolean; pts: number; gold?: boolean; perfect?: boolean; kind?: "time" | "run"; drift?: number };
-type Save = { points: number; best: number; rounds: number; caught: number; streak: number; lastDay: string; shields: number; lvl: number; stars: Record<string, number>; daily?: { day: string; score: number; dots: string } };
+type Save = { points: number; best: number; rounds: number; caught: number; streak: number; lastDay: string; shields: number; lvl: number; stars: Record<string, number>; daily?: { day: string; score: number; dots: string }; album?: Record<string, number> };
 
 const KEY = "r4l_game";
+// Sticker album: every offer you catch adds to its category. 1, 5 and 20 catches earn a star each.
+const ALBUM: [string, string][] = [["food", "🍽️"], ["supermarket", "🛒"], ["shopping", "🛍️"], ["fashion", "👗"], ["beauty", "💄"], ["home", "🏠"], ["tech", "💻"], ["travel", "✈️"], ["entertainment", "🎭"], ["tickets", "🎟️"], ["family", "👨‍👩‍👧"], ["fuel", "⛽"], ["services", "🔧"], ["bills", "💡"], ["community", "🤝"], ["freebies", "🎁"]];
+const tierOf = (n: number) => (n >= 20 ? 3 : n >= 5 ? 2 : n >= 1 ? 1 : 0);
+const cap1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const ROUND = 45;          // seconds
 // Level difficulty: the beam gets faster, dots stay lit for less time, boards get bigger.
 const lvlCfg = (n: number) => {
@@ -208,6 +212,8 @@ export function GamePage({ geo }: { geo: Geo }) {
   const [perfects, setPerfects] = useState(0);
   const [sound, setSound] = useState(false);
   const [shared, setShared] = useState("");
+  const [newStk, setNewStk] = useState<string[]>([]);
+  const beat = (() => { try { return Math.max(0, Math.min(1e6, Math.floor(Number(new URLSearchParams(window.location.search).get("beat"))) || 0)); } catch { return 0; } })();
   const ac = useRef<AudioContext | null>(null);
   const [power, setPower] = useState<Power | null>(null);
   const [mood, setMood] = useState<"idle" | "happy" | "oops" | "fire">("idle");
@@ -275,6 +281,9 @@ export function GamePage({ geo }: { geo: Geo }) {
       if (passed && level >= s.lvl) s.lvl = level + 1;
       rs = { passed, stars, need: G.need, boss: G.boss, goldOk, newStars: stars > prev };
     }
+    const alb = { ...(s.album ?? {}) }, fresh: string[] = [];
+    for (const x of got) { const c = x.it.category; if (!c) continue; const before = tierOf(alb[c] ?? 0); alb[c] = (alb[c] ?? 0) + 1; if (tierOf(alb[c]) > before) { const e = ALBUM.find(a => a[0] === c), lab = `${e ? e[1] : "⭐"} ${cap1(c)} ${"★".repeat(tierOf(alb[c]))}`, k = fresh.findIndex(f => f.includes(` ${cap1(c)} `)); if (k >= 0) fresh[k] = lab; else fresh.push(lab); } }
+    s.album = alb; setNewStk(fresh);
     setRes(rs);
     s.points += g.current.score + b; s.best = Math.max(s.best, g.current.score); s.rounds += 1; s.caught += got.length;
     store(s); setSave(s); setBonus(b); setCaught(got); setScore(g.current.score + b); setBestCombo(g.current.best); setPhase("done");
@@ -379,6 +388,13 @@ export function GamePage({ geo }: { geo: Geo }) {
   }, [phase, sound, level]);
   useEffect(() => { if (phase === "done" && res?.passed) { [523, 659, 784, 1046].forEach((f, k) => tone(f, 0.25, "triangle", 0.07, k * 0.12)); } else if (phase === "done") tone(220, 0.4, "sine", 0.06); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
+  const challenge = async () => {
+    const url = `https://radar4life.com/game?beat=${score}`, text = `I scored ${score} on Radar Catch. Can you beat it? Free, no account.`;
+    try {
+      if (navigator.share) { await navigator.share({ text, url }); setShared("Shared"); return; }
+      await navigator.clipboard.writeText(`${text} ${url}`); setShared("Link copied");
+    } catch { /* cancelled */ }
+  };
   const shareCard = async () => {
     const W = 1080, c = document.createElement("canvas"); c.width = W; c.height = 1350; const x = c.getContext("2d"); if (!x) return;
     x.fillStyle = "#F7F5EF"; x.fillRect(0, 0, W, 1350);
@@ -491,6 +507,7 @@ export function GamePage({ geo }: { geo: Geo }) {
           <Mascot mood="idle" size={92} />
           <h1 className="gmLogo"><span>RADAR</span><span>CATCH</span></h1>
           <p className="gmTag">{worldOf(save.lvl).name} · {lvlCfg(save.lvl).rules}</p>
+          {beat > 0 && <p className="gmBeat">A friend scored <b>{beat}</b> on Radar Catch. Can you beat it?</p>}
           <div className="gmStat"><div><b>{titleOf(save.lvl)}</b><span>title</span></div><div><b>{save.points}</b><span>points</span></div><div><b>{save.streak}</b><span>day streak</span></div></div>
           <div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div>
           <span className="gmNext">{save.lvl > THRONE ? "You rule the throne" : `Win level ${save.lvl} to become ${titleOf(save.lvl + 1)}`}</span>
@@ -508,6 +525,10 @@ export function GamePage({ geo }: { geo: Geo }) {
               : <button type="button" className="gmGhost gmDailyBtn" onClick={() => start("daily")} disabled={busy}>Daily sweep +bonus</button>}
           </div>
           {err && <p className="gmErr" role="alert">{err}</p>}
+          <details className="gmHowTo gmAlbum"><summary>Sticker album · {ALBUM.filter(a => tierOf(save.album?.[a[0]] ?? 0) > 0).length}/{ALBUM.length}</summary>
+            <p className="gmAlbumTxt">Every offer you catch adds to its sticker. 1, 5 and 20 catches earn a star each.</p>
+            <div className="gmStk">{ALBUM.map(([k, e]) => { const n = save.album?.[k] ?? 0, t = tierOf(n); return <span key={k} className={"t" + t} title={`${cap1(k)}: ${n} caught`}><i>{e}</i><small>{cap1(k)}</small><em>{t ? "★".repeat(t) : "–"}</em></span>; })}</div>
+          </details>
           <details className="gmHowTo"><summary>How to play</summary>
             <ol className="gmHow">
               <li>The beam sweeps round. Dots it just touched glow.</li>
@@ -580,6 +601,8 @@ export function GamePage({ geo }: { geo: Geo }) {
           <div className="gmBig"><b>{shown}</b><span>points{bonus ? ` · includes ${bonus} daily bonus` : ""}</span></div>
           {near && <p className="gmNear">{near}</p>}
           {mode === "level" && res?.passed && res.newStars && <p className="gmNear gmUnlock">New title: {titleOf(level + 1)}!{level + 1 > THRONE ? "" : (level + 1) % 5 === 0 ? " Boss level next." : level % 5 === 0 ? ` Welcome to ${worldOf(level + 1).name}.` : ""}</p>}
+          {newStk.length > 0 && <p className="gmNear gmUnlock">New sticker{newStk.length > 1 ? "s" : ""}: {newStk.join(" · ")}</p>}
+          {beat > 0 && <p className="gmNear">{score > beat ? `You beat your friend by ${score - beat}!` : `${beat - score} short of your friend's ${beat}.`}</p>}
           <p className="gmStats">{caught.length}/{g.current.blips.length} caught · Best combo x{bestCombo} · {perfects} Perfect</p>
           <p className="gmDots" aria-label="Your sweep">{dots}</p>
           <div className="gmBadge"><b>{titleOf(save.lvl)}</b><div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div><span>{save.lvl > THRONE ? "You rule the throne" : `Next title: ${titleOf(save.lvl + 1)}`}</span></div>
@@ -599,6 +622,7 @@ export function GamePage({ geo }: { geo: Geo }) {
               ))}
             </ul>
           )}
+          <button type="button" className="gmGhost gmChal" onClick={challenge}>{shared === "Link copied" ? "Link copied" : "Challenge a friend"}</button>
           <button type="button" className="gmGhost" onClick={() => navigate("/radar")}>See all offers</button>
           {err && <p className="gmErr" role="alert">{err}</p>}
           <p className="fine">Offers can change. Check the details with the place before you go. Points are just for fun. No prizes, no account.</p>

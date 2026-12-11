@@ -1915,3 +1915,14 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .gmCardsBtn{flex-basis:100%}
 @media (prefers-reduced-motion:reduce){.gcCard{transition:none!important}}
 .gmTitle .gmBtns{flex-wrap:wrap}
+
+/* Sticker album and friend challenge */
+.gmBeat{margin:0;padding:10px 14px;border-radius:14px;background:rgba(255,212,103,.14);border:1px solid rgba(255,212,103,.5);color:#ffe9a8;font-size:14px}.gmBeat b{color:#ffd467;font-size:17px}
+.gmAlbumTxt{margin:8px 0;color:#b9d8d0;font-size:13px;text-align:center}
+.gmStk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gmStk span{display:grid;justify-items:center;gap:1px;padding:8px 2px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.gmStk i{font-style:normal;font-size:24px;filter:grayscale(1);opacity:.35}.gmStk small{font-size:10px;color:#9db9b3}.gmStk em{font-style:normal;font-size:11px;letter-spacing:.08em;color:#6f8c86}
+.gmStk .t1 i,.gmStk .t2 i,.gmStk .t3 i{filter:none;opacity:1}
+.gmStk .t1{border-color:rgba(25,211,142,.5)}.gmStk .t2{border-color:rgba(255,212,103,.7)}.gmStk .t3{border-color:#ffd467;background:rgba(255,212,103,.14)}
+.gmStk .t1 em,.gmStk .t2 em,.gmStk .t3 em{color:#ffd467}
+.game.gmFull .gmChal{border-color:rgba(255,212,103,.6);color:#ffe9a8}

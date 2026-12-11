@@ -56,7 +56,10 @@ function pick(items: Item[], loc: { lat: number; lng: number }, seed?: string): 
 export function GamePage({ geo }: { geo: Geo }) {
   const { loc } = geo;
   const [save, setSave] = useState<Save>(load);
-  const [phase, setPhase] = useState<"ready" | "play" | "done">("ready");
+  const [phase, setPhase] = useState<"ready" | "count" | "play" | "done">("ready");
+  const [cd, setCd] = useState(3);
+  const [shown, setShown] = useState(0);
+  const [shake, setShake] = useState(0);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [score, setScore] = useState(0);
@@ -83,10 +86,22 @@ export function GamePage({ geo }: { geo: Geo }) {
       if (blips.length < 5) { items = await fetchItems({ lat: String(loc.lat), lng: String(loc.lng), radius: "40" }); blips = pick(items, loc, seed); }
       if (blips.length < 3) { setErr("Not enough offers near you for a round yet. Try another postcode on the home page."); setBusy(false); return; }
       g.current = { blips, t0: performance.now(), score: 0, combo: 1, best: 1, flash: [], parts: [], rings: [], white: 0, perfects: 0, size: g.current.size }; setMode(m); setShared("");
-      setScore(0); setCombo(1); setLeft(ROUND); setCaught([]); setBestCombo(1); setBonus(0); setPhase("play");
+      setScore(0); setCombo(1); setLeft(ROUND); setCaught([]); setBestCombo(1); setBonus(0); setCd(3); setPhase("count");
     } catch { setErr("Could not load offers. Check your connection and try again."); }
     setBusy(false);
   }, [loc]);
+
+  useEffect(() => {
+    if (phase !== "count") return;
+    const t = setTimeout(() => { if (cd > 1) setCd(cd - 1); else { g.current.t0 = performance.now(); setPhase("play"); } }, 800);
+    return () => clearTimeout(t);
+  }, [phase, cd]);
+  useEffect(() => {
+    if (phase !== "done") return;
+    const t0 = performance.now(); let r = 0;
+    const f = (n: number) => { const k = Math.min(1, (n - t0) / 900); setShown(Math.round(score * (1 - (1 - k) ** 3))); if (k < 1) r = requestAnimationFrame(f); };
+    r = requestAnimationFrame(f); return () => cancelAnimationFrame(r);
+  }, [phase, score]);
 
   const finish = useCallback(() => {
     cancelAnimationFrame(raf.current);
@@ -207,7 +222,7 @@ export function GamePage({ geo }: { geo: Geo }) {
       G.flash.push({ x: hx, y: hy, t: now, txt: `${perfect ? "PERFECT " : hit.gold ? "GOLDEN " : ""}+${gain}`, gold: hit.gold });
       G.rings.push({ x: hx, y: hy, t: now, col: perfect ? "#fff" : col });
       for (let k = 0; k < (perfect || hit.gold ? 16 : good ? 12 : 10); k++) { const a = Math.random() * 6.283, v = 0.5 + Math.random() * 0.8; G.parts.push({ x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: now, col: k % 3 === 0 ? "#fff" : col }); }
-      if (perfect) { G.white = now; G.perfects += 1; hit.perfect = true; }
+      if (perfect) { G.white = now; G.perfects += 1; hit.perfect = true; setShake(k => k + 1); }
       beep(perfect || hit.gold ? 880 : 620);
       setScore(G.score); setCombo(G.combo); navigator.vibrate?.(18);
       if (G.blips.every(b => b.caught)) finish();
@@ -220,55 +235,59 @@ export function GamePage({ geo }: { geo: Geo }) {
   const pct = nxt ? Math.round(((save.points - rank.at) / (nxt.at - rank.at)) * 100) : 100;
   const upTo = caught.reduce((s, b) => s + (b.it.savingPence > 0 ? b.it.savingPence : 0), 0);
 
+  const stars = caught.length >= g.current.blips.length * 0.75 ? 3 : caught.length >= g.current.blips.length * 0.45 ? 2 : caught.length > 0 ? 1 : 0;
   return (
-    <div className="game">
-      {phase !== "play" && <section className="rHero">
-        <div className="hGridBg" aria-hidden="true" />
-        <span className="rKick">Radar Catch</span>
-        <h2>Today's sweep for {loc.label}</h2>
-        <p>Every dot is a real free or cheap thing, placed in its true direction. Today's board is built from today's date and your area, so people near you play the same one. One official run a day, then practise as much as you like.</p>
-      </section>}
-
-      {phase !== "play" && <div className="gmBar">
-        <span className="gmRank"><b>{rank.name}</b> · {save.points} pts</span>
-        <span className="gmStreak">{save.streak > 0 ? `${save.streak} day streak` : "Play today to start a streak"}</span>
-        <div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div>
-        <span className="gmNext">{nxt ? `${nxt.at - save.points} to ${nxt.name}` : "Top rank reached"}</span>
-      </div>}
+    <div className={"game gmFull" + (phase === "play" ? " playing" : "")}>
+      <div className="gmBg" aria-hidden="true"><i /><i /><i /></div>
+      <button type="button" className="gmX" onClick={() => navigate("/")} aria-label="Close game">✕</button>
 
       {phase === "ready" && (
-        <section className="gmCard">
-          <ol className="gmHow">
-            <li>The beam sweeps round. Dots it has just touched glow.</li>
-            <li>Tap a glowing dot to catch it. Free scores 10, deals 6, ending today +5.</li>
-            <li>Catch several in a row for up to x5. Tap within a blink of the beam for PERFECT (+5). One golden dot is worth 50. Tapping too early costs 3 points and one combo step.</li>
-          </ol>
+        <section className="gmTitle">
+          <span className="gmGameTag">GAME</span>
+          <h1 className="gmLogo"><span>RADAR</span><span>CATCH</span></h1>
+          <p className="gmTag">Catch real offers near {loc.label}</p>
+          <div className="gmStat"><div><b>{rank.name}</b><span>rank</span></div><div><b>{save.points}</b><span>points</span></div><div><b>{save.streak}</b><span>day streak</span></div></div>
+          <div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div>
+          <span className="gmNext">{nxt ? `${nxt.at - save.points} points to ${nxt.name}` : "Top rank reached"}</span>
           {save.daily?.day === today()
-            ? <><p className="gmDaily">Today's official run: <b>{save.daily.score}</b> <span>{save.daily.dots}</span></p><button type="button" className="gmGo" onClick={() => start("practice")} disabled={busy}>{busy ? "Loading offers…" : "Practice sweep"}</button></>
-            : <button type="button" className="gmGo" onClick={() => start("daily")} disabled={busy}>{busy ? "Loading offers…" : "Start today's sweep (45 s)"}</button>}
-          <button type="button" className="gmSnd" onClick={toggleSound} aria-pressed={sound}>{sound ? "Sound on" : "Sound off"}</button>
+            ? <><p className="gmDaily">Today's run: <b>{save.daily.score}</b> <span>{save.daily.dots}</span></p><button type="button" className="gmPlayBtn" onClick={() => start("practice")} disabled={busy}>{busy ? "LOADING…" : "PRACTICE"}</button></>
+            : <button type="button" className="gmPlayBtn" onClick={() => start("daily")} disabled={busy}>{busy ? "LOADING…" : "PLAY"}</button>}
+          {save.daily?.day !== today() && <span className="gmDailyTag">Today's sweep · 45 seconds</span>}
           {err && <p className="gmErr" role="alert">{err}</p>}
+          <details className="gmHowTo"><summary>How to play</summary>
+            <ol className="gmHow">
+              <li>The beam sweeps round. Dots it just touched glow.</li>
+              <li>Tap a glowing dot to catch it. Free 10, deals 6, ending today +5.</li>
+              <li>Chain catches for up to x5. Tap right as the beam hits for PERFECT. The gold dot is worth 50. Too early costs 3 points and a combo step.</li>
+            </ol>
+          </details>
+          <button type="button" className="gmSnd" onClick={toggleSound} aria-pressed={sound}>{sound ? "Sound on" : "Sound off"}</button>
           <p className="fine">Points are just for fun and have no cash value. They stay on this phone: no account, no tracking.</p>
         </section>
       )}
 
+      {phase === "count" && <div className="gmCount" key={cd} aria-live="assertive">{cd}</div>}
+
       {phase === "play" && (
         <section className="gmPlay">
-          <div className="gmHud"><span>Score <b>{score}</b></span><span className={"gmCombo c" + combo} key={combo}>COMBO x{combo}</span><span>Time <b>{left}</b></span></div>
-          <canvas ref={cv} className="gmCv" onPointerDown={tap} role="img" aria-label="Radar. Tap glowing dots to catch offers." />
-          <div className="gmKey"><span><i style={{ background: "#19d38e" }} />Free</span><span><i style={{ background: "#ffb020" }} />Deal</span><span><i style={{ background: "#ff5a3c" }} />Clearance</span></div>
+          <div className="gmTime" aria-hidden="true"><i style={{ width: (left / ROUND) * 100 + "%" }} className={left <= 10 ? "low" : ""} /></div>
+          <div className="gmHud"><span className="gmSc" key={score}><small>SCORE</small><b>{score}</b></span><span className={"gmCombo c" + combo} key={"c" + combo}>COMBO x{combo}</span><span className="gmTm"><small>TIME</small><b>{left}</b></span></div>
+          <div className="gmShake" key={shake}><canvas ref={cv} className="gmCv" onPointerDown={tap} role="img" aria-label="Radar. Tap glowing dots to catch offers." /></div>
+          <div className="gmKey"><span><i style={{ background: "#19d38e" }} />Free</span><span><i style={{ background: "#ffb020" }} />Deal</span><span><i style={{ background: "#ff5a3c" }} />Clearance</span><span><i style={{ background: "#C6A15B" }} />Golden</span></div>
         </section>
       )}
 
       {phase === "done" && (
-        <section className="gmCard gmDone">
-          <span className="gmEyebrow">{mode === "daily" ? "Daily sweep complete" : "Practice sweep complete"}</span>
-          <div className="gmBadge"><b>{rank.name}</b><div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div><span>{nxt ? `${nxt.at - save.points} points to ${nxt.name}` : "Top rank reached"}</span></div>
-          <div className="gmScore"><b>{score}</b><span>points{bonus ? ` (includes ${bonus} daily bonus)` : ""}</span></div>
+        <section className="gmResult">
+          <span className="gmEyebrow">{mode === "daily" ? "Daily sweep complete" : "Practice complete"}</span>
+          <div className="gmStars" aria-label={`${stars} of 3 stars`}>{[1, 2, 3].map(k => <i key={k} className={k <= stars ? "on" : ""} style={{ animationDelay: k * 0.25 + "s" }}>★</i>)}</div>
+          <div className="gmBig"><b>{shown}</b><span>points{bonus ? ` · includes ${bonus} daily bonus` : ""}</span></div>
           <p className="gmStats">{caught.length}/{g.current.blips.length} caught · Best combo x{bestCombo} · {perfects} Perfect</p>
           <p className="gmDots" aria-label="Your sweep">{dots}</p>
-          <p className="fine">{save.streak > 0 ? `${save.streak} day streak${save.shields ? ` · ${save.shields} Radar Shield${save.shields > 1 ? "s" : ""} ready` : ""}. ` : ""}{upTo > 0 ? `These offers are worth up to £${(upTo / 100).toFixed(2)} in total.` : ""}</p>
-          <button type="button" className="gmGo" onClick={shareCard}>{shared || "Share result"}</button>
+          <div className="gmBadge"><b>{rank.name}</b><div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div><span>{nxt ? `${nxt.at - save.points} points to ${nxt.name}` : "Top rank reached"}</span></div>
+          <p className="fine">{save.streak > 0 ? `${save.streak} day streak${save.shields ? ` · ${save.shields} Radar Shield${save.shields > 1 ? "s" : ""} ready` : ""}. ` : ""}{upTo > 0 ? `Your catches are worth up to £${(upTo / 100).toFixed(2)} in total.` : ""}</p>
+          <button type="button" className="gmPlayBtn" onClick={shareCard}>{shared || "SHARE RESULT"}</button>
+          <div className="gmBtns"><button type="button" className="gmGhost" onClick={() => start("practice")} disabled={busy}>Play again</button><button type="button" className="gmGhost" onClick={() => setPhase("ready")}>Menu</button></div>
           {caught.length > 0 && (
             <ul className="gmList">
               {caught.map(b => (
@@ -280,7 +299,7 @@ export function GamePage({ geo }: { geo: Geo }) {
               ))}
             </ul>
           )}
-          <div className="gmBtns"><button type="button" className="gmGhost" onClick={() => start("practice")} disabled={busy}>Practice sweep</button><button type="button" className="gmGhost" onClick={() => navigate("/radar")}>See all offers</button></div>
+          <button type="button" className="gmGhost" onClick={() => navigate("/radar")}>See all offers</button>
           {err && <p className="gmErr" role="alert">{err}</p>}
           <p className="fine">Offers can change. Check the details with the place before you go. Points are just for fun. No prizes, no account.</p>
         </section>

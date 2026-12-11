@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Apple, Baby, Bus, Calculator, Check, Dumbbell, Flame, GraduationCap, HeartPulse, House, PiggyBank, Snowflake, TrainFront, Utensils, Wifi, Zap, BookOpen, Sparkles, ExternalLink } from "lucide-react";
 import { navigate } from "./lib";
 import { EMPTY, answered, daysOut, match, totals, type Ans, type Ben, type Extra, type Kid, type Match } from "./saver";
 
@@ -21,25 +22,72 @@ function QM<T extends string>({ title, hint, opts, val, toggle }: { title: strin
   );
 }
 
-function Card({ m, n }: { m: Match; n: number }) {
+const ICON: Record<string, typeof Flame> = { hep: Flame, wfp: Snowflake, pawhp: Snowflake, whd: Zap, tfc: Baby, fch: Baby, hs: Apple, bsf: Apple, uifsm: Utensils, fsm: Utensils, pc: PiggyBank, bus: Bus, ctr: House, bb: Wifi, nhs: HeartPulse, fcfj: GraduationCap, enma: BookOpen, leis: Dumbbell, check: Calculator };
+const iconFor = (id: string) => ICON[id] ?? (id.startsWith("rc") ? TrainFront : Sparkles);
+// The "how" text is plain sentences from the official page; show them as steps without changing a word.
+const steps = (t: string) => t.split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean);
+const gbp = (n: number) => "£" + n.toLocaleString("en-GB");
+
+function useCount(to: number) {
+  const [v, setV] = useState(to);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setV(to); return; }
+    let raf = 0; const from = v, t0 = performance.now();
+    const tick = (now: number) => { const k = Math.min(1, (now - t0) / 700); setV(Math.round(from + (to - from) * (1 - (1 - k) ** 3))); if (k < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [to]);
+  return v;
+}
+
+function Card({ m, n, top, done, toggle }: { m: Match; n: number; top?: boolean; done: boolean; toggle: () => void }) {
+  const Ic = iconFor(m.id), st = steps(m.how);
   return (
-    <a className={"svCard" + (m.sure ? " sure" : "")} style={{ ["--n" as string]: n }} href={m.url} target="_blank" rel="noopener noreferrer">
-      <b>{m.title}</b>
-      <span className="svVal">{m.value}</span>
-      <span className="svWhy">{m.why}</span>
-      <span className="svHow">{m.how}</span>
-      <span className="svSrc">Official source: {m.src} ↗</span>
-    </a>
+    <article className={"svCard svCard2" + (m.sure ? " sure" : "") + (done ? " done" : "") + (top ? " top" : "")} style={{ ["--n" as string]: n }}>
+      {top && !done && <span className="svStart"><Sparkles size={13} aria-hidden="true" /> Start here: biggest fixed amount for you</span>}
+      <header className="svHead">
+        <span className="svIc" aria-hidden="true"><Ic size={22} /></span>
+        <div><b>{m.title}</b><em className={"svPill" + (m.sure ? " yes" : "")}>{m.sure ? "Likely for you" : "Check first"}</em></div>
+      </header>
+      <span className="svVal svBig">{m.value}</span>
+      <p className="svWhy"><strong>Why it fits you.</strong> {m.why}</p>
+      <details className="svSteps"><summary>How to claim</summary>
+        <ol>{st.map((x, i) => <li key={i}>{x}</li>)}</ol>
+      </details>
+      <div className="svAct">
+        <a className="svGo" href={m.url} target="_blank" rel="noopener noreferrer">Official page <ExternalLink size={14} aria-hidden="true" /></a>
+        <button type="button" className={"svDone" + (done ? " on" : "")} aria-pressed={done} onClick={toggle}><Check size={15} aria-hidden="true" /> {done ? "Claimed" : "Mark done"}</button>
+      </div>
+      <span className="svSrc">Source: {m.src}</span>
+    </article>
   );
 }
 
 export function SaverPage() {
   const [a, setA] = useState<Ans>(load);
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* private mode */ } }, [a]);
+  const [done, setDone] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(KEY + "_done") || "[]"); } catch { return []; } });
+  useEffect(() => { try { localStorage.setItem(KEY + "_done", JSON.stringify(done)); } catch { /* private mode */ } }, [done]);
   const ready = answered(a);
   const m = useMemo(() => (ready ? match(a) : []), [a, ready]);
   const t = totals(m);
-  const likely = m.filter(x => x.sure), maybe = m.filter(x => !x.sure);
+  const val = (x: Match) => (x.count ?? 0) + (x.upTo ?? 0);
+  const likely = m.filter(x => x.sure).sort((p, q) => val(q) - val(p)), maybe = m.filter(x => !x.sure);
+  const topId = likely.find(x => val(x) > 0)?.id;
+  const claimed = m.filter(x => done.includes(x.id) && x.sure).reduce((n, x) => n + (x.count ?? 0), 0);
+  const doneN = m.filter(x => done.includes(x.id)).length;
+  const toggle = (id: string) => setDone(d => (d.includes(id) ? d.filter(x => x !== id) : [...d, id]));
+  const shown = useCount(t.sure);
+  // Smart nudge: which unanswered question could reveal the most extra help? Counted by running the same rules, nothing guessed.
+  const hints = useMemo(() => {
+    if (!ready) return [] as { q: string; n: number }[];
+    const base = new Set(m.map(x => x.id)), out: { q: string; n: number }[] = [];
+    const tryIt = (q: string, alt: Ans) => { const n = match(alt).filter(x => !base.has(x.id)).length; if (n > 0) out.push({ q, n }); };
+    if (a.ben.length === 0) tryIt("Benefits you get", { ...a, ben: ["uc", "pc"] });
+    if (a.kids.length === 0) tryIt("Children or pregnancy", { ...a, kids: ["u4", "s4_7"] });
+    if (a.extra.length === 0) tryIt("Good to know", { ...a, extra: ["work", "banded", "disab"] });
+    return out.sort((p, q) => q.n - p.n);
+  }, [a, m, ready]);
   const set = <K extends keyof Ans>(k: K, v: Ans[K]) => setA(p => ({ ...p, [k]: v }));
   return (
     <div className="saver">
@@ -60,13 +108,16 @@ export function SaverPage() {
       {!ready && <p className="svNudge">Answer the first, second and fourth questions to see your list.</p>}
       {ready && (
         <>
-          <section className="svTotal" aria-live="polite">
+          <section className="svTotal svTotal2" aria-live="polite">
             <small>Counted from official fixed amounts</small>
-            <b>{t.sure > 0 ? `About £${t.sure}` : "Money-saving help for you"}</b>
-            <span>{t.sure > 0 ? "you may be owed this winter, before the other help below." : "Amounts below come from each official page."}{t.upTo > 0 && ` Plus up to £${t.upTo.toLocaleString("en-GB")} a year per child on childcare.`}</span>
+            <b>{t.sure > 0 ? `About ${gbp(shown)}` : "Money-saving help for you"}</b>
+            <span>{t.sure > 0 ? "you may be owed this winter, before the other help below." : "Amounts below come from each official page."}{t.upTo > 0 && ` Plus up to ${gbp(t.upTo)} a year per child on childcare.`}</span>
+            <div className="svTrack" aria-hidden="true"><i style={{ width: (m.length > 1 ? Math.round((doneN / (m.length - 1)) * 100) : 0) + "%" }} /></div>
+            <span className="svTick">{doneN === 0 ? `${m.length - 1} things to check. Tick each one as you claim it.` : `${doneN} of ${m.length - 1} done${claimed > 0 ? ` · ${gbp(claimed)} claimed` : ""}`}</span>
           </section>
-          {likely.length > 0 && <><h3 className="svH">Likely for you<small>{likely.length}</small></h3>{likely.map((x, i) => <Card key={x.id} m={x} n={i} />)}</>}
-          {maybe.length > 0 && <><h3 className="svH">Worth checking<small>{maybe.length}</small></h3>{maybe.map((x, i) => <Card key={x.id} m={x} n={i} />)}</>}
+          {hints.length > 0 && <aside className="svHints"><b><Sparkles size={14} aria-hidden="true" /> Not sure? A few taps could reveal more</b>{hints.map(h => <span key={h.q}>Answer <em>{h.q}</em> to check up to {h.n} more.</span>)}</aside>}
+          {likely.length > 0 && <><h3 className="svH">Likely for you<small>{likely.length}</small></h3>{likely.map((x, i) => <Card key={x.id} m={x} n={i} top={x.id === topId} done={done.includes(x.id)} toggle={() => toggle(x.id)} />)}</>}
+          {maybe.length > 0 && <><h3 className="svH">Worth checking<small>{maybe.length}</small></h3>{maybe.map((x, i) => <Card key={x.id} m={x} n={i} done={done.includes(x.id)} toggle={() => toggle(x.id)} />)}</>}
           {daysOut(a).length > 0 && <>
             <h3 className="svH">£1 days out<small>{daysOut(a).length}</small></h3>
             {daysOut(a).map((d, i) => (

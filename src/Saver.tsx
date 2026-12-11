@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Apple, Baby, Bus, Calculator, Check, Dumbbell, Flame, GraduationCap, HeartPulse, House, PiggyBank, Snowflake, TrainFront, Utensils, Wifi, Zap, BookOpen, Sparkles, ExternalLink } from "lucide-react";
+import { CalendarPlus, Apple, Baby, Bus, Calculator, Check, Dumbbell, Flame, GraduationCap, HeartPulse, House, PiggyBank, Snowflake, TrainFront, Utensils, Wifi, Zap, BookOpen, Sparkles, ExternalLink } from "lucide-react";
 import { navigate } from "./lib";
 import { shareHelp } from "./share";
+import { DEADLINES, downloadIcs } from "./ics";
 import { EMPTY, answered, daysOut, match, totals, type Ans, type Ben, type Extra, type Kid, type Match } from "./saver";
 
 const KEY = "r4l_saver";
@@ -57,6 +58,7 @@ function Card({ m, n, top, done, toggle }: { m: Match; n: number; top?: boolean;
       </details>
       <div className="svAct">
         <a className="svGo" href={m.url} target="_blank" rel="noopener noreferrer">Official page <ExternalLink size={14} aria-hidden="true" /></a>
+        {DEADLINES[m.id] && <button type="button" className="svRemind" onClick={() => downloadIcs(m.id)}><CalendarPlus size={15} aria-hidden="true" /> Remind me</button>}
         <button type="button" className={"svDone" + (done ? " on" : "")} aria-pressed={done} onClick={toggle}><Check size={15} aria-hidden="true" /> {done ? "Claimed" : "Mark done"}</button>
       </div>
       <span className="svSrc">Source: {m.src}</span>
@@ -99,6 +101,7 @@ export function SaverPage() {
         <p>Answer a few taps. We list the official help, discounts and cards that fit you. Your answers stay on this phone.</p>
       </section>
 
+      <button type="button" className="ghost svParents" onClick={() => shareHelp(0, 0, "parents")}>Send to a parent or grandparent</button>
       <Q title="Where do you live?" opts={[["eng", "England"], ["sco", "Scotland"], ["wal", "Wales"], ["ni", "Northern Ireland"]]} val={a.nation} set={v => set("nation", v)} />
       <Q title="Who lives with you?" opts={[["alone", "Just me"], ["couple", "Me and a partner"], ["family", "Family with children"]]} val={a.home} set={v => set("home", v)} />
       <QM<Kid> title="Children or pregnancy" hint="Pick all that apply, or skip." opts={[["preg", "Pregnant"], ["u4", "Under 4"], ["s4_7", "Age 4 to 7"], ["s8_11", "Age 8 to 11"], ["t12_16", "Age 12 to 16"]]} val={a.kids} toggle={v => set("kids", flip(a.kids, v))} />

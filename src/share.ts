@@ -63,7 +63,7 @@ export async function shareOffer(item: Item, now: number) {
 }
 
 // "Life Safe Hunter" card: only the total and the invitation. No answers, no postcode, nothing personal.
-export async function helpImage(total: number, count: number): Promise<Blob> {
+export async function helpImage(total: number, count: number, kind: "mine" | "parents" = "mine"): Promise<Blob> {
   // 9:16 Stories size. Text stays between the top 250px and bottom 340px that Instagram and TikTok cover.
   const W = 1080, H = 1920, F = "'Bricolage Grotesque Variable', system-ui, sans-serif";
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -78,8 +78,14 @@ export async function helpImage(total: number, count: number): Promise<Blob> {
   x.textAlign = "center"; x.fillStyle = "#9fe9c9"; x.font = `700 46px ${F}`;
   x.fillText("LIFE SAFE HUNTER", W / 2, 420);
   x.fillStyle = "#eef2f7"; x.font = `600 62px ${F}`;
-  x.fillText("I found help I may be owed", W / 2, 540);
-  if (total > 0) {
+  if (kind === "parents") { x.fillText("Could a parent or grandparent", W / 2, 520); x.fillText("be missing out?", W / 2, 595); } else x.fillText("I found help I may be owed", W / 2, 540);
+  if (kind === "parents") {
+    x.fillStyle = "#19d38e"; x.font = `800 230px ${F}`;
+    x.fillText("£2.4bn", W / 2, 880);
+    x.fillStyle = "#c7d4e4"; x.font = `500 48px ${F}`;
+    x.fillText("of Pension Credit went unclaimed", W / 2, 965);
+    x.fillText("in 2024 to 2025 (DWP, up to)", W / 2, 1030);
+  } else if (total > 0) {
     x.fillStyle = "#19d38e"; x.font = `800 250px ${F}`;
     x.fillText("£" + total.toLocaleString("en-GB"), W / 2, 880);
     x.fillStyle = "#c7d4e4"; x.font = `500 50px ${F}`;
@@ -91,20 +97,20 @@ export async function helpImage(total: number, count: number): Promise<Blob> {
     x.fillText("official schemes to check", W / 2, 960);
   }
   x.fillStyle = "#eef2f7"; x.font = `700 66px ${F}`;
-  x.fillText("Check yours in one minute", W / 2, 1180);
+  x.fillText(kind === "parents" ? "Check for them in one minute" : "Check yours in one minute", W / 2, 1180);
   x.fillStyle = "#9fb0c6"; x.font = `500 44px ${F}`;
   x.fillText("Free. No sign-up. Answers stay on your phone.", W / 2, 1255);
   x.fillStyle = "#19d38e"; x.font = `700 62px ${F}`;
   x.fillText("radar4life.com/savings", W / 2, 1420);
   x.fillStyle = "#6f8396"; x.font = `500 32px ${F}`;
-  x.fillText("A guide, not advice. Check each official page before you claim.", W / 2, 1490);
+  x.fillText(kind === "parents" ? "Source: DWP take-up statistics, FYE 2025. A guide, not advice." : "A guide, not advice. Check each official page before you claim.", W / 2, 1490);
   return await new Promise<Blob>((res, rej) => cv.toBlob(b => (b ? res(b) : rej(new Error("no image"))), "image/png"));
 }
 
-export async function shareHelp(total: number, count: number) {
-  const blob = await helpImage(total, count);
+export async function shareHelp(total: number, count: number, kind: "mine" | "parents" = "mine") {
+  const blob = await helpImage(total, count, kind);
   const file = new File([blob], "radar4life-help.png", { type: "image/png" });
-  const text = "Check what official help you may be owed. Free, no sign-up: radar4life.com/savings";
+  const text = kind === "parents" ? "Worth checking for a parent or grandparent: official help they may be owed. Free, no sign-up: radar4life.com/savings" : "Check what official help you may be owed. Free, no sign-up: radar4life.com/savings";
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
     try { await nav.share({ files: [file], text, url: "https://radar4life.com/savings" }); return; } catch (e) { if ((e as Error).name === "AbortError") return; }

@@ -662,6 +662,7 @@ export function GamePage({ geo }: { geo: Geo }) {
           )}
           <button type="button" className="gmGhost gmChal" onClick={challenge}>{shared === "Link copied" ? "Link copied" : "Challenge a friend"}</button>
           <button type="button" className="gmGhost" onClick={() => navigate("/radar")}>See all offers</button>
+          <button type="button" className="gmGhost gmHelp" onClick={() => navigate("/savings")}>Could you be owed official help? Check in 1 minute</button>
           {err && <p className="gmErr" role="alert">{err}</p>}
           <p className="fine">Offers can change. Check the details with the place before you go. Points are just for fun. No prizes, no account.</p>
         </section>

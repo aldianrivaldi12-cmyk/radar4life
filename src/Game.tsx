@@ -2,15 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchItems, navigate, type Item, type useLocation } from "./lib";
 
 type Geo = ReturnType<typeof useLocation>;
-type Blip = { it: Item; ang: number; r: number; caught: boolean; pts: number };
-type Save = { points: number; best: number; rounds: number; caught: number; streak: number; lastDay: string };
+type Blip = { it: Item; ang: number; r: number; caught: boolean; pts: number; gold?: boolean; perfect?: boolean };
+type Save = { points: number; best: number; rounds: number; caught: number; streak: number; lastDay: string; shields: number; daily?: { day: string; score: number; dots: string } };
 
 const KEY = "r4l_game";
 const ROUND = 45;          // seconds
 const REV = 3.2;           // seconds for one sweep
 const LIT = 0.5;           // share of a turn that a blip stays lit after the sweep passes
-const RANKS = [{ at: 0, name: "Scout" }, { at: 150, name: "Tracker" }, { at: 500, name: "Ranger" }, { at: 1200, name: "Hunter" }, { at: 3000, name: "Radar Legend" }];
-const EMPTY: Save = { points: 0, best: 0, rounds: 0, caught: 0, streak: 0, lastDay: "" };
+const RANKS = [{ at: 0, name: "Scout" }, { at: 100, name: "Spotter" }, { at: 300, name: "Tracker" }, { at: 700, name: "Ranger" }, { at: 1500, name: "Radar Ace" }, { at: 3000, name: "Radar Legend" }];
+const EMPTY: Save = { points: 0, best: 0, rounds: 0, caught: 0, streak: 0, lastDay: "", shields: 0 };
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
 const yesterday = () => new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
 const load = (): Save => { try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return EMPTY; } };
@@ -31,21 +31,25 @@ const bearing = (a: { lat: number; lng: number }, b: { lat: number; lng: number 
   return Math.atan2(y, x) - Math.PI / 2;
 };
 const base = (i: Item) => (i.source === "osm" ? 8 : i.type === "free" ? 10 : 6);
-const colour = (i: Item) => (i.type === "free" ? "#19d38e" : i.type === "clearance" ? "#ff5a3c" : "#ffb020");
+const colour = (i: Item, gold?: boolean) => gold ? "#C6A15B" : (i.type === "free" ? "#19d38e" : i.type === "clearance" ? "#ff5a3c" : "#ffb020");
 const norm = (a: number) => ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
 
-function pick(items: Item[], loc: { lat: number; lng: number }): Blip[] {
+const seedOf = (str: string) => { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return h >>> 0; };
+const rng = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const shuffle = <T,>(a: T[], r: () => number) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+function pick(items: Item[], loc: { lat: number; lng: number }, seed?: string): Blip[] {
   const seen = new Set<string>();
   const ok = items.filter(i => !i.online && Number.isFinite(i.lat) && Number.isFinite(i.lng) && i.lat !== 0 && (i.source === "osm" || i.endAt * 1000 > Date.now())).filter(i => {
     const k = i.placeName + "|" + i.title; if (seen.has(k)) return false; seen.add(k); return true;
   });
-  const withD = ok.map(i => ({ i, d: hav(loc, i) })).sort((a, b) => a.d - b.d).slice(0, 40);
+  const withD = ok.map(i => ({ i, d: hav(loc, i) })).sort((a, b) => a.d - b.d || (a.i.id < b.i.id ? -1 : 1)).slice(0, 40);
   // a mix: keep the closest ones but shuffle so each round differs
-  const shuffled = withD.sort(() => Math.random() - 0.5).slice(0, 12);
+  const r = seed ? rng(seedOf(seed)) : Math.random, shuffled = shuffle(withD, r).slice(0, 12), goldK = Math.floor(r() * shuffled.length);
   const dmax = Math.max(0.5, ...shuffled.map(x => x.d));
-  return shuffled.map(({ i, d }) => {
+  return shuffled.map(({ i, d }, k) => {
     const soon = i.source !== "osm" && i.endAt * 1000 - Date.now() < 86400000;
-    return { it: i, ang: bearing(loc, i), r: Math.sqrt(d / dmax) * 0.88 + 0.06, caught: false, pts: base(i) + (soon ? 5 : 0) };
+    return { it: i, ang: bearing(loc, i), r: Math.sqrt(d / dmax) * 0.88 + 0.06, caught: false, pts: k === goldK ? 50 : base(i) + (soon ? 5 : 0), gold: k === goldK };
   });
 }
 
@@ -61,18 +65,24 @@ export function GamePage({ geo }: { geo: Geo }) {
   const [caught, setCaught] = useState<Blip[]>([]);
   const [bonus, setBonus] = useState(0);
   const [bestCombo, setBestCombo] = useState(1);
+  const [mode, setMode] = useState<"daily" | "practice">("daily");
+  const [dots, setDots] = useState("");
+  const [perfects, setPerfects] = useState(0);
+  const [sound, setSound] = useState(false);
+  const [shared, setShared] = useState("");
+  const ac = useRef<AudioContext | null>(null);
   const cv = useRef<HTMLCanvasElement>(null);
-  const g = useRef({ blips: [] as Blip[], t0: 0, score: 0, combo: 1, best: 1, flash: [] as { x: number; y: number; t: number; txt: string; bad?: boolean }[], size: 320 });
+  const g = useRef({ blips: [] as Blip[], t0: 0, score: 0, combo: 1, best: 1, flash: [] as { x: number; y: number; t: number; txt: string; bad?: boolean; gold?: boolean }[], parts: [] as { x: number; y: number; vx: number; vy: number; t: number; col: string }[], rings: [] as { x: number; y: number; t: number; col: string }[], white: 0, perfects: 0, size: 320 });
   const raf = useRef(0);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (m: "daily" | "practice" = "daily") => {
     setBusy(true); setErr("");
     try {
       let items = await fetchItems({ lat: String(loc.lat), lng: String(loc.lng), radius: "12" });
-      let blips = pick(items, loc);
-      if (blips.length < 5) { items = await fetchItems({ lat: String(loc.lat), lng: String(loc.lng), radius: "40" }); blips = pick(items, loc); }
+      const seed = m === "daily" ? `${today()}|${loc.label}` : undefined; let blips = pick(items, loc, seed);
+      if (blips.length < 5) { items = await fetchItems({ lat: String(loc.lat), lng: String(loc.lng), radius: "40" }); blips = pick(items, loc, seed); }
       if (blips.length < 3) { setErr("Not enough offers near you for a round yet. Try another postcode on the home page."); setBusy(false); return; }
-      g.current = { blips, t0: performance.now(), score: 0, combo: 1, best: 1, flash: [], size: g.current.size };
+      g.current = { blips, t0: performance.now(), score: 0, combo: 1, best: 1, flash: [], parts: [], rings: [], white: 0, perfects: 0, size: g.current.size }; setMode(m); setShared("");
       setScore(0); setCombo(1); setLeft(ROUND); setCaught([]); setBestCombo(1); setBonus(0); setPhase("play");
     } catch { setErr("Could not load offers. Check your connection and try again."); }
     setBusy(false);
@@ -82,11 +92,20 @@ export function GamePage({ geo }: { geo: Geo }) {
     cancelAnimationFrame(raf.current);
     const s = load(), day = today();
     let b = 0;
-    if (s.lastDay !== day) { s.streak = s.lastDay === yesterday() ? s.streak + 1 : 1; b = 20 + Math.min(s.streak - 1, 6) * 5; s.lastDay = day; }
+    if (s.lastDay !== day) {
+      const twoAgo = new Date(Date.now() - 2 * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+      if (s.lastDay === yesterday()) s.streak += 1;
+      else if (s.lastDay === twoAgo && s.shields > 0) { s.shields -= 1; s.streak += 1; } // Radar Shield covers one missed day
+      else s.streak = 1;
+      if (s.streak > 0 && s.streak % 7 === 0) s.shields = Math.min(2, s.shields + 1);
+      b = 20 + Math.min(s.streak - 1, 6) * 5; s.lastDay = day;
+    }
     const got = g.current.blips.filter(x => x.caught);
+    const pat = g.current.blips.map(x => (x.caught ? (x.gold ? "★" : "●") : "○")).join(""); setDots(pat); setPerfects(g.current.perfects);
+    if (mode === "daily" && s.daily?.day !== day) s.daily = { day, score: g.current.score, dots: pat };
     s.points += g.current.score + b; s.best = Math.max(s.best, g.current.score); s.rounds += 1; s.caught += got.length;
     store(s); setSave(s); setBonus(b); setCaught(got); setScore(g.current.score + b); setBestCombo(g.current.best); setPhase("done");
-  }, []);
+  }, [mode]);
 
   // draw + time loop
   useEffect(() => {
@@ -118,22 +137,57 @@ export function GamePage({ geo }: { geo: Geo }) {
       for (const b of G.blips) {
         if (b.caught) continue;
         const a = norm(b.ang), since = norm(sw - a) / (Math.PI * 2), lit = since < LIT;
-        const x = cx + Math.cos(b.ang) * b.r * R, y = cx + Math.sin(b.ang) * b.r * R, col = colour(b.it);
+        const x = cx + Math.cos(b.ang) * b.r * R, y = cx + Math.sin(b.ang) * b.r * R, col = colour(b.it, b.gold);
         if (lit) {
           const k = 1 - since / LIT; ctx.globalAlpha = 0.25 + 0.75 * k; ctx.fillStyle = col;
           ctx.beginPath(); ctx.arc(x, y, 9 + 5 * k, 0, 7); ctx.fill(); ctx.globalAlpha = 0.18 * k; ctx.beginPath(); ctx.arc(x, y, 22 + 8 * k, 0, 7); ctx.fill();
           ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
         } else { ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
       }
+      // shockwave rings and particles
+      G.rings = G.rings.filter(r => now - r.t < 500);
+      for (const r of G.rings) { const k = (now - r.t) / 500; ctx.globalAlpha = 0.8 * (1 - k); ctx.strokeStyle = r.col; ctx.lineWidth = 3 * (1 - k) + 1; ctx.beginPath(); ctx.arc(r.x, r.y, 10 + 46 * k, 0, 7); ctx.stroke(); }
+      G.parts = G.parts.filter(q => now - q.t < 700);
+      for (const q of G.parts) { const k = (now - q.t) / 700; ctx.globalAlpha = 1 - k; ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x + q.vx * k * 46, q.y + q.vy * k * 46 + 10 * k * k, 3 * (1 - k) + 0.6, 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      if (G.white > 0 && now - G.white < 180) { ctx.globalAlpha = 0.35 * (1 - (now - G.white) / 180); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      if (G.combo >= 5) { ctx.strokeStyle = "#C6A15B"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.stroke(); }
       G.flash = G.flash.filter(f => now - f.t < 800);
       ctx.font = "800 15px system-ui,sans-serif"; ctx.textAlign = "center";
-      for (const f of G.flash) { const k = (now - f.t) / 800; ctx.globalAlpha = 1 - k; ctx.fillStyle = f.bad ? "#ff8a73" : "#fff"; ctx.fillText(f.txt, f.x, f.y - 14 - 26 * k); }
+      for (const f of G.flash) { const k = (now - f.t) / 800; ctx.globalAlpha = 1 - k; ctx.fillStyle = f.bad ? "#ff8a73" : f.gold ? "#e8c77d" : "#fff"; ctx.fillText(f.txt, f.x, f.y - 14 - 26 * k); }
       ctx.globalAlpha = 1;
       raf.current = requestAnimationFrame(frame);
     };
     raf.current = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf.current); window.removeEventListener("resize", fit); };
   }, [phase, finish]);
+
+  const beep = (f: number) => {
+    if (!sound || !ac.current) return;
+    try { const a = ac.current, o = a.createOscillator(), v = a.createGain(); o.frequency.value = f; o.type = "sine"; v.gain.setValueAtTime(0.08, a.currentTime); v.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.16); o.connect(v); v.connect(a.destination); o.start(); o.stop(a.currentTime + 0.18); } catch { /* no audio */ }
+  };
+  const toggleSound = () => { if (!sound && !ac.current) { try { ac.current = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)(); } catch { /* none */ } } setSound(v => !v); };
+  const shareCard = async () => {
+    const W = 1080, c = document.createElement("canvas"); c.width = W; c.height = 1350; const x = c.getContext("2d"); if (!x) return;
+    x.fillStyle = "#F7F5EF"; x.fillRect(0, 0, W, 1350);
+    x.fillStyle = "#12211B"; x.textAlign = "center";
+    x.font = "600 44px Georgia,serif"; x.fillText("RADAR CATCH · DAILY SWEEP", W / 2, 150);
+    x.font = "700 340px Georgia,serif"; x.fillText(String(score), W / 2, 560);
+    x.fillStyle = "#0B7A55"; x.font = "600 64px Georgia,serif"; x.fillText(rank.name, W / 2, 680);
+    x.fillStyle = "#12211B"; x.font = "500 54px system-ui,sans-serif"; x.fillText(`${caught.length}/${g.current.blips.length} caught · best combo x${bestCombo} · ${perfects} perfect`, W / 2, 790);
+    x.font = "700 78px system-ui,sans-serif"; x.fillStyle = "#0B7A55";
+    const d = Array.from(dots); const per = 12; for (let r = 0; r * per < d.length; r++) x.fillText(d.slice(r * per, r * per + per).join(" "), W / 2, 930 + r * 100);
+    x.fillStyle = "#5E6E66"; x.font = "500 40px system-ui,sans-serif"; x.fillText("Points are just for fun. No prizes, no account.", W / 2, 1210);
+    x.fillStyle = "#12211B"; x.font = "700 52px system-ui,sans-serif"; x.fillText("radar4life.com/game", W / 2, 1290);
+    const blob: Blob | null = await new Promise(r => c.toBlob(r, "image/png"));
+    const text = `Radar Catch ${today()}: ${score} points ${dots}\nradar4life.com/game`;
+    try {
+      const f = blob ? new File([blob], "radar-catch.png", { type: "image/png" }) : null;
+      if (f && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], text }); setShared("Shared"); return; }
+      if (navigator.share) { await navigator.share({ text }); setShared("Shared"); return; }
+      await navigator.clipboard.writeText(text); setShared("Result copied");
+    } catch { /* cancelled */ }
+  };
 
   const tap = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (phase !== "play") return;
@@ -147,12 +201,18 @@ export function GamePage({ geo }: { geo: Geo }) {
       if (d < hd) { hd = d; near = true; if (norm(sw - norm(b.ang)) / (Math.PI * 2) < LIT) hit = b; }
     }
     if (hit) {
-      hit.caught = true; const gain = hit.pts * G.combo; G.score += gain; G.combo = Math.min(G.combo + 1, 5); G.best = Math.max(G.best, G.combo);
-      G.flash.push({ x: cx + Math.cos(hit.ang) * hit.r * R, y: cx + Math.sin(hit.ang) * hit.r * R, t: performance.now(), txt: `+${gain}` });
+      const since = (norm(sw - norm(hit.ang)) / (Math.PI * 2)) * REV, perfect = since <= 0.09, good = since <= 0.26;
+      hit.caught = true; const gain = (hit.pts + (perfect ? 5 : 0)) * G.combo; G.score += gain; G.combo = Math.min(G.combo + 1, 5); G.best = Math.max(G.best, G.combo);
+      const hx = cx + Math.cos(hit.ang) * hit.r * R, hy = cx + Math.sin(hit.ang) * hit.r * R, now = performance.now(), col = colour(hit.it, hit.gold);
+      G.flash.push({ x: hx, y: hy, t: now, txt: `${perfect ? "PERFECT " : hit.gold ? "GOLDEN " : ""}+${gain}`, gold: hit.gold });
+      G.rings.push({ x: hx, y: hy, t: now, col: perfect ? "#fff" : col });
+      for (let k = 0; k < (perfect || hit.gold ? 16 : good ? 12 : 10); k++) { const a = Math.random() * 6.283, v = 0.5 + Math.random() * 0.8; G.parts.push({ x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: now, col: k % 3 === 0 ? "#fff" : col }); }
+      if (perfect) { G.white = now; G.perfects += 1; hit.perfect = true; }
+      beep(perfect || hit.gold ? 880 : 620);
       setScore(G.score); setCombo(G.combo); navigator.vibrate?.(18);
       if (G.blips.every(b => b.caught)) finish();
     } else if (near) {
-      G.combo = 1; G.score = Math.max(0, G.score - 3); G.flash.push({ x: px, y: py, t: performance.now(), txt: "Too early", bad: true }); setCombo(1); setScore(G.score);
+      G.combo = Math.max(1, G.combo - 1); G.score = Math.max(0, G.score - 3); G.flash.push({ x: px, y: py, t: performance.now(), txt: "Too early", bad: true }); setCombo(G.combo); setScore(G.score); beep(180);
     }
   };
 
@@ -165,8 +225,8 @@ export function GamePage({ geo }: { geo: Geo }) {
       {phase !== "play" && <section className="rHero">
         <div className="hGridBg" aria-hidden="true" />
         <span className="rKick">Radar Catch</span>
-        <h2>Catch real offers near you</h2>
-        <p>Every dot is a real free or cheap thing around {loc.label}, placed in its true direction. Tap a dot while the green beam is lighting it. Catch it, keep it, go and get it.</p>
+        <h2>Today's sweep for {loc.label}</h2>
+        <p>Every dot is a real free or cheap thing, placed in its true direction. Today's board is built from today's date and your area, so people near you play the same one. One official run a day, then practise as much as you like.</p>
       </section>}
 
       {phase !== "play" && <div className="gmBar">
@@ -181,9 +241,12 @@ export function GamePage({ geo }: { geo: Geo }) {
           <ol className="gmHow">
             <li>The beam sweeps round. Dots it has just touched glow.</li>
             <li>Tap a glowing dot to catch it. Free scores 10, deals 6, ending today +5.</li>
-            <li>Catch several in a row for up to x5. Tapping too early costs 3 points and your combo.</li>
+            <li>Catch several in a row for up to x5. Tap within a blink of the beam for PERFECT (+5). One golden dot is worth 50. Tapping too early costs 3 points and one combo step.</li>
           </ol>
-          <button type="button" className="gmGo" onClick={start} disabled={busy}>{busy ? "Loading offers…" : save.rounds ? "Play again" : "Start 45 second round"}</button>
+          {save.daily?.day === today()
+            ? <><p className="gmDaily">Today's official run: <b>{save.daily.score}</b> <span>{save.daily.dots}</span></p><button type="button" className="gmGo" onClick={() => start("practice")} disabled={busy}>{busy ? "Loading offers…" : "Practice sweep"}</button></>
+            : <button type="button" className="gmGo" onClick={() => start("daily")} disabled={busy}>{busy ? "Loading offers…" : "Start today's sweep (45 s)"}</button>}
+          <button type="button" className="gmSnd" onClick={toggleSound} aria-pressed={sound}>{sound ? "Sound on" : "Sound off"}</button>
           {err && <p className="gmErr" role="alert">{err}</p>}
           <p className="fine">Points are just for fun and have no cash value. They stay on this phone: no account, no tracking.</p>
         </section>
@@ -191,7 +254,7 @@ export function GamePage({ geo }: { geo: Geo }) {
 
       {phase === "play" && (
         <section className="gmPlay">
-          <div className="gmHud"><span>Score <b>{score}</b></span><span className={"gmCombo c" + combo}>x{combo}</span><span>Time <b>{left}</b></span></div>
+          <div className="gmHud"><span>Score <b>{score}</b></span><span className={"gmCombo c" + combo} key={combo}>COMBO x{combo}</span><span>Time <b>{left}</b></span></div>
           <canvas ref={cv} className="gmCv" onPointerDown={tap} role="img" aria-label="Radar. Tap glowing dots to catch offers." />
           <div className="gmKey"><span><i style={{ background: "#19d38e" }} />Free</span><span><i style={{ background: "#ffb020" }} />Deal</span><span><i style={{ background: "#ff5a3c" }} />Clearance</span></div>
         </section>
@@ -199,9 +262,13 @@ export function GamePage({ geo }: { geo: Geo }) {
 
       {phase === "done" && (
         <section className="gmCard gmDone">
-          <h3>{caught.length ? `You caught ${caught.length} offer${caught.length === 1 ? "" : "s"}` : "Nothing caught this time"}</h3>
+          <span className="gmEyebrow">{mode === "daily" ? "Daily sweep complete" : "Practice sweep complete"}</span>
+          <div className="gmBadge"><b>{rank.name}</b><div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div><span>{nxt ? `${nxt.at - save.points} points to ${nxt.name}` : "Top rank reached"}</span></div>
           <div className="gmScore"><b>{score}</b><span>points{bonus ? ` (includes ${bonus} daily bonus)` : ""}</span></div>
-          <p className="fine">Best combo x{bestCombo}{upTo > 0 ? ` · these offers are worth up to £${(upTo / 100).toFixed(2)} in total` : ""}</p>
+          <p className="gmStats">{caught.length}/{g.current.blips.length} caught · Best combo x{bestCombo} · {perfects} Perfect</p>
+          <p className="gmDots" aria-label="Your sweep">{dots}</p>
+          <p className="fine">{save.streak > 0 ? `${save.streak} day streak${save.shields ? ` · ${save.shields} Radar Shield${save.shields > 1 ? "s" : ""} ready` : ""}. ` : ""}{upTo > 0 ? `These offers are worth up to £${(upTo / 100).toFixed(2)} in total.` : ""}</p>
+          <button type="button" className="gmGo" onClick={shareCard}>{shared || "Share result"}</button>
           {caught.length > 0 && (
             <ul className="gmList">
               {caught.map(b => (
@@ -213,9 +280,9 @@ export function GamePage({ geo }: { geo: Geo }) {
               ))}
             </ul>
           )}
-          <div className="gmBtns"><button type="button" className="gmGo" onClick={start} disabled={busy}>Play again</button><button type="button" className="gmGhost" onClick={() => navigate("/radar")}>See all offers</button></div>
+          <div className="gmBtns"><button type="button" className="gmGhost" onClick={() => start("practice")} disabled={busy}>Practice sweep</button><button type="button" className="gmGhost" onClick={() => navigate("/radar")}>See all offers</button></div>
           {err && <p className="gmErr" role="alert">{err}</p>}
-          <p className="fine">Offers can change. Check the details with the place before you go.</p>
+          <p className="fine">Offers can change. Check the details with the place before you go. Points are just for fun. No prizes, no account.</p>
         </section>
       )}
     </div>

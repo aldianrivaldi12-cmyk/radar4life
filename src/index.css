@@ -1717,3 +1717,17 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .game.gmFull .gmErr{color:#ff8a73}
 @media (prefers-reduced-motion:reduce){.gmPlayBtn,.gmBg i,.gmShake,.gmCount{animation:none}}
 .gmShake{width:100%;display:flex;justify-content:center}
+/* lighter game mood */
+.game.gmFull{background:radial-gradient(120% 70% at 50% 0%,#2fd3a0 0%,#15877c 38%,#0d4f66 75%,#0a3a52 100%);color:#fff}
+.gmBg i{border-color:rgba(255,255,255,.22)}
+.gmBg i:nth-child(3){background:conic-gradient(from 0deg,transparent 0 80%,rgba(255,255,255,.16) 100%)}
+.game.gmFull .fine,.game.gmFull .gmNext,.game.gmFull .gmTag,.gmStat span,.gmHud small,.game.gmFull .gmKey,.gmBig span,.game.gmFull .gmSnd,.gmDailyTag,.game.gmFull .gmBadge span,.game.gmFull .gmList span{color:#d9fff0}
+.gmStat div,.gmHowTo,.game.gmFull .gmList li{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28)}
+.gmLogo span:first-child{text-shadow:0 4px 0 #0a5f4f,0 0 24px rgba(255,255,255,.4)}
+.gmLogo span:last-child{background:linear-gradient(180deg,#fff,#c9ffe8 60%,#8bffd2);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #0a5f4f)}
+.gmPlayBtn{background:linear-gradient(180deg,#fff,#d4ffee);color:#0a5f4f;box-shadow:0 6px 0 #0a5f4f,0 14px 30px rgba(0,0,0,.25)}
+.game.gmFull .gmProg i{background:#fff;box-shadow:0 0 10px #fff}
+.game.gmFull .gmGhost{background:rgba(255,255,255,.18)}
+.gmTime{background:rgba(0,0,0,.18)}.gmTime i{background:#fff;box-shadow:0 0 12px #fff}
+.game.gmFull .gmCv{box-shadow:0 0 0 3px rgba(255,255,255,.55),0 12px 40px rgba(0,0,0,.3)}
+.game.gmFull .gmDots,.gmResult .gmEyebrow,.game.gmFull .gmList a,.gmDaily span{color:#fff}

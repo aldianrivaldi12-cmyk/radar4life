@@ -47,7 +47,7 @@ function body(path: string, city: City | null, items: SeoItem[]) {
     ? `A live radar of free events, sessions, coupons, deals and clearance in and around ${city.name}. Offers show where they came from and when they were last checked.`
     : "A live radar of free events, community sessions, coupons, deals and clearance across the UK. Offers show where they came from and when they were last checked.";
   const list = items.length
-    ? `<ul>${items.map(i => `<li><b>${esc(i.title)}</b>, ${esc(i.online ? "online" : i.place_name)}${i.value_label ? `, ${esc(i.value_label)}` : ""}. ${i.start_at > 0 ? `${esc(when(i.start_at))}` : ""}</li>`).join("")}</ul>`
+    ? `<ul>${items.map(i => `<li><b>${esc(i.title)}</b>, ${esc(i.online ? "online" : i.place_name)}${i.value_label ? `, ${esc(i.value_label)}` : ""}. ${i.type === "events" && i.start_at > 0 && i.end_at > Date.now() / 1000 ? esc(when(i.start_at)) : ""}</li>`).join("")}</ul>`
     : "<p>Open the radar to see what is live near you right now.</p>";
   const others = CITIES.filter(c => c.slug !== city?.slug).map(c => `<a href="/${c.slug}${topic ? "/" + topic : ""}">${esc(c.name)}</a>`).join(" · ");
   const more = city ? TOPICS.filter(t => t !== topic).map(t => `<a href="/${city.slug}/${t}">${esc(TOPIC_TEXT[t].h1(city.name))}</a>`).join(" · ") : "";

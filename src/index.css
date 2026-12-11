@@ -1731,3 +1731,16 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .gmTime{background:rgba(0,0,0,.18)}.gmTime i{background:#fff;box-shadow:0 0 12px #fff}
 .game.gmFull .gmCv{box-shadow:0 0 0 3px rgba(255,255,255,.55),0 12px 40px rgba(0,0,0,.3)}
 .game.gmFull .gmDots,.gmResult .gmEyebrow,.game.gmFull .gmList a,.gmDaily span{color:#fff}
+/* Home game card: looks like a game ad */
+.hGame2{position:relative;overflow:hidden;min-height:210px;padding:20px 20px 20px;align-items:flex-start;background:radial-gradient(120% 70% at 50% 0%,#2fd3a0 0%,#15877c 40%,#0d4f66 80%,#0a3a52 100%);box-shadow:0 20px 40px -22px rgba(10,58,82,.8),inset 0 0 0 1px rgba(255,255,255,.25)}
+.hgRadar{position:absolute;right:-34px;top:-34px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(4,26,36,.55),rgba(4,26,36,.25));border:2px solid rgba(255,255,255,.5);overflow:hidden}
+.hgRadar i{position:absolute;inset:0;margin:auto;border-radius:50%;border:1px solid rgba(255,255,255,.3)}.hgRadar i:nth-child(1){width:66%;height:66%}.hgRadar i:nth-child(2){width:33%;height:33%}
+.hgRadar u{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 78%,rgba(255,255,255,.55));animation:spin 3.2s linear infinite}
+.hgRadar em{position:absolute;width:9px;height:9px;border-radius:50%;background:#19ffa8;box-shadow:0 0 10px #19ffa8}.hgRadar em:nth-of-type(1){left:34%;top:30%}.hgRadar em:nth-of-type(2){left:62%;top:58%;background:#ffd467;box-shadow:0 0 10px #ffd467}.hgRadar em:nth-of-type(3){left:46%;top:72%;background:#ff7a5c;box-shadow:0 0 10px #ff7a5c}
+.hgBadge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#fff;color:#0a5f4f;font-weight:800;letter-spacing:.14em;font-size:11.5px;box-shadow:0 0 16px rgba(255,255,255,.5)}
+.hgTitle{display:flex;flex-direction:column;margin:8px 0 2px;line-height:.92;font-size:44px;font-weight:900;letter-spacing:-.02em;transform:skew(-6deg);text-transform:uppercase}
+.hgTitle span:first-child{color:#fff;text-shadow:0 3px 0 #0a5f4f}.hgTitle span:last-child{color:#c9ffe8;text-shadow:0 3px 0 #0a5f4f}
+.hgSub{font-size:14.5px;color:#e6fff6!important;max-width:30ch}
+.hgPlay{margin-top:10px;padding:12px 40px;border-radius:16px;background:linear-gradient(180deg,#fff,#d4ffee);color:#0a5f4f;font-weight:900;font-size:20px;letter-spacing:.1em;box-shadow:0 5px 0 #0a5f4f,0 10px 20px rgba(0,0,0,.25);animation:gmPulse 1.6s ease-in-out infinite}
+.hGame2:active .hgPlay{transform:translateY(4px);box-shadow:0 1px 0 #0a5f4f}
+@media (prefers-reduced-motion:reduce){.hgRadar u,.hgPlay{animation:none}}

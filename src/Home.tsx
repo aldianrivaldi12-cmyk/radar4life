@@ -200,11 +200,12 @@ export function HomePage({ geo }: { geo: Geo }) {
         <span className="hSaveGo">Find my savings <ArrowRight size={16} aria-hidden="true" /></span>
       </button>
 
-      <button type="button" className="hGame" onClick={() => navigate("/game")}>
-        <span className="hSaveTag"><Gamepad2 size={14} aria-hidden="true" /> Free game · Radar Catch</span>
-        <b>Play Radar Catch</b>
-        <span>45 seconds. Real free and cheap things near you appear as dots on a radar. Tap them as the beam passes.</span>
-        <span className="hSaveGo">Play now <ArrowRight size={16} aria-hidden="true" /></span>
+      <button type="button" className="hGame hGame2" onClick={() => navigate("/game")} aria-label="Play Radar Catch, a free game">
+        <span className="hgRadar" aria-hidden="true"><i /><i /><u /><em /><em /><em /></span>
+        <span className="hgBadge"><Gamepad2 size={14} aria-hidden="true" /> FREE GAME</span>
+        <b className="hgTitle"><span>RADAR</span> <span>CATCH</span></b>
+        <span className="hgSub">Catch real offers near you in 45 seconds. Beat your score every day.</span>
+        <span className="hgPlay">PLAY</span>
       </button>
 
       <section className="hCities" aria-label="Browse by city">

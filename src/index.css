@@ -1811,3 +1811,13 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .gmStrip{display:flex;gap:8px;justify-content:center;margin:4px 0}.gmStrip i{font-style:normal;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:18px;background:rgba(255,255,255,.22);color:#fff}
 .gmStrip i.cur{background:#fff;color:#0a5f4f;transform:scale(1.15);box-shadow:0 0 18px rgba(255,255,255,.7)}.gmStrip i.boss{background:#c6a15b;color:#3a2a06}
 .gmUnlock{background:#ffd467;color:#3a2a06}
+
+/* Throne climb */
+.gmPath{display:flex;flex-direction:column}
+.gmNode2 small{display:block;font-size:11px;font-weight:800;letter-spacing:.02em;margin-top:2px;color:var(--wc,#0a5f4f)}
+.gmNode2.boss small,.gmNode2.throne small{color:#3a2a00}
+.gmNode2.throne{box-shadow:0 0 0 4px #ffe38f,0 0 38px 8px rgba(255,214,102,.75);animation:gmThrone 1.8s ease-in-out infinite}
+.gmNode2.throne b{font-size:34px}
+@keyframes gmThrone{50%{box-shadow:0 0 0 4px #fff3c4,0 0 56px 16px rgba(255,214,102,.95)}}
+.gmGoal em{display:block;font-style:normal;font-weight:900;font-size:22px;color:#ffe38f;letter-spacing:.03em}
+.gmGoal small{display:block;margin-top:6px;font-size:13px;font-weight:700;color:#fff;opacity:.95}

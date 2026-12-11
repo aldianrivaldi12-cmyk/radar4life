@@ -13,16 +13,24 @@ const lvlCfg = (n: number) => {
   const dots = Math.min(8 + Math.floor(t / 3), 14);
   const rev = Math.max(2, 3.4 - t * 0.04 - (boss ? 0.3 : 0)), lit = Math.max(0.32, 0.5 - t * 0.005 - (boss ? 0.04 : 0));
   const need = Math.max(3, Math.ceil(dots * Math.min(0.9, 0.45 + t * 0.012)));
-  return { boss, dots, rev, lit, need };
+  const K = ["reverse", "fog", "decoy", "twin"] as const;
+  const kind = boss ? "twin" : n <= 2 ? "classic" : K[(n - 3) % 4];
+  const dir = kind === "reverse" || (n >= 16 && n % 4 === 0 && !boss) ? -1 : 1;
+  const fog = kind === "fog" || (n >= 16 && n % 2 === 0) || n === THRONE;
+  const decoy = kind === "decoy" || n === THRONE || (boss && n >= 15);
+  const twin = kind === "twin" || n === THRONE;
+  const rules = [dir < 0 && "Reverse beam", fog && "Fog: dots only show when lit", decoy && "Grey × are spoiled: avoid them", twin && "Twin beams"].filter(Boolean).join(" · ") || "Classic sweep";
+  return { boss, dots, rev, lit, need, dir, fog, decoy, twin, rules };
 };
-const RANKS = [{ at: 0, name: "Scout" }, { at: 100, name: "Spotter" }, { at: 300, name: "Tracker" }, { at: 700, name: "Ranger" }, { at: 1500, name: "Radar Ace" }, { at: 3000, name: "Radar Legend" }];
 const EMPTY: Save = { points: 0, best: 0, rounds: 0, caught: 0, streak: 0, lastDay: "", shields: 0, lvl: 1, stars: {} };
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
 const yesterday = () => new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
 const load = (): Save => { try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return EMPTY; } };
 const store = (s: Save) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } };
-const rankOf = (p: number) => [...RANKS].reverse().find(r => p >= r.at) ?? RANKS[0];
-const nextRank = (p: number) => RANKS.find(r => r.at > p) ?? null;
+// The climb: every level is a step on the ladder to the throne, and every step is a title.
+const TITLES = ["Peasant", "Hunter", "Squire", "Knight", "Champion", "Guard", "Captain", "Baron", "Viscount", "Earl", "Advisor", "Marquess", "Duke", "Chancellor", "Grand Duke", "Heir", "Prince", "Regent", "Crown Prince", "Archduke", "Lord Protector", "High King", "Emperor", "Sovereign", "The Throne"];
+const THRONE = TITLES.length;
+const titleOf = (n: number) => (n > THRONE ? "Eternal Ruler" : TITLES[Math.max(1, n) - 1]);
 
 const hav = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const R = 3958.8, t = Math.PI / 180, dLa = (b.lat - a.lat) * t, dLo = (b.lng - a.lng) * t;
@@ -39,10 +47,15 @@ const bearing = (a: { lat: number; lng: number }, b: { lat: number; lng: number 
 const base = (i: Item) => (i.source === "osm" ? 8 : i.type === "free" ? 10 : 6);
 const colour = (i: Item, gold?: boolean) => gold ? "#C6A15B" : (i.type === "free" ? "#19d38e" : i.type === "clearance" ? "#ff5a3c" : "#ffb020");
 const WORLDS = [
-  { name: "Seaside", c: ["#2fd3a0", "#15877c", "#0d4f66"] }, { name: "City", c: ["#6aa7ff", "#3b5fd0", "#1d2a6b"] }, { name: "Market", c: ["#ffb86b", "#e0703b", "#7a2e3a"] },
-  { name: "Night Fair", c: ["#b58cff", "#6a3fc4", "#2a1766"] }, { name: "Summit", c: ["#9be8ff", "#3d9bd1", "#14487a"] },
+  { name: "The Village", c: ["#5fd18a", "#2f8f5b", "#1a4d3a"] }, { name: "Castle Gate", c: ["#8fb0d9", "#4a6a9e", "#232f52"] }, { name: "The Court", c: ["#c58cff", "#7a3fb0", "#341a5c"] },
+  { name: "The Palace", c: ["#ffd27a", "#d1862e", "#6e2f1c"] }, { name: "The Throne Room", c: ["#ffe38f", "#b8862a", "#2a1544"] },
 ];
-const worldOf = (lv: number) => WORLDS[Math.floor((lv - 1) / 5) % WORLDS.length];
+const worldOf = (lv: number) => WORLDS[Math.min(WORLDS.length - 1, Math.floor((Math.max(1, lv) - 1) / 5))];
+// How a beam sees a dot: the fraction of a turn since a beam passed it (the closest of two beams when twin).
+const sinceFrac = (G: { sw: number; dir: number; twin: boolean }, a: number) => {
+  const f = (b: number) => (G.dir === 1 ? norm(b - a) : norm(a - b)) / (Math.PI * 2);
+  return G.twin ? Math.min(f(G.sw), f(G.sw + Math.PI)) : f(G.sw);
+};
 const POWERS = ["slow", "magnet", "bomb"] as const;
 type Power = (typeof POWERS)[number];
 const POWER_TXT: Record<Power, [string, string]> = { slow: ["Slow-mo", "Beam slows for 6 seconds"], magnet: ["Magnet", "Bigger tap area for 6 seconds"], bomb: ["Bomb", "Catches every lit dot now"] };
@@ -113,7 +126,7 @@ export function GamePage({ geo }: { geo: Geo }) {
   const moodT = useRef(0);
   const musicT = useRef(0);
   const cv = useRef<HTMLCanvasElement>(null);
-  const g = useRef({ blips: [] as Blip[], t0: 0, score: 0, combo: 1, best: 1, rev: 3.2, lit: 0.5, need: 3, boss: false, sw: 0, last: 0, slowUntil: 0, magUntil: 0, catches: 0, flash: [] as { x: number; y: number; t: number; txt: string; bad?: boolean; gold?: boolean }[], parts: [] as { x: number; y: number; vx: number; vy: number; t: number; col: string }[], rings: [] as { x: number; y: number; t: number; col: string }[], white: 0, perfects: 0, size: 320 });
+  const g = useRef({ blips: [] as Blip[], t0: 0, score: 0, combo: 1, best: 1, rev: 3.2, lit: 0.5, need: 3, boss: false, sw: 0, last: 0, slowUntil: 0, magUntil: 0, catches: 0, dir: 1, twin: false, fog: false, decoys: [] as { ang: number; r: number; hit: boolean }[], flash: [] as { x: number; y: number; t: number; txt: string; bad?: boolean; gold?: boolean }[], parts: [] as { x: number; y: number; vx: number; vy: number; t: number; col: string }[], rings: [] as { x: number; y: number; t: number; col: string }[], white: 0, perfects: 0, size: 320 });
   const raf = useRef(0);
 
   const start = useCallback(async (m: "level" | "daily" | "practice" = "level", lv?: number) => {
@@ -123,7 +136,7 @@ export function GamePage({ geo }: { geo: Geo }) {
       const L = lv ?? level, cfg = lvlCfg(L), seed = m === "daily" ? `${today()}|${loc.label}` : m === "level" ? `L${L}|${loc.label}` : undefined, cnt = m === "level" ? cfg.dots : 12; let blips = pick(items, loc, seed, cnt);
       if (blips.length < 5) { items = await fetchItems({ lat: String(loc.lat), lng: String(loc.lng), radius: "40" }); blips = pick(items, loc, seed, cnt); }
       if (blips.length < 3) { setErr("Not enough offers near you for a round yet. Try another postcode on the home page."); setBusy(false); return; }
-      g.current = { blips, rev: m === "level" ? cfg.rev : 3.2, lit: m === "level" ? cfg.lit : 0.5, need: m === "level" ? Math.min(cfg.need, blips.length) : 0, boss: m === "level" && cfg.boss, sw: 0, last: 0, slowUntil: 0, magUntil: 0, catches: 0, t0: performance.now(), score: 0, combo: 1, best: 1, flash: [], parts: [], rings: [], white: 0, perfects: 0, size: g.current.size }; setMode(m); setLevel(L); setRes(null); setShared(""); setPower(null); setMood("idle");
+      g.current = { blips, rev: m === "level" ? cfg.rev : 3.2, lit: m === "level" ? cfg.lit : 0.5, need: m === "level" ? Math.min(cfg.need, blips.length) : 0, boss: m === "level" && cfg.boss, sw: 0, last: 0, slowUntil: 0, magUntil: 0, catches: 0, dir: m === "level" ? cfg.dir : 1, twin: m === "level" && cfg.twin, fog: m === "level" && cfg.fog, decoys: m === "level" && cfg.decoy ? Array.from({ length: Math.max(2, Math.round(cfg.dots * 0.3)) }, (_, k) => { const rr = rng(seedOf(`${seed}|d${k}`)); return { ang: rr() * Math.PI * 2, r: 0.3 + rr() * 0.58, hit: false }; }) : [], t0: performance.now(), score: 0, combo: 1, best: 1, flash: [], parts: [], rings: [], white: 0, perfects: 0, size: g.current.size }; setMode(m); setLevel(L); setRes(null); setShared(""); setPower(null); setMood("idle");
       setScore(0); setCombo(1); setLeft(ROUND); setCaught([]); setBestCombo(1); setBonus(0); setCd(3); setPhase("count");
     } catch { setErr("Could not load offers. Check your connection and try again."); }
     setBusy(false);
@@ -187,7 +200,7 @@ export function GamePage({ geo }: { geo: Geo }) {
       if (el >= ROUND) { finish(); return; }
       setLeft(Math.max(0, Math.ceil(ROUND - el)));
       const dt = G.last ? Math.min(0.1, (now - G.last) / 1000) : 0; G.last = now;
-      G.sw = norm(G.sw + (dt * Math.PI * 2) / (G.rev * (now < G.slowUntil ? 1.7 : 1))); const sw = G.sw;
+      G.sw = norm(G.sw + (G.dir * dt * Math.PI * 2) / (G.rev * (now < G.slowUntil ? 1.7 : 1))); const sw = G.sw;
       ctx.clearRect(0, 0, S, S);
       const bg = ctx.createRadialGradient(cx, cx, 4, cx, cx, R); bg.addColorStop(0, "#0e2a3a"); bg.addColorStop(1, "#07141f");
       ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.fill();
@@ -195,20 +208,31 @@ export function GamePage({ geo }: { geo: Geo }) {
       for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(cx, cx, (R * k) / 3, 0, 7); ctx.stroke(); }
       ctx.beginPath(); ctx.moveTo(cx - R, cx); ctx.lineTo(cx + R, cx); ctx.moveTo(cx, cx - R); ctx.lineTo(cx, cx + R); ctx.stroke();
       // sweep wedge
-      const wedge = ctx.createConicGradient(sw - 1.1, cx, cx); wedge.addColorStop(0, "rgba(25,211,142,0)"); wedge.addColorStop(0.17, "rgba(25,211,142,.38)"); wedge.addColorStop(0.1750, "rgba(25,211,142,0)");
-      ctx.fillStyle = wedge; ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.fill();
-      ctx.strokeStyle = "rgba(120,255,200,.95)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cx); ctx.lineTo(cx + Math.cos(sw) * R, cx + Math.sin(sw) * R); ctx.stroke();
+      for (const ba of G.twin ? [sw, sw + Math.PI] : [sw]) {
+        const wedge = ctx.createConicGradient(G.dir === 1 ? ba - 1.1 : ba, cx, cx);
+        if (G.dir === 1) { wedge.addColorStop(0, "rgba(25,211,142,0)"); wedge.addColorStop(0.17, "rgba(25,211,142,.38)"); wedge.addColorStop(0.175, "rgba(25,211,142,0)"); }
+        else { wedge.addColorStop(0, "rgba(25,211,142,.38)"); wedge.addColorStop(0.17, "rgba(25,211,142,0)"); }
+        ctx.fillStyle = wedge; ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.fill();
+        ctx.strokeStyle = "rgba(120,255,200,.95)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cx); ctx.lineTo(cx + Math.cos(ba) * R, cx + Math.sin(ba) * R); ctx.stroke();
+      }
       // you
       ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cx, 4, 0, 7); ctx.fill();
       for (const b of G.blips) {
         if (b.caught) continue;
-        const a = norm(b.ang), since = norm(sw - a) / (Math.PI * 2), lit = since < G.lit;
+        const a = norm(b.ang), since = sinceFrac(G, a), lit = since < G.lit;
         const x = cx + Math.cos(b.ang) * b.r * R, y = cx + Math.sin(b.ang) * b.r * R, col = colour(b.it, b.gold);
         if (lit) {
           const k = 1 - since / G.lit; ctx.globalAlpha = 0.25 + 0.75 * k; ctx.fillStyle = col;
           ctx.beginPath(); ctx.arc(x, y, 9 + 5 * k, 0, 7); ctx.fill(); ctx.globalAlpha = 0.18 * k; ctx.beginPath(); ctx.arc(x, y, 22 + 8 * k, 0, 7); ctx.fill();
           ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
-        } else { ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+        } else if (!G.fog) { ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      }
+      for (const d of G.decoys) {
+        if (d.hit) continue;
+        const since = sinceFrac(G, norm(d.ang)); if (since >= G.lit) { if (!G.fog) { ctx.globalAlpha = 0.3; ctx.fillStyle = "#9aa7ad"; ctx.beginPath(); ctx.arc(cx + Math.cos(d.ang) * d.r * R, cx + Math.sin(d.ang) * d.r * R, 4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } continue; }
+        const x = cx + Math.cos(d.ang) * d.r * R, y = cx + Math.sin(d.ang) * d.r * R, k = 1 - since / G.lit;
+        ctx.globalAlpha = 0.35 + 0.65 * k; ctx.fillStyle = "#6c7a80"; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill();
+        ctx.strokeStyle = "#ff8a73"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5); ctx.moveTo(x + 5, y - 5); ctx.lineTo(x - 5, y + 5); ctx.stroke(); ctx.globalAlpha = 1;
       }
       // shockwave rings and particles
       G.rings = G.rings.filter(r => now - r.t < 500);
@@ -250,7 +274,7 @@ export function GamePage({ geo }: { geo: Geo }) {
     x.fillStyle = "#12211B"; x.textAlign = "center";
     x.font = "600 44px Georgia,serif"; x.fillText("RADAR CATCH · DAILY SWEEP", W / 2, 150);
     x.font = "700 340px Georgia,serif"; x.fillText(String(score), W / 2, 560);
-    x.fillStyle = "#0B7A55"; x.font = "600 64px Georgia,serif"; x.fillText(rank.name, W / 2, 680);
+    x.fillStyle = "#0B7A55"; x.font = "600 64px Georgia,serif"; x.fillText(titleOf(save.lvl), W / 2, 680);
     x.fillStyle = "#12211B"; x.font = "500 54px system-ui,sans-serif"; x.fillText(`${caught.length}/${g.current.blips.length} caught · best combo x${bestCombo} · ${perfects} perfect`, W / 2, 790);
     x.font = "700 78px system-ui,sans-serif"; x.fillStyle = "#0B7A55";
     const d = Array.from(dots); const per = 12; for (let r = 0; r * per < d.length; r++) x.fillText(d.slice(r * per, r * per + per).join(" "), W / 2, 930 + r * 100);
@@ -287,7 +311,7 @@ export function GamePage({ geo }: { geo: Geo }) {
     if (power === "slow") { G.slowUntil = now + 6000; setFx("slow"); window.setTimeout(() => setFx(""), 6000); tone(330, 0.4, "sawtooth", 0.04); }
     else if (power === "magnet") { G.magUntil = now + 6000; setFx("magnet"); window.setTimeout(() => setFx(""), 6000); tone(660, 0.3, "square", 0.04); }
     else {
-      const lit = G.blips.filter(b => !b.caught && norm(G.sw - norm(b.ang)) / (Math.PI * 2) < G.lit);
+      const lit = G.blips.filter(b => !b.caught && sinceFrac(G, norm(b.ang)) < G.lit);
       if (!lit.length) { G.flash.push({ x: G.size / 2, y: G.size / 2, t: now, txt: "No lit dots", bad: true }); return; }
       lit.forEach(b => { if (!b.caught) catchBlip(b, false, true); }); G.white = now; setShake(k => k + 1); tone(110, 0.4, "sawtooth", 0.08);
     }
@@ -297,23 +321,25 @@ export function GamePage({ geo }: { geo: Geo }) {
     if (phase !== "play") return;
     const G = g.current, S = G.size, cx = S / 2, R = S / 2 - 6, rect = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * S, py = ((e.clientY - rect.top) / rect.height) * S;
-    const sw = G.sw, sp = performance.now() < G.slowUntil ? 1.7 : 1;
+    const sp = performance.now() < G.slowUntil ? 1.7 : 1;
     let hit: Blip | null = null, hd = performance.now() < G.magUntil ? 80 : 34, near = false;
     for (const b of G.blips) {
       if (b.caught) continue;
       const x = cx + Math.cos(b.ang) * b.r * R, y = cx + Math.sin(b.ang) * b.r * R, d = Math.hypot(px - x, py - y);
-      if (d < hd) { hd = d; near = true; if (norm(sw - norm(b.ang)) / (Math.PI * 2) < G.lit) hit = b; }
+      if (d < hd) { hd = d; near = true; if (sinceFrac(G, norm(b.ang)) < G.lit) hit = b; }
     }
     if (hit) {
-      const since = (norm(sw - norm(hit.ang)) / (Math.PI * 2)) * G.rev * sp;
+      const since = sinceFrac(G, norm(hit.ang)) * G.rev * sp;
       catchBlip(hit, since <= 0.09, since <= 0.26);
+    } else if (G.decoys.some(d => !d.hit && Math.hypot(px - (cx + Math.cos(d.ang) * d.r * R), py - (cx + Math.sin(d.ang) * d.r * R)) < 34 && sinceFrac(G, norm(d.ang)) < G.lit)) {
+      const d = G.decoys.find(q => !q.hit && Math.hypot(px - (cx + Math.cos(q.ang) * q.r * R), py - (cx + Math.sin(q.ang) * q.r * R)) < 34 && sinceFrac(G, norm(q.ang)) < G.lit)!;
+      d.hit = true; G.combo = 1; G.score = Math.max(0, G.score - 10); G.flash.push({ x: px, y: py, t: performance.now(), txt: "SPOILED -10", bad: true }); setCombo(1); setScore(G.score); tone(120, 0.3, "sawtooth", 0.07); moodFor("oops", 800); setShake(k => k + 1);
     } else if (near) {
       G.combo = Math.max(1, G.combo - 1); G.score = Math.max(0, G.score - 3); G.flash.push({ x: px, y: py, t: performance.now(), txt: "Too early", bad: true }); setCombo(G.combo); setScore(G.score); tone(160, 0.2, "sawtooth", 0.05); moodFor("oops", 700);
     }
   };
 
-  const rank = rankOf(save.points), nxt = nextRank(save.points);
-  const pct = nxt ? Math.round(((save.points - rank.at) / (nxt.at - rank.at)) * 100) : 100;
+  const pct = save.lvl > THRONE ? 100 : ((save.lvl - 1) % 5) * 20;
   const upTo = caught.reduce((s, b) => s + (b.it.savingPence > 0 ? b.it.savingPence : 0), 0);
 
   const stars = mode === "level" ? (res?.stars ?? 0) : caught.length >= g.current.blips.length * 0.75 ? 3 : caught.length >= g.current.blips.length * 0.45 ? 2 : caught.length > 0 ? 1 : 0;
@@ -328,10 +354,10 @@ export function GamePage({ geo }: { geo: Geo }) {
           <span className="gmGameTag">GAME</span>
           <Mascot mood="idle" size={92} />
           <h1 className="gmLogo"><span>RADAR</span><span>CATCH</span></h1>
-          <p className="gmTag">World {Math.floor((save.lvl - 1) / 5) + 1} · {worldOf(save.lvl).name} · offers near {loc.label}</p>
-          <div className="gmStat"><div><b>{rank.name}</b><span>rank</span></div><div><b>{save.points}</b><span>points</span></div><div><b>{save.streak}</b><span>day streak</span></div></div>
+          <p className="gmTag">{worldOf(save.lvl).name} · {lvlCfg(save.lvl).rules}</p>
+          <div className="gmStat"><div><b>{titleOf(save.lvl)}</b><span>title</span></div><div><b>{save.points}</b><span>points</span></div><div><b>{save.streak}</b><span>day streak</span></div></div>
           <div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div>
-          <span className="gmNext">{nxt ? `${nxt.at - save.points} points to ${nxt.name}` : "Top rank reached"}</span>
+          <span className="gmNext">{save.lvl > THRONE ? "You rule the throne" : `Win level ${save.lvl} to become ${titleOf(save.lvl + 1)}`}</span>
           <button type="button" className="gmPlayBtn" onClick={() => start("level", save.lvl)} disabled={busy}>{busy ? "LOADING…" : `PLAY LEVEL ${save.lvl}`}</button>
           <div className="gmStrip" aria-label="Next levels">
             {[0, 1, 2, 3, 4].map(k => { const n = save.lvl + k, boss = n % 5 === 0; return <i key={n} className={(k === 0 ? "cur " : "") + (boss ? "boss" : "")}>{boss ? "👑" : n}</i>; })}
@@ -349,6 +375,7 @@ export function GamePage({ geo }: { geo: Geo }) {
             <ol className="gmHow">
               <li>The beam sweeps round. Dots it just touched glow.</li>
               <li>Tap a glowing dot to catch it. Free 10, deals 6, ending today +5.</li>
+              <li>Levels change the rules: reverse beam, fog, spoiled grey dots, twin beams. Read the rule before you start.</li>
               <li>Chain catches for up to x5. Tap right as the beam hits for PERFECT. The gold dot is worth 50. Too early costs 3 points and a combo step.</li>
             </ol>
           </details>
@@ -359,18 +386,18 @@ export function GamePage({ geo }: { geo: Geo }) {
 
       {phase === "map" && (
         <section className="gmMap">
-          <h2>Your journey</h2>
-          <p className="gmTag">Level {save.lvl} · {Object.values(save.stars).reduce((x, y) => x + y, 0)} stars · World {Math.floor((save.lvl - 1) / 5) + 1} of {WORLDS.length}</p>
+          <h2>The climb to the throne</h2>
+          <p className="gmTag">You are {titleOf(save.lvl)} · {Object.values(save.stars).reduce((x, y) => x + y, 0)} stars</p>
           <div className="gmPath">
-            {Array.from({ length: Math.max(WORLDS.length * 5, Math.ceil((save.lvl + 4) / 5) * 5) }, (_, i) => i + 1).map(n => {
-              const st = save.stars[n] ?? 0, open = n <= save.lvl, boss = n % 5 === 0, w = worldOf(n), first = (n - 1) % 5 === 0;
+            {Array.from({ length: THRONE }, (_, i) => i + 1).reverse().map(n => {
+              const st = save.stars[n] ?? 0, open = n <= save.lvl, boss = n % 5 === 0, w = worldOf(n), first = boss;
               return (
                 <div key={n} className="gmStep">
-                  {first && <div className="gmWorld" style={{ background: `linear-gradient(90deg,${w.c[0]},${w.c[2]})` }}><b>World {Math.floor((n - 1) / 5) + 1} · {w.name}</b><span>{n > save.lvl ? "Locked · reach level " + n : "Levels " + n + " to " + (n + 4)}</span></div>}
-                  <button type="button" disabled={!open || busy} onClick={() => start("level", n)} className={"gmNode2 " + (["l", "m", "r", "m"][(n - 1) % 4]) + (n === save.lvl ? " cur" : "") + (boss ? " boss" : "") + (open ? "" : " lock")} style={{ ["--wc" as string]: w.c[1] }}>
+                  {first && <div className="gmWorld" style={{ background: `linear-gradient(90deg,${w.c[0]},${w.c[2]})` }}><b>{w.name}</b><span>{n > save.lvl ? "Locked" : "Levels " + (n - 4) + " to " + n}</span></div>}
+                  <button type="button" disabled={!open || busy} onClick={() => start("level", n)} className={"gmNode2 " + (["l", "m", "r", "m"][(n - 1) % 4]) + (n === save.lvl ? " cur" : "") + (boss ? " boss" : "") + (n === THRONE ? " throne" : "") + (open ? "" : " lock")} style={{ ["--wc" as string]: w.c[1] }}>
                     {n === save.lvl && <em className="gmHere"><Mascot mood="happy" size={46} /></em>}
-                    <b>{boss ? "👑" : open ? n : "🔒"}</b>
-                    {boss && <small>BOSS {n}</small>}
+                    <b>{n === THRONE ? "🏆" : boss ? "👑" : open ? n : "🔒"}</b>
+                    <small>{titleOf(n)}</small>
                     <span aria-label={`${st} stars`}>{[1, 2, 3].map(k => <i key={k} className={k <= st ? "on" : ""}>★</i>)}</span>
                   </button>
                 </div>
@@ -383,7 +410,7 @@ export function GamePage({ geo }: { geo: Geo }) {
 
       {phase === "count" && (
         <div className="gmCountWrap">
-          {mode === "level" && <div className="gmGoal"><b>LEVEL {level}</b><span>{worldOf(level).name} · {g.current.boss ? "BOSS · catch the golden dot" : `Catch ${g.current.need} of ${g.current.blips.length}`}</span></div>}
+          {mode === "level" && <div className="gmGoal"><b>LEVEL {level}</b><em>{titleOf(level)}</em><span>{g.current.boss ? "BOSS · catch the golden dot" : `Catch ${g.current.need} of ${g.current.blips.length}`}</span><small>{lvlCfg(level).rules}</small></div>}
           <div className="gmCount" key={cd} aria-live="assertive">{cd}</div>
         </div>
       )}
@@ -391,7 +418,7 @@ export function GamePage({ geo }: { geo: Geo }) {
       {phase === "play" && (
         <section className="gmPlay">
           <div className="gmTime" aria-hidden="true"><i style={{ width: (left / ROUND) * 100 + "%" }} className={left <= 10 ? "low" : ""} /></div>
-          {mode === "level" && <div className="gmLvl">LEVEL {level} · catch {g.current.need}{g.current.boss ? " + golden dot" : ""}</div>}
+          {mode === "level" && <div className="gmLvl">LEVEL {level} · {titleOf(level)} · catch {g.current.need}{g.current.boss ? " + golden dot" : ""}</div>}
           <div className="gmHud"><span className="gmSc" key={score}><small>SCORE</small><b>{score}</b></span><span className={"gmCombo c" + combo} key={"c" + combo}>COMBO x{combo}</span><span className="gmTm"><small>TIME</small><b>{left}</b></span></div>
           <div className="gmShake" key={shake}><canvas ref={cv} className="gmCv" onPointerDown={tap} role="img" aria-label="Radar. Tap glowing dots to catch offers." /></div>
           <div className="gmDock">
@@ -409,10 +436,10 @@ export function GamePage({ geo }: { geo: Geo }) {
           <div className="gmStars" aria-label={`${stars} of 3 stars`}>{[1, 2, 3].map(k => <i key={k} className={k <= stars ? "on" : ""} style={{ animationDelay: k * 0.25 + "s" }}>★</i>)}</div>
           <div className="gmBig"><b>{shown}</b><span>points{bonus ? ` · includes ${bonus} daily bonus` : ""}</span></div>
           {near && <p className="gmNear">{near}</p>}
-          {mode === "level" && res?.passed && res.newStars && <p className="gmNear gmUnlock">Level {level + 1} unlocked{(level + 1) % 5 === 0 ? ": BOSS level next!" : (level % 5 === 0 ? ` · welcome to ${worldOf(level + 1).name}!` : "")}</p>}
+          {mode === "level" && res?.passed && res.newStars && <p className="gmNear gmUnlock">New title: {titleOf(level + 1)}!{level + 1 > THRONE ? "" : (level + 1) % 5 === 0 ? " Boss level next." : level % 5 === 0 ? ` Welcome to ${worldOf(level + 1).name}.` : ""}</p>}
           <p className="gmStats">{caught.length}/{g.current.blips.length} caught · Best combo x{bestCombo} · {perfects} Perfect</p>
           <p className="gmDots" aria-label="Your sweep">{dots}</p>
-          <div className="gmBadge"><b>{rank.name}</b><div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div><span>{nxt ? `${nxt.at - save.points} points to ${nxt.name}` : "Top rank reached"}</span></div>
+          <div className="gmBadge"><b>{titleOf(save.lvl)}</b><div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div><span>{save.lvl > THRONE ? "You rule the throne" : `Next title: ${titleOf(save.lvl + 1)}`}</span></div>
           <p className="fine">{save.streak > 0 ? `${save.streak} day streak${save.shields ? ` · ${save.shields} Radar Shield${save.shields > 1 ? "s" : ""} ready` : ""}. ` : ""}{upTo > 0 ? `Your catches are worth up to £${(upTo / 100).toFixed(2)} in total.` : ""}</p>
           {mode === "level"
             ? <button type="button" className="gmPlayBtn" onClick={() => start("level", res?.passed ? level + 1 : level)} disabled={busy}>{busy ? "LOADING…" : res?.passed ? `NEXT: LEVEL ${level + 1}` : "TRY AGAIN"}</button>

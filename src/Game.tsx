@@ -10,9 +10,9 @@ const ROUND = 45;          // seconds
 // Level difficulty: the beam gets faster, dots stay lit for less time, boards get bigger.
 const lvlCfg = (n: number) => {
   const boss = n % 5 === 0, t = Math.min(n - 1, 40);
-  const dots = Math.min(8 + Math.floor(t / 3), 14);
-  const rev = Math.max(2, 3.4 - t * 0.04 - (boss ? 0.3 : 0)), lit = Math.max(0.32, 0.5 - t * 0.005 - (boss ? 0.04 : 0));
-  const need = Math.max(3, Math.ceil(dots * Math.min(0.9, 0.45 + t * 0.012)));
+  const dots = Math.min(9 + Math.floor(t / 3), 14);
+  const rev = Math.max(1.8, 3.0 - t * 0.04 - (boss ? 0.3 : 0)), lit = Math.max(0.3, 0.4 - t * 0.004 - (boss ? 0.04 : 0));
+  const need = Math.max(3, Math.ceil(dots * Math.min(0.9, 0.55 + t * 0.012)));
   const K = ["reverse", "fog", "decoy", "twin"] as const;
   const kind = boss ? "twin" : n <= 2 ? "classic" : K[(n - 3) % 4];
   const dir = kind === "reverse" || (n >= 16 && n % 4 === 0 && !boss) ? -1 : 1;
@@ -126,7 +126,7 @@ export function GamePage({ geo }: { geo: Geo }) {
   const moodT = useRef(0);
   const musicT = useRef(0);
   const cv = useRef<HTMLCanvasElement>(null);
-  const g = useRef({ blips: [] as Blip[], t0: 0, score: 0, combo: 1, best: 1, rev: 3.2, lit: 0.5, need: 3, boss: false, sw: 0, last: 0, slowUntil: 0, magUntil: 0, catches: 0, dir: 1, twin: false, fog: false, decoys: [] as { ang: number; r: number; hit: boolean }[], flash: [] as { x: number; y: number; t: number; txt: string; bad?: boolean; gold?: boolean }[], parts: [] as { x: number; y: number; vx: number; vy: number; t: number; col: string }[], rings: [] as { x: number; y: number; t: number; col: string }[], white: 0, perfects: 0, size: 320 });
+  const g = useRef({ blips: [] as Blip[], t0: 0, score: 0, combo: 1, best: 1, rev: 3.2, lit: 0.5, need: 3, boss: false, sw: 0, last: 0, slowUntil: 0, magUntil: 0, catches: 0, base: 0, wave: 1, dir: 1, twin: false, fog: false, decoys: [] as { ang: number; r: number; hit: boolean }[], flash: [] as { x: number; y: number; t: number; txt: string; bad?: boolean; gold?: boolean }[], parts: [] as { x: number; y: number; vx: number; vy: number; t: number; col: string }[], rings: [] as { x: number; y: number; t: number; col: string }[], white: 0, perfects: 0, size: 320 });
   const raf = useRef(0);
 
   const start = useCallback(async (m: "level" | "daily" | "practice" = "level", lv?: number) => {
@@ -136,7 +136,7 @@ export function GamePage({ geo }: { geo: Geo }) {
       const L = lv ?? level, cfg = lvlCfg(L), seed = m === "daily" ? `${today()}|${loc.label}` : m === "level" ? `L${L}|${loc.label}` : undefined, cnt = m === "level" ? cfg.dots : 12; let blips = pick(items, loc, seed, cnt);
       if (blips.length < 5) { items = await fetchItems({ lat: String(loc.lat), lng: String(loc.lng), radius: "40" }); blips = pick(items, loc, seed, cnt); }
       if (blips.length < 3) { setErr("Not enough offers near you for a round yet. Try another postcode on the home page."); setBusy(false); return; }
-      g.current = { blips, rev: m === "level" ? cfg.rev : 3.2, lit: m === "level" ? cfg.lit : 0.5, need: m === "level" ? Math.min(cfg.need, blips.length) : 0, boss: m === "level" && cfg.boss, sw: 0, last: 0, slowUntil: 0, magUntil: 0, catches: 0, dir: m === "level" ? cfg.dir : 1, twin: m === "level" && cfg.twin, fog: m === "level" && cfg.fog, decoys: m === "level" && cfg.decoy ? Array.from({ length: Math.max(2, Math.round(cfg.dots * 0.3)) }, (_, k) => { const rr = rng(seedOf(`${seed}|d${k}`)); return { ang: rr() * Math.PI * 2, r: 0.3 + rr() * 0.58, hit: false }; }) : [], t0: performance.now(), score: 0, combo: 1, best: 1, flash: [], parts: [], rings: [], white: 0, perfects: 0, size: g.current.size }; setMode(m); setLevel(L); setRes(null); setShared(""); setPower(null); setMood("idle");
+      g.current = { blips, rev: m === "level" ? cfg.rev : 3.2, lit: m === "level" ? cfg.lit : 0.5, need: m === "level" ? Math.min(cfg.need, blips.length) : 0, boss: m === "level" && cfg.boss, sw: 0, last: 0, slowUntil: 0, magUntil: 0, catches: 0, base: blips.length, wave: 1, dir: m === "level" ? cfg.dir : 1, twin: m === "level" && cfg.twin, fog: m === "level" && cfg.fog, decoys: m === "level" && cfg.decoy ? Array.from({ length: Math.max(2, Math.round(cfg.dots * 0.3)) }, (_, k) => { const rr = rng(seedOf(`${seed}|d${k}`)); return { ang: rr() * Math.PI * 2, r: 0.3 + rr() * 0.58, hit: false }; }) : [], t0: performance.now(), score: 0, combo: 1, best: 1, flash: [], parts: [], rings: [], white: 0, perfects: 0, size: g.current.size }; setMode(m); setLevel(L); setRes(null); setShared(""); setPower(null); setMood("idle");
       setScore(0); setCombo(1); setLeft(ROUND); setCaught([]); setBestCombo(1); setBonus(0); setCd(3); setPhase("count");
     } catch { setErr("Could not load offers. Check your connection and try again."); }
     setBusy(false);
@@ -175,7 +175,7 @@ export function GamePage({ geo }: { geo: Geo }) {
     let rs: typeof res = null;
     if (mode === "level") {
       const G = g.current, n = got.length, goldOk = !G.boss || got.some(x => x.gold), passed = n >= G.need && goldOk;
-      const stars = !passed ? 0 : n >= G.blips.length ? 3 : n >= G.need + Math.ceil((G.blips.length - G.need) / 2) ? 2 : 1;
+      const stars = !passed ? 0 : n >= G.base + Math.ceil(G.base / 2) ? 3 : n >= G.base ? 2 : 1;
       const prev = s.stars[level] ?? 0; if (stars > prev) s.stars = { ...s.stars, [level]: stars };
       if (passed && level >= s.lvl) s.lvl = level + 1;
       rs = { passed, stars, need: G.need, boss: G.boss, goldOk, newStars: stars > prev };
@@ -303,7 +303,11 @@ export function GamePage({ geo }: { geo: Geo }) {
     G.catches += 1;
     if (G.catches % 4 === 0) { const pw = POWERS[(G.catches / 4 - 1) % 3]; setPower(p => p ?? pw); G.flash.push({ x: cx, y: cx + 40, t: now, txt: "POWER-UP!", gold: true }); tone(880, 0.25, "square", 0.05); }
     setScore(G.score); setCombo(G.combo); navigator.vibrate?.(18);
-    if (G.blips.every(b => b.caught)) finish();
+    if (G.blips.every(b => b.caught)) {
+      // Cleared the board early: a faster wave keeps the round going until the clock runs out.
+      G.wave += 1; G.rev = Math.max(1.5, G.rev * 0.88); G.flash.push({ x: cx, y: cx, t: now, txt: `WAVE ${G.wave}!`, gold: true }); tone(660, 0.3, "square", 0.05);
+      G.blips.push(...G.blips.filter(b => !b.gold).slice(0, G.base).map(b => ({ ...b, ang: Math.random() * Math.PI * 2, r: 0.18 + Math.random() * 0.74, caught: false, perfect: false })));
+    }
   };
   const usePower = () => {
     if (!power || phase !== "play") return;

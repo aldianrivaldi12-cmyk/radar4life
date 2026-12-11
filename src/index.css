@@ -1795,3 +1795,19 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .fx-fire::after{content:"";position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(255,176,32,.7);animation:gmFlash .9s ease-out forwards}
 @keyframes gmFlash{to{opacity:0}}
 .gmShake,.game.gmFull .gmCv{flex:none}.gmPlay{gap:8px}
+/* Journey map */
+.gmPath{display:flex;flex-direction:column;align-items:stretch;width:100%;position:relative;gap:8px;padding:6px 0}
+.gmStep{display:flex;flex-direction:column;align-items:center;gap:8px}
+.gmWorld{width:100%;border-radius:18px;padding:12px 16px;text-align:left;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;margin:14px 0 6px;border:1px solid rgba(255,255,255,.35)}.gmWorld b{font-size:18px;font-weight:900}.gmWorld span{font-size:12px;opacity:.9}
+.gmNode2{position:relative;width:92px;border:0;border-radius:50%;aspect-ratio:1;display:grid;place-items:center;align-content:center;gap:0;background:#fff;color:var(--wc,#0a5f4f);font:inherit;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.22);padding:0}
+.gmNode2.l{align-self:flex-start;margin-left:14%}.gmNode2.r{align-self:flex-end;margin-right:14%}.gmNode2.m{align-self:center}
+.gmNode2 b{font-size:30px;font-weight:900;line-height:1}.gmNode2 span{display:flex;font-size:13px;line-height:1}.gmNode2 i{font-style:normal;color:rgba(0,0,0,.18)}.gmNode2 i.on{color:#f0a800}
+.gmNode2::after{content:"";position:absolute;left:50%;top:100%;width:0;height:22px;border-left:4px dotted rgba(255,255,255,.55)}
+.gmStep:last-child .gmNode2::after{display:none}
+.gmNode2.cur{width:108px;box-shadow:0 6px 0 rgba(0,0,0,.25),0 0 0 6px rgba(255,255,255,.45),0 0 34px rgba(255,255,255,.8);animation:gmPulse 1.4s ease-in-out infinite}
+.gmNode2.boss{width:112px;background:linear-gradient(180deg,#f3d58b,#c6a15b);color:#3a2a06}.gmNode2.boss small{font-size:11px;font-weight:900;letter-spacing:.08em}
+.gmNode2.lock{background:rgba(255,255,255,.28);color:#fff;box-shadow:none;cursor:default}.gmNode2.lock.boss{background:rgba(198,161,91,.5)}
+.gmHere{position:absolute;left:-34px;top:-30px;font-style:normal;pointer-events:none}.gmNode2.r .gmHere{left:auto;right:-34px}
+.gmStrip{display:flex;gap:8px;justify-content:center;margin:4px 0}.gmStrip i{font-style:normal;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:18px;background:rgba(255,255,255,.22);color:#fff}
+.gmStrip i.cur{background:#fff;color:#0a5f4f;transform:scale(1.15);box-shadow:0 0 18px rgba(255,255,255,.7)}.gmStrip i.boss{background:#c6a15b;color:#3a2a06}
+.gmUnlock{background:#ffd467;color:#3a2a06}

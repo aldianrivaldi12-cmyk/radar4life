@@ -142,6 +142,8 @@ export function GamePage({ geo }: { geo: Geo }) {
     r = requestAnimationFrame(f); return () => cancelAnimationFrame(r);
   }, [phase, score]);
 
+  useEffect(() => { if (phase === "map") window.setTimeout(() => document.querySelector(".gmNode2.cur")?.scrollIntoView({ block: "center" }), 60); }, [phase]);
+
   const finish = useCallback(() => {
     cancelAnimationFrame(raf.current);
     const s = load(), day = today();
@@ -331,6 +333,10 @@ export function GamePage({ geo }: { geo: Geo }) {
           <div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div>
           <span className="gmNext">{nxt ? `${nxt.at - save.points} points to ${nxt.name}` : "Top rank reached"}</span>
           <button type="button" className="gmPlayBtn" onClick={() => start("level", save.lvl)} disabled={busy}>{busy ? "LOADING…" : `PLAY LEVEL ${save.lvl}`}</button>
+          <div className="gmStrip" aria-label="Next levels">
+            {[0, 1, 2, 3, 4].map(k => { const n = save.lvl + k, boss = n % 5 === 0; return <i key={n} className={(k === 0 ? "cur " : "") + (boss ? "boss" : "")}>{boss ? "👑" : n}</i>; })}
+          </div>
+          <span className="gmDailyTag">{5 - (save.lvl % 5 || 5) > 0 ? `Boss in ${5 - (save.lvl % 5)} level${5 - (save.lvl % 5) === 1 ? "" : "s"} · ` : "Boss level now · "}{worldOf(save.lvl).name}</span>
           <span className="gmDailyTag">{lvlCfg(save.lvl).boss ? "Boss level: catch the golden dot" : `Goal: catch ${lvlCfg(save.lvl).need} offers`}</span>
           <div className="gmBtns">
             <button type="button" className="gmGhost" onClick={() => setPhase("map")}>Level map</button>
@@ -353,16 +359,21 @@ export function GamePage({ geo }: { geo: Geo }) {
 
       {phase === "map" && (
         <section className="gmMap">
-          <h2>Levels</h2>
-          <p className="gmTag">{Object.values(save.stars).reduce((x, y) => x + y, 0)} stars collected</p>
-          <div className="gmNodes">
-            {Array.from({ length: Math.max(15, save.lvl + 5) }, (_, i) => i + 1).map(n => {
-              const st = save.stars[n] ?? 0, open = n <= save.lvl, boss = n % 5 === 0;
+          <h2>Your journey</h2>
+          <p className="gmTag">Level {save.lvl} · {Object.values(save.stars).reduce((x, y) => x + y, 0)} stars · World {Math.floor((save.lvl - 1) / 5) + 1} of {WORLDS.length}</p>
+          <div className="gmPath">
+            {Array.from({ length: Math.max(WORLDS.length * 5, Math.ceil((save.lvl + 4) / 5) * 5) }, (_, i) => i + 1).map(n => {
+              const st = save.stars[n] ?? 0, open = n <= save.lvl, boss = n % 5 === 0, w = worldOf(n), first = (n - 1) % 5 === 0;
               return (
-                <button key={n} type="button" disabled={!open || busy} className={"gmNode" + (n === save.lvl ? " cur" : "") + (boss ? " boss" : "") + (open ? "" : " lock")} onClick={() => start("level", n)}>
-                  <b>{open ? n : "·"}</b>
-                  <span aria-label={`${st} stars`}>{[1, 2, 3].map(k => <i key={k} className={k <= st ? "on" : ""}>★</i>)}</span>
-                </button>
+                <div key={n} className="gmStep">
+                  {first && <div className="gmWorld" style={{ background: `linear-gradient(90deg,${w.c[0]},${w.c[2]})` }}><b>World {Math.floor((n - 1) / 5) + 1} · {w.name}</b><span>{n > save.lvl ? "Locked · reach level " + n : "Levels " + n + " to " + (n + 4)}</span></div>}
+                  <button type="button" disabled={!open || busy} onClick={() => start("level", n)} className={"gmNode2 " + (["l", "m", "r", "m"][(n - 1) % 4]) + (n === save.lvl ? " cur" : "") + (boss ? " boss" : "") + (open ? "" : " lock")} style={{ ["--wc" as string]: w.c[1] }}>
+                    {n === save.lvl && <em className="gmHere"><Mascot mood="happy" size={46} /></em>}
+                    <b>{boss ? "👑" : open ? n : "🔒"}</b>
+                    {boss && <small>BOSS {n}</small>}
+                    <span aria-label={`${st} stars`}>{[1, 2, 3].map(k => <i key={k} className={k <= st ? "on" : ""}>★</i>)}</span>
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -398,6 +409,7 @@ export function GamePage({ geo }: { geo: Geo }) {
           <div className="gmStars" aria-label={`${stars} of 3 stars`}>{[1, 2, 3].map(k => <i key={k} className={k <= stars ? "on" : ""} style={{ animationDelay: k * 0.25 + "s" }}>★</i>)}</div>
           <div className="gmBig"><b>{shown}</b><span>points{bonus ? ` · includes ${bonus} daily bonus` : ""}</span></div>
           {near && <p className="gmNear">{near}</p>}
+          {mode === "level" && res?.passed && res.newStars && <p className="gmNear gmUnlock">Level {level + 1} unlocked{(level + 1) % 5 === 0 ? ": BOSS level next!" : (level % 5 === 0 ? ` · welcome to ${worldOf(level + 1).name}!` : "")}</p>}
           <p className="gmStats">{caught.length}/{g.current.blips.length} caught · Best combo x{bestCombo} · {perfects} Perfect</p>
           <p className="gmDots" aria-label="Your sweep">{dots}</p>
           <div className="gmBadge"><b>{rank.name}</b><div className="gmProg" aria-hidden="true"><i style={{ width: pct + "%" }} /></div><span>{nxt ? `${nxt.at - save.points} points to ${nxt.name}` : "Top rank reached"}</span></div>

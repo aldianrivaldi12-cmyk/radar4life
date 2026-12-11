@@ -200,6 +200,13 @@ export function HomePage({ geo }: { geo: Geo }) {
         <span className="hSaveGo">Find my savings <ArrowRight size={16} aria-hidden="true" /></span>
       </button>
 
+      <button type="button" className="hGame" onClick={() => navigate("/game")}>
+        <span className="hSaveTag">New · Radar Catch</span>
+        <b>Catch real offers, earn points</b>
+        <span>45 seconds. Real free and cheap things near you appear as dots on a radar. Tap them as the beam passes.</span>
+        <span className="hSaveGo">Play now <ArrowRight size={16} aria-hidden="true" /></span>
+      </button>
+
       <section className="hCities" aria-label="Browse by city">
         <span>Looking elsewhere?</span>
         <div>{CITIES.map(c => <a key={c.slug} href={`/${c.slug}`}>{c.name}</a>)}</div>

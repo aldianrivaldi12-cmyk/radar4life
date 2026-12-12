@@ -1978,3 +1978,36 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .onCat[data-tone=sun]{--t:#ffb020}.onCat[data-tone=violet]{--t:#8b6cff}.onCat[data-tone=rose]{--t:#ff5a8a}.onCat[data-tone=amber]{--t:#e8920c}
 .onCat[data-tone=coral]{--t:#ff6a4d}.onCat[data-tone=sky]{--t:#2f86ff}.onCat[data-tone=mint]{--t:#12b886}.onCat[data-tone=sand]{--t:#b08a4c}
 .onCat[data-tone=teal]{--t:#0f9d9a}.onCat[data-tone=lilac]{--t:#a56cff}
+
+/* Social tariffs comparison */
+.rTariff{display:block;width:100%;margin:0 0 12px;padding:13px 16px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:inherit;font-size:14.5px;font-weight:650;text-align:left;cursor:pointer}
+.rTariff:active{transform:scale(.985)}
+.tfIntro{margin:0 0 12px;padding:14px 16px;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:inset 4px 0 0 #4c9bff}
+.tfIntro p{margin:0;font-size:14.5px;line-height:1.45}
+.tfFilters{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.tfRow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tfSel{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:650;color:var(--muted)}
+.tfSel select{width:100%;font-size:15px;color:var(--ink)}
+.tfSearch{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--muted)}
+.tfSearch input{flex:1;min-width:0;border:0;padding:11px 0;background:transparent;font-size:16px;outline:none}
+.tfCount{margin:14px 2px 8px;font-size:15px;letter-spacing:-.01em}
+.tfEmpty{padding:18px;border-radius:16px;background:var(--card);color:var(--muted);text-align:center}
+.tfCard{position:relative;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding:14px 16px;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:inset 4px 0 0 #4c9bff,0 12px 24px -20px rgba(14,26,43,.5);animation:rise .5s ease both;animation-delay:calc(min(var(--n,0),6) * 45ms)}
+.tfCard.tfMob{box-shadow:inset 4px 0 0 #8b6cf0,0 12px 24px -20px rgba(14,26,43,.5)}
+.tfCard.tfBest{box-shadow:inset 4px 0 0 #19d38e,0 12px 24px -20px rgba(14,26,43,.5)}
+.tfTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.tfName{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tfProv{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:650;color:var(--muted)}
+.tfName b{font-size:16.5px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.tfPrice{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.tfPrice b{font-size:24px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tfPrice small{font-size:12px;color:var(--muted)}
+.tfMeta{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px}
+.tfMeta span{display:flex;flex-direction:column}
+.tfMeta em{font-style:normal;font-size:11.5px;font-weight:650;color:var(--muted)}
+.tfBadge{align-self:flex-start;padding:3px 10px;border-radius:999px;background:var(--signal-soft);color:var(--signal-ink);font-size:12px;font-weight:700}
+.tfLocal{font-size:12.5px;line-height:1.35;color:var(--muted)}
+.tfSrc{margin:18px 0 12px;padding:16px;border-radius:20px;background:var(--card);color:var(--ink)}
+.tfSrc h3{margin:0 0 6px;font-size:16px}
+.tfSrc p{margin:0 0 10px;font-size:13.5px;line-height:1.45}
+.tfGo{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;text-decoration:none}

@@ -318,6 +318,7 @@ export function RightsPage() {
         ))}
         <p className="fine">If you are in danger, call 999. Opening hours and rules change, so check each page.</p>
       </section>
+      <button type="button" className="rTariff" onClick={() => navigate("/social-tariffs")}>Compare cheaper broadband and mobile plans for people on benefits</button>
       <div className="chips rChips" role="group" aria-label="Kind of help">
         {["All", ...RIGHTS.map(x => x.group)].map(x => <button key={x} type="button" className={"pill" + (g === x ? " on" : "")} aria-pressed={g === x} onClick={() => setG(x)}>{x}</button>)}
       </div>

@@ -4,7 +4,7 @@ import { Card, DensityToggle, artIds } from "./Card";
 import { PageHead } from "./PageHead";
 import { JoinBox } from "./Join";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
-import { kindOf } from "./topics";
+import { kindOf, TOPICS, CAT_TONE } from "./topics";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
 import { openState } from "./hours";
 import { type Item, fetchItems, fetchOnline, pounds, navigate, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved, heatOf, isStanding } from "./lib";
@@ -288,12 +288,31 @@ export function OnlinePage() {
   // Student and youth offers need proof of age or study, so they sit in their own tab and stay out of the main list unless you search for them.
   const searching = f.q.trim() !== "";
   const base = useMemo(() => (items ?? []).filter(i => cat === "students" ? isYouth(i) : (cat === "all" ? (searching || !isYouth(i)) : i.category === cat)), [items, cat, searching]);
+  // How many live online offers each tile holds, so empty categories can be hidden.
+  const counts = useMemo(() => {
+    if (!items) return null;
+    const c: Record<string, number> = { students: 0, all: 0 };
+    for (const i of items) { c[i.category] = (c[i.category] ?? 0) + 1; if (isYouth(i)) c.students++; else c.all++; } // same rules as the list below
+    return c;
+  }, [items]);
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <PageHead icon={Globe} title="Online offers" tone="sky" sub="Work anywhere in the UK." stat={items ? base.length : undefined} statLabel={items ? "live online" : undefined} />
       <p className="sub">Work anywhere in the UK.</p>
-      <div className="chips">{ONLINE_CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
+      <div className="onCats" role="group" aria-label="Online offer categories">
+        {ONLINE_CATS.filter(c => counts === null || c === "all" || c === cat || (counts[c] ?? 0) > 0).map(c => {
+          const t = TOPICS.find(x => x.key === c);
+          const Icon = c === "all" ? Globe : t ? t.Icon : Tag;
+          return (
+            <button key={c} type="button" className={"onCat" + (c === cat ? " on" : "")} data-tone={CAT_TONE[c] ?? "sky"} aria-pressed={c === cat} onClick={() => setCat(c)}>
+              <span className="onIco"><Icon size={18} aria-hidden="true" /></span>
+              <b>{cap(c)}</b>
+              {counts && <em>{counts[c] ?? 0}</em>}
+            </button>
+          );
+        })}
+      </div>
       <TrustLine />
       <SmartSearch f={f} examples={["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} />
       {err && <p className="err">{err}</p>}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { deviceId, navigate } from "./lib";
 import { RIGHTS } from "./rights";
+import { CRISIS, NATIONAL } from "./crisis";
 import { BadgeCheck, Building2, CheckCircle2, Clock, Database, Eye, Flag, Gift, HandCoins, Handshake, Lock, Mail, MessageCircle, Radar, ScrollText, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
 
 // Text pages: a dark header with a radar sweep, then one block per topic with its own icon.
@@ -291,6 +292,7 @@ export function AboutPage() {
 
 export function RightsPage() {
   const [g, setG] = useState("All");
+  const [city, setCity] = useState("");
   const total = RIGHTS.reduce((n, x) => n + x.items.length, 0);
   const groups = RIGHTS.filter(x => g === "All" || x.group === g);
   return (
@@ -301,6 +303,20 @@ export function RightsPage() {
         <b className="rBig">{total}</b>
         <h2>Free help you may be owed</h2>
         <p>Links go straight to the official pages. Rules differ across England, Scotland, Wales and Northern Ireland, so check the page. We earn nothing from these links.</p>
+      </section>
+      <section className="rCrisis" aria-labelledby="crisisH">
+        <h3 id="crisisH">Need help today?</h3>
+        <p>Pick your city. These links go to food banks, Citizens Advice and your council. Cities in England run a Crisis and Resilience Fund. In Scotland and Wales the schemes have other names.</p>
+        <label className="rCrisisSel">City
+          <select value={city} onChange={e => setCity(e.target.value)}>
+            <option value="">Choose a city</option>
+            {CRISIS.map(c => <option key={c.city} value={c.city}>{c.city}</option>)}
+          </select>
+        </label>
+        {(city ? [...(CRISIS.find(c => c.city === city)?.links ?? []), ...NATIONAL] : NATIONAL).map(l => (
+          <a key={l.url} className="rCrisisLink" href={l.url} target="_blank" rel="noopener noreferrer">{l.label}<span aria-hidden="true">↗</span></a>
+        ))}
+        <p className="fine">If you are in danger, call 999. Opening hours and rules change, so check each page.</p>
       </section>
       <div className="chips rChips" role="group" aria-label="Kind of help">
         {["All", ...RIGHTS.map(x => x.group)].map(x => <button key={x} type="button" className={"pill" + (g === x ? " on" : "")} aria-pressed={g === x} onClick={() => setG(x)}>{x}</button>)}

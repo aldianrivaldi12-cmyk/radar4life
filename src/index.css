@@ -1956,3 +1956,12 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .svParents{margin:2px 0 12px}
 
 .gmHelp{border-color:rgba(25,211,142,.55);color:#19d38e}
+
+/* Emergency help block on /free-help */
+.rCrisis{margin:14px 0 18px;padding:16px;border-radius:16px;border:1px solid rgba(11,122,85,.35);background:rgba(25,211,142,.07)}
+.rCrisis h3{margin:0 0 6px}
+.rCrisis p{margin:0 0 10px;font-size:14px;line-height:1.5}
+.rCrisisSel{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:13px;margin-bottom:10px}
+.rCrisisSel select{font:inherit;padding:11px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.18);background:var(--card,#fff);color:inherit}
+.rCrisisLink{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;margin-bottom:8px;border-radius:12px;background:var(--card,#fff);border:1px solid rgba(0,0,0,.1);color:inherit;text-decoration:none;font-weight:600;font-size:14px}
+.rCrisisLink:active{transform:scale(.99)}

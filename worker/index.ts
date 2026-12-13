@@ -424,7 +424,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const day = new Date().toISOString().slice(0, 10);
         if (p === "/api/hit") {
           const raw = String(b.path ?? "").slice(0, 60).replace(/\/+$/, "") || "/";
-          const known = ["/", "/radar", "/explore", "/best", "/map", "/ideas", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", ...SEO_ROUTES];
+          const known = ["/", "/radar", "/explore", "/best", "/map", "/ideas", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", "/january", ...SEO_ROUTES];
           await env.DB.prepare("INSERT INTO hits (day,path,n) VALUES (?,?,1) ON CONFLICT(day,path) DO UPDATE SET n=n+1").bind(day, known.includes(raw) ? raw : "other").run();
         } else {
           const src = /^[a-z0-9_-]{1,30}$/.test(String(b.source ?? "")) ? String(b.source) : "other";

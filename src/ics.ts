@@ -3,6 +3,13 @@ export type Deadline = { date: string; title: string; note: string };
 
 // Dates exactly as the official GOV.UK factsheet states them (read 10 Dec 2026). Add an entry only after reading the official page.
 export const DEADLINES: Record<string, { url: string; items: Deadline[] }> = {
+  meter: {
+    url: "https://www.ofgem.gov.uk/news/changes-energy-price-cap-between-1-january-and-31-march-2027",
+    items: [
+      { date: "2026-12-31", title: "Read your gas and electricity meter today", note: "Energy prices rise on 1 January. Photograph the meter and send the reading to your supplier." },
+      { date: "2027-02-23", title: "Ofgem: next price cap announced by today", note: "Prices for 1 April to 30 June 2027." },
+    ],
+  },
   hep: {
     url: "https://www.gov.uk/government/news/100-household-energy-payment-factsheet",
     items: [

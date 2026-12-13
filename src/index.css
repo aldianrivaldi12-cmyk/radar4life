@@ -2011,3 +2011,34 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .tfSrc h3{margin:0 0 6px;font-size:16px}
 .tfSrc p{margin:0 0 10px;font-size:13.5px;line-height:1.45}
 .tfGo{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;text-decoration:none}
+
+/* January Shield */
+.jn{max-width:640px;margin:0 auto}
+.jnStep{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px}
+.jnStep h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:18px;letter-spacing:-.02em;line-height:1.2}
+.jnStep h3 i{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--signal);color:#04281c;font-style:normal;font-size:14px}
+.jnStep.done h3{color:var(--muted)}
+.jnStep p{margin:0 0 12px;font-size:15px;line-height:1.5}
+.jnAsk{border:0;margin:0 0 14px;padding:0;min-width:0}
+.jnAsk legend{font-size:14px;color:var(--muted);padding:0;margin-bottom:6px}
+.jnAsk div{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.jnAsk button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.jnAsk button.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.jnCount{display:flex;align-items:baseline;justify-content:space-between;margin:18px 4px 10px}
+.jnCount h3{margin:0;font-size:19px;letter-spacing:-.02em}.jnCount span{font-size:14px;font-weight:650;color:var(--muted)}
+.jnSkip{margin:0 0 12px;padding:12px 16px;border-radius:14px;font-size:14px;line-height:1.45;background:color-mix(in srgb,var(--signal) 12%,var(--card))}
+.jnBill{display:block;font-size:14px;color:var(--muted);margin-bottom:12px}
+.jnBill span{display:flex;align-items:center;gap:8px;margin-top:6px}
+.jnBill em{font-style:normal;font-size:20px;font-weight:700;color:var(--ink)}
+.jnBill input{flex:1;min-width:0;font-size:18px}
+.jnOut{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--signal) 14%,var(--card));margin-bottom:12px}
+.jnOut small{color:var(--muted);font-size:13px}.jnOut b{font-size:24px;letter-spacing:-.02em}.jnOut span{font-size:14px;font-weight:650}
+.jnStep p.jnFine,.jnFine{font-size:12.5px;line-height:1.45;color:var(--muted);margin:0}
+.jnStep p.jnWarn{font-size:14px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--amber) 14%,var(--card))}
+.jnBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;box-sizing:border-box;border-radius:999px;border:0;background:var(--ink);color:var(--card);font:inherit;font-weight:650;font-size:15px;text-decoration:none;cursor:pointer}
+.jnBtn.ghosty{background:transparent;color:var(--ink);border:1px solid var(--line);margin-top:8px}
+.jnBtn.solid{background:var(--signal);color:#04281c}
+.jnLink{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;border-top:1px solid var(--line);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none}
+.jnTick{width:100%;min-height:44px;margin-top:12px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--signal-ink);font:inherit;font-weight:650;font-size:14.5px;cursor:pointer}
+html[data-theme="dark"] .jnTick{color:var(--signal)}
+.jnShare{text-align:center;padding:8px 0 14px}.jnShare h3{margin:0 0 10px;font-size:17px}

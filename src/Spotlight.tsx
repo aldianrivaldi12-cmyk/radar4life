@@ -4,7 +4,7 @@ import { DealTicker, PiggyArt } from "./Doors";
 import { KID_DEALS, onDay, ukDate } from "./kids";
 import { navigate } from "./lib";
 
-export function Spotlight({ now, fuel, owed, online, place }: { now: number; fuel: number | null; owed: number | null; online?: number; place: string }) {
+export function Spotlight({ now, fuel, tank, owed, online, place }: { now: number; fuel: number | null; tank: string | null; owed: number | null; online?: number; place: string }) {
   const today = ukDate(now * 1000);
   const free = KID_DEALS.filter(d => d.price === "Free" && onDay(d, today));
   return (
@@ -22,6 +22,7 @@ export function Spotlight({ now, fuel, owed, online, place }: { now: number; fue
           <span className="spKick"><Fuel size={14} aria-hidden="true" /> Petrol</span>
           <span className="spLed">{fuel != null ? fuel.toFixed(1) : "–"}<i>p</i></span>
           <small>{fuel != null ? `cheapest near ${place}` : "official UK prices"}</small>
+          {tank && <em className="spTank">{tank}</em>}
         </button>
         <button type="button" className="sp money" onClick={() => navigate(owed ? "/savings" : "/money")}>
           <PiggyArt />

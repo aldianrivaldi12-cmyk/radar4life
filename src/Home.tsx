@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Gamepad2, ArrowRight, BadgeCheck, Bell, Compass, Database, EyeOff, Fuel, Globe, HandHeart, Layers, LocateFixed, Map as MapIcon, Store, X as XIcon, Check } from "lucide-react";
 import { Card, artIds } from "./Card";
 import { Spotlight } from "./Spotlight";
+import { tankVerdict } from "./Fuel";
 import "./doors.css";
 import { CITIES } from "./cities";
 import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal } from "./smart";
@@ -122,10 +123,17 @@ export function HomePage({ geo }: { geo: Geo }) {
   const count = (t: string) => local.filter(i => i.type === t).length;
   // Cheapest petrol nearby, shown live on the Fuel tile. Hidden until the official data answers.
   const [fuel, setFuel] = useState<number | null>(null);
+  const [tank, setTank] = useState<string | null>(null); // what filling up there really saves, drive included
   useEffect(() => {
     let live = true;
     fetch(`/api/fuel?lat=${loc.lat}&lng=${loc.lng}&fuel=e10&radius=8`).then(r => r.ok ? r.json() : null)
-      .then(d => { if (live) setFuel(d?.enabled && d.stations?.[0] ? d.stations[0].pence : null); }).catch(() => {});
+      .then(d => {
+        const best = d?.enabled ? d.stations?.[0] : null;
+        if (!live) return;
+        setFuel(best ? best.pence : null);
+        const v = best && d.average ? tankVerdict(best.pence, d.average, best.miles) : null;
+        setTank(v?.tone === "good" ? v.text.replace(", drive included", "") : null);
+      }).catch(() => {});
     return () => { live = false; };
   }, [loc.lat, loc.lng]);
   const saved = useSaved(), reported = useReported();
@@ -173,21 +181,37 @@ export function HomePage({ geo }: { geo: Geo }) {
         <div className="hSweep" aria-hidden="true" />
         <div className="hGridBg" aria-hidden="true" />
         <div className="hCopy">
-          <p className="hPulse"><b /> {items === null ? "Scanning near you" : n > 0 ? <><em>{n}</em> live offers within {radius} miles of {loc.label}</> : `Scanning around ${loc.label}`}</p>
+          <p className="hPulse"><b /> {items === null ? "Scanning near you" : n > 0 ? <><em>{n}</em> live near {loc.label}{ago ? <> · checked {ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago</> : null}</> : `Scanning around ${loc.label}`}</p>
           <h2 id="hTitle">Free and cheap, <span>near you.</span> <span>Today.</span></h2>
           <p className="hLead">Free things, coupons, deals, clearance, events and fuel. No account, no cookies.</p>
-          {stats && <p className="hBig"><b>{stats.total.toLocaleString("en-GB")}</b> live offers across the UK{ago ? <> · checked {ago} min ago</> : null}</p>}
           <form className="hForm" onSubmit={scan}>
             <input aria-label="Your postcode" autoComplete="postal-code" placeholder="Postcode" value={pc} onChange={e => setPc(e.target.value)} />
             <button type="button" className="hLocBtn" onClick={gps} disabled={busy} aria-label="Use my location"><LocateFixed size={20} aria-hidden="true" /></button>
             <button type="submit" className="hGo" disabled={busy}>Find <ArrowRight size={18} aria-hidden="true" /></button>
           </form>
-          {loc.label === DEFAULT_LOC.label && <button type="button" className="hNear" onClick={gps} disabled={busy}><LocateFixed size={15} aria-hidden="true" /> Use my location instead of {DEFAULT_LOC.label}</button>}
           {error && <p className="hErr" role="alert">{error}</p>}
         </div>
       </section>
 
-      <Spotlight now={now} fuel={fuel} owed={hsMoney?.sure ?? null} online={stats?.online} place={loc.label} />
+      <Spotlight now={now} fuel={fuel} tank={tank} owed={hsMoney?.sure ?? null} online={stats?.online} place={loc.label} />
+
+      {oneFree && (() => {
+        const src = oneFree.imageUrl ?? "";
+        return (
+          <section className="hOne" aria-labelledby="hOneT">
+            {src && <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={e => { e.currentTarget.style.display = "none"; }} />}
+            <div className="hOneIn">
+              <span className="hOneTag">One free thing today</span>
+              <h3 id="hOneT">{oneFree.title}</h3>
+              <p>{oneFree.placeName}{oneFree.distanceMiles != null ? ` · ${oneFree.distanceMiles.toFixed(1)} mi` : ""} · {leftOf(oneFree, now)}</p>
+              <div className="hOneAct">
+                <a className="hOneGo" href={`https://www.google.com/maps/dir/?api=1&destination=${oneFree.lat},${oneFree.lng}`} target="_blank" rel="noopener noreferrer">Directions</a>
+                {freePicks.length > 1 && <button type="button" onClick={() => setFreeK(x => x + 1)}>Another one</button>}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       <section className="hApps" aria-label="Services">
         {([["free", "Free"], ["coupons", "Coupons"], ["deals", "Deals"], ["events", "Events"], ["clearance", "Clearance"]] as const).map(([t, l], k) => (
@@ -219,24 +243,6 @@ export function HomePage({ geo }: { geo: Geo }) {
       </section>
 
       <section className="hSeason" aria-label="In season"><HeroSlider slides={slides} /></section>
-
-      {oneFree && (() => {
-        const src = oneFree.imageUrl ?? "";
-        return (
-          <section className="hOne" aria-labelledby="hOneT">
-            {src && <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={e => { e.currentTarget.style.display = "none"; }} />}
-            <div className="hOneIn">
-              <span className="hOneTag">One free thing today</span>
-              <h3 id="hOneT">{oneFree.title}</h3>
-              <p>{oneFree.placeName}{oneFree.distanceMiles != null ? ` · ${oneFree.distanceMiles.toFixed(1)} mi` : ""} · {leftOf(oneFree, now)}</p>
-              <div className="hOneAct">
-                <a className="hOneGo" href={`https://www.google.com/maps/dir/?api=1&destination=${oneFree.lat},${oneFree.lng}`} target="_blank" rel="noopener noreferrer">Directions</a>
-                {freePicks.length > 1 && <button type="button" onClick={() => setFreeK(x => x + 1)}>Another one</button>}
-              </div>
-            </div>
-          </section>
-        );
-      })()}
 
       {shelves.map(sh => (
         <section className="hSec" key={sh.type} aria-label={sh.title}>

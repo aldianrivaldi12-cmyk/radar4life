@@ -2049,11 +2049,29 @@ html[data-theme="dark"] .jnTick{color:var(--signal)}
 .foot button{text-decoration:none;text-align:left;padding:7px 0;min-height:34px}
 .foot button:hover{text-decoration:underline}
 @media(min-width:700px){.foot{grid-template-columns:repeat(3,minmax(0,1fr))}}
-/* Explore: two clear doors */
-.exDoors{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}
-.exDoor{border:0;border-radius:22px;padding:16px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}
-.exDoor b{font-size:17px}.exDoor span{font-size:13px;line-height:1.35}
-.exDoor.online{background:#dbeafe;color:#1e4a99}.exDoor.money{background:#d0f5e4;color:#0b5c3e}
+/* Explore: the two doors people should not miss */
+.exDoors{display:grid;gap:14px;margin:18px 0 6px}
+.exDoor{position:relative;overflow:hidden;border-radius:28px;isolation:isolate}
+.exDoor::before{content:"";position:absolute;z-index:-1;right:-50px;top:-70px;width:200px;height:200px;border-radius:50%;border:30px solid rgba(255,255,255,.13)}
+.exDoor::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:-60%;width:40%;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);animation:exShine 5.5s ease-in-out infinite}
+.exDoor.money::after{animation-delay:1.2s}
+@keyframes exShine{0%,55%{left:-60%}100%{left:130%}}
+@media(prefers-reduced-motion:reduce){.exDoor::after{display:none}}
+.exDoor button{font:inherit;cursor:pointer;border:0;color:inherit}
+.exDoorMain{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;width:100%;padding:20px 20px 14px;background:none;text-align:left}
+.exDoorIco{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;background:rgba(255,255,255,.2)}
+.exDoorTxt{display:flex;flex-direction:column;justify-content:center;gap:2px}
+.exDoorTxt b{font-size:22px;letter-spacing:-.01em;line-height:1.15}.exDoorTxt span{font-size:13.5px;line-height:1.35;opacity:.92}
+.exDoorNum{grid-column:1/-1;font-size:14px;font-weight:700;min-height:44px;margin-top:4px}.exDoorNum b{font-size:40px;letter-spacing:-.02em;margin-right:4px}
+.exDoorGo{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:999px;background:#fff;font-weight:800;font-size:15.5px;box-shadow:0 8px 18px rgba(8,20,45,.18)}
+.exDoorChips{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 18px}
+.exDoorChips button{min-height:36px;padding:0 13px;border-radius:999px;background:rgba(255,255,255,.2);font-size:13px;font-weight:700}
+.exDoorChips i{font-style:normal;opacity:.75;margin-left:2px}
+.exDoor.online{background:linear-gradient(135deg,#1d4ed8,#4338ca 60%,#6d28d9);color:#fff;box-shadow:0 16px 34px rgba(55,48,200,.28)}
+.exDoor.online .exDoorGo{color:#2b2aa8}
+.exDoor.money{background:linear-gradient(135deg,#ffd76a,#ffb72b 65%,#ff9f1c);color:#3a2300;box-shadow:0 16px 34px rgba(230,150,10,.28)}
+.exDoor.money .exDoorIco,.exDoor.money .exDoorChips button{background:rgba(255,255,255,.45)}
+@media(min-width:700px){.exDoors{grid-template-columns:1fr 1fr}}
 /* Money help */
 .mhList{display:grid;gap:10px;margin-top:14px}
 .mhDoor{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer}

@@ -66,7 +66,7 @@ async function ask(env: Env, kind: OutKind, lat: number, lng: number): Promise<O
 export async function outdoorPlaces(req: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
   const lat = Number(url.searchParams.get("lat")), lng = Number(url.searchParams.get("lng"));
   const kind: OutKind = url.searchParams.get("kind") === "dogs" ? "dogs" : "walks";
-  const reply = (places: OutPlace[], ok: boolean, cache: string) => new Response(JSON.stringify({ places: places.filter(p => p.name !== "Viewpoint"), ok }), { headers: { "content-type": "application/json", "cache-control": cache } });
+  const reply = (places: OutPlace[], ok: boolean, cache: string) => new Response(JSON.stringify({ places: places.filter(p => p.name !== "Viewpoint").map(p => (p.what === "Viewpoint" && !p.note ? { ...p, note: "Some viewpoints charge. Check before you go" } : p)), ok }), { headers: { "content-type": "application/json", "cache-control": cache } });
   if (!(lat > 49.8 && lat < 60.9 && lng > -8.7 && lng < 1.8)) return reply([], true, "no-store");
   const la = +(Math.round(lat / 0.05) * 0.05).toFixed(2), ln = +(Math.round(lng / 0.08) * 0.08).toFixed(2), k = `${kind}:${la},${ln}`;
   const hit = await env.DB.prepare("SELECT data,at FROM outdoor_cells WHERE k=?").bind(k).first<{ data: string; at: number }>();

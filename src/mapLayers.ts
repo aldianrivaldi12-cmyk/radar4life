@@ -1,7 +1,7 @@
 // Extra map layers: public toilets (static tiles built by scripts/toilets.py) and playgrounds (the Kids page's /api/kids).
 import type { Station } from "./Fuel";
 import { pinFor, type PinIcon } from "./mapPins";
-export type Layer = "fuel" | "sport" | "toilets" | "playgrounds";
+export type Layer = "fuel" | "sport" | "toilets" | "playgrounds" | "foodbanks";
 export type Spot = { id: string; lat: number; lng: number; name: string; area: string; flags: number; hours?: string; price?: string; year?: string; label?: string; station?: Station; average?: number; icon?: PinIcon; url?: string; sessions?: Session[] };
 export type Session = { title: string; start: number; price: number; icon: PinIcon };
 export const SWIM = 16, GYM = 32, BALL = 64, PLAY = 128;
@@ -9,7 +9,7 @@ const ACTIVITY: Partial<Record<PinIcon, number>> = { swim: SWIM, fitness: GYM, s
 export const BIT_ICON: Record<number, PinIcon> = { [SWIM]: "swim", [GYM]: "fitness", [BALL]: "sport", [PLAY]: "play" };
 export const ACCESSIBLE = 1, BABY = 2, FREE = 4, RADAR = 8;
 export const TILE = 0.5; // degrees; must match scripts/toilets.py
-export const LAYER_COLOR: Record<Layer, string> = { fuel: "#0b6b4f", sport: "#a855f7", toilets: "#2563eb", playgrounds: "#f59e0b" };
+export const LAYER_COLOR: Record<Layer, string> = { fuel: "#0b6b4f", sport: "#a855f7", toilets: "#2563eb", playgrounds: "#f59e0b", foodbanks: "#e11d48" };
 
 type Box = { south: number; north: number; west: number; east: number };
 const cache = new Map<string, Promise<Spot[]>>();
@@ -31,6 +31,28 @@ export async function toiletsIn(box: Box, tiles: Set<string>): Promise<Spot[]> {
         cache.set(k, job);
       }
       jobs.push(job.catch(() => []));
+    }
+  return (await Promise.all(jobs)).flat();
+}
+// Food banks: static tiles built by scripts/foodbanks.py from Give Food's open data (CC BY 4.0).
+let bankTiles: Promise<Set<string>> | null = null;
+export async function foodbanksIn(box: Box): Promise<Spot[]> {
+  bankTiles ??= fetch("/layers/foodbanks/index.json").then(r => r.json()).then(j => new Set<string>(j.tiles ?? []));
+  bankTiles.catch(() => { bankTiles = null; });
+  const tiles = await bankTiles;
+  const jobs: Promise<Spot[]>[] = [];
+  for (let a = Math.floor(box.south / TILE); a <= Math.floor(box.north / TILE); a++)
+    for (let o = Math.floor(box.west / TILE); o <= Math.floor(box.east / TILE); o++) {
+      const k = `${a}_${o}`;
+      if (!tiles.has(k)) continue;
+      let job = cache.get("f" + k);
+      if (!job) {
+        job = fetch(`/layers/foodbanks/${k}.json`).then(r => r.json())
+          .then((rows: [number, number, string, string, string][]) => rows.map(([lat, lng, name, area, url], n) => ({ id: `f${k}:${n}`, lat, lng, name, area, flags: 0, url })));
+        job.catch(() => cache.delete("f" + k));
+        cache.set("f" + k, job);
+      }
+      jobs.push(job);
     }
   return (await Promise.all(jobs)).flat();
 }

@@ -24,6 +24,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 
 ## Data sources
 - OpenActive (RPDE) feeds in worker/openactive.ts: Open Sessions, GoodGym. Only free, UK items. Keep the credits in the footer (CC BY 4.0).
+- Food banks: Give Food open data (CC BY 4.0, credit with a link) as static tiles in public/layers/foodbanks, refreshed with scripts/foodbanks.py from github.com/givefood/data. No emails or phone numbers.
 - Not allowed or not usable: Upshot (robots), Ents24 and Skiddle (non-commercial), Culture24 (terms unconfirmed).
 
 ## Privacy

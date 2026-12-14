@@ -1,0 +1,26 @@
+.fd{max-width:430px;margin:0 auto}
+.fdHead{text-align:center;margin:6px 0 14px}
+.fdHead h2{margin:0;font-size:30px}
+.fdHead p{margin:4px 0 10px;opacity:.75}
+.fdHead .pill{display:inline-flex;align-items:center;gap:6px}
+.fdSlip{background:#fffdf7;color:#111827;font-family:ui-monospace,Menlo,Consolas,monospace;padding:22px 20px 30px;box-shadow:0 14px 34px rgba(11,26,46,.22);
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 9px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/18px 9px repeat-x;
+  mask:linear-gradient(#000 0 0) top/100% calc(100% - 9px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/18px 9px repeat-x;
+  animation:fdPrint .7s ease-out both}
+.fdSlip h3{margin:0;text-align:center;font-size:21px;letter-spacing:3px}
+.fdSub{margin:4px 0 12px;text-align:center;font-size:12.5px;color:#6b7280;text-transform:uppercase}
+.fdSlip ul{list-style:none;margin:0;padding:0;border-block:2px dashed #cbd0d8}
+.fdSlip li{display:flex;flex-direction:column;gap:2px;padding:11px 0}
+.fdSlip li + li{border-top:1px dotted #dfe2e8}
+.fdRow,.fdTotal{display:flex;justify-content:space-between;gap:12px;text-transform:uppercase;font-size:14px}
+.fdSlip li a{color:#08724f;font-size:14px;overflow-wrap:anywhere}
+.fdSlip li small{color:#6b7280;font-size:12px}
+.fdTotal{font-size:22px;margin:14px 0 8px}
+.fdTotal b:last-child{color:#08724f}
+.fdFine{margin:0;text-align:center;font-size:11px;color:#6b7280}
+.fdActs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.fdActs button,.fdActs a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;border-radius:14px;border:1px solid rgba(127,140,160,.35);background:transparent;color:inherit;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.fdActs .fdMain{grid-column:1/-1;background:#19d38e;border-color:#19d38e;color:#06251a}
+.fdMore{text-align:center;margin:16px 0 0;font-size:14px}
+@keyframes fdPrint{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 -40px 0)}}
+@media (prefers-reduced-motion:reduce){.fdSlip{animation:none}}

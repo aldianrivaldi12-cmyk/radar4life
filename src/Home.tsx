@@ -5,6 +5,8 @@ import { Spotlight } from "./Spotlight";
 import { SeasonBoard } from "./SeasonBoard";
 import { tankVerdict } from "./Fuel";
 import "./doors.css";
+import "./home-modern.css";
+import { PIC, bg } from "./pics";
 import { CITIES } from "./cities";
 import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal } from "./smart";
 import { useOffers } from "./Pages";
@@ -119,7 +121,7 @@ export function HomePage({ geo }: { geo: Geo }) {
   }, [local, today, now]);
   return (
     <div className="home">
-      <section className="hHero v3 fresh" aria-labelledby="hTitle">
+      <section className="hHero v3 fresh modern" aria-labelledby="hTitle" style={{ ["--pic" as string]: bg(PIC.radar, 1200) }}>
         <div className="hSweep" aria-hidden="true" />
         <div className="hGridBg" aria-hidden="true" />
         <div className="hCopy">
@@ -256,7 +258,7 @@ export function HomePage({ geo }: { geo: Geo }) {
         </div>
       </section>
 
-      <section className="hBiz">
+      <section className="hBiz" style={{ ["--pic" as string]: bg(PIC.submit, 900) }}>
         <Store size={26} aria-hidden="true" />
         <div><b>Run a shop, café or club?</b><span>Put your offer on the radar for people walking past.</span></div>
         <button type="button" onClick={() => navigate("/venues")}>For venues <ArrowRight size={16} aria-hidden="true" /></button>

@@ -1,0 +1,48 @@
+/* Home in the same modern style as the other front doors */
+html .home .hHero.v3.modern{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;min-height:470px;margin:-8px -16px 18px;padding:24px 20px 22px;border:0;border-radius:0 0 34px 34px;background:#0a1220;color:#fff;box-shadow:0 28px 46px -30px rgba(8,16,30,.8)}
+html .home .hHero.v3.modern::before,html .home .hHero.v3.modern::after{content:"";position:absolute;inset:0;z-index:-1}
+html .home .hHero.v3.modern::before{background-image:var(--pic);background-size:cover;background-position:center;animation:homeDrift 16s ease-in-out infinite alternate}
+html .home .hHero.v3.modern::after{background:linear-gradient(180deg,rgba(8,16,30,.08),rgba(8,16,30,.3) 35%,rgba(8,16,30,.75) 65%,rgba(8,16,30,.96))}
+@keyframes homeDrift{from{transform:scale(1)}to{transform:scale(1.09)}}
+html .home .hHero.v3.modern .hSweep,html .home .hHero.v3.modern .hGridBg{display:none}
+html .home .hHero.v3.modern .hCopy{width:100%;padding:0}
+html .home .hHero.v3.modern .hPulse{color:#fff;background:rgba(8,16,30,.55);border:1px solid rgba(255,255,255,.22);box-shadow:none}
+html .home .hHero.v3.modern .hPulse em{color:#fff}
+html .home .hHero.v3.modern .hCopy h2{color:#fff;font-size:clamp(42px,12.4vw,54px)!important;line-height:.98;letter-spacing:-.05em;font-weight:800;text-wrap:balance}
+html .home .hHero.v3.modern .hCopy h2 span{display:inline;background:linear-gradient(95deg,#ffe28a,#ff9f6b 55%,#ff7ab6);-webkit-background-clip:text;background-clip:text;color:transparent}
+html .home .hHero.v3.modern .hLead{display:block;color:rgba(255,255,255,.85);font-size:15px}
+html .home .hHero.v3.modern .hForm{gap:6px;padding:7px;border-radius:24px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+html .home .hHero.v3.modern .hForm input{background:#fff;color:#0f1b2d;box-shadow:none;border-radius:18px}
+html .home .hHero.v3.modern .hLocBtn{background:rgba(255,255,255,.92);color:#0f1b2d;border:0;box-shadow:none;border-radius:18px}
+html .home .hHero.v3.modern .hGo{background:#19d38a;color:#05281a;border:0;border-radius:18px;box-shadow:none}
+html .home .hHead button{white-space:nowrap}
+html .home .spot h3,html .home .hHead h3{font-size:21px;font-weight:800;letter-spacing:-.035em}
+html .home .spot .spotGrid{gap:9px}
+html .home .spot .sp{position:relative;isolation:isolate;overflow:hidden;min-height:176px;border:0;border-radius:26px;color:#fff;background-color:#14233a;background-image:var(--pic);background-size:cover;background-position:center;box-shadow:0 18px 30px -22px rgba(8,16,30,.7)}
+html .home .spot .sp::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,16,30,.12),rgba(8,16,30,.86))}
+html .home .spot .sp:active{transform:scale(.97)}
+html .home .spot .sp.petrol,html .home .spot .sp.money{justify-content:flex-end}
+html .home .spot .sp.kids{min-height:190px;align-items:flex-end}
+html .home .spot .sp.online{min-height:190px;justify-content:flex-end}
+html .home .spot .sp .spKick{color:#ffe28a}
+html .home .spot .sp .spBig{color:#ffe28a;font-weight:800}
+html .home .spot .sp .spTxt small{opacity:.9}
+html .home .spot .sp .spLed{color:#fff;font-weight:800;font-size:40px}
+html .home .spot .sp .spTank{color:#8ff0b8}
+html .home .spot .sp.money svg.piggy,html .home .spot .sp.money>svg{display:none}
+html .home .spot .sp.money b{font-size:18px;line-height:1.2;text-align:left}
+html .home .spot .spStamp{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.93);color:#0f1b2d;box-shadow:none}
+html .home .hOne{min-height:240px;border:0;border-radius:28px}
+html .home .hApps{margin-top:6px;padding:0;gap:9px;border:0;background:none;box-shadow:none}
+html .home .hApps .hApp{padding:14px 2px 11px;border-radius:22px;background:var(--card);box-shadow:0 14px 26px -22px rgba(14,26,43,.55);color:var(--ink)}
+html .home .hApps .hApp .hAppIco{border:0;border-radius:17px;color:#0f1b2d;background:color-mix(in srgb,var(--c) 55%,#fff)}
+html .home .hApps .hApp u{top:6px}
+html .home .hBiz{isolation:isolate;min-height:260px;align-content:flex-end;border:0;border-radius:28px;color:#fff;background-color:#14233a;background-image:var(--pic);background-size:cover;background-position:center 25%;box-shadow:none}
+html .home .hBiz::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,16,30,.05) 20%,rgba(8,16,30,.9))}
+html .home .hBiz>svg{display:none}
+html .home .hBiz span{color:rgba(255,255,255,.88)!important}
+html .home .hBiz button{background:#fff;color:#0f1b2d}
+@supports (animation-timeline:view()){@media(prefers-reduced-motion:no-preference){html .home .spot .sp,html .home .hOne,html .home .hBiz{animation:homeRise linear both;animation-timeline:view();animation-range:entry 0% entry 55%}}}
+@keyframes homeRise{from{opacity:.3;translate:0 34px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){html .home .hHero.v3.modern::before{animation:none}}
+@media(min-width:820px){html .home .hHero.v3.modern{display:flex;margin:6px 0 18px;border-radius:34px;min-height:500px;padding:40px}html .home .hHero.v3.modern .hCopy{max-width:640px}html .home .hHero.v3.modern .hCopy h2{font-size:62px!important}html .home .hApps{grid-template-columns:repeat(8,1fr)}}

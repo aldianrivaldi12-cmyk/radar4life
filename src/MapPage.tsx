@@ -321,7 +321,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       {layer === "fuel" && spot?.station && (
         <div className={"mapFuel" + (peek ? " peek" : "")} onClick={() => setPeek(false)} role="dialog" aria-label={spot.name}>
           <button type="button" className="shut" onClick={e => { e.stopPropagation(); setSpot(null); }} aria-label="Close">×</button>
-          <FuelCard key={spot.id} s={{ ...spot.station, miles: Math.round(milesBetween(geo.loc, spot) * 10) / 10 }} fuel={fuel} now={now} cheapest={lowest}
+          <FuelCard key={spot.id} s={{ ...spot.station, miles: Math.round(milesBetween(geo.loc, spot) * 10) / 10 }} fuel={fuel} now={now} cheapest={lowest} average={spot.average}
             best={spot.station.pence === lowest ? "Cheapest on screen" : undefined} />
         </div>
       )}

@@ -27,8 +27,21 @@ function Badge({ brand, name }: { brand: string; name: string }) {
   return <span className="fuelBadge" style={b.style} aria-hidden="true">{b.text || <FuelIcon size={20} />}</span>;
 }
 
+// Is this price worth it? A 50 litre fill against the local average, less the fuel burnt driving there and back
+// (straight-line miles plus 30% for the road, at 40 mpg). A rough guide, and the card says what it assumes.
+export function tankVerdict(pence: number, average: number, milesAway: number) {
+  const gain = (average - pence) / 2; // pounds on 50 litres
+  const drive = (2 * milesAway * 1.3 / 40) * 4.546 * pence / 100;
+  const gbp = (n: number) => `£${Math.abs(n).toFixed(2)}`;
+  if (gain <= -0.5) return { tone: "over", text: `${gbp(gain)} more a tank than the local average` };
+  if (gain < 0.5) return { tone: "flat", text: "About the average price round here" };
+  if (gain - drive >= 0.5) return { tone: "good", text: `Saves about ${gbp(gain - drive)} a tank, drive included` };
+  return { tone: "flat", text: `${gbp(gain)} cheaper a tank, but the drive eats it. Best if you're passing` };
+}
+
 // One card for the Fuel page and the map, so a station looks the same in both places.
-export function FuelCard({ s, fuel, now, cheapest, best, n = 0 }: { s: Station; fuel: "e10" | "b7"; now: number; cheapest?: number; best?: string; n?: number }) {
+export function FuelCard({ s, fuel, now, cheapest, average, best, n = 0 }: { s: Station; fuel: "e10" | "b7"; now: number; cheapest?: number; average?: number | null; best?: string; n?: number }) {
+  const worth = average ? tankVerdict(s.pence, average, s.miles) : null;
   const name = s.brand && !s.name.toLowerCase().includes(s.brand.toLowerCase()) ? `${s.brand} ${s.name}` : s.name;
   return (
     <article className={"fuelCard" + (best ? " fcFirst" : "")} style={{ "--n": n } as React.CSSProperties}>
@@ -45,6 +58,7 @@ export function FuelCard({ s, fuel, now, cheapest, best, n = 0 }: { s: Station; 
         <b><RollNum value={s.pence} /></b>
         <small>{best || cheapest === undefined ? "pence / litre" : `+${(s.pence - cheapest).toFixed(1)}p`}</small>
       </div>
+      {worth && <p className={"fcWorth " + worth.tone}><b>{worth.text}</b><small>50 L tank, local average {average!.toFixed(1)}p, 40 mpg</small></p>}
       <a className="fcGo" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`}><Navigation size={15} aria-hidden="true" /> Directions</a>
     </article>
   );
@@ -86,7 +100,7 @@ export function FuelPage({ geo }: { geo: Geo }) {
       {res?.enabled && res.loading && <div className="panel"><b>First load in progress</b><p className="sub" style={{ margin: "4px 0 0" }}>The national price list is being downloaded. Check back in a little while.</p></div>}
       {res?.enabled && !res.loading && list.length === 0 && <div className="panel"><b>No prices within {radius} miles</b><p className="sub" style={{ margin: "4px 0 0" }}>Try a wider distance.</p></div>}
       <div className="cardGrid">
-      {list.map((s, i) => <FuelCard key={s.id} s={s} fuel={fuel} now={now} cheapest={cheapest} best={i === 0 ? "Cheapest nearby" : undefined} n={i} />)}
+      {list.map((s, i) => <FuelCard key={s.id} s={s} fuel={fuel} now={now} cheapest={cheapest} average={res?.average} best={i === 0 ? "Cheapest nearby" : undefined} n={i} />)}
       </div>
       {res?.enabled && !res.loading && (res.count ?? 0) > list.length && <p className="sub" style={{ marginTop: 10 }}>Showing the {list.length} cheapest of {res.count} forecourts within {radius} miles.</p>}
       {res?.enabled && !res.loading && list.length > 0 && res.average != null && <p className="sub" style={{ marginTop: 12 }}>Average of the {res.count} forecourts found within {radius} miles: {res.average.toFixed(1)}p per litre.</p>}

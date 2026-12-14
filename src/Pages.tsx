@@ -9,6 +9,7 @@ import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuer
 import { openState } from "./hours";
 import { type Item, fetchItems, fetchOnline, pounds, navigate, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved, heatOf, isStanding } from "./lib";
 import { CITY_PHOTOS, cityFor } from "./cities";
+import { DealTicker } from "./Doors";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
 const CATS = ["all", "food", "supermarket", "shopping", "fashion", "beauty", "home", "tech", "travel", "entertainment", "tickets", "family", "fuel", "services", "bills", "community", "freebies"];
@@ -299,7 +300,7 @@ export function OnlinePage() {
   return (
     <>
       <PageHead icon={Globe} title="Online offers" tone="sky" sub="Work anywhere in the UK." stat={items ? base.length : undefined} statLabel={items ? "live online" : undefined} />
-      <p className="sub">Work anywhere in the UK.</p>
+      <div className="drHead"><DealTicker /></div>
       <div className="onCats" role="group" aria-label="Online offer categories">
         {ONLINE_CATS.filter(c => counts === null || c === "all" || c === cat || (counts[c] ?? 0) > 0).map(c => {
           const t = TOPICS.find(x => x.key === c);

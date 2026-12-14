@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, CloudRain, Coffee, Globe, Heart, PiggyBank, Search, Sparkles, Star, Sun, Baby, Wallet } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CloudRain, Coffee, Heart, PiggyBank, Search, Sparkles, Star, Sun, Baby } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { TOPICS, PHOTOS } from "./topics";
 import { navigate } from "./lib";
+import { MoneyDoor, OnlineDoor } from "./Doors";
 
 type Stats = { total: number; online: number; local: number; sources?: number; places?: number; forecourts?: number; byCategory: Record<string, { local: number; online: number }> };
 const fmt = (n: number) => n.toLocaleString("en-GB");
@@ -17,8 +18,6 @@ const MOODS: [string, string, LucideIcon, string][] = [
   ["Coffee break", "coffee", Coffee, "#b08060"],
 ];
 
-const MONEY: [string, string][] = [["/savings", "Savings Finder"], ["/social-tariffs", "Cheaper broadband"], ["/free-help", "Free help"], ["/january", "January Shield"]];
-
 // Shows the final number straight away: a number that counts up looks like it is changing its mind.
 function CountUp({ n }: { n: number }) {
   return <>{fmt(n)}</>;
@@ -30,9 +29,6 @@ export function ExplorePage() {
   const n = (key: string) => { if (key === "fuel") return s?.forecourts ?? 0; const c = s?.byCategory?.[key]; return c ? c.local + c.online : 0; };
   const top = [...TOPICS].sort((a, b) => n(b.key) - n(a.key));
   const featured = top.slice(0, 3), rest = top.slice(3);
-  // The three busiest online categories, as one-tap shortcuts.
-  const onl = (k: string) => s?.byCategory?.[k]?.online ?? 0;
-  const onTop = TOPICS.filter(t => t.key !== "fuel" && onl(t.key) > 0).sort((a, b) => onl(b.key) - onl(a.key)).slice(0, 3);
   const [q, setQ] = useState("");
   const go = (e: React.FormEvent) => { e.preventDefault(); const t = q.trim(); navigate(t ? `/radar?q=${encodeURIComponent(t)}` : "/radar"); };
   // The poster row re-ordered when the numbers arrived and the browser kept it scrolled to the end; start at #1.
@@ -58,24 +54,8 @@ export function ExplorePage() {
       </section>
 
       <div className="exDoors">
-        <article className="exDoor online">
-          <button type="button" className="exDoorMain" onClick={() => navigate("/online")}>
-            <span className="exDoorIco"><Globe size={26} aria-hidden="true" /></span>
-            <span className="exDoorTxt"><b>Online deals</b><span>Codes and offers you use on the web</span></span>
-            <span className="exDoorNum">{s ? <><b>{fmt(s.online)}</b> live now</> : null}</span>
-            <span className="exDoorGo">See all deals <ArrowRight size={18} aria-hidden="true" /></span>
-          </button>
-          {onTop.length > 0 && <div className="exDoorChips">{onTop.map(t => <button type="button" key={t.key} onClick={() => navigate(`/online?cat=${t.key}`)}>{t.label} <i>{fmt(s!.byCategory[t.key].online)}</i></button>)}</div>}
-        </article>
-        <article className="exDoor money">
-          <button type="button" className="exDoorMain" onClick={() => navigate("/money")}>
-            <span className="exDoorIco"><Wallet size={26} aria-hidden="true" /></span>
-            <span className="exDoorTxt"><b>Money help</b><span>Cut your bills and find support you may be missing</span></span>
-            <span className="exDoorNum"><b>4</b> free tools</span>
-            <span className="exDoorGo">Help me save <ArrowRight size={18} aria-hidden="true" /></span>
-          </button>
-          <div className="exDoorChips">{MONEY.map(([to, label]) => <button type="button" key={to} onClick={() => navigate(to)}>{label}</button>)}</div>
-        </article>
+        <OnlineDoor count={s?.online} />
+        <MoneyDoor />
       </div>
 
       <section aria-labelledby="exMood">

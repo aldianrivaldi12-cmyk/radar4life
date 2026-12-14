@@ -1,6 +1,6 @@
 // Extra map layers: public toilets (static tiles built by scripts/toilets.py) and playgrounds (the Kids page's /api/kids).
 export type Layer = "toilets" | "playgrounds";
-export type Spot = { id: string; lat: number; lng: number; name: string; area: string; flags: number };
+export type Spot = { id: string; lat: number; lng: number; name: string; area: string; flags: number; hours?: string; price?: string; year?: string };
 export const ACCESSIBLE = 1, BABY = 2, FREE = 4, RADAR = 8;
 export const TILE = 0.5; // degrees; must match scripts/toilets.py
 export const LAYER_COLOR: Record<Layer, string> = { toilets: "#2563eb", playgrounds: "#f59e0b" };
@@ -20,7 +20,7 @@ export async function toiletsIn(box: Box, tiles: Set<string>): Promise<Spot[]> {
       let job = cache.get(k);
       if (!job) {
         job = fetch(`/layers/toilets/${k}.json`).then(r => r.json())
-          .then((rows: [number, number, string, string, number][]) => rows.map(([lat, lng, name, area, flags], n) => ({ id: `t${k}:${n}`, lat, lng, name, area, flags })));
+          .then((rows: [number, number, string, string, number, string?, string?, string?][]) => rows.map(([lat, lng, name, area, flags, hours, price, year], n) => ({ id: `t${k}:${n}`, lat, lng, name, area, flags, hours, price, year })));
         job.catch(() => cache.delete(k));
         cache.set(k, job);
       }
@@ -34,3 +34,26 @@ export async function playgroundsAt(lat: number, lng: number): Promise<{ spots: 
   return { spots, ok: j.ok !== false };
 }
 export const facts = (s: Spot) => [s.flags & ACCESSIBLE && "Accessible", s.flags & RADAR && "RADAR key", s.flags & BABY && "Baby change", s.flags & FREE && "Free"].filter(Boolean).join(" · ");
+
+const clock = (t: string) => `${t.slice(0, 2)}:${t.slice(2)}`;
+// Open or closed right now, in UK time whatever the phone is set to. Same start and end means 24 hours (Toilet Map's rule).
+export function openState(hours: string | undefined, at = new Date()): { open: boolean | null; text: string } {
+  const days = (hours ?? "").split("|");
+  if (days.length !== 7) return { open: null, text: "Opening hours not listed" };
+  const uk = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at).map(p => [p.type, p.value]));
+  const day = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(uk.weekday), now = uk.hour + uk.minute;
+  const range = (d: string) => d.includes("-") ? d.split("-") as [string, string] : null;
+  const late = range(days[(day + 6) % 7]); // yesterday's opening that runs past midnight
+  if (late && late[1] < late[0] && now < late[1]) return { open: true, text: `Open now · closes ${clock(late[1])}` };
+  const today = range(days[day]);
+  if (!today) return days[day] === "x" ? { open: false, text: "Closed today" } : { open: null, text: "Opening hours not listed" };
+  const [from, to] = today;
+  if (from === to) return { open: true, text: "Open 24 hours" };
+  if (now < from) return { open: false, text: `Closed · opens ${clock(from)}` };
+  if (to < from || now < to) return { open: true, text: `Open now · closes ${clock(to)}` };
+  return { open: false, text: "Closed now" };
+}
+export function milesBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r;
+  return Math.hypot(x, y) * 3958.8;
+}

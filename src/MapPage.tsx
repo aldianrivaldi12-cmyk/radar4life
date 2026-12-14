@@ -4,7 +4,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { fetchItems, heatOf, leftOf, navigate, useLocation, useNow, useSaved, type Item } from "./lib";
 import { daypart, getTaste, score, why } from "./smart";
 import { COLORS } from "./Scope";
-import { ACCESSIBLE, BABY, FREE, LAYER_COLOR, facts, playgroundsAt, toiletIndex, toiletsIn, type Layer, type Spot } from "./mapLayers";
+import { ACCESSIBLE, BABY, FREE, LAYER_COLOR, facts, milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, type Layer, type Spot } from "./mapLayers";
+import { pinSvg, type PinIcon } from "./mapPins";
 import { KIND_PHOTOS, PHOTOS, colorFor, kindOf, photoAsk } from "./topics";
 
 const TYPES: [string, string][] = [["", "All"], ["free", "Free"], ["events", "Events"], ["deals", "Deals"], ["coupons", "Coupons"]];
@@ -115,10 +116,10 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       markers.forEach(m => m.remove()); markers = [];
       const CELL = 52, cells = new Map<string, Pin[]>();
       const lay = layerRef.current;
-      type Pin = { lat: number; lng: number; title: string; col: string; on: boolean; open: () => void };
+      type Pin = { lat: number; lng: number; title: string; col: string; icon: PinIcon; on: boolean; open: () => void };
       const pins: Pin[] = lay
-        ? spotsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.name, col: LAYER_COLOR[lay], on: spotRef.current === x.id, open: () => setSpot(x) }))
-        : itemsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.title, col: COLORS[x.type] ?? "#1fc98b", on: pickRef.current === x.id, open: () => setPick(x) }));
+        ? spotsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.name, col: LAYER_COLOR[lay], icon: lay, on: spotRef.current === x.id, open: () => setSpot(x) }))
+        : itemsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.title, col: COLORS[x.type] ?? "#1fc98b", icon: (["free", "events", "deals", "coupons"].includes(x.type) ? x.type : "free") as PinIcon, on: pickRef.current === x.id, open: () => setPick(x) }));
       for (const i of pins) {
         const p = map.project([i.lng, i.lat]);
         const k = `${Math.floor(p.x / CELL)}:${Math.floor(p.y / CELL)}`;
@@ -131,6 +132,13 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         if (group.length === 1) {
           node.className = "mapPin" + (first.on ? " on" : ""); node.style.setProperty("--c", col); node.setAttribute("aria-label", first.title);
           node.addEventListener("click", e => { e.stopPropagation(); first.open(); });
+          node.innerHTML = pinSvg(first.icon);
+          // A name beside the pin once you are close in, like Google Maps, but only where it will not cover a neighbour.
+          if (map.getZoom() >= 14.5) {
+            const p = map.project([first.lng, first.lat]);
+            const crowded = pins.some(o => { if (o === first) return false; const q = map.project([o.lng, o.lat]); return q.x > p.x - 20 && q.x - p.x < 140 && Math.abs(q.y - p.y) < 34; });
+            if (first.on || !crowded) { const tag = document.createElement("span"); tag.textContent = first.title; node.appendChild(tag); }
+          }
           lat = first.lat; lng = first.lng;
         } else {
           node.className = "mapClu"; node.style.setProperty("--c", col); node.textContent = String(group.length); node.setAttribute("aria-label", `${group.length} places here`);
@@ -141,7 +149,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           });
           lat = group.reduce((t, x) => t + x.lat, 0) / group.length; lng = group.reduce((t, x) => t + x.lng, 0) / group.length;
         }
-        markers.push(new maplibregl.Marker({ element: node }).setLngLat([lng, lat]).addTo(map));
+        markers.push(new maplibregl.Marker({ element: node, anchor: group.length === 1 ? "bottom" : "center" }).setLngLat([lng, lat]).addTo(map));
       });
     };
     drawRef.current = draw;
@@ -203,20 +211,30 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           </div>
         </div>
       )}
-      {layer && spot && (
-        <div className="exSheet" role="dialog" aria-label={spot.name} style={{ "--cb": layer === "toilets" ? "#dbeafe" : "#fff0bd", "--ci": layer === "toilets" ? "#1e4a99" : "#5a4300", "--ca": LAYER_COLOR[layer] } as React.CSSProperties}>
-          <div className="exBody">
-            <span className="exKind">{layer === "toilets" ? "Public toilet" : "Playground"}</span>
+      {layer && spot && (() => {
+        const state = layer === "toilets" ? openState(spot.hours) : null;
+        const miles = milesBetween(geo.loc, spot);
+        const share = () => {
+          const url = `https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}`;
+          if (navigator.share) void navigator.share({ title: spot.name, url }).catch(() => {});
+          else void navigator.clipboard?.writeText(url).then(() => setNote("Link copied"));
+        };
+        return (
+          <div className="exSheet place" role="dialog" aria-label={spot.name} style={{ "--ca": LAYER_COLOR[layer] } as React.CSSProperties}>
+            <button type="button" className="shut" onClick={() => setSpot(null)} aria-label="Close">×</button>
             <h3>{spot.name}</h3>
-            <div className="where">{spot.area}</div>
-            <div className="timeLeft">{facts(spot) || "No details yet"}</div>
+            <p className="meta">{layer === "toilets" ? "Public toilet" : "Playground"} · {miles.toFixed(1)} mi{spot.area ? ` · ${spot.area}` : ""}</p>
+            {state && <p className={"plState" + (state.open === true ? " yes" : state.open === false ? " no" : "")}>{state.text}</p>}
+            {facts(spot) && <p className="plTags">{facts(spot).split(" · ").map(f => <span key={f}>{f}</span>)}</p>}
+            {spot.price && <p className="meta">Price: {spot.price}</p>}
             <div className="acts">
               <a className="save wide" href={`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`} target="_blank" rel="noopener noreferrer">Directions</a>
-              <button className="ghost" onClick={() => setSpot(null)}>Close</button>
+              <button type="button" className="web" onClick={share}>Share</button>
             </div>
+            <p className="plSrc">{layer === "toilets" ? `Toilet Map${spot.year ? ` · last updated ${spot.year}` : ""}` : "OpenStreetMap"}</p>
           </div>
-        </div>
-      )}
+        );
+      })()}
       {!layer && pick && (() => {
         const kind = kindOf(pick), [cb, ci, ca] = colorFor(kind, pick.category);
         const real = !!pick.imageUrl && !imgBad;

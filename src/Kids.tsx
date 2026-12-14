@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Carrot, ExternalLink, LocateFixed, MapPin, Navigation, Share2, ToyBrick, Landmark, CalendarDays } from "lucide-react";
+import { BookOpen, Carrot, ExternalLink, LocateFixed, MapPin, Navigation, Share2, ToyBrick, Landmark, CalendarDays, Globe } from "lucide-react";
 import { CITIES } from "./cities";
 import { KID_DEALS, addDays, comingAfter, dayName, onDay, ukDate, type KidDeal } from "./kids";
 import { fetchItems, navigate, trackOut, type Item, type useLocation } from "./lib";
@@ -30,7 +30,10 @@ function Deal({ d, near }: { d: KidDeal; near: string }) {
         <p>{d.deal}</p>
         <p className="kdNote">{d.note} <a href={d.url} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-terms")}>Terms<ExternalLink size={11} aria-hidden="true" /></a></p>
       </div>
-      <a className="kdGo" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.place} near ${near}`)}`} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-nearest")} aria-label={`Find the nearest ${d.place}`}><MapPin size={15} aria-hidden="true" />Nearest</a>
+      <div className="kdBtns">
+        <a className="kdGo web" href={d.site ?? new URL(d.url).origin + "/"} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-site")} aria-label={`${d.place} website`}><Globe size={15} aria-hidden="true" />Website</a>
+        <a className="kdGo" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.place} near ${near}`)}`} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-nearest")} aria-label={`Find the nearest ${d.place}`}><MapPin size={15} aria-hidden="true" />Nearest</a>
+      </div>
     </li>
   );
 }

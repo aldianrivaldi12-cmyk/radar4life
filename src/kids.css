@@ -12,7 +12,7 @@
 .kdDays button b{font-size:18px}
 .kdDays button.on{background:#0e1a2b;color:#fff}.kdDays button.on small{color:#c9d3e3}
 .kdList,.kdSoon{list-style:none;margin:0;padding:0;display:grid;gap:9px}
-.kdDeal{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:22px;padding:12px;box-shadow:0 1px 0 var(--line),0 12px 24px -20px rgba(15,27,45,.45)}
+.kdDeal{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--card);border-radius:22px;padding:12px;box-shadow:0 1px 0 var(--line),0 12px 24px -20px rgba(15,27,45,.45)}
 .kdPrice,.kdIcon{flex:none;width:52px;height:52px;border-radius:17px;display:grid;place-items:center;font-weight:800;font-size:16px;align-self:flex-start}
 .kdPrice.p-free{background:#d0f5e4;color:#0b5c3e}.kdPrice.p-low{background:#fff0bd;color:#5a4300}
 .kdIcon.k-mint{background:#d0f5e4;color:#0b5c3e}.kdIcon.k-sun{background:#fff0bd;color:#5a4300}.kdIcon.k-violet{background:#e6e0ff;color:#3b2a8f}.kdIcon.k-sky{background:#d6eaff;color:#124e8a}.kdIcon.k-rose{background:#ffdbe7;color:#8a1f45}
@@ -36,3 +36,7 @@
 .kdSmall{color:var(--muted);font-size:12.5px;text-align:center;margin:14px 6px 0}
 .kdSr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0;margin:-1px}
 @media (min-width:760px){.kdList,.kdSoon{grid-template-columns:1fr 1fr}}
+.kdBtns{flex-basis:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kdBtns .kdGo{justify-content:center;min-height:44px}
+.kdGo.web{background:#dbeafe;color:#1e4a99}
+@media(min-width:700px){.kdBtns{flex-basis:auto;grid-template-columns:auto auto}}

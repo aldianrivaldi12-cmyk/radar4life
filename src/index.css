@@ -2059,3 +2059,4 @@ html[data-theme="dark"] .jnTick{color:var(--signal)}
 .mhDoor{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer}
 .mhIcon{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;flex:none}
 .mhText{flex:1;display:flex;flex-direction:column;gap:2px}.mhText small{color:var(--muted);font-size:13px;line-height:1.4}
+.exNote{margin:4px 2px 0;font-size:11.5px;line-height:1.3;color:#24344d;background:rgba(255,255,255,.92);border-radius:999px;padding:5px 10px;width:max-content;max-width:100%}

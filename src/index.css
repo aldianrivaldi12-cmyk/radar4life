@@ -2086,3 +2086,14 @@ html[data-theme] .exSheet.place .acts>*{height:40px;display:inline-flex;align-it
 .exSheet.place .plList b{color:#0e1a2b;white-space:nowrap}
 .exSheet.place .plList span{color:#24344d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .exSheet.place .plList em{font-style:normal;font-weight:700;color:#0b7a4b}
+
+/* Calmer map: the map comes first */
+.exArea{position:static;transform:none;justify-self:center}
+.mapGo{justify-self:start;max-width:100%;border:0;border-radius:999px;background:#fff;color:var(--ink);font-size:14px;padding:9px 16px;box-shadow:0 6px 18px -6px rgba(14,26,43,.4);cursor:pointer}
+.mapDot{width:13px;height:13px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--c);box-shadow:0 1px 4px rgba(14,26,43,.4);cursor:pointer}
+.mapDot::after{content:"";position:absolute;inset:-9px}
+.exSheet .shut{position:absolute;right:10px;top:10px;width:30px;height:30px;border:0;border-radius:50%;background:#eef1f6;color:#24344d;font-size:19px;line-height:1;padding:0;cursor:pointer;z-index:2}
+.exSheet.item .exBody{padding-right:30px}
+.exSheet.peek{cursor:pointer}
+html[data-theme] .exSheet.item.peek img,.exSheet.peek .exKind,.exSheet.peek .where,.exSheet.peek .acts,.exSheet.peek .pnote,.exSheet.peek .trust,.exSheet.peek .plList,.exSheet.peek .plTags,.exSheet.peek .plSrc,.exSheet.place.peek .meta~.meta{display:none!important}
+.exSheet.peek h3{margin:0 34px 0 0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

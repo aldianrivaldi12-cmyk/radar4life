@@ -124,6 +124,18 @@ export async function geocode(env: Env, raw: string) {
   return out;
 }
 
+// "Winchester", "BN1" or "BN1 1AA" to a point on the map (postcodes.io: ONS and OS open data, no key).
+async function findPlace(q: string): Promise<{ name: string; lat: number; lng: number; zoom: number } | null> {
+  const pc = normPostcode(q), base = "https://api.postcodes.io";
+  const get = async (path: string) => { const r = await fetch(base + path); return r.ok ? ((await r.json()) as { result?: any }).result : null; };
+  if (/^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(pc)) { const x = await get(`/postcodes/${pc}`); return x ? { name: x.postcode, lat: x.latitude, lng: x.longitude, zoom: 15 } : null; }
+  if (/^[A-Z]{1,2}\d[A-Z\d]?$/.test(pc)) { const x = await get(`/outcodes/${pc}`); return x ? { name: x.outcode, lat: x.latitude, lng: x.longitude, zoom: 13 } : null; }
+  const list: any[] = (await get(`/places?q=${encodeURIComponent(q)}&limit=20`)) ?? [];
+  const size = ["City", "Town", "Suburban Area", "Village"], rank = (x: any) => { const i = size.indexOf(x.local_type); return (x.name_1?.toLowerCase() === q.toLowerCase() ? 0 : 10) + (i < 0 ? 9 : i); };
+  const x = list.sort((a, b) => rank(a) - rank(b))[0];
+  return x ? { name: x.name_1, lat: x.latitude, lng: x.longitude, zoom: x.local_type === "City" ? 12 : 13 } : null;
+}
+
 async function isAdmin(req: Request, env: Env) {
   const t = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!env.ADMIN_TOKEN || !t) return false;
@@ -691,6 +703,11 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const res = json({ times });
         if (!failed && Object.keys(times).length) { const c = new Response(JSON.stringify({ times }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400" } }); await caches.default.put(cacheKey, c); }
         return res;
+      }
+      if (p === "/api/place" && req.method === "GET") {
+        const q = (url.searchParams.get("q") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+        const place = q.length >= 2 ? await findPlace(q) : null;
+        return new Response(JSON.stringify({ place }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400" } });
       }
       if (p === "/api/geocode" && req.method === "GET") {
         const pc = url.searchParams.get("postcode") ?? "";

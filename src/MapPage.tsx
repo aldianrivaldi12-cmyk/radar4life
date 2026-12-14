@@ -38,6 +38,18 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [imgBad, setImgBad] = useState(false);
   const [dynBad, setDynBad] = useState(false);
   useEffect(() => { setImgBad(false); setDynBad(false); }, [pick?.id]);
+  const [peek, setPeek] = useState(false);
+  const [lost, setLost] = useState("");
+  const goPlace = async () => {
+    const want = q.trim(); if (want.length < 2) return;
+    try {
+      const { place } = await fetch(`/api/place?q=${encodeURIComponent(want)}`).then(r => r.json()) as { place: { lat: number; lng: number; zoom: number } | null };
+      if (!place) { setLost(want); return; }
+      (document.activeElement as HTMLElement | null)?.blur();
+      setQ(""); setPick(null); setSpot(null);
+      mapRef.current?.flyTo({ center: [place.lng, place.lat], zoom: place.zoom, duration: 900 });
+    } catch { setLost(want); }
+  };
   const pickRef = useRef<number | null>(null); pickRef.current = pick?.id ?? null;
   const itemsRef = useRef<Item[]>([]);
   const shown = useMemo(() => {
@@ -83,7 +95,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     return inView.map(i => ({ i, s: score(i, nowS, taste, lift) })).sort((a, b) => b.s - a.s).map(x => x.i)
       .filter(i => { const k = (i.placeName || i.title).toLowerCase(); if (seenPlace.has(k)) return false; seenPlace.add(k); return true; }).slice(0, 10);
   }, [shown, view]);
-  const choose = (i: Item) => { setPick(i); mapRef.current?.flyTo({ center: [i.lng, i.lat], zoom: Math.max(mapRef.current.getZoom(), 15), duration: 500 }); };
+  const choose = (i: Item) => { setPick(i); setPeek(false); mapRef.current?.flyTo({ center: [i.lng, i.lat], zoom: Math.max(mapRef.current.getZoom(), 15), duration: 500 }); };
   const surprise = () => { const pool = picks.slice(0, 8); if (pool.length) choose(pool[Math.floor(Math.random() * pool.length)]); };
 
   // Load what is in view (centre and radius of the visible area), merge with what was already loaded.
@@ -115,17 +127,26 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     let markers: maplibregl.Marker[] = [];
     const draw = () => {
       markers.forEach(m => m.remove()); markers = [];
-      const CELL = 52, cells = new Map<string, Pin[]>();
+      const zoom = map.getZoom(), CELL = zoom < 9 ? 96 : zoom < 12 ? 72 : 52, cells = new Map<string, Pin[]>();
       const lay = layerRef.current;
-      type Pin = { lat: number; lng: number; title: string; col: string; icon: PinIcon; on: boolean; open: () => void };
+      type Pin = { lat: number; lng: number; title: string; col: string; icon: PinIcon; on: boolean; quiet?: boolean; open: () => void };
       const pins: Pin[] = lay
-        ? spotsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.name, col: LAYER_COLOR[lay], icon: lay === "sport" ? BIT_ICON[needRef.current & ~FREE] ?? x.icon ?? "fitness" : lay, on: spotRef.current === x.id, open: () => setSpot(x) }))
-        : itemsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.title, col: colorFor(kindOf(x), x.category)[2], icon: pinFor(kindOf(x), x), on: pickRef.current === x.id, open: () => setPick(x) }));
+        ? spotsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.name, col: LAYER_COLOR[lay], icon: lay === "sport" ? BIT_ICON[needRef.current & ~FREE] ?? x.icon ?? "fitness" : lay, on: spotRef.current === x.id, open: () => { setSpot(x); setPeek(false); } }))
+        : itemsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.title, col: colorFor(kindOf(x), x.category)[2], icon: pinFor(kindOf(x), x), on: pickRef.current === x.id, quiet: ["Book swap", "Give box"].includes(kindOf(x)), open: () => { setPick(x); setPeek(false); } }));
+      const view = map.getBounds(), quiet = new Map<string, Pin>();
       for (const i of pins) {
+        if (!view.contains([i.lng, i.lat])) continue;
         const p = map.project([i.lng, i.lat]);
+        if (i.quiet && !i.on && zoom < 14) { quiet.set(`${Math.floor(p.x / 22)}:${Math.floor(p.y / 22)}`, i); continue; }
         const k = `${Math.floor(p.x / CELL)}:${Math.floor(p.y / CELL)}`;
         const c = cells.get(k); if (c) c.push(i); else cells.set(k, [i]);
       }
+      // Like Google Maps: the very common places are only small dots until you come closer. If nothing else is in view, they still show.
+      if (zoom >= 9 || !cells.size) quiet.forEach(i => {
+        const node = document.createElement("button"); node.type = "button"; node.className = "mapDot"; node.style.setProperty("--c", i.col); node.setAttribute("aria-label", i.title);
+        node.addEventListener("click", e => { e.stopPropagation(); i.open(); });
+        markers.push(new maplibregl.Marker({ element: node }).setLngLat([i.lng, i.lat]).addTo(map));
+      });
       cells.forEach(group => {
         const first = group[0], col = first.col;
         const node = document.createElement("button"); node.type = "button";
@@ -142,7 +163,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           }
           lat = first.lat; lng = first.lng;
         } else {
-          node.className = "mapClu"; node.style.setProperty("--c", col); node.textContent = String(group.length); node.setAttribute("aria-label", `${group.length} places here`);
+          node.className = "mapClu"; node.style.setProperty("--c", lay ? col : "#0b6b4f"); node.style.color = "#fff"; node.textContent = String(group.length); node.setAttribute("aria-label", `${group.length} places here`);
           node.addEventListener("click", e => {
             e.stopPropagation();
             const b = new maplibregl.LngLatBounds(); group.forEach(g => b.extend([g.lng, g.lat]));
@@ -160,6 +181,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     map.on("load", sync);
     map.on("moveend", () => { draw(); sync(); clearTimeout(t); t = setTimeout(load, 500); });
     map.on("dragstart", () => setMoved(true));
+    map.on("movestart", e => { if ((e as { originalEvent?: Event }).originalEvent) { setPeek(true); if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur(); } });
     map.on("click", () => { setPick(null); setSpot(null); });
     return () => { clearTimeout(t); markers.forEach(m => m.remove()); map.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,11 +195,12 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     <div className={"exMapWrap" + (!layer && !pick && picks.length ? " withRec" : "")}>
       <div ref={el} className="exMap" />
       <div className="exTop">
-        <div className="exSearch" role="search">
+        <form className="exSearch" role="search" onSubmit={e => { e.preventDefault(); void goPlace(); }}>
           <button type="button" className="exBack" onClick={() => navigate("/radar")} aria-label="Back to the list">List</button>
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search this map" aria-label="Search this map" enterKeyHint="search" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Town, postcode or place" aria-label="Search the map" enterKeyHint="go" />
           {q && <button type="button" className="exClear" onClick={() => setQ("")} aria-label="Clear search">×</button>}
-        </div>
+        </form>
+        {q.trim().length >= 2 && <button type="button" className="mapGo" onClick={goPlace}>{lost === q.trim() ? <>No town or postcode called “{q.trim()}”</> : <>Go to <b>{q.trim()}</b> ›</>}</button>}
         <div className="exChips" role="group" aria-label="Show on map">
           {tiles.size > 0 && <button className={"pill interest" + (layer === "toilets" ? " on" : "")} aria-pressed={layer === "toilets"} onClick={() => openLayer("toilets")}>Toilets</button>}
           <button className={"pill interest" + (layer === "sport" ? " on" : "")} aria-pressed={layer === "sport"} onClick={() => openLayer("sport")}>Sport</button>
@@ -195,9 +218,9 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             {([[FREE, "Free"], [SWIM, "Swimming"], [GYM, "Gym"], [BALL, "Racket and ball"], [PLAY, "Soft play"]] as const).map(([bit, l]) => <button key={bit} className={"pill" + (need & bit ? " on" : "")} aria-pressed={!!(need & bit)} onClick={() => { setNeed(bit === FREE ? need ^ FREE : (need & FREE) | (need & bit ? 0 : bit)); setSpot(null); }}>{l}</button>)}
           </div>
         )}
+        {moved && !busy && !layer && <button type="button" className="exArea" onClick={load}>Search this area</button>}
         {layer && <p className="exNote">{note || (layer === "sport" ? "OpenActive, CC BY 4.0. Check times before you go" : layer === "toilets" ? <>Data: <a href="https://www.toiletmap.org.uk/dataset" target="_blank" rel="noopener noreferrer">Toilet Map</a>, CC BY 4.0</> : "© OpenStreetMap contributors")}</p>}
       </div>
-      {moved && !busy && !layer && <button type="button" className="exArea" onClick={load}>Search this area</button>}
       <span className="exCount" aria-live="polite">{busy ? "Loading…" : `${count} on map`}</span>
       <button className="exLocate" aria-label="Back to my location" onClick={here}>◎</button>
       {!layer && !pick && picks.length > 0 && (
@@ -228,8 +251,8 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         };
         const next = (spot.sessions ?? []).filter(s => (!(need & ~FREE) || s.icon === BIT_ICON[need & ~FREE]) && (!(need & FREE) || s.price === 0));
         return (
-          <div className="exSheet place" role="dialog" aria-label={spot.name} style={{ "--ca": LAYER_COLOR[layer] } as React.CSSProperties}>
-            <button type="button" className="shut" onClick={() => setSpot(null)} aria-label="Close">×</button>
+          <div className={"exSheet place" + (peek ? " peek" : "")} onClick={() => setPeek(false)} role="dialog" aria-label={spot.name} style={{ "--ca": LAYER_COLOR[layer] } as React.CSSProperties}>
+            <button type="button" className="shut" onClick={e => { e.stopPropagation(); setSpot(null); }} aria-label="Close">×</button>
             <h3>{spot.name}</h3>
             <p className="meta">{layer === "sport" ? "Sport venue" : layer === "toilets" ? "Public toilet" : "Playground"} · {miles.toFixed(1)} mi{spot.area ? ` · ${spot.area}` : ""}</p>
             {state && <p className={"plState" + (state.open === true ? " yes" : state.open === false ? " no" : "")}>{state.text}</p>}
@@ -255,7 +278,8 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         const src = real ? pick.imageUrl! : art;
         const site = pick.website ?? (pick.sourceUrl && !/openstreetmap\.org/.test(pick.sourceUrl) ? pick.sourceUrl : null);
         return (
-        <div className="exSheet" role="dialog" aria-label={pick.title} style={{ "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
+        <div className={"exSheet item" + (peek ? " peek" : "")} onClick={() => setPeek(false)} role="dialog" aria-label={pick.title} style={{ "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
+          <button type="button" className="shut" onClick={e => { e.stopPropagation(); setPick(null); }} aria-label="Close">×</button>
           {src && <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => (real ? setImgBad(true) : setDynBad(true))} />}
           <div className="exBody">
             <span className="exKind">{kind}</span>
@@ -268,7 +292,6 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
                 ? <a className="web" href={site} target="_blank" rel="noopener noreferrer nofollow">Website</a>
                 : <a className="web" href={`https://www.google.com/search?q=${encodeURIComponent(`${pick.placeName ?? pick.title} ${pick.postcode ?? ""}`.trim())}`} target="_blank" rel="noopener noreferrer nofollow">Search online</a>}
               <button className={"save" + (saved.ids.includes(pick.id) ? " on" : "")} onClick={() => saved.toggle(pick.id)}>{saved.ids.includes(pick.id) ? "Saved" : "Save"}</button>
-              <button className="ghost" onClick={() => setPick(null)}>Close</button>
             </div>
             {src && <div className="pnote">{real ? (pick.imagePage?.endsWith("#nearby") ? "Photo taken nearby" : "Photo of this place") : "Illustration · not a photo of this place"}</div>}
             {real && pick.imagePage && <div className="trust"><a href={pick.imagePage} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></div>}

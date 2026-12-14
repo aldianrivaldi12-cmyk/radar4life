@@ -58,20 +58,20 @@ const ROWS: Row[] = [
   { title: "2 for £30 knitwear", brand: "New Look", kind: "deals", category: "fashion", label: "2 for £30", url: "https://www.newlook.com/uk/sale", checked: "2026-12-05", days: 7 },
   { title: "Up to 20% off paperbacks", brand: "Waterstones", kind: "deals", category: "shopping", label: "Up to 20% off", url: "https://www.waterstones.com/offers", checked: "2026-12-05", days: 7 },
   // Bills, travel, tickets and freebies (Muse sweep, read on each official page 5 Dec 2026). Prices and codes expire 7 days after the check; stable entitlements and free books after 14.
-  { title: "Warm Home Discount: £150 off electricity", brand: "GOV.UK", kind: "deals", category: "bills", label: "£150 off", url: "https://www.gov.uk/the-warm-home-discount-scheme", checked: "2026-12-05" },
-  { title: "Cold Weather Payment: £25 per cold week", brand: "GOV.UK", kind: "deals", category: "bills", label: "£25 per cold week", url: "https://www.gov.uk/cold-weather-payment", until: "2027-03-31", checked: "2026-12-05" },
-  { title: "Winter Fuel Payment: £100 to £300", brand: "GOV.UK", kind: "deals", category: "bills", label: "£100-£300", url: "https://www.gov.uk/winter-fuel-payment", checked: "2026-12-05" },
-  { title: "Council Tax Reduction: up to 100% off", brand: "GOV.UK", kind: "deals", category: "bills", label: "Up to 100% off", url: "https://www.gov.uk/apply-council-tax-reduction", checked: "2026-12-05" },
-  { title: "Help to Save: 50p bonus per £1 saved", brand: "GOV.UK", kind: "deals", category: "bills", label: "50p per £1 saved", url: "https://www.gov.uk/get-help-savings-low-income", checked: "2026-12-05" },
+  { title: "Warm Home Discount: £150 off electricity", brand: "GOV.UK", kind: "deals", category: "bills", label: "£150 off", url: "https://www.gov.uk/the-warm-home-discount-scheme", checked: "2026-12-14" },
+  { title: "Cold Weather Payment: £25 per cold week", brand: "GOV.UK", kind: "deals", category: "bills", label: "£25 per cold week", url: "https://www.gov.uk/cold-weather-payment", until: "2027-03-31", checked: "2026-12-14" },
+  { title: "Winter Fuel Payment: £100 to £300", brand: "GOV.UK", kind: "deals", category: "bills", label: "£100-£300", url: "https://www.gov.uk/winter-fuel-payment", checked: "2026-12-14" },
+  { title: "Council Tax Reduction: up to 100% off", brand: "GOV.UK", kind: "deals", category: "bills", label: "Up to 100% off", url: "https://www.gov.uk/apply-council-tax-reduction", checked: "2026-12-14" },
+  { title: "Help to Save: 50p bonus per £1 saved", brand: "GOV.UK", kind: "deals", category: "bills", label: "50p per £1 saved", url: "https://www.gov.uk/get-help-savings-low-income", checked: "2026-12-14" },
   { title: "Virgin Media social tariff broadband", brand: "Virgin Media", kind: "deals", category: "bills", label: "From £12.50/month", url: "https://www.virginmedia.com/broadband/low-income-families", checked: "2026-12-10", days: 14 },
   { title: "BT Home Essentials low-cost broadband", brand: "BT", kind: "deals", category: "bills", label: "From £16.50/month", url: "https://www.bt.com/broadband/home-essentials/", checked: "2026-12-10", days: 14 },
-  { title: "Free TV licence at 75 on Pension Credit", brand: "TV Licensing", kind: "free", category: "bills", label: "Free", url: "https://www.tvlicensing.co.uk/types-and-costs/discounts-concessions", checked: "2026-12-05" },
-  { title: "Save a third on train fares with a Railcard", brand: "Railcard", kind: "deals", category: "travel", label: "1/3 off rail fares", url: "https://www.railcard.co.uk/", checked: "2026-12-05" },
-  { title: "Save a third on coach fares with a Coachcard", brand: "National Express", kind: "deals", category: "travel", label: "1/3 off coach fares", url: "https://www.nationalexpress.com/en/offers", checked: "2026-12-05" },
+  { title: "Free TV licence at 75 on Pension Credit", brand: "TV Licensing", kind: "free", category: "bills", label: "Free", url: "https://www.tvlicensing.co.uk/types-and-costs/discounts-concessions", checked: "2026-12-14" },
+  { title: "Save a third on train fares with a Railcard", brand: "Railcard", kind: "deals", category: "travel", label: "1/3 off rail fares", url: "https://www.railcard.co.uk/", checked: "2026-12-14" },
+  { title: "Save a third on coach fares with a Coachcard", brand: "National Express", kind: "deals", category: "travel", label: "1/3 off coach fares", url: "https://www.nationalexpress.com/en/offers", checked: "2026-12-14" },
   { title: "London to Paris or Amsterdam from £39", brand: "Eurostar", kind: "deals", category: "travel", label: "From £39", url: "https://www.eurostar.com/uk-en", checked: "2026-12-05", days: 7 },
   { title: "10 percent off FlixBus coach trips", brand: "FlixBus", kind: "coupons", category: "travel", label: "FLIX10", url: "https://www.thetrainline.com/bus-companies/flixbus", until: "2026-12-22", checked: "2026-12-05", days: 7 },
   { title: "Unlimited bus and tram rides for £1.85", brand: "TfL", kind: "deals", category: "travel", label: "Unlimited rides in 1 hour", url: "https://tfl.gov.uk/fares/find-fares/bus-and-tram-fares", checked: "2026-12-05", days: 7 },
-  { title: "Save a third on rail fares in a group", brand: "National Rail", kind: "deals", category: "travel", label: "1/3 off groups of 3-9", url: "https://www.nationalrail.co.uk/tickets-railcards-and-offers/saving-money/group-travel/", checked: "2026-12-05" },
+  { title: "Save up to a third on off-peak group rail fares", brand: "National Rail", kind: "deals", category: "travel", label: "Up to 1/3 off, 3-9 adults", url: "https://www.nationalrail.co.uk/tickets-railcards-and-offers/saving-money/group-travel/", checked: "2026-12-14" },
   { title: "Save 45% booking LNER trains ahead", brand: "LNER", kind: "deals", category: "travel", label: "Save 45% booking ahead", url: "https://www.lner.co.uk/", checked: "2026-12-05", days: 7 },
   { title: "Kids travel for £1 return in Scotland", brand: "ScotRail", kind: "deals", category: "travel", label: "Kids £1 return", url: "https://www.scotrail.co.uk/blog/how-save-your-train-travel-scotland", checked: "2026-12-05", days: 7 },
   { title: "Under-30s tickets for £20 at the Hall", brand: "Royal Albert Hall", kind: "deals", category: "tickets", label: "£20 tickets under 30s", url: "https://www.royalalberthall.com/visit/general-information/under-30s-ticket-offers", checked: "2026-12-05", days: 7 },
@@ -81,15 +81,15 @@ const ROWS: Row[] = [
   { title: "Ten percent off carol concert group bookings", brand: "Royal Albert Hall", kind: "deals", category: "tickets", label: "10% off groups of 10+", url: "https://www.royalalberthall.com/tickets/events/2026/carols-at-the-royal-albert-hall", checked: "2026-12-05", days: 7 },
   { title: "Wicked weekday seats save £20 each", brand: "ATG Tickets", kind: "deals", category: "tickets", label: "Save £20 per ticket", url: "https://www.atgtickets.com/offers/latest-deals/", until: "2026-12-14", checked: "2026-12-05", days: 7 },
   { title: "Friday Rush theatre tickets for £10", brand: "National Theatre", kind: "deals", category: "tickets", label: "£10 tickets Fridays 1pm", url: "https://www.nationaltheatre.org.uk/fridayrush", checked: "2026-12-05", days: 7 },
-  { title: "Two-for-one entry for English Heritage members", brand: "English Heritage", kind: "deals", category: "tickets", label: "2 for 1 entry", url: "https://www.english-heritage.org.uk/members-area/partner-attractions/midlands/", until: "2027-03-16", checked: "2026-12-05" },
+  { title: "English Heritage members: discounts at partner attractions", brand: "English Heritage", kind: "deals", category: "tickets", label: "Member discounts", url: "https://www.english-heritage.org.uk/members-area/partner-attractions/midlands/", until: "2027-03-16", checked: "2026-12-14" },
   { title: "Free Gloup sample sachets in 3 flavours", brand: "Gloup", kind: "free", category: "freebies", label: "Free sample pack", url: "https://gloup.shop/samples/", checked: "2026-12-05", days: 7 },
   { title: "Free 2kg puppy food plus 4kg adult food", brand: "Burns", kind: "free", category: "freebies", label: "Free food and £5 delivery", url: "https://burnspet.co.uk/pages/join-our-puppy-club", checked: "2026-12-05", days: 7 },
-  { title: "Free public domain audiobooks over 21000 titles", brand: "LibriVox", kind: "free", category: "freebies", label: "Free audiobooks", url: "https://librivox.org/", checked: "2026-12-05" },
-  { title: "Nearly 80000 free classic eBooks to keep", brand: "Project Gutenberg", kind: "free", category: "freebies", label: "Free eBooks", url: "https://www.gutenberg.org/", checked: "2026-12-05" },
-  { title: "Over 600 free audio stories for kids", brand: "Storynory", kind: "free", category: "freebies", label: "Free audio stories", url: "https://www.storynory.com/", checked: "2026-12-05" },
-  { title: "Beautifully typeset free classic eBooks", brand: "Standard Ebooks", kind: "free", category: "freebies", label: "Free eBooks", url: "https://standardebooks.org/", checked: "2026-12-05" },
-  { title: "Free audiobooks and eBooks with no sign-up", brand: "Digitalbook", kind: "free", category: "freebies", label: "Free books no sign-up", url: "https://www.digitalbook.io/", checked: "2026-12-05" },
-  { title: "Pick up to 6 free fabric swatches", brand: "Sofa.com", kind: "free", category: "freebies", label: "6 free swatches", url: "https://www.sofa.com/gb/free-samples", checked: "2026-12-05" },
+  { title: "Free public domain audiobooks over 21000 titles", brand: "LibriVox", kind: "free", category: "freebies", label: "Free audiobooks", url: "https://librivox.org/", checked: "2026-12-14" },
+  { title: "Nearly 80000 free classic eBooks to keep", brand: "Project Gutenberg", kind: "free", category: "freebies", label: "Free eBooks", url: "https://www.gutenberg.org/", checked: "2026-12-14" },
+  { title: "Over 600 free audio stories for kids", brand: "Storynory", kind: "free", category: "freebies", label: "Free audio stories", url: "https://www.storynory.com/", checked: "2026-12-14" },
+  { title: "Beautifully typeset free classic eBooks", brand: "Standard Ebooks", kind: "free", category: "freebies", label: "Free eBooks", url: "https://standardebooks.org/", checked: "2026-12-14" },
+  { title: "Free audiobooks and eBooks with no sign-up", brand: "Digitalbook", kind: "free", category: "freebies", label: "Free books no sign-up", url: "https://www.digitalbook.io/", checked: "2026-12-14" },
+  { title: "Pick up to 6 free fabric swatches", brand: "Sofa.com", kind: "free", category: "freebies", label: "6 free swatches", url: "https://www.sofa.com/gb/free-samples", checked: "2026-12-14" },
   // Student and youth discounts (Muse sweep 7 Dec 2026, read on each brand's own page). Each needs student or age proof; the card says so. Free trials and anything needing a login were left out.
   { title: "20% off selected food and drink for students (not Tuesdays)", brand: "Starbucks", kind: "deals", category: "food", label: "20% off", url: "https://www.starbucks.co.uk/unidays", checked: "2026-12-07" },
   { title: "Tall hot drink £2 or iced £2.50 on Tuesdays for students", brand: "Starbucks", kind: "deals", category: "food", label: "£2 hot, £2.50 iced", url: "https://www.starbucks.co.uk/unidays", checked: "2026-12-07" },
@@ -170,7 +170,6 @@ const ROWS: Row[] = [
   { title: "Winter Sale up to 60% off", brand: "Mountain Warehouse", kind: "deals", category: "shopping", label: "Up to 60% off", url: "https://www.mountainwarehouse.com/clearance/", checked: "2026-12-10" },
   { title: "Save 40% on the Casetta Hooded Litter Tray", brand: "Pets at Home", kind: "deals", category: "shopping", label: "Save 40%", url: "https://www.petsathome.com/shop/en/pets/offers", checked: "2026-12-10" },
   { title: "3 for £7.50 fiction books", brand: "The Works", kind: "deals", category: "shopping", label: "3 for £7.50", url: "https://www.theworks.co.uk/c/offers/multibuys/3-for-7-50-fiction-books", checked: "2026-12-10" },
-  { title: "15% off Bespoke bathroom installation (spend £3,000+)", brand: "Wickes", kind: "deals", category: "home", label: "15% off fitting", url: "https://www.wickes.co.uk/bathroom/sale", until: "2026-12-22", checked: "2026-12-10" },
   { title: "10% student discount", brand: "Ryman", kind: "coupons", category: "shopping", label: "10% off for students", url: "https://www.ryman.co.uk/student-discount", checked: "2026-12-10" },
   { title: "10% student discount in store (show student ID)", brand: "Robert Dyas", kind: "coupons", category: "home", label: "10% off for students", url: "https://www.robertdyas.co.uk/student-discount", checked: "2026-12-10" },
   { title: "Free gifts worth up to £495 with a mattress", brand: "Emma", kind: "free", category: "home", label: "Free gifts up to £495", url: "https://www.emma-sleep.co.uk/sale/", checked: "2026-12-10" },
@@ -181,7 +180,7 @@ const ROWS: Row[] = [
   { title: "60% off your first box plus 20% off two months", brand: "Gousto", kind: "deals", category: "food", label: "60% off 1st box", url: "https://cook.gousto.co.uk/food-box/", checked: "2026-12-10" },
   { title: "£3 trial box with 4 recipe kits", brand: "SimplyCook", kind: "deals", category: "food", label: "£3 trial box", url: "https://www.simplycook.com/landing", checked: "2026-12-10" },
   { title: "50% off your first fruit and veg box", brand: "Oddbox", kind: "deals", category: "food", label: "50% off 1st box", url: "https://www.oddbox.co.uk/rescue-mission-50", checked: "2026-12-10" },
-  { title: "40% off when you buy 5 or more cards (code 40OFF5)", brand: "Moonpig", kind: "coupons", category: "shopping", label: "40% off, 40OFF5", url: "https://www.moonpig.com/uk/personalised-cards/all/", until: "2026-12-22", checked: "2026-12-10" },
+  { title: "30% off when you buy 2 or more standard cards (code 30OFF2)", brand: "Moonpig", kind: "coupons", category: "shopping", label: "30% off 2+ cards", url: "https://www.moonpig.com/uk/personalised-cards/all/", until: "2026-12-22", checked: "2026-12-14", days: 7 },
   { title: "Festive Sale 15% off almost everything", brand: "Papier", kind: "deals", category: "shopping", label: "15% off", url: "https://www.papier.com/promotions/", until: "2026-12-16", checked: "2026-12-10" },
   { title: "50% off sale", brand: "Not On The High Street", kind: "clearance", category: "shopping", label: "Half price", url: "https://www.notonthehighstreet.com/sale/50-off-sale", checked: "2026-12-10" },
   { title: "Up to 28% off coffee subscription plus a free Christmas tin", brand: "Grind", kind: "deals", category: "food", label: "Up to 28% off", url: "https://grind.co.uk/pages/grind-discounts", checked: "2026-12-10" },
@@ -292,11 +291,14 @@ const ROWS: Row[] = [
 const DAY = 86400;
 const ymd = (s: string, endOfDay = false) => Math.floor(Date.parse(s + "T00:00:00Z") / 1000) + (endOfDay ? DAY - 1 : 0);
 
+// Standing offers checked from this date stay live for 21 days. Older checks keep their original, shorter life.
+const LONG_FROM = "2026-12-14";
+
 export function onlineOffers(nowSec: number): Candidate[] {
   const out: Candidate[] = [];
   for (const r of ROWS) {
     const checked = ymd(r.checked);
-    const end = Math.min(checked + (r.days ?? 14) * DAY, r.until ? ymd(r.until, true) : Infinity);
+    const end = Math.min(checked + (r.days ?? (r.checked >= LONG_FROM ? 21 : 14)) * DAY, r.until ? ymd(r.until, true) : Infinity);
     if (end <= nowSec) continue;
     out.push({
       extId: `curated:${r.brand}:${r.title}`.slice(0, 190),
@@ -401,7 +403,7 @@ export function localOffers(nowSec: number): Candidate[] {
   const out: Candidate[] = [];
   for (const r of LOCAL) {
     const checked = ymd(r.checked);
-    const end = Math.min(checked + 7 * DAY, r.until ? ymd(r.until, true) : Infinity);
+    const end = Math.min(checked + (r.kind === "free" && r.checked >= LONG_FROM ? 21 : 7) * DAY, r.until ? ymd(r.until, true) : Infinity);
     if (end <= nowSec) continue;
     out.push({
       extId: `curated-local:${r.place}:${r.title}`.slice(0, 190),
@@ -413,4 +415,4 @@ export function localOffers(nowSec: number): Candidate[] {
 }
 
 // Offers removed from the lists above after a re-check. The cleanup deletes any copy that is still live in the database.
-export const RETIRED = ["curated-local:Sadler's Wells:Free Barclays Dance Pass for 16-30s: £10 tickets", "curated:Deliveroo:10% off for students, max £5 per order (code STUDENT10)", "curated:Deliveroo:20% off Bills for students, automatic", "curated:Too Good To Go:Surprise Bag of food that would be thrown away, often £2.99", "curated-local:Eden Project:Under-5s go free (pre-book a free ticket)", "curated-local:Zizzi Brighton:Zizzi Brighton 2-Course Lunch Menu £15.95"];
+export const RETIRED = ["curated:National Rail:Save a third on rail fares in a group", "curated:English Heritage:Two-for-one entry for English Heritage members", "curated:Wickes:15% off Bespoke bathroom installation (spend £3,000+)", "curated:Moonpig:40% off when you buy 5 or more cards (code 40OFF5)", "curated-local:Sadler's Wells:Free Barclays Dance Pass for 16-30s: £10 tickets", "curated:Deliveroo:10% off for students, max £5 per order (code STUDENT10)", "curated:Deliveroo:20% off Bills for students, automatic", "curated:Too Good To Go:Surprise Bag of food that would be thrown away, often £2.99", "curated-local:Eden Project:Under-5s go free (pre-book a free ticket)", "curated-local:Zizzi Brighton:Zizzi Brighton 2-Course Lunch Menu £15.95"];

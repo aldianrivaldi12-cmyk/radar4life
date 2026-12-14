@@ -168,7 +168,7 @@ async function sourceScores(env: Env) {
 }
 
 // Only reads rows inside the search box, so it stays fast with UK-wide data.
-async function liveItems(env: Env, box?: Box, ids?: number[], online = false) {
+async function liveItems(env: Env, box?: Box, ids?: number[], online = false, type = "", cats: string[] = []) {
   const t = now();
   let sql = `SELECT i.*, (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) AS report_count, (SELECT COUNT(*) FROM confirms c WHERE c.item_id=i.id) AS confirmed, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='works') AS worked, (SELECT COUNT(*) FROM votes v WHERE v.item_id=i.id AND v.result='failed') AS failed, (SELECT COUNT(*) FROM heat h WHERE h.item_id=i.id AND h.v=1) AS hot, (SELECT COUNT(*) FROM heat h WHERE h.item_id=i.id AND h.v=-1) AS cold FROM items i WHERE i.hidden=0 AND i.end_at>? AND (i.start_at<=? OR (i.type='events' AND i.start_at<=?))`;
   const args: unknown[] = [t, t, t + 7 * 86400];
@@ -176,6 +176,9 @@ async function liveItems(env: Env, box?: Box, ids?: number[], online = false) {
   else if (online) { sql += ` AND i.online=1`; }
   else if (box) { sql += ` AND i.lat BETWEEN ? AND ? AND i.lng BETWEEN ? AND ?`; args.push(box.minLat, box.maxLat, box.minLng, box.maxLng); }
   if (!ids?.length && !online && !box) sql += ` AND i.online=0`;
+  // Filter before the limit, so a rare kind far down the list is still found on a wide search.
+  if (type) { sql += ` AND i.type=?`; args.push(type); }
+  if (cats.length) { sql += ` AND i.category IN (${cats.map(() => "?").join(",")})`; args.push(...cats); }
   sql += ` ORDER BY i.end_at ASC LIMIT ${online ? 300 : 500}`;
   const rows = (await env.DB.prepare(sql).bind(...args).all<Row>()).results;
   const live = rows.filter(r => r.report_count < AUTO_HIDE_REPORTS);
@@ -518,7 +521,8 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           return json({ items: live.map(x => dto(x, undefined, undefined, score)) });
         }
         if (url.searchParams.has("ids") && !ids.length) return json({ items: [] }); // "ids=0": nothing saved, not "everything nearby"
-        const { live, score } = await liveItems(env, box, ids);
+        const type = url.searchParams.get("type") ?? "", cats = (url.searchParams.get("cats") ?? "").split(",").filter(c => CATS.includes(c)).slice(0, 8);
+        const { live, score } = await liveItems(env, box, ids, false, TYPES.includes(type) ? type : "", cats);
         let out = live.map(x => dto(x, hasLoc ? lat : undefined, hasLoc ? lng : undefined, score));
         if (!ids.length && hasLoc) out = out.filter(i => (i.distanceMiles ?? 0) <= r);
         // The same session repeated through the day (a swim every hour) is one card: keep the soonest slot and count the rest.

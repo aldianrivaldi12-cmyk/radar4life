@@ -1,7 +1,8 @@
 // Extra map layers: public toilets (static tiles built by scripts/toilets.py) and playgrounds (the Kids page's /api/kids).
+import type { Station } from "./Fuel";
 import { pinFor, type PinIcon } from "./mapPins";
 export type Layer = "fuel" | "sport" | "toilets" | "playgrounds";
-export type Spot = { id: string; lat: number; lng: number; name: string; area: string; flags: number; hours?: string; price?: string; year?: string; label?: string; icon?: PinIcon; url?: string; sessions?: Session[] };
+export type Spot = { id: string; lat: number; lng: number; name: string; area: string; flags: number; hours?: string; price?: string; year?: string; label?: string; station?: Station; icon?: PinIcon; url?: string; sessions?: Session[] };
 export type Session = { title: string; start: number; price: number; icon: PinIcon };
 export const SWIM = 16, GYM = 32, BALL = 64, PLAY = 128;
 const ACTIVITY: Partial<Record<PinIcon, number>> = { swim: SWIM, fitness: GYM, sport: BALL, play: PLAY };
@@ -67,9 +68,8 @@ export function milesBetween(a: { lat: number; lng: number }, b: { lat: number; 
 export async function fuelAt(lat: number, lng: number, kind: "e10" | "b7", radius: number): Promise<Spot[]> {
   const r = await fetch(`/api/fuel?lat=${lat.toFixed(4)}&lng=${lng.toFixed(4)}&fuel=${kind}&radius=${radius.toFixed(0)}`);
   if (!r.ok) throw new Error(String(r.status));
-  const j = await r.json() as { stations?: { id: string; name: string; brand: string; postcode: string; lat: number; lng: number; pence: number; updatedAt: number | null }[] };
-  return (j.stations ?? []).map(s => ({ id: `f${kind}${s.id}`, lat: s.lat, lng: s.lng, name: s.name || s.brand || "Petrol station", area: s.postcode, flags: 0, label: `${s.pence.toFixed(1)}p`,
-    price: `${s.pence.toFixed(1)}p a litre, ${kind === "e10" ? "unleaded" : "diesel"}${s.updatedAt ? ` (updated ${when(s.updatedAt).toLowerCase()})` : ""}` }));
+  const j = await r.json() as { stations?: Station[] };
+  return (j.stations ?? []).map(s => ({ id: `f${kind}${s.id}`, lat: s.lat, lng: s.lng, name: s.name || s.brand || "Petrol station", area: s.postcode, flags: 0, label: `${s.pence.toFixed(1)}p`, station: s }));
 }
 
 type Venue = [number, number, string, string, string, [string, number, number][]];

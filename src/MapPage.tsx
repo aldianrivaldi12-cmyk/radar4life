@@ -6,6 +6,7 @@ import { daypart, getTaste, score, why } from "./smart";
 import { ACCESSIBLE, BABY, BALL, BIT_ICON, FREE, GYM, LAYER_COLOR, PLAY, SWIM, fuelAt, sportIn, when, facts, milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, type Layer, type Spot } from "./mapLayers";
 import { pinFor, pinSvg, type PinIcon } from "./mapPins";
 import { colorFor, kindOf } from "./topics";
+import { FuelCard, brandLook } from "./Fuel";
 
 const TYPES: [string, string][] = [["", "All"], ["free", "Free"], ["events", "Events"], ["deals", "Deals"], ];
 // Ideas by interest, like the category buttons on Google Maps. Each one is a group of our own categories.
@@ -190,7 +191,8 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         onView.forEach(s => {
           const p = map.project([s.lng, s.lat]), room = !placed.some(o => Math.abs(o.x - p.x) < 66 && Math.abs(o.y - p.y) < 36);
           const node = document.createElement("button"); node.type = "button"; node.setAttribute("aria-label", `${s.name} ${s.label}`);
-          if (room || s.id === spotRef.current) { placed.push(p); node.className = "mapPrice" + (s.label === onView[0].label ? " cheap" : "") + (s.id === spotRef.current ? " on" : ""); node.textContent = s.label ?? ""; }
+          const look = brandLook(s.station?.brand ?? "", s.name), mark = document.createElement("i"); mark.textContent = look.text; Object.assign(mark.style, look.style);
+          if (room || s.id === spotRef.current) { placed.push(p); node.className = "mapPrice" + (s.label === onView[0].label ? " cheap" : "") + (s.id === spotRef.current ? " on" : ""); node.append(mark, s.label ?? ""); }
           else { node.className = "mapDot"; node.style.setProperty("--c", "#64748b"); }
           node.addEventListener("click", e => { e.stopPropagation(); setSpot(s); setPeek(false); });
           markers.push(new maplibregl.Marker({ element: node, anchor: node.className === "mapDot" ? "center" : "bottom" }).setLngLat([s.lng, s.lat]).addTo(map));
@@ -257,6 +259,8 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   // Count only what is on screen, so the number always matches the pins.
   const onScreen = (p: { lat: number; lng: number }) => !view || (p.lat >= view[0] && p.lat <= view[1] && p.lng >= view[2] && p.lng <= view[3]);
   const count = (layer ? spotsRef.current : shown).filter(onScreen).length;
+  const prices = layer === "fuel" ? spots.filter(onScreen).map(x => x.station?.pence ?? Infinity) : [];
+  const lowest = prices.length ? Math.min(...prices) : undefined;
   const here = () => mapRef.current?.flyTo({ center: [geo.loc.lng, geo.loc.lat], zoom: 14, duration: 600 });
   return (
     <div className={"exMapWrap" + (!layer && !pick && picks.length ? " withRec" : "")}>
@@ -314,7 +318,14 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           </div>
         </div>
       )}
-      {layer && spot && (() => {
+      {layer === "fuel" && spot?.station && (
+        <div className={"mapFuel" + (peek ? " peek" : "")} onClick={() => setPeek(false)} role="dialog" aria-label={spot.name}>
+          <button type="button" className="shut" onClick={e => { e.stopPropagation(); setSpot(null); }} aria-label="Close">×</button>
+          <FuelCard key={spot.id} s={{ ...spot.station, miles: Math.round(milesBetween(geo.loc, spot) * 10) / 10 }} fuel={fuel} now={now} cheapest={lowest}
+            best={spot.station.pence === lowest ? "Cheapest on screen" : undefined} />
+        </div>
+      )}
+      {layer && layer !== "fuel" && spot && (() => {
         const state = layer === "toilets" ? openState(spot.hours) : null;
         const miles = milesBetween(geo.loc, spot);
         const share = () => {
@@ -327,18 +338,18 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           <div className={"exSheet place" + (peek ? " peek" : "")} onClick={() => setPeek(false)} role="dialog" aria-label={spot.name} style={{ "--ca": LAYER_COLOR[layer] } as React.CSSProperties}>
             <button type="button" className="shut" onClick={e => { e.stopPropagation(); setSpot(null); }} aria-label="Close">×</button>
             <h3>{spot.name}</h3>
-            <p className="meta">{layer === "fuel" ? "Petrol station" : layer === "sport" ? "Sport venue" : layer === "toilets" ? "Public toilet" : "Playground"} · {miles.toFixed(1)} mi{spot.area ? ` · ${spot.area}` : ""}</p>
+            <p className="meta">{layer === "sport" ? "Sport venue" : layer === "toilets" ? "Public toilet" : "Playground"} · {miles.toFixed(1)} mi{spot.area ? ` · ${spot.area}` : ""}</p>
             {state && <p className={"plState" + (state.open === true ? " yes" : state.open === false ? " no" : "")}>{state.text}</p>}
             {layer === "sport" && <ul className="plList">{next.slice(0, 3).map(s => <li key={s.title + s.start}><b>{when(s.start)}</b><span>{s.title}</span><em>{s.price ? `£${s.price.toFixed(2)}` : "Free"}</em></li>)}</ul>}
             {layer === "sport" && next.length > 3 && <p className="meta">+{next.length - 3} more in the next few days</p>}
             {layer !== "sport" && facts(spot) && <p className="plTags">{facts(spot).split(" · ").map(f => <span key={f}>{f}</span>)}</p>}
-            {spot.price && <p className="meta">{layer === "fuel" ? "" : "Price: "}{spot.price}</p>}
+            {spot.price && <p className="meta">Price: {spot.price}</p>}
             <div className="acts">
               <a className="save wide" href={`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`} target="_blank" rel="noopener noreferrer">Directions</a>
               {spot.url && <a className="web" href={spot.url} target="_blank" rel="noopener noreferrer nofollow">Book or info</a>}
               <button type="button" className="web" onClick={share}>Share</button>
             </div>
-            <p className="plSrc">{layer === "fuel" ? "UK Fuel Finder · Open Government Licence v3.0" : layer === "sport" ? "OpenActive open data · CC BY 4.0" : layer === "toilets" ? `Toilet Map${spot.year ? ` · last updated ${spot.year}` : ""}` : "OpenStreetMap"}</p>
+            <p className="plSrc">{layer === "sport" ? "OpenActive open data · CC BY 4.0" : layer === "toilets" ? `Toilet Map${spot.year ? ` · last updated ${spot.year}` : ""}` : "OpenStreetMap"}</p>
           </div>
         );
       })()}

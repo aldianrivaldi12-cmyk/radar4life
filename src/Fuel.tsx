@@ -4,17 +4,50 @@ import { formatAgo, useNow, type useLocation } from "./lib";
 import { RollNum } from "./live";
 import { PageHead } from "./PageHead";
 
-type Station = { id: string; name: string; brand: string; postcode: string; city: string; lat: number; lng: number; pence: number; updatedAt: number | null; miles: number; motorway: boolean; supermarket: boolean };
+export type Station = { id: string; name: string; brand: string; postcode: string; city: string; lat: number; lng: number; pence: number; updatedAt: number | null; miles: number; motorway: boolean; supermarket: boolean };
 type Res = { enabled: boolean; loading?: boolean; label?: string; count?: number; average?: number | null; stations: Station[] };
 type Geo = ReturnType<typeof useLocation>;
 
-// A neutral badge, not a logo: the brand's initials on a colour that is always the same for that brand. Official logos are trademarks and would suggest the brand is a partner.
+// Not the logo (logos are trademarks): the brand's initials in the colours people know it by.
+const BRANDS: [RegExp, string, string, string, string?][] = [ // match, initials, background, text, ring
+  [/^esso/, "ES", "#fff", "#ee1c2e", "#003a8c"], [/^bp/, "BP", "#009639", "#ffd903"], [/^shell/, "SH", "#ffcd00", "#da291c"], [/^jet\b/, "JET", "#f7c801", "#244c8f"],
+  [/^texaco/, "TX", "#111", "#fff", "#e21737"], [/^valero/, "VA", "#006c87", "#ffb900"], [/^gulf/, "GU", "#f36f21", "#002d72"], [/^tesco/, "TE", "#00539f", "#fff", "#ee1c2e"],
+  [/^sainsbury/, "SB", "#f06c00", "#fff"], [/^morrisons/, "MO", "#00563f", "#ffd100"], [/^asda/, "AS", "#68a51c", "#fff"], [/co-?op/, "CO", "#00a0d6", "#fff"], [/^circle k/, "CK", "#da291c", "#fff"],
+];
 const badgeText = (b: string) => { const w = b.replace(/[^A-Za-z0-9' ]/g, " ").trim().split(/\s+/).filter(Boolean); if (!w.length) return ""; return (w.length === 1 ? (w[0].length <= 3 ? w[0] : w[0].slice(0, 2)) : w[0][0] + w[1][0]).toUpperCase(); };
+export function brandLook(brand: string, name: string): { text: string; style: { background: string; color: string; borderColor: string } } {
+  const label = (brand || name.split(" ")[0] || "").trim(), low = label.toLowerCase();
+  const hit = BRANDS.find(b => b[0].test(low));
+  if (hit) return { text: hit[1], style: { background: hit[2], color: hit[3], borderColor: hit[4] ?? hit[2] } };
+  let h = 0; for (const c of low) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return { text: badgeText(label), style: { background: `hsl(${h} 48% 36%)`, color: "#fff", borderColor: `hsl(${h} 48% 36%)` } };
+}
 function Badge({ brand, name }: { brand: string; name: string }) {
-  const label = (brand || name.split(" ")[0] || "").trim();
-  const t = badgeText(label);
-  let h = 0; for (const c of label.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return <span className="fuelBadge" style={{ background: `hsl(${h} 48% 36%)` }} aria-hidden="true">{t || <FuelIcon size={20} />}</span>;
+  const b = brandLook(brand, name);
+  return <span className="fuelBadge" style={b.style} aria-hidden="true">{b.text || <FuelIcon size={20} />}</span>;
+}
+
+// One card for the Fuel page and the map, so a station looks the same in both places.
+export function FuelCard({ s, fuel, now, cheapest, best, n = 0 }: { s: Station; fuel: "e10" | "b7"; now: number; cheapest?: number; best?: string; n?: number }) {
+  const name = s.brand && !s.name.toLowerCase().includes(s.brand.toLowerCase()) ? `${s.brand} ${s.name}` : s.name;
+  return (
+    <article className={"fuelCard" + (best ? " fcFirst" : "")} style={{ "--n": n } as React.CSSProperties}>
+      <div className="fcMain">
+        <div className="fcTop">
+          <span className="fcTag"><FuelIcon size={13} aria-hidden="true" />{s.motorway ? "Motorway" : s.supermarket ? "Supermarket" : "Forecourt"}</span>
+          {best && <span className="fcBest">{best}</span>}
+        </div>
+        <h3><Badge brand={s.brand} name={s.name} /> {name}</h3>
+        <div className="fcWhere">{s.postcode}{s.city ? `, ${s.city}` : ""} · {s.miles} mi · updated {s.updatedAt ? formatAgo(s.updatedAt, now) : "recently"}</div>
+      </div>
+      <div className="fcLed" aria-label={`${s.pence.toFixed(1)} pence per litre`}>
+        <small>{fuel === "e10" ? "E10 petrol" : "B7 diesel"}</small>
+        <b><RollNum value={s.pence} /></b>
+        <small>{best || cheapest === undefined ? "pence / litre" : `+${(s.pence - cheapest).toFixed(1)}p`}</small>
+      </div>
+      <a className="fcGo" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`}><Navigation size={15} aria-hidden="true" /> Directions</a>
+    </article>
+  );
 }
 
 export function FuelPage({ geo }: { geo: Geo }) {
@@ -53,26 +86,7 @@ export function FuelPage({ geo }: { geo: Geo }) {
       {res?.enabled && res.loading && <div className="panel"><b>First load in progress</b><p className="sub" style={{ margin: "4px 0 0" }}>The national price list is being downloaded. Check back in a little while.</p></div>}
       {res?.enabled && !res.loading && list.length === 0 && <div className="panel"><b>No prices within {radius} miles</b><p className="sub" style={{ margin: "4px 0 0" }}>Try a wider distance.</p></div>}
       <div className="cardGrid">
-      {list.map((s, i) => {
-        const name = s.brand && !s.name.toLowerCase().includes(s.brand.toLowerCase()) ? `${s.brand} ${s.name}` : s.name;
-        return (
-        <article className={"fuelCard" + (i === 0 ? " fcFirst" : "")} key={s.id} style={{ "--n": i } as React.CSSProperties}>
-          <div className="fcMain">
-            <div className="fcTop">
-              <span className="fcTag"><FuelIcon size={13} aria-hidden="true" />{s.motorway ? "Motorway" : s.supermarket ? "Supermarket" : "Forecourt"}</span>
-              {i === 0 && <span className="fcBest">Cheapest nearby</span>}
-            </div>
-            <h3><Badge brand={s.brand} name={s.name} /> {name}</h3>
-            <div className="fcWhere">{s.postcode}{s.city ? `, ${s.city}` : ""} · {s.miles} mi · updated {s.updatedAt ? formatAgo(s.updatedAt, now) : "recently"}</div>
-          </div>
-          <div className="fcLed" aria-label={`${s.pence.toFixed(1)} pence per litre`}>
-            <small>{fuel === "e10" ? "E10 petrol" : "B7 diesel"}</small>
-            <b><RollNum value={s.pence} /></b>
-            <small>{i === 0 ? "pence / litre" : cheapest !== undefined ? `+${(s.pence - cheapest).toFixed(1)}p` : "pence / litre"}</small>
-          </div>
-          <a className="fcGo" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`}><Navigation size={15} aria-hidden="true" /> Directions</a>
-        </article>
-      );})}
+      {list.map((s, i) => <FuelCard key={s.id} s={s} fuel={fuel} now={now} cheapest={cheapest} best={i === 0 ? "Cheapest nearby" : undefined} n={i} />)}
       </div>
       {res?.enabled && !res.loading && (res.count ?? 0) > list.length && <p className="sub" style={{ marginTop: 10 }}>Showing the {list.length} cheapest of {res.count} forecourts within {radius} miles.</p>}
       {res?.enabled && !res.loading && list.length > 0 && res.average != null && <p className="sub" style={{ marginTop: 12 }}>Average of the {res.count} forecourts found within {radius} miles: {res.average.toFixed(1)}p per litre.</p>}

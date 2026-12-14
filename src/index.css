@@ -2117,3 +2117,13 @@ html[data-theme] .exSheet.item.peek img,.exSheet.peek .exKind,.exSheet.peek .whe
 .mapPrice.cheap{background:#0b6b4f;color:#fff;border-color:#fff}
 .mapPrice.on{outline:3px solid #0e1a2b}
 .mapPrice{z-index:3}.mapPrice.on{z-index:4}
+/* Fuel brands in their own colours */
+.fuelBadge{border:2px solid;width:30px;height:30px}
+.mapPrice{display:flex;align-items:center;gap:6px;padding:4px 9px 4px 4px}
+.mapPrice i{display:grid;place-items:center;min-width:22px;height:22px;padding:0 3px;border-radius:7px;border:1.5px solid;font:900 10px/1 system-ui,sans-serif;font-style:normal}
+.mapFuel{position:absolute;left:10px;right:10px;bottom:84px;z-index:600}
+.mapFuel .fuelCard{margin:0;animation:none}
+.mapFuel .fcTop{padding-right:34px}
+.mapFuel .shut{position:absolute;right:10px;top:10px;z-index:2;width:30px;height:30px;border:0;border-radius:50%;background:#eef1f6;color:#24344d;font-size:19px;line-height:1;padding:0;cursor:pointer}
+.mapFuel.peek .fcTop,.mapFuel.peek .fcGo{display:none}
+.mapFuel.peek .shut{display:none}

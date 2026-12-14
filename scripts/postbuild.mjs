@@ -61,7 +61,30 @@ for (const [slug, [title, desc, h1, text]] of Object.entries(STATIC)) {
   mkdirSync(`dist/${slug}`, { recursive: true });
   writeFileSync(`dist/${slug}/index.html`, h);
 }
-const pages = ["", "explore", "best", "online", "venues", "submit", "privacy", "terms", "about", "contact", "how-we-are-paid", "free-help", "savings", "game", "fuel", ...cities.map(c => c.slug), ...topicPages];
+// Kids guide: the offers are also written into the HTML, so search engines see them without running the app.
+const kidsSrc = readFileSync("src/kids.ts", "utf8");
+const today = new Date().toISOString().slice(0, 10);
+const deals = [...kidsSrc.matchAll(/place: "([^"]+)", price: "([^"]+)".*?until: (RECHECK|"[0-9-]+").*?deal: "([^"]+)"/g)]
+  .filter(m => (m[3] === "RECHECK" ? kidsSrc.match(/const RECHECK = "([0-9-]+)"/)[1] : m[3].slice(1, -1)) >= today);
+const list = `<ul>${deals.map(m => `<li><b>${esc(m[1])}</b>: ${esc(m[4])}</li>`).join("")}</ul>`;
+const kidPages = [{ slug: "kids", name: null }, ...cities.map(c => ({ slug: `kids/${c.slug}`, name: c.name }))];
+for (const k of kidPages) {
+  const title = k.name ? `Kids eat free in ${k.name} today | Radar4Life` : "Kids eat free today, and free places for children | Radar4Life";
+  const h1 = k.name ? `Kids eat free in ${k.name}` : "Kids eat free today";
+  const desc = `Where children eat free or for £1${k.name ? ` in ${k.name}` : " in the UK"} today, with free playgrounds, museums and family sessions nearby. Each offer links to its terms.`;
+  const url = `${SITE}/${k.slug}`;
+  const h = base
+    .replace(/<title>.*?<\/title>/s, `<title>${esc(title)}</title>`)
+    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}" />`)
+    .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(title)}" />`)
+    .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(desc)}" />`)
+    .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${url}" />`)
+    .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${url}" />`)
+    .replace('<div id="root"></div>', `<div id="root"><section id="seo-content"><h1>${esc(h1)}</h1><p>${esc(desc)}</p>${list}<p>${cities.map(c => `<a href="/kids/${c.slug}">${esc(c.name)}</a>`).join(" · ")}</p></section></div>`);
+  mkdirSync(`dist/${k.slug}`, { recursive: true });
+  writeFileSync(`dist/${k.slug}/index.html`, h);
+}
+const pages = [...kidPages.map(k => k.slug), "", "explore", "best", "online", "venues", "submit", "privacy", "terms", "about", "contact", "how-we-are-paid", "free-help", "savings", "game", "fuel", ...cities.map(c => c.slug), ...topicPages];
 const day = new Date().toISOString().slice(0, 10);
 writeFileSync("dist/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `<url><loc>${SITE}/${p}</loc><lastmod>${day}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 console.log(`postbuild: ${cities.length} city pages + ${topicPages.length} topic pages + sitemap`);

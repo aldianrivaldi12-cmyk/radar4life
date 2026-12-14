@@ -1,0 +1,195 @@
+import { useEffect, useMemo, useState } from "react";
+import { BookOpen, Carrot, ExternalLink, LocateFixed, MapPin, Navigation, Share2, ToyBrick, Landmark, CalendarDays } from "lucide-react";
+import { CITIES } from "./cities";
+import { KID_DEALS, addDays, comingAfter, dayName, onDay, ukDate, type KidDeal } from "./kids";
+import { fetchItems, navigate, trackOut, type Item, type useLocation } from "./lib";
+import "./kids.css";
+
+type Geo = ReturnType<typeof useLocation>;
+type Place = { kind: "playground" | "farm" | "museum" | "library"; name: string; lat: number; lng: number };
+
+const milesBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const r = Math.PI / 180, x = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
+  return 2 * 3958.8 * Math.asin(Math.sqrt(x));
+};
+const directions = (p: { lat: number; lng: number }) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+const KIND = {
+  playground: { Icon: ToyBrick, label: "Playground", tone: "mint" },
+  farm: { Icon: Carrot, label: "City farm", tone: "sun" },
+  museum: { Icon: Landmark, label: "Free museum or gallery", tone: "violet" },
+  library: { Icon: BookOpen, label: "Library", tone: "sky" },
+} as const;
+const KID_WORDS = /\b(kid|kids|child|children|family|families|craft|crafts|story|stories|rhyme|toddler|baby|half term|holiday club)\b/i;
+
+function Deal({ d, near }: { d: KidDeal; near: string }) {
+  return (
+    <li className="kdDeal">
+      <span className={"kdPrice p-" + (d.price === "Free" ? "free" : "low")}>{d.price}</span>
+      <div className="kdText">
+        <h3>{d.place}</h3>
+        <p>{d.deal}</p>
+        <p className="kdNote">{d.note} <a href={d.url} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-terms")}>Terms<ExternalLink size={11} aria-hidden="true" /></a></p>
+      </div>
+      <a className="kdGo" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.place} near ${near}`)}`} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-nearest")} aria-label={`Find the nearest ${d.place}`}><MapPin size={15} aria-hidden="true" />Nearest</a>
+    </li>
+  );
+}
+
+function Friday({ city }: { city: string }) {
+  const [email, setEmail] = useState(""), [agree, setAgree] = useState(false), [trap, setTrap] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "done">("idle");
+  const [err, setErr] = useState("");
+  const join = async (e: React.FormEvent) => {
+    e.preventDefault(); setErr(""); setState("sending");
+    try {
+      const r = await fetch("/api/newsletter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, consent: agree, website: trap, area: city, list: "family" }) });
+      const d = (await r.json().catch(() => ({}))) as { error?: string };
+      if (!r.ok) throw new Error(d.error || "Something went wrong");
+      setState("done");
+    } catch (er) { setErr(er instanceof Error ? er.message : "Something went wrong"); setState("idle"); }
+  };
+  if (state === "done") return <div className="kdJoin"><h2>You are on the list</h2><p>We have not started sending yet. We will email you when the Friday email starts, and you can stop any time.</p></div>;
+  return (
+    <form className="kdJoin" onSubmit={join}>
+      <h2>Free family ideas, every Friday</h2>
+      <p>One short email for the weekend. We are building the list now and have not started sending yet.</p>
+      <label className="kdSr" htmlFor="kdEmail">Your email</label>
+      <input id="kdEmail" type="email" required autoComplete="email" placeholder="Your email" value={email} onChange={e => setEmail(e.target.value)} />
+      <input className="kdSr" tabIndex={-1} autoComplete="off" aria-hidden="true" value={trap} onChange={e => setTrap(e.target.value)} />
+      <label className="kdTick"><input type="checkbox" required checked={agree} onChange={e => setAgree(e.target.checked)} /> <span>Send me the Friday email. <a href="/privacy" onClick={e => { e.preventDefault(); navigate("/privacy"); }}>Privacy</a></span></label>
+      <button type="submit" disabled={state === "sending"}>{state === "sending" ? "Joining…" : "Join the Friday list"}</button>
+      {err && <p className="kdErr" role="alert">{err}</p>}
+    </form>
+  );
+}
+
+export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null }) {
+  const today = ukDate(Date.now());
+  const [day, setDay] = useState(today);
+  const [places, setPlaces] = useState<Place[] | null>(null);
+  const [events, setEvents] = useState<Item[]>([]);
+  const [mapBusy, setMapBusy] = useState(false);
+  const [more, setMore] = useState(false);
+  const [shared, setShared] = useState(false);
+  const { lat, lng, label } = geo.loc;
+  const city = CITIES.find(c => c.slug === citySlug) ?? null;
+  const near = city ? city.name : label === "your location" ? "me" : label;
+
+  useEffect(() => {
+    document.title = city ? `Kids eat free in ${city.name} today | Radar4Life` : "Kids eat free today, and free places for children | Radar4Life";
+  }, [city]);
+
+  useEffect(() => {
+    let off = false;
+    setPlaces(null); setEvents([]); setMapBusy(false); setMore(false);
+    const here = { lat, lng };
+    const radar = fetchItems({ lat: String(lat), lng: String(lng), radius: "5" }).catch(() => [] as Item[]);
+    const map = fetch(`/api/kids?lat=${lat.toFixed(3)}&lng=${lng.toFixed(3)}`).then(r => r.json() as Promise<{ places: Place[]; ok: boolean }>).catch(() => ({ places: [] as Place[], ok: false }));
+    void radar.then(items => {
+      if (off) return;
+      setEvents(items.filter(i => i.source !== "osm" && !i.online && (i.type === "free" || i.type === "events") && (i.category === "family" || KID_WORDS.test(i.title))).slice(0, 6));
+    });
+    void Promise.all([radar, map]).then(([items, m]) => {
+      if (off) return;
+      const fromRadar: Place[] = items.filter(i => i.source === "osm" && (/: free entry$/.test(i.title) || /: free to use$/.test(i.title)))
+        .map(i => ({ kind: /free entry$/.test(i.title) ? "museum" : "library", name: i.placeName, lat: i.lat, lng: i.lng }));
+      setMapBusy(!m.ok);
+      setPlaces([...m.places, ...fromRadar].sort((a, b) => milesBetween(here, a) - milesBetween(here, b)));
+    });
+    return () => { off = true; };
+  }, [lat, lng]);
+
+  // Nearest few of each kind first, so forty playgrounds do not push the farm and the museum off the page.
+  const shown = useMemo(() => {
+    if (!places) return [];
+    if (more) return places.slice(0, 40);
+    const left = { playground: 4, farm: 2, museum: 3, library: 2 };
+    return places.filter(p => left[p.kind]-- > 0);
+  }, [places, more]);
+
+  const todays = KID_DEALS.filter(d => onDay(d, day));
+  const free = todays.filter(d => d.price === "Free"), low = todays.filter(d => d.price !== "Free");
+  const soon = comingAfter(day);
+  const dayWord = day === today ? "today" : `on ${dayName(day, { weekday: "long" })}`;
+  const share = async () => {
+    const url = `https://radar4life.com/kids${city ? "/" + city.slug : ""}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "Kids eat free today", text: "Where kids eat free today, and free places near you.", url });
+      else { await navigator.clipboard.writeText(url); setShared(true); setTimeout(() => setShared(false), 2500); }
+    } catch { /* closed without sharing */ }
+  };
+
+  return (
+    <div className="kd">
+      <header className="kdHero">
+        <p className="kdKick">{dayName(day, { weekday: "long", day: "numeric", month: "long" })}{city ? ` · ${city.name}` : ""}</p>
+        <h2>Kids eat free {dayWord}</h2>
+        <p className="kdLede">{free.length} places feed children free and {low.length} from {low.some(d => d.price === "95p") ? "95p" : "£1"}, plus free days out near you.</p>
+        <div className="kdDays" role="group" aria-label="Pick a day">
+          {[0, 1, 2, 3, 4, 5, 6].map(n => { const d = addDays(today, n); return (
+            <button key={d} type="button" className={d === day ? "on" : ""} aria-pressed={d === day} onClick={() => setDay(d)}>
+              <small>{n === 0 ? "Today" : dayName(d, { weekday: "short" })}</small><b>{dayName(d, { day: "numeric" })}</b>
+            </button>); })}
+        </div>
+      </header>
+
+      <section aria-labelledby="kdFree">
+        <h2 id="kdFree">Eat free {dayWord}</h2>
+        <ul className="kdList">{free.map(d => <Deal key={d.id} d={d} near={near} />)}</ul>
+      </section>
+
+      {low.length > 0 && <section aria-labelledby="kdLow">
+        <h2 id="kdLow">{low.some(d => d.price === "95p") ? "Kids eat from 95p" : "Kids eat for £1"}</h2>
+        <ul className="kdList">{low.map(d => <Deal key={d.id} d={d} near={near} />)}</ul>
+      </section>}
+
+      <section aria-labelledby="kdPlaces">
+        <h2 id="kdPlaces">Free places near {city ? city.name : label}</h2>
+        <div className="kdWhere">
+          <button type="button" className="pill" onClick={geo.shareGps} disabled={geo.busy}><LocateFixed size={14} aria-hidden="true" /> Use my location</button>
+          <label className="kdSr" htmlFor="kdCity">City</label>
+          <select id="kdCity" value={city?.slug ?? ""} onChange={e => navigate(e.target.value ? `/kids/${e.target.value}` : "/kids")}>
+            <option value="">My area</option>
+            {CITIES.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+          </select>
+        </div>
+        {geo.error && <p className="kdErr">{geo.error}</p>}
+        {places === null ? <p className="kdWait">Looking around {city ? city.name : label}…</p> : (
+          <>
+            <ul className="kdList">
+              {shown.map((p, i) => { const k = KIND[p.kind], mi = milesBetween({ lat, lng }, p); return (
+                <li className="kdDeal" key={`${p.kind}-${p.lat}-${p.lng}-${i}`}>
+                  <span className={"kdIcon k-" + k.tone}><k.Icon size={22} aria-hidden="true" /></span>
+                  <div className="kdText"><h3>{p.name}</h3><p>{p.name === k.label ? `Free · ${mi.toFixed(1)} mi` : `${k.label} · ${mi.toFixed(1)} mi`}</p></div>
+                  <a className="kdGo" href={directions(p)} target="_blank" rel="noopener noreferrer" onClick={() => trackOut("kids-go")} aria-label={`Directions to ${p.name}`}><Navigation size={15} aria-hidden="true" />Go</a>
+                </li>); })}
+            </ul>
+            {!more && places.length > shown.length && <button type="button" className="kdMore" onClick={() => setMore(true)}>Show more places</button>}
+            {mapBusy && <p className="kdWait">The map server is busy, so playgrounds are missing right now. <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`playground near ${near}`)}`} target="_blank" rel="noopener noreferrer nofollow">Search playgrounds on Google Maps</a></p>}
+            {!mapBusy && places.length === 0 && <p className="kdWait">Nothing mapped close by yet.</p>}
+          </>
+        )}
+      </section>
+
+      {events.length > 0 && <section aria-labelledby="kdEvents">
+        <h2 id="kdEvents">Family sessions coming up</h2>
+        <ul className="kdList">{events.map(e => (
+          <li className="kdDeal" key={e.id}>
+            <span className="kdIcon k-rose"><CalendarDays size={22} aria-hidden="true" /></span>
+            <div className="kdText"><h3>{e.title}</h3><p>{e.placeName}{e.distanceMiles != null ? ` · ${e.distanceMiles.toFixed(1)} mi` : ""}{e.valueLabel ? ` · ${e.valueLabel}` : ""}</p></div>
+            <a className="kdGo" href={e.sourceUrl ?? e.website ?? directions(e)} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut(e.source)} aria-label={`Details for ${e.title}`}><ExternalLink size={15} aria-hidden="true" />Details</a>
+          </li>))}
+        </ul>
+      </section>}
+
+      {soon.length > 0 && <section aria-labelledby="kdSoon">
+        <h2 id="kdSoon">Starting in the holidays</h2>
+        <ul className="kdSoon">{soon.map(d => <li key={d.id}><b>{d.place}</b>: {d.deal}. {dayName(d.from!, { day: "numeric", month: "long" })} to {dayName(d.to!, { day: "numeric", month: "long" })}.</li>)}</ul>
+      </section>}
+
+      <Friday city={city?.slug ?? "uk"} />
+      <button type="button" className="kdShare" onClick={share}><Share2 size={16} aria-hidden="true" /> {shared ? "Link copied" : "Send this to another parent"}</button>
+      <p className="kdSmall">Offers were read on each company's own page on the date we last checked them. Branches differ and terms change, so check before you go. Many places close on Christmas Day. Playgrounds and places come from OpenStreetMap and may be incomplete.</p>
+    </div>
+  );
+}

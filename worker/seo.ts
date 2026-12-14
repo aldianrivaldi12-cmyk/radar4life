@@ -2,6 +2,7 @@
 // React replaces this content as soon as the app starts, so people see the normal app; crawlers that do not run JavaScript see the offers.
 import { CITIES, TOPICS, TOPIC_TEXT, cityTopic, type City } from "../src/cities";
 
+export const KIDS_ROUTES = ["/kids", ...CITIES.map(c => "/kids/" + c.slug)];
 export const SEO_ROUTES = ["/", ...CITIES.map(c => "/" + c.slug), ...CITIES.flatMap(c => TOPICS.map(t => `/${c.slug}/${t}`))];
 export type SeoItem = { id: number; type: string; category: string; title: string; place_name: string; postcode: string; start_at: number; end_at: number; value_label: string; source_url: string | null; online: number };
 

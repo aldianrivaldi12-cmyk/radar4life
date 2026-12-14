@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Radar, Home, Globe, Bookmark, Compass, Map as MapIcon, Sun, Moon, ChevronLeft } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
-import { cityFor, cityTopic, TOPIC_TEXT } from "./cities";
+import { CITIES, cityFor, cityTopic, TOPIC_TEXT } from "./cities";
 import { HomePage } from "./Home";
 import { LogoMark } from "./LogoMark";
 import { FuelPage } from "./Fuel";
@@ -11,6 +11,7 @@ import { IdeasPage } from "./Ideas";
 import { goBack, navigate, trackView, useLocation } from "./lib";
 import { AccountChip, AccountPage } from "./Account";
 import { GamePage } from "./Game";
+import { KidsPage } from "./Kids";
 import { SaverPage } from "./Saver";
 import { TariffsPage } from "./Tariffs";
 import { JanuaryPage } from "./January";
@@ -41,7 +42,11 @@ export default function App() {
   const real = useLocation();
   const ct = cityTopic(path);
   const city = cityFor(path) ?? ct?.city ?? null;
-  const geo = city ? { ...real, loc: { lat: city.lat, lng: city.lng, label: city.name } } : real;
+  const kids = /^\/kids(?:\/([a-z]+))?$/.exec(path);
+  const kidCity = kids?.[1] ? CITIES.find(c => c.slug === kids[1]) ?? null : null;
+  const spot = city ?? kidCity;
+  // "Use my location" on a city page of the Kids guide leaves the city, so the phone's own place is shown.
+  const geo = spot ? { ...real, loc: { lat: spot.lat, lng: spot.lng, label: spot.name }, shareGps: () => { real.shareGps(); if (kidCity) navigate("/kids"); } } : real;
   useEffect(() => { if (city) document.title = ct ? `${TOPIC_TEXT[ct.topic].h1(city.name)} | Radar4Life` : `Free and cheap things in ${city.name} today | Radar4Life`; }, [city, ct]);
   useEffect(() => { trackView(path); }, [path]);
   useEffect(() => { const on = () => { setPath(clean(window.location.pathname)); redraw(n => n + 1); }; window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
@@ -54,11 +59,12 @@ export default function App() {
       <div className="brand">{showBack && <button type="button" className="backBtn" aria-label="Back" onClick={goBack}><ChevronLeft size={22} aria-hidden="true" /></button>}<LogoMark className="brandLogo" size={38} /><h1>Radar4Life</h1><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1}>
-      {path === "/" ? <HomePage geo={geo} />  : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/savings" ? <SaverPage /> : path === "/game" ? <GamePage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/social-tariffs" ? <TariffsPage /> : path === "/january" ? <JanuaryPage /> : path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/ideas" ? <IdeasPage /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
+      {path === "/" ? <HomePage geo={geo} />  : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} /> : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/savings" ? <SaverPage /> : path === "/game" ? <GamePage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/social-tariffs" ? <TariffsPage /> : path === "/january" ? <JanuaryPage /> : path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/ideas" ? <IdeasPage /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
       </main>
       {path !== "/" && <Onboarding />}
       <footer className="foot">
         <button onClick={() => go("/submit")}>Add an offer</button><span>·</span>
+        <button onClick={() => go("/kids")}>Kids eat free</button><span>·</span>
         <button onClick={() => go("/january")}>January Shield</button><span>·</span>
         <button onClick={() => go("/savings")}>Savings Finder</button><span>·</span>
         <button onClick={() => go("/game")}>Radar Catch</button><span>·</span>

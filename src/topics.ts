@@ -2,7 +2,7 @@ import { Baby, CalendarDays, GraduationCap, Fuel, Gift, Plane, Receipt, Shopping
 
 // The areas Radar4Life covers. "to" says where a tap goes: the nearby radar, or the online list for things you do on a website.
 export const TOPICS = [
-  { key: "family", tone: "sun", label: "Free for families", blurb: "Free days out, kids eat free, baby and toddler offers", Icon: Baby, to: "/radar?cat=family" },
+  { key: "family", tone: "sun", label: "Free for families", blurb: "Free days out, kids eat free, baby and toddler offers", Icon: Baby, to: "/kids" },
   { key: "community", tone: "violet", label: "Community events", blurb: "Markets, festivals, library and council events", Icon: Users, to: "/radar?cat=community&type=events" },
   { key: "freebies", tone: "rose", label: "Free stuff and samples", blurb: "Free samples, giveaways and things neighbours give away", Icon: Gift, to: "/radar?cat=freebies" },
   { key: "supermarket", tone: "amber", label: "Supermarket and yellow stickers", blurb: "Reduced food and weekly supermarket deals", Icon: ShoppingBasket, to: "/radar?cat=supermarket" },

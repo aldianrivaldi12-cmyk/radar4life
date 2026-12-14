@@ -3,9 +3,11 @@ import { runCollectors, OSM_ADAPTERS } from "./collector";
 import { fixAreas } from "./osm";
 import { OA_SCHEMA } from "./openactive";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
+import { KIDS_SCHEMA, kidPlaces } from "./kids";
+import { CITIES } from "../src/cities";
 import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
-import { SEO_ROUTES, type SeoItem, seoCity, seoPath, seoTopic, withSeo } from "./seo";
+import { KIDS_ROUTES, SEO_ROUTES, type SeoItem, seoCity, seoPath, seoTopic, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 
 export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; PIXABAY_KEY?: string; PIXABAY_VIDEO_KEY?: string;
@@ -46,6 +48,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS idea_reports (idea_id INTEGER NOT NULL, device_id TEXT NOT NULL, PRIMARY KEY (idea_id, device_id))`,
   ...OA_SCHEMA,
   ...FUEL_SCHEMA,
+  ...KIDS_SCHEMA,
   ...OFFICE_SCHEMA,
 ];
 let schemaReady: Promise<unknown> | null = null;
@@ -237,6 +240,8 @@ const handler = {
     if (u.pathname.startsWith("/api/")) return withHeaders(await route(req, env, ctx));
     const path = seoPath(u.pathname);
     const seo = req.method === "GET" && SEO_ROUTES.includes(path);
+    // Kids guide pages are built as /kids/<city>/index.html: serve them without a redirect too.
+    if (req.method === "GET" && KIDS_ROUTES.includes(path)) return env.ASSETS.fetch(new Request(new URL(path + "/", u), req));
     // City pages live at /city/index.html; asking for the trailing-slash path avoids a redirect, so /city stays the one address.
     const res = await env.ASSETS.fetch(seo && path !== "/" ? new Request(new URL(path + "/", u), req) : req);
     if (!seo || res.status !== 200) return res;
@@ -424,7 +429,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const day = new Date().toISOString().slice(0, 10);
         if (p === "/api/hit") {
           const raw = String(b.path ?? "").slice(0, 60).replace(/\/+$/, "") || "/";
-          const known = ["/", "/radar", "/explore", "/best", "/map", "/ideas", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", "/january", ...SEO_ROUTES];
+          const known = ["/", "/radar", "/explore", "/best", "/map", "/ideas", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", "/january", ...SEO_ROUTES, ...KIDS_ROUTES];
           await env.DB.prepare("INSERT INTO hits (day,path,n) VALUES (?,?,1) ON CONFLICT(day,path) DO UPDATE SET n=n+1").bind(day, known.includes(raw) ? raw : "other").run();
         } else {
           const src = /^[a-z0-9_-]{1,30}$/.test(String(b.source ?? "")) ? String(b.source) : "other";
@@ -441,8 +446,8 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const ipHash = await sha(`${req.headers.get("cf-connecting-ip") ?? "?"}|r4l`);
         const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM subscribers WHERE ip_hash=? AND created_at>?").bind(ipHash, now() - 86400).first<{ n: number }>();
         if ((recent?.n ?? 0) >= 5) return json({ error: "Thanks! Please try again tomorrow." }, 429);
-        await env.DB.prepare("INSERT OR IGNORE INTO subscribers (email,area,created_at,ip_hash,consent) VALUES (?,'brighton',?,?,?)")
-          .bind(email, now(), ipHash, "weekly-free-things-v1").run();
+        await env.DB.prepare("INSERT OR IGNORE INTO subscribers (email,area,created_at,ip_hash,consent) VALUES (?,?,?,?,?)")
+          .bind(email, b.list === "family" && (b.area === "uk" || CITIES.some(c => c.slug === b.area)) ? String(b.area) : "brighton", now(), ipHash, b.list === "family" ? "weekly-family-v1" : "weekly-free-things-v1").run();
         return json({ ok: true });
       }
       if (p === "/api/newsletter/leave" && req.method === "POST") {
@@ -466,6 +471,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         return new Response(JSON.stringify({ area: "Brighton and Hove, 10 miles", asOf: t, total, byCategory: byCat.results, bySource: bySrc.results, eventsNext7Days: soon?.n ?? 0 }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } });
       }
       if (p === "/api/fuel" && req.method === "GET") return fuelApi(env, url);
+      if (p === "/api/kids" && req.method === "GET") return kidPlaces(req, env, ctx, url);
       if (p === "/api/office" && req.method === "GET") {
         // Public numbers for everyone; private counts only with a valid admin token.
         const admin = req.headers.has("authorization") && (await isAdmin(req, env));

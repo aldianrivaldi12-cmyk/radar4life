@@ -1,6 +1,8 @@
 import * as Sentry from "@sentry/cloudflare";
 import { runCollectors, OSM_ADAPTERS } from "./collector";
 import { fixAreas } from "./osm";
+import { boxCity, boxPage, kitPage, pickForBox, posterPage } from "./box";
+import { OUTDOOR_SCHEMA, outdoorPlaces } from "./outdoors";
 import { OA_SCHEMA } from "./openactive";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
@@ -47,6 +49,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS ideas (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', nick TEXT NOT NULL DEFAULT '', device_id TEXT NOT NULL, created_at INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS idea_votes (idea_id INTEGER NOT NULL, device_id TEXT NOT NULL, PRIMARY KEY (idea_id, device_id))`,
   `CREATE TABLE IF NOT EXISTS idea_reports (idea_id INTEGER NOT NULL, device_id TEXT NOT NULL, PRIMARY KEY (idea_id, device_id))`,
+  `CREATE TABLE IF NOT EXISTS visits_from (day TEXT NOT NULL, src TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, src))`,
+  ...OUTDOOR_SCHEMA,
   ...OA_SCHEMA,
   ...FUEL_SCHEMA,
   ...KIDS_SCHEMA,
@@ -256,6 +260,7 @@ const handler = {
     const u = new URL(req.url);
     if (u.pathname.startsWith("/api/")) return withHeaders(await route(req, env, ctx));
     const path = seoPath(u.pathname);
+    if ((req.method === "GET" || req.method === "HEAD") && (path === "/box" || path === "/poster" || path === "/box-kit")) return sharePages(path, u, req, env);
     const seo = req.method === "GET" && SEO_ROUTES.includes(path);
     // Kids guide pages are built as /kids/<city>/index.html: serve them without a redirect too.
     if (req.method === "GET" && KIDS_ROUTES.includes(path)) return env.ASSETS.fetch(new Request(new URL(path + "/", u), req));
@@ -291,6 +296,23 @@ const handler = {
     })());
   },
 };
+
+const countFrom = (env: Env, src: string) => env.DB.prepare("INSERT INTO visits_from (day,src,n) VALUES (?,?,1) ON CONFLICT(day,src) DO UPDATE SET n=n+1").bind(new Date().toISOString().slice(0, 10), src).run();
+
+// The embeddable box, its printable poster and the page that hands them out (worker/box.ts).
+async function sharePages(path: string, u: URL, req: Request, env: Env): Promise<Response> {
+  const city = boxCity(u.searchParams.get("area"));
+  if (path === "/poster") return posterPage(city);
+  if (path === "/box-kit") return kitPage(city, crypto.randomUUID().replace(/-/g, ""));
+  await ensureSchema(env);
+  const r = 4, dLng = r / (69 * Math.cos((city.lat * Math.PI) / 180));
+  const { live } = await liveItems(env, { minLat: city.lat - r / 69, maxLat: city.lat + r / 69, minLng: city.lng - dLng, maxLng: city.lng + dLng }, undefined, false, "free");
+  const items = live.map(x => dto(x, city.lat, city.lng)).filter(i => !i.online && !["toilet", "fuel", "playground"].includes(String(i.category)))
+    .map(i => ({ title: String(i.title), category: String(i.category), valueLabel: String(i.valueLabel ?? ""), startAt: Number(i.startAt), endAt: Number(i.endAt), sourceUrl: i.sourceUrl as string | null, website: i.website as string | null, source: String(i.source), miles: i.distanceMiles ?? 0 }));
+  // A count per town of how often the box was shown, so we know whether anyone uses it.
+  if (!/bot|crawl|spider|headless|preview/i.test(req.headers.get("user-agent") ?? "")) await countFrom(env, `boxview-${city.slug}`).catch(() => { /* counting never breaks the box */ });
+  return boxPage(city, pickForBox(items, now()));
+}
 
 // Counts only, nothing personal: what each source holds, when it last ran cleanly, and what expires within a week.
 export async function sourceHealth(env: Env) {
@@ -448,6 +470,9 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           const raw = String(b.path ?? "").slice(0, 60).replace(/\/+$/, "") || "/";
           const known = ["/", "/radar", "/explore", "/best", "/map", "/ideas", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", "/january", "/money", "/free-day", ...SEO_ROUTES, ...KIDS_ROUTES];
           await env.DB.prepare("INSERT INTO hits (day,path,n) VALUES (?,?,1) ON CONFLICT(day,path) DO UPDATE SET n=n+1").bind(day, known.includes(raw) ? raw : "other").run();
+          // Which poster, box or post brought the visit (?s=qr-brighton). A daily total only.
+          const from = String(b.s ?? "");
+          if (/^(qr|box|post|email|partner)-[a-z-]{1,24}$/.test(from)) await countFrom(env, from);
         } else {
           const src = /^[a-z0-9_-]{1,30}$/.test(String(b.source ?? "")) ? String(b.source) : "other";
           await env.DB.prepare("INSERT INTO outs (day,source,n) VALUES (?,?,1) ON CONFLICT(day,source) DO UPDATE SET n=n+1").bind(day, src).run();
@@ -464,7 +489,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM subscribers WHERE ip_hash=? AND created_at>?").bind(ipHash, now() - 86400).first<{ n: number }>();
         if ((recent?.n ?? 0) >= 5) return json({ error: "Thanks! Please try again tomorrow." }, 429);
         await env.DB.prepare("INSERT OR IGNORE INTO subscribers (email,area,created_at,ip_hash,consent) VALUES (?,?,?,?,?)")
-          .bind(email, b.list === "family" && (b.area === "uk" || CITIES.some(c => c.slug === b.area)) ? String(b.area) : "brighton", now(), ipHash, b.list === "family" ? "weekly-family-v1" : "weekly-free-things-v1").run();
+          .bind(email, (b.list === "family" || b.list === "weekly") && (b.area === "uk" || CITIES.some(c => c.slug === b.area)) ? String(b.area) : "brighton", now(), ipHash, b.list === "family" ? "weekly-family-v1" : "weekly-free-things-v1").run();
         return json({ ok: true });
       }
       if (p === "/api/newsletter/leave" && req.method === "POST") {
@@ -488,6 +513,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         return new Response(JSON.stringify({ area: "Brighton and Hove, 10 miles", asOf: t, total, byCategory: byCat.results, bySource: bySrc.results, eventsNext7Days: soon?.n ?? 0 }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } });
       }
       if (p === "/api/fuel" && req.method === "GET") return fuelApi(env, url);
+      if (p === "/api/outdoors" && req.method === "GET") return outdoorPlaces(req, env, ctx, url);
       if (p === "/api/kids" && req.method === "GET") return kidPlaces(req, env, ctx, url);
       if (p === "/api/sport" && req.method === "GET") return sportTile(env, url);
       if (p === "/api/office" && req.method === "GET") {

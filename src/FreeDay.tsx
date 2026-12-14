@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { LocateFixed, Navigation, RefreshCw, Share2 } from "lucide-react";
 import { fetchItems, navigate, trackOut, type useLocation } from "./lib";
 import { milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, FREE, TILE } from "./mapLayers";
+import { CITIES } from "./cities";
+import { FridayJoin } from "./FridayJoin";
 import "./freeday.css";
 
 type Geo = ReturnType<typeof useLocation>;
@@ -134,6 +136,7 @@ export function FreeDayPage({ geo }: { geo: Geo }) {
             {routeUrl && <a href={routeUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackOut("free-day-route")}><Navigation size={16} aria-hidden="true" />Directions</a>}
           </div>
           {note && <p className="sub" role="status">{note}</p>}
+          <FridayJoin area={CITIES.find(c => milesBetween({ lat, lng }, c) < 15)?.slug ?? "uk"} />
           <p className="fdMore">Hungry? <a href="/kids" onClick={e => { e.preventDefault(); navigate("/kids"); }}>See where children eat free or cheap today</a></p>
         </>
       )}

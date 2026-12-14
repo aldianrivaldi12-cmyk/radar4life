@@ -9,7 +9,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": [
       "/api/*",
-      "/", "/kids*",
+      "/", "/kids*", "/box", "/box-kit", "/poster",
       "/brighton*", "/london*", "/manchester*", "/birmingham*", "/bristol*",
       "/leeds*", "/liverpool*", "/glasgow*", "/edinburgh*", "/cardiff*"
     ]

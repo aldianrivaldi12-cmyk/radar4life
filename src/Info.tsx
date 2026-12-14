@@ -188,7 +188,7 @@ export function PrivacyPage() {
         <li><b>Reports and confirmations.</b> When you press "Not valid?" or "Still valid?", we store the offer number and your random device code.</li>
         <li><b>Searches that found nothing.</b> If a search finds no offers, we add one to a daily total for those words, so we know what to look for next. Words that look personal (emails, long numbers, links) are dropped. No internet address or device code is stored with these totals. They are deleted after 60 days.</li>
         <li><b>Weekly email list (only if you join).</b> Your email address, the date you joined, a shortened one-way code made from your internet address (to stop spam sign-ups), and a note of what you agreed to. We use it only to send the weekly list. You can delete your email from the <a href="/newsletter">list page</a> at any time.</li>
-        <li><b>Visit counts.</b> We add one to a daily total for the page you opened, and one for each outbound offer link you open. No cookie, internet address or device code is stored with these totals.</li>
+        <li><b>Visit counts.</b> We add one to a daily total for the page you opened, and one for each outbound offer link you open. No cookie, internet address or device code is stored with these totals. If you arrive from one of our posters, boxes or posts, we also add one to a total for that poster or town. The box we offer to other websites sets no cookie.</li>
         <li><b>Offers you send us.</b> The details you type, your optional email, a random device code, and a shortened one-way code made from your internet address. We use these only to check the offer and stop spam. Rejected and approved submissions are deleted after 30 days.</li>
       </ul>
       <h3>What we do not do</h3>

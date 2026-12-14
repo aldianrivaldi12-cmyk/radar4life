@@ -24,3 +24,16 @@
 .fdMore{text-align:center;margin:16px 0 0;font-size:14px}
 @keyframes fdPrint{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 -40px 0)}}
 @media (prefers-reduced-motion:reduce){.fdSlip{animation:none}}
+.fj{width:100%;max-width:420px;margin:14px auto;box-sizing:border-box;border-radius:18px;border:1px solid rgba(25,211,142,.45);background:#0b1a2e;color:#fff;padding:14px 16px;text-align:left}
+button.fjOpen{display:flex;gap:12px;align-items:center;cursor:pointer;font:inherit}
+button.fjOpen svg{color:#19d38e;flex:none}
+button.fjOpen b{display:block;font-size:15px}
+button.fjOpen small{display:block;font-size:12px;color:#b9c8dc;margin-top:2px}
+.fjForm{display:grid;gap:10px}
+.fjForm label>span{font-size:13px}
+.fjForm input[type=email]{width:100%;box-sizing:border-box;margin-top:4px;padding:12px;border-radius:12px;border:0;font-size:16px;background:#fff;color:#0e1a2b}
+.fjCheck{display:flex;gap:8px;align-items:flex-start}
+.fjTrap{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.fjForm button{padding:12px;border-radius:99px;border:0;background:#19d38e;color:#06281b;font-weight:800;font-size:15px}
+.fjForm button:disabled{opacity:.6}
+.fjDone{font-size:14px}

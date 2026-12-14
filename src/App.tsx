@@ -76,9 +76,12 @@ export default function App() {
           <button onClick={() => go("/free-day")}>Your £0 day</button>
           <button onClick={() => go("/kids")}>Kids eat free</button>
           <button onClick={() => go("/map?layer=foodbanks")}>Food banks</button>
+          <button onClick={() => go("/map?layer=walks")}>Walks</button>
+          <button onClick={() => go("/map?layer=dogs")}>Dog friendly</button>
           <button onClick={() => go("/ideas")}>Ideas</button>
           <button onClick={() => go("/game")}>Radar Catch</button>
           <button onClick={() => go("/newsletter")}>Weekly email</button>
+          <button onClick={() => window.location.assign("/box-kit")}>Free box for websites</button>
           <button onClick={() => go("/alerts")}>Alerts</button>
         </nav>
         <nav aria-label="About"><b>About</b>

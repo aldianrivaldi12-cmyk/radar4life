@@ -16,7 +16,9 @@ const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.st
 
 // Anonymous counts: one number per day per page, and per offer source for outbound clicks. Nothing personal is sent.
 const ping = (url: string, body: unknown) => { try { fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => { /* counting is best effort */ }); } catch { /* ignore */ } };
-export const trackView = (path: string) => ping("/api/hit", { path });
+// The ?s= tag from a poster, box or post is sent with the first page view only.
+let from = typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("s") ?? "";
+export const trackView = (path: string) => { ping("/api/hit", from ? { path, s: from } : { path }); from = ""; };
 export const trackOut = (source: string) => ping("/api/out", { source });
 
 // Hot / Cold votes: what this phone voted is kept on the phone; the counts live on the server.

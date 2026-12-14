@@ -1,15 +1,15 @@
 // Extra map layers: public toilets (static tiles built by scripts/toilets.py) and playgrounds (the Kids page's /api/kids).
 import type { Station } from "./Fuel";
 import { pinFor, type PinIcon } from "./mapPins";
-export type Layer = "fuel" | "sport" | "toilets" | "playgrounds" | "foodbanks";
-export type Spot = { id: string; lat: number; lng: number; name: string; area: string; flags: number; hours?: string; price?: string; year?: string; label?: string; station?: Station; average?: number; icon?: PinIcon; url?: string; sessions?: Session[] };
+export type Layer = "fuel" | "sport" | "toilets" | "playgrounds" | "foodbanks" | "walks" | "dogs";
+export type Spot = { id: string; lat: number; lng: number; name: string; area: string; flags: number; hours?: string; price?: string; year?: string; label?: string; station?: Station; average?: number; icon?: PinIcon; url?: string; sessions?: Session[]; note?: string };
 export type Session = { title: string; start: number; price: number; icon: PinIcon };
 export const SWIM = 16, GYM = 32, BALL = 64, PLAY = 128;
 const ACTIVITY: Partial<Record<PinIcon, number>> = { swim: SWIM, fitness: GYM, sport: BALL, play: PLAY };
 export const BIT_ICON: Record<number, PinIcon> = { [SWIM]: "swim", [GYM]: "fitness", [BALL]: "sport", [PLAY]: "play" };
 export const ACCESSIBLE = 1, BABY = 2, FREE = 4, RADAR = 8;
 export const TILE = 0.5; // degrees; must match scripts/toilets.py
-export const LAYER_COLOR: Record<Layer, string> = { fuel: "#0b6b4f", sport: "#a855f7", toilets: "#2563eb", playgrounds: "#f59e0b", foodbanks: "#e11d48" };
+export const LAYER_COLOR: Record<Layer, string> = { fuel: "#0b6b4f", sport: "#a855f7", toilets: "#2563eb", playgrounds: "#f59e0b", foodbanks: "#e11d48", walks: "#15803d", dogs: "#b45309" };
 
 type Box = { south: number; north: number; west: number; east: number };
 const cache = new Map<string, Promise<Spot[]>>();
@@ -127,4 +127,22 @@ export function when(start: number, now = Date.now()): string {
   const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(start * 1000);
   const d = day(start * 1000);
   return `${d === day(now) ? "Today" : d === day(now + 86400000) ? "Tomorrow" : d} ${time}`;
+}
+
+// Walks and dog-friendly places (OpenStreetMap, through /api/outdoors), one small square at a time.
+const outCache = new Map<string, Promise<{ spots: Spot[]; ok: boolean }>>();
+export function outdoorsAt(kind: "walks" | "dogs", lat: number, lng: number): Promise<{ spots: Spot[]; ok: boolean }> {
+  const k = `${kind}:${Math.round(lat / 0.05)},${Math.round(lng / 0.08)}`;
+  let job = outCache.get(k);
+  if (!job) {
+    job = fetch(`/api/outdoors?kind=${kind}&lat=${lat.toFixed(3)}&lng=${lng.toFixed(3)}`).then(async r => {
+      if (!r.ok) throw new Error(String(r.status));
+      const j = (await r.json()) as { places: { name: string; lat: number; lng: number; what: string; note: string }[]; ok: boolean };
+      if (!j.ok) outCache.delete(k);
+      return { ok: j.ok, spots: j.places.map(p => ({ id: `${kind[0] === "w" ? "w" : "d"}${p.lat},${p.lng},${p.name}`, lat: p.lat, lng: p.lng, name: p.name, area: "", flags: 0, label: p.what, note: p.note })) };
+    });
+    job.catch(() => outCache.delete(k));
+    outCache.set(k, job);
+  }
+  return job;
 }

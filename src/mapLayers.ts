@@ -1,9 +1,14 @@
 // Extra map layers: public toilets (static tiles built by scripts/toilets.py) and playgrounds (the Kids page's /api/kids).
-export type Layer = "toilets" | "playgrounds";
-export type Spot = { id: string; lat: number; lng: number; name: string; area: string; flags: number; hours?: string; price?: string; year?: string };
+import { pinFor, type PinIcon } from "./mapPins";
+export type Layer = "sport" | "toilets" | "playgrounds";
+export type Spot = { id: string; lat: number; lng: number; name: string; area: string; flags: number; hours?: string; price?: string; year?: string; icon?: PinIcon; url?: string; sessions?: Session[] };
+export type Session = { title: string; start: number; price: number; icon: PinIcon };
+export const SWIM = 16, GYM = 32, BALL = 64, PLAY = 128;
+const ACTIVITY: Partial<Record<PinIcon, number>> = { swim: SWIM, fitness: GYM, sport: BALL, play: PLAY };
+export const BIT_ICON: Record<number, PinIcon> = { [SWIM]: "swim", [GYM]: "fitness", [BALL]: "sport", [PLAY]: "play" };
 export const ACCESSIBLE = 1, BABY = 2, FREE = 4, RADAR = 8;
 export const TILE = 0.5; // degrees; must match scripts/toilets.py
-export const LAYER_COLOR: Record<Layer, string> = { toilets: "#2563eb", playgrounds: "#f59e0b" };
+export const LAYER_COLOR: Record<Layer, string> = { sport: "#a855f7", toilets: "#2563eb", playgrounds: "#f59e0b" };
 
 type Box = { south: number; north: number; west: number; east: number };
 const cache = new Map<string, Promise<Spot[]>>();
@@ -56,4 +61,39 @@ export function openState(hours: string | undefined, at = new Date()): { open: b
 export function milesBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r;
   return Math.hypot(x, y) * 3958.8;
+}
+
+type Venue = [number, number, string, string, string, [string, number, number][]];
+const sportCache = new Map<string, Promise<Spot[]>>();
+function venue([lat, lng, name, postcode, url, list]: Venue, nowSec: number): Spot | null {
+  const sessions = list.filter(x => x[1] > nowSec).map(([title, start, price]) => ({ title, start, price, icon: pinFor("", { title, category: "entertainment", source: "openactive" }) }));
+  if (!sessions.length) return null;
+  const n = new Map<PinIcon, number>();
+  let flags = 0;
+  for (const s of sessions) { n.set(s.icon, (n.get(s.icon) ?? 0) + 1); flags |= (ACTIVITY[s.icon] ?? 0) | (s.price === 0 ? FREE : 0); }
+  const icon = [...n].sort((a, b) => Number(a[0] === "entertainment") - Number(b[0] === "entertainment") || b[1] - a[1])[0][0];
+  return { id: `s${lat},${lng}`, lat, lng, name, area: postcode, flags, url, sessions, icon };
+}
+export async function sportIn(box: Box): Promise<Spot[]> {
+  const jobs: Promise<Spot[]>[] = [];
+  for (let a = Math.floor(box.south / TILE); a <= Math.floor(box.north / TILE); a++)
+    for (let o = Math.floor(box.west / TILE); o <= Math.floor(box.east / TILE); o++) {
+      const k = `${a}_${o}`;
+      let job = sportCache.get(k);
+      if (!job) {
+        job = fetch(`/api/sport?k=${k}`).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Venue[]>; })
+          .then(rows => rows.map(v => venue(v, Date.now() / 1000)).filter((x): x is Spot => !!x));
+        job.catch(() => sportCache.delete(k));
+        sportCache.set(k, job);
+      }
+      jobs.push(job);
+    }
+  return (await Promise.all(jobs)).flat();
+}
+// "Today 18:00", "Tomorrow 09:30" or "Wed 11:00", always in UK time.
+export function when(start: number, now = Date.now()): string {
+  const day = (t: number) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short" }).format(t);
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(start * 1000);
+  const d = day(start * 1000);
+  return `${d === day(now) ? "Today" : d === day(now + 86400000) ? "Tomorrow" : d} ${time}`;
 }

@@ -3,7 +3,7 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { fetchItems, heatOf, leftOf, navigate, useLocation, useNow, useSaved, type Item } from "./lib";
 import { daypart, getTaste, score, why } from "./smart";
-import { ACCESSIBLE, BABY, FREE, LAYER_COLOR, facts, milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, type Layer, type Spot } from "./mapLayers";
+import { ACCESSIBLE, BABY, BALL, BIT_ICON, FREE, GYM, LAYER_COLOR, PLAY, SWIM, sportIn, when, facts, milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, type Layer, type Spot } from "./mapLayers";
 import { pinFor, pinSvg, type PinIcon } from "./mapPins";
 import { KIND_PHOTOS, PHOTOS, colorFor, kindOf, photoAsk } from "./topics";
 
@@ -56,6 +56,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   useEffect(() => { void toiletIndex().then(setTiles); }, []);
   const layerRef = useRef<Layer | null>(null); layerRef.current = layer;
   const spotsRef = useRef<Spot[]>([]); spotsRef.current = spots.filter(x => (x.flags & need) === need);
+  const needRef = useRef(0); needRef.current = need;
   const spotRef = useRef<string | null>(null); spotRef.current = spot?.id ?? null;
   useEffect(() => {
     setNote("");
@@ -63,7 +64,8 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     const [south, north, west, east] = view;
     let live = true;
     if (north - south > 0.6) { setSpots([]); setNote("Zoom in to see them"); return; }
-    if (layer === "toilets") void toiletsIn({ south, north, west, east }, tiles).then(got => { if (live) setSpots(got); });
+    if (layer === "sport") void sportIn({ south, north, west, east }).then(got => { if (live) { setSpots(got); if (!got.length) setNote("No sessions listed here yet"); } }).catch(() => { if (live) setNote("Could not load, move the map to try again"); });
+    else if (layer === "toilets") void toiletsIn({ south, north, west, east }, tiles).then(got => { if (live) setSpots(got); });
     else void playgroundsAt((south + north) / 2, (west + east) / 2).then(({ spots: got, ok }) => {
       if (!live) return;
       setSpots(prev => [...new Map([...prev.filter(x => x.id[0] === "p"), ...got].map(x => [x.id, x])).values()]);
@@ -117,7 +119,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       const lay = layerRef.current;
       type Pin = { lat: number; lng: number; title: string; col: string; icon: PinIcon; on: boolean; open: () => void };
       const pins: Pin[] = lay
-        ? spotsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.name, col: LAYER_COLOR[lay], icon: lay, on: spotRef.current === x.id, open: () => setSpot(x) }))
+        ? spotsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.name, col: LAYER_COLOR[lay], icon: lay === "sport" ? BIT_ICON[needRef.current & ~FREE] ?? x.icon ?? "fitness" : lay, on: spotRef.current === x.id, open: () => setSpot(x) }))
         : itemsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.title, col: colorFor(kindOf(x), x.category)[2], icon: pinFor(kindOf(x), x), on: pickRef.current === x.id, open: () => setPick(x) }));
       for (const i of pins) {
         const p = map.project([i.lng, i.lat]);
@@ -178,6 +180,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         </div>
         <div className="exChips" role="group" aria-label="Show on map">
           {tiles.size > 0 && <button className={"pill interest" + (layer === "toilets" ? " on" : "")} aria-pressed={layer === "toilets"} onClick={() => openLayer("toilets")}>Toilets</button>}
+          <button className={"pill interest" + (layer === "sport" ? " on" : "")} aria-pressed={layer === "sport"} onClick={() => openLayer("sport")}>Sport</button>
           <button className={"pill interest" + (layer === "playgrounds" ? " on" : "")} aria-pressed={layer === "playgrounds"} onClick={() => openLayer("playgrounds")}>Playgrounds</button>
           {TYPES.map(([v, l]) => <button key={v} className={"pill" + (!layer && type === v && !topic ? " on" : "")} onClick={() => { offers(); setType(v); setTopic(""); setPick(null); }}>{l}</button>)}
           {TOPICS.map(([v, l]) => <button key={v} className={"pill interest" + (!layer && topic === v ? " on" : "")} onClick={() => { offers(); setTopic(topic === v ? "" : v); setPick(null); }}>{l}</button>)}
@@ -187,7 +190,12 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             {([[ACCESSIBLE, "Accessible"], [BABY, "Baby change"], [FREE, "Free"]] as const).map(([bit, l]) => <button key={bit} className={"pill" + (need & bit ? " on" : "")} aria-pressed={!!(need & bit)} onClick={() => { setNeed(need ^ bit); setSpot(null); }}>{l}</button>)}
           </div>
         )}
-        {layer && <p className="exNote">{note || (layer === "toilets" ? <>Data: <a href="https://www.toiletmap.org.uk/dataset" target="_blank" rel="noopener noreferrer">Toilet Map</a>, CC BY 4.0</> : "© OpenStreetMap contributors")}</p>}
+        {layer === "sport" && (
+          <div className="exChips" role="group" aria-label="Activity">
+            {([[FREE, "Free"], [SWIM, "Swimming"], [GYM, "Gym"], [BALL, "Racket and ball"], [PLAY, "Soft play"]] as const).map(([bit, l]) => <button key={bit} className={"pill" + (need & bit ? " on" : "")} aria-pressed={!!(need & bit)} onClick={() => { setNeed(bit === FREE ? need ^ FREE : (need & FREE) | (need & bit ? 0 : bit)); setSpot(null); }}>{l}</button>)}
+          </div>
+        )}
+        {layer && <p className="exNote">{note || (layer === "sport" ? "OpenActive, CC BY 4.0. Check times before you go" : layer === "toilets" ? <>Data: <a href="https://www.toiletmap.org.uk/dataset" target="_blank" rel="noopener noreferrer">Toilet Map</a>, CC BY 4.0</> : "© OpenStreetMap contributors")}</p>}
       </div>
       {moved && !busy && !layer && <button type="button" className="exArea" onClick={load}>Search this area</button>}
       <span className="exCount" aria-live="polite">{busy ? "Loading…" : `${count} on map`}</span>
@@ -218,19 +226,23 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           if (navigator.share) void navigator.share({ title: spot.name, url }).catch(() => {});
           else void navigator.clipboard?.writeText(url).then(() => setNote("Link copied"));
         };
+        const next = (spot.sessions ?? []).filter(s => (!(need & ~FREE) || s.icon === BIT_ICON[need & ~FREE]) && (!(need & FREE) || s.price === 0));
         return (
           <div className="exSheet place" role="dialog" aria-label={spot.name} style={{ "--ca": LAYER_COLOR[layer] } as React.CSSProperties}>
             <button type="button" className="shut" onClick={() => setSpot(null)} aria-label="Close">×</button>
             <h3>{spot.name}</h3>
-            <p className="meta">{layer === "toilets" ? "Public toilet" : "Playground"} · {miles.toFixed(1)} mi{spot.area ? ` · ${spot.area}` : ""}</p>
+            <p className="meta">{layer === "sport" ? "Sport venue" : layer === "toilets" ? "Public toilet" : "Playground"} · {miles.toFixed(1)} mi{spot.area ? ` · ${spot.area}` : ""}</p>
             {state && <p className={"plState" + (state.open === true ? " yes" : state.open === false ? " no" : "")}>{state.text}</p>}
-            {facts(spot) && <p className="plTags">{facts(spot).split(" · ").map(f => <span key={f}>{f}</span>)}</p>}
+            {layer === "sport" && <ul className="plList">{next.slice(0, 3).map(s => <li key={s.title + s.start}><b>{when(s.start)}</b><span>{s.title}</span><em>{s.price ? `£${s.price.toFixed(2)}` : "Free"}</em></li>)}</ul>}
+            {layer === "sport" && next.length > 3 && <p className="meta">+{next.length - 3} more in the next few days</p>}
+            {layer !== "sport" && facts(spot) && <p className="plTags">{facts(spot).split(" · ").map(f => <span key={f}>{f}</span>)}</p>}
             {spot.price && <p className="meta">Price: {spot.price}</p>}
             <div className="acts">
               <a className="save wide" href={`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`} target="_blank" rel="noopener noreferrer">Directions</a>
+              {spot.url && <a className="web" href={spot.url} target="_blank" rel="noopener noreferrer nofollow">Book or info</a>}
               <button type="button" className="web" onClick={share}>Share</button>
             </div>
-            <p className="plSrc">{layer === "toilets" ? `Toilet Map${spot.year ? ` · last updated ${spot.year}` : ""}` : "OpenStreetMap"}</p>
+            <p className="plSrc">{layer === "sport" ? "OpenActive open data · CC BY 4.0" : layer === "toilets" ? `Toilet Map${spot.year ? ` · last updated ${spot.year}` : ""}` : "OpenStreetMap"}</p>
           </div>
         );
       })()}

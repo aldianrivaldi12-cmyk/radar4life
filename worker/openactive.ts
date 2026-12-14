@@ -1,5 +1,6 @@
 import type { Env } from "./index";
 import type { Candidate } from "./collector";
+import { saveSport } from "./sport";
 
 /*
   OpenActive: free community sessions published as open data (CC BY 4.0).
@@ -268,6 +269,7 @@ export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candida
     }
   }
   if (errors.length && out.length === 0) throw new Error(errors.join("; "));
+  try { await saveSport(env, out, nowSec); } catch { /* the map layer is extra: never stop the collector for it */ }
   // UK-wide: spread over the whole country instead of favouring one city.
   return [
     ...spreadUk(out.filter(c => c.valueLabel === "Free"), OA_MAX_FREE),

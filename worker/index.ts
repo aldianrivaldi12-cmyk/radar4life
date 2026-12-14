@@ -4,6 +4,7 @@ import { fixAreas } from "./osm";
 import { OA_SCHEMA } from "./openactive";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
+import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
 import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
@@ -49,6 +50,7 @@ const SCHEMA = [
   ...OA_SCHEMA,
   ...FUEL_SCHEMA,
   ...KIDS_SCHEMA,
+  ...SPORT_SCHEMA,
   ...OFFICE_SCHEMA,
 ];
 let schemaReady: Promise<unknown> | null = null;
@@ -472,6 +474,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       }
       if (p === "/api/fuel" && req.method === "GET") return fuelApi(env, url);
       if (p === "/api/kids" && req.method === "GET") return kidPlaces(req, env, ctx, url);
+      if (p === "/api/sport" && req.method === "GET") return sportTile(env, url);
       if (p === "/api/office" && req.method === "GET") {
         // Public numbers for everyone; private counts only with a valid admin token.
         const admin = req.headers.has("authorization") && (await isAdmin(req, env));

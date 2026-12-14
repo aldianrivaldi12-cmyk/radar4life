@@ -1,8 +1,14 @@
+import { Tiles } from "./Tiles";
+import { PIC, bg } from "./pics";
+import { kindOf, stockFor } from "./topics";
+import { usePicks } from "./picks";
+import { PageHome, num, useStats } from "./PageHome";
 import { useEffect, useState } from "react";
+import { SOCIAL } from "./social";
 import { deviceId, navigate } from "./lib";
 import { RIGHTS } from "./rights";
 import { CRISIS, NATIONAL } from "./crisis";
-import { BadgeCheck, Building2, CheckCircle2, Clock, Database, Eye, Flag, Gift, HandCoins, Handshake, Lock, Mail, MessageCircle, Radar, ScrollText, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
+import { PlusCircle, BadgeCheck, Building2, CheckCircle2, Clock, Database, Gift, HandCoins, Handshake, Lock, Mail, MessageCircle, Radar, ScrollText, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
 
 // Text pages: a dark header with a radar sweep, then one block per topic with its own icon.
 function Doc({ icon: Icon, title, lede, updated, facts, plain, children }: { plain?: boolean; icon: LucideIcon; title: string; lede?: React.ReactNode; updated?: string; facts?: string[]; children: React.ReactNode }) {
@@ -35,6 +41,7 @@ const DUR_OPTS = [[3600, "1 hour"], [28800, "Today (8h)"], [86400, "24 hours"], 
 const ONLINE_DUR_OPTS = [[86400, "24 hours"], [259200, "3 days"], [604800, "7 days"], [1209600, "14 days"], [2592000, "30 days"]] as const;
 
 export function SubmitPage() {
+  const stats = useStats();
   const [f, setF] = useState(() => { const q = new URLSearchParams(window.location.search); const ty = q.get("type") ?? "", ca = q.get("cat") ?? ""; return { online: q.get("online") === "1", type: TYPE_OPTS.some(([v]) => v === ty) ? ty : "free", category: CAT_OPTS.some(([v]) => v === ca) ? ca : "food", title: "", placeName: "", postcode: "", valueLabel: "", durationSec: 28800, sourceUrl: "", contact: "", website: "" }; });
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [err, setErr] = useState("");
@@ -80,8 +87,12 @@ export function SubmitPage() {
   );
   return (
     <>
-      <h2>Know a free or cheap offer?</h2>
-      <p className="sub">Venues and neighbours can add offers here. We check each one before it appears.</p>
+      <PageHome tone="submit" icon={PlusCircle} eyebrow="Radar4Life · Add an offer" title="Know something free?" accent="Put it on the radar."
+        sub="Free to list. We check each one."
+        stats={[[num(stats?.total), "things live now"], [num(stats?.places), "places"], ["£0", "to list"]]} />
+      <ol className="phSteps">
+        {([["Send it", PIC.email2], ["We check", PIC.wrong], ["It goes live", PIC.radar]] as const).map(([t, p], k) => <li key={t} style={{ backgroundImage: bg(p, 400) }}><i>{k + 1}</i><b>{t}</b></li>)}
+      </ol>
       <form className="panel form" onSubmit={send}>
         <div className="two">
           <label><span>Type</span><select value={f.type} onChange={set("type")}>{TYPE_OPTS.filter(([v]) => !(f.online && v === "events")).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
@@ -113,6 +124,7 @@ export function SubmitPage() {
 
 
 export function NewsletterPage() {
+  const picks = usePicks(3);
   const [email, setEmail] = useState(""), [agree, setAgree] = useState(false), [trap, setTrap] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "left">("idle");
   const [err, setErr] = useState("");
@@ -133,11 +145,19 @@ export function NewsletterPage() {
   if (state === "done") return <div className="doc"><h2>You are on the list</h2><p>Thank you. We have not started sending yet. We will email you once, when the weekly email starts, and only about free and cheap things. Every email will have an unsubscribe link.</p></div>;
   if (state === "left") return <div className="doc"><h2>Removed</h2><p>Your email address has been deleted from the list.</p></div>;
   return (
-    <div className="doc">
-      <h2>Free things near you, every week</h2>
-      <p className="sub">One short email a week. Free and cheap events, places and offers near you.</p>
+    <div>
+      <PageHome tone="email" icon={Mail} eyebrow="Radar4Life · Weekly email" title="Free things near you," accent="every week."
+        sub="The first one has not gone out yet."
+        stats={[["1", "email a week"], ["£0", "always free"]]}>
+        <button type="button" className="main" onClick={() => document.getElementById("nlEmail")?.focus()}>Join the list</button>
+      </PageHome>
+      {picks.list.length > 0 && <>
+        <h3 className="phHead">The kind of thing you would get</h3>
+        <Tiles wide tiles={picks.list.map(i => ({ to: "/radar", name: i.title, line: i.placeName, photo: (stockFor(kindOf(i), i.category, i.id, i.title) ?? "").replace("/photos/", "").replace(".jpg", "") }))} />
+        <p className="phNote">Pictures are illustrations, not these places.</p>
+      </>}
       <form className="panel form" onSubmit={join}>
-        <label><span>Your email</span><input type="email" required maxLength={254} placeholder="you@example.com" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label><span>Your email</span><input id="nlEmail" type="email" required maxLength={254} placeholder="you@example.com" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /> <span>Yes, email me the weekly Radar4Life list. I can unsubscribe at any time.</span></label>
         <input aria-hidden="true" tabIndex={-1} autoComplete="off" name="website" value={trap} onChange={e => setTrap(e.target.value)} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
         <button className="save wide" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Join the list"}</button>
@@ -365,19 +385,21 @@ export function HowPaidPage() {
 
 export function ContactPage() {
   return (
-    <Doc icon={Mail} title="Contact" lede={<>We read every message.</>}>
-      <Sec icon={Mail} tone="sky" title="General questions and feedback">
-      <p><a href="mailto:hello@radar4life.com">hello@radar4life.com</a></p>
-      </Sec>
-      <Sec icon={Flag} tone="coral" title="An offer is wrong or has ended">
-      <p>Tap "Not valid?" on the offer. That is the fastest way, and it removes the offer once several people agree.</p>
-      </Sec>
-      <Sec icon={Store} tone="mint" title="List your venue or offer">
-      <p>Use <button className="linkBtn" onClick={() => navigate("/submit")}>Add an offer</button>, or read <button className="linkBtn" onClick={() => navigate("/venues")}>for venues</button>.</p>
-      </Sec>
-      <Sec icon={Eye} tone="violet" title="Your data">
-      <p>To see, correct or delete data about you, email us. Details are in the <button className="linkBtn" onClick={() => navigate("/privacy")}>privacy policy</button>.</p>
-      </Sec>
-    </Doc>
+    <>
+      <PageHome tone="contact" icon={Mail} eyebrow="Radar4Life · Contact" title="Talk to us." accent="We read it all."
+        sub="Wrong or missing? Tell us.">
+        <a className="main" href="mailto:hello@radar4life.com">Email us</a>
+        <button type="button" onClick={() => navigate("/submit")}>Add an offer</button>
+      </PageHome>
+      <Tiles wide tiles={[
+        { href: "mailto:hello@radar4life.com", photo: PIC.email2, name: "Email us", line: "hello@radar4life.com" },
+        { to: "/submit", photo: PIC.venue, name: "List your place", line: "It's free" },
+        { to: "/venues", photo: PIC.submit, name: "For venues", line: "Shops and local places" },
+        { href: "mailto:hello@radar4life.com?subject=Wrong%20offer", photo: PIC.wrong, name: "Something is wrong", line: "Or tap \"Not valid?\" on the offer" },
+        { to: "/privacy", photo: PIC.broadband, name: "Your data", line: "See, fix or delete it" },
+      ]} />
+      <h3 className="phHead">Follow us</h3>
+      <p className="follow">{SOCIAL.map(([name, url]) => <a key={name} href={url} target="_blank" rel="me noopener noreferrer">{name}</a>)}</p>
+    </>
   );
 }

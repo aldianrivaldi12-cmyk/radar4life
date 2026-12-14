@@ -1,15 +1,29 @@
-import { MoneyTools, PiggyArt } from "./Doors";
+import { CalendarDays, Wallet } from "lucide-react";
+import { Tiles } from "./Tiles";
+import { PIC } from "./pics";
+import { PageHome } from "./PageHome";
+import { RIGHTS } from "./rights";
+import { TARIFFS } from "./tariffs";
+import { navigate } from "./lib";
 
 // One door to the four money pages, so people do not have to know their names.
 export function MoneyPage() {
   return (
     <>
-      <header className="drHero">
-        <PiggyArt />
-        <h2>Money help</h2>
-        <p>Four free tools. Pick the one you need.</p>
-      </header>
-      <MoneyTools />
+      <PageHome tone="money" icon={Wallet} eyebrow="Radar4Life · Money help" title="Keep more of" accent="your money."
+        sub="Official help and cheaper bills."
+        stats={[[RIGHTS.reduce((n, g) => n + g.items.length, 0), "official schemes"], [TARIFFS.length, "social tariff plans"], ["£0", "to use"]]}>
+        <button type="button" className="main" onClick={() => navigate("/savings")}>Find what I could claim</button>
+        <button type="button" onClick={() => navigate("/january")}><CalendarDays size={16} aria-hidden="true" /> January Shield</button>
+      </PageHome>
+      <h3 className="phHead">Where do you want to save?</h3>
+      <Tiles wide tiles={[
+        { to: "/savings", photo: PIC.savings, name: "Savings Finder", line: "Stop paying for what you don't need" },
+        { to: "/social-tariffs", photo: PIC.broadband, name: "Cheaper broadband", line: "If you get benefits" },
+        { to: "/free-help", photo: PIC.help, name: "Free help", line: "Support you may be missing" },
+        { to: "/january", photo: PIC.january, name: "January Shield", line: "Get through January" },
+        { to: "/fuel", photo: PIC.fuel, name: "Cheaper fuel", line: "Petrol and diesel near you" },
+      ]} />
     </>
   );
 }

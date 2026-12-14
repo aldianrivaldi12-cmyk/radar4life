@@ -2048,8 +2048,8 @@ html[data-theme="dark"] .jnTick{color:var(--signal)}
 .foot b{color:var(--text,inherit);font-size:14px;margin-bottom:4px}
 .foot button{text-decoration:none;text-align:left;padding:7px 0;min-height:34px}
 .foot button:hover{text-decoration:underline}
-@media(min-width:800px){.foot{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:700px){.foot{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:800px){.foot{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* Explore: the two doors (their look is in doors.css) */
 .exDoors{display:grid;gap:14px;margin:18px 0 6px}
 /* Money help */
@@ -2133,3 +2133,9 @@ html[data-theme] .exSheet.item.peek img,.exSheet.peek .exKind,.exSheet.peek .whe
 .mapFuel.peek .fcWorth{display:none}
 /* links written as buttons: readable on a light page */
 html[data-theme="light"] .linkBtn{color:#0b7a56}
+
+/* our social accounts */
+.follow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.follow a{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--line,rgba(127,127,127,.3));color:inherit;font-weight:700;font-size:14px;text-decoration:none}
+.foot .follow{grid-column:1/-1;justify-self:stretch;justify-content:center;margin-top:4px}
+.foot .follow b{width:100%;text-align:center;margin:0}

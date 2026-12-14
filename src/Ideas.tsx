@@ -1,3 +1,6 @@
+import { Tiles } from "./Tiles";
+import { PIC } from "./pics";
+import { PageHome } from "./PageHome";
 import { useEffect, useState } from "react";
 import { ChevronUp, Flag, Lightbulb } from "lucide-react";
 import { deviceId } from "./lib";
@@ -35,10 +38,15 @@ export function IdeasPage() {
   };
   return (
     <section className="ideas">
-      <h1><Lightbulb size={26} aria-hidden="true" /> Ideas board</h1>
-      <p className="sub">Tell us what to find, fix or add. Vote for the ideas you want most. No sign-up.</p>
+      <PageHome tone="ideas" icon={Lightbulb} eyebrow="Radar4Life · Ideas board" title="You say it." accent="We build it."
+        sub="Suggest it, or vote. No sign-up."
+        stats={list && list.length ? [[list.length, "ideas on the board"], [list.reduce((s, i) => s + i.votes, 0), "votes so far"]] : []}>
+        <button type="button" className="main" onClick={() => document.getElementById("ideaTitle")?.focus()}>Share an idea</button>
+      </PageHome>
+      <h3 className="phHead">Tap one to start</h3>
+      <Tiles tiles={([["Free days out near me", PIC.saved], ["Cheaper food shopping", PIC.food], ["Free things for kids", PIC.day], ["Cheaper travel", PIC.map]] as const).map(([name, photo]) => ({ name, photo, onClick: () => { setF({ ...f, title: name }); document.getElementById("ideaTitle")?.focus(); } }))} />
       <form className="ideaForm" onSubmit={post}>
-        <input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Your idea in one line" maxLength={90} required />
+        <input id="ideaTitle" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Your idea in one line" maxLength={90} required />
         <textarea value={f.body} onChange={e => setF({ ...f, body: e.target.value })} placeholder="Details (optional)" maxLength={500} rows={3} />
         <input value={f.nick} onChange={e => setF({ ...f, nick: e.target.value })} placeholder="Name to show (optional)" maxLength={20} />
         <button type="submit" disabled={busy}>{busy ? "Posting…" : "Post idea"}</button>

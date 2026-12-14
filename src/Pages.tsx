@@ -1,5 +1,8 @@
+import { CAT_PIC } from "./pics";
+import { PageHome } from "./PageHome";
+import { usePicks } from "./picks";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { BellRing, Bookmark, Check, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
+import { Bell, Trophy, BellRing, Bookmark, Check, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
 import { Card, DensityToggle, artIds } from "./Card";
 import { PageHead } from "./PageHead";
 import { JoinBox } from "./Join";
@@ -340,21 +343,25 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const key = saved.ids.join(",");
   const { items, err } = useOffers({ ids: key || "0", lat: String(geo.loc.lat), lng: String(geo.loc.lng) }, key);
   const total = (items ?? []).reduce((s, i) => s + i.savingPence, 0);
+  const picks = usePicks(3);
   return (
     <>
-      <PageHead icon={Bookmark} title="Saved" tone="violet" sub="Kept on this device only. No account needed." stat={total > 0 ? pounds(total) : saved.ids.length || undefined} statLabel={total > 0 ? "you could save" : saved.ids.length ? "kept" : undefined} />
+      <PageHome tone="saved" icon={Bookmark} eyebrow="Radar4Life · Saved" title="Your own" accent="short list."
+        sub="Kept on this device only."
+        stats={[[saved.ids.length || null, "saved"], [total > 0 ? pounds(total) : null, "you could save"]]}>
+        <button type="button" className="main" onClick={() => navigate("/radar")}>Find offers near me</button>
+      </PageHome>
       {err && <p className="err">{err}</p>}
-      {saved.ids.length === 0 && (
-        <div className="panel empty">
-          <b>Nothing saved yet</b>
-          <p className="sub" style={{ margin: "4px 0 10px" }}>Tap Save on any offer to keep it here and see what you could save.</p>
-          <button className="save" onClick={() => navigate("/radar")}>Find offers near me</button>
+      {saved.ids.length === 0 && picks.list.length > 0 && <>
+        <h3 className="phHead">Start your list: near {picks.place}</h3>
+        <div className="cardGrid big">
+          {picks.list.map(i => <Card key={i.id} item={i} art now={now} saved={false} reported={reported.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />)}
         </div>
-      )}
+      </>}
       {saved.ids.length > 0 && items && items.length === 0 && <p className="sub">Your saved offers have ended.</p>}
-      {saved.ids.length > 0 && <div className="cardGrid">
+      {saved.ids.length > 0 && <div className="cardGrid big">
       {(items ?? []).map(i => (
-        <Card key={i.id} item={i} now={now} saved reported={reported.ids.includes(i.id)}
+        <Card key={i.id} item={i} art now={now} saved reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
       ))}
       </div>}
@@ -366,6 +373,7 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 const b64ToBytes = (s: string) => { const pad = "=".repeat((4 - (s.length % 4)) % 4); const raw = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
 
 export function AlertsPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
+  const picks = usePicks(1);
   const [cats, setCats] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("r4l_alert_cats") || "[]"); } catch { return []; } });
   const [radius] = useRadius();
   const [state, setState] = useState<"checking" | "off" | "on" | "unsupported" | "needsInstall" | "denied" | "soon">("checking");
@@ -416,11 +424,14 @@ export function AlertsPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 
   return (
     <>
-      <h2>Alerts</h2>
+      <PageHome tone="alerts" icon={Bell} eyebrow="Radar4Life · Alerts" title="Hear about it" accent="before it's gone."
+        sub="New free things near you. No marketing."
+        stats={[["30 min", "at most one"], [geo.loc.label, "your area"]]} />
+      {picks.list[0] && <div className="phPeek"><span><Bell size={18} aria-hidden="true" /></span><div><b>{picks.list[0].title}</b><small>Example of an alert · {picks.list[0].placeName}</small></div></div>}
       <div className="hero2">
         <div className="heroIcon"><BellRing size={26} /></div>
-        <b>Get a nudge when something good appears</b>
-        <p>{state === "on" ? `Alerts are on for offers within ${radius} mi of ${geo.loc.label}.` : "We send a short notification when a new offer appears near you. At most one every 30 minutes. No marketing."}</p>
+        <b>{state === "on" ? "Alerts are on" : "Turn alerts on"}</b>
+        {state === "on" && <p>Offers within {radius} mi of {geo.loc.label}.</p>}
         {state === "off" && <button className="save" onClick={turnOn} disabled={busy}>{busy ? "Turning on…" : "Turn on alerts"}</button>}
         {state === "on" && <button className="pill" onClick={turnOff} disabled={busy}>Turn off alerts</button>}
         {state === "needsInstall" && <p className="sub">On iPhone, first add Radar4Life to your Home Screen: tap Share, then Add to Home Screen. Open it from there to turn on alerts.</p>}
@@ -429,10 +440,10 @@ export function AlertsPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         {state === "soon" && <p className="sub">Alerts are being switched on. Check back soon.</p>}
         {msg && <div className="err" role="alert">{msg}</div>}
       </div>
-      <p className="sub" style={{ margin: "14px 2px 8px" }}>{cats.length ? `${cats.length} selected` : "All categories. Pick some to narrow it down."}</p>
-      <div className="pickGrid">
+      <p className="sub" style={{ margin: "14px 2px 8px" }}>{cats.length ? `${cats.length} selected` : "What do you want to hear about?"}</p>
+      <div className="picPick">
         {CATS.slice(1).map(c => (
-          <button key={c} className={"pick" + (cats.includes(c) ? " on" : "")} aria-pressed={cats.includes(c)} onClick={() => toggle(c)}>
+          <button key={c} className={cats.includes(c) ? "on" : ""} style={{ backgroundImage: `url(/photos/${CAT_PIC[c]}.jpg)` }} aria-pressed={cats.includes(c)} onClick={() => toggle(c)}>
             {cats.includes(c) && <Check size={16} strokeWidth={3} />}{cap(c)}
           </button>
         ))}
@@ -548,12 +559,15 @@ export function BestPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   };
   return (
     <>
-      <h2>Best near {loc.label}</h2>
-      <p className="sub">Ten picks within {radius} miles: soonest, nearest and best value, one per place.</p>
-      <button className="save" onClick={share}><Share2 size={16} /> Share this list</button>
+      <PageHome tone="best" icon={Trophy} eyebrow="Radar4Life · Top 10" title="Best near" accent={`${loc.label}.`}
+        sub={`Ten picks within ${radius} miles.`}
+        stats={items ? [[top.length, "picks"], [items.length, "live to choose from"]] : []}>
+        <button type="button" className="main" onClick={share}><Share2 size={16} aria-hidden="true" /> Share this list</button>
+        <button type="button" onClick={() => navigate("/map")}>See the map</button>
+      </PageHome>
       {err && <p className="err">{err}</p>}
       {items === null && !err && <p className="sub">Scanning…</p>}
-      <div className="cardGrid">
+      <div className="cardGrid big">
       {top.map((i, k) => (
         <Card key={i.id} item={i} idx={k} art={bestArts.has(i.id)} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />

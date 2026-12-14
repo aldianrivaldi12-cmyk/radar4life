@@ -33,7 +33,7 @@ async function load(lat: number, lng: number): Promise<Line[]> {
     { key: "play", label: "Play outside", options: near(play) },
     { key: "see", label: "See something", options: near(osm(/: free entry$/)) },
     { key: "read", label: "Read and rest", options: near(osm(/: free to use$/)) },
-    { key: "book", label: "Take a book home", options: near(items.filter(i => /book (swap|exchange|share)|phone box library|little (free )?library/i.test(i.title)).map(i => ({ name: i.placeName, lat: i.lat, lng: i.lng }))) },
+    { key: "book", label: "Take a book home", options: near(items.filter(i => /book ?(swap|exchange|share)|phone box library|little (free )?library/i.test(i.title)).map(i => ({ name: i.placeName, lat: i.lat, lng: i.lng }))) },
     { key: "loo", label: "Free toilet", options: near(loos.filter(t => t.flags & FREE && openState(t.hours).open !== false)) },
   ].filter(l => l.options.length);
 }
@@ -82,7 +82,8 @@ export function FreeDayPage({ geo }: { geo: Geo }) {
     return () => { off = true; };
   }, [lat, lng]);
 
-  const rows: [string, Stop][] = (lines ?? []).map(l => [l.label, l.options[turn % l.options.length]]);
+  const named = (s: Stop) => (s.name === "Playground" ? { ...s, name: "Local playground" } : s);
+  const rows: [string, Stop][] = (lines ?? []).map(l => [l.label, named(l.options[turn % l.options.length])]);
   const place = label === "your location" ? "near you" : label;
   const date = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long" }).format(new Date());
   const point = (s: Stop) => `${s.lat},${s.lng}`;

@@ -72,22 +72,24 @@ export default function App() {
           <button onClick={() => go("/free-help")}>Free help</button>
           <button onClick={() => go("/january")}>January Shield</button>
         </nav>
-        <nav aria-label="Families and fun"><b>Families and fun</b>
+        <nav aria-label="Out and about"><b>Out and about</b>
           <button onClick={() => go("/free-day")}>Your £0 day</button>
           <button onClick={() => go("/kids")}>Kids eat free</button>
-          <button onClick={() => go("/map?layer=foodbanks")}>Food banks</button>
           <button onClick={() => go("/map?layer=walks")}>Walks</button>
           <button onClick={() => go("/map?layer=dogs")}>Dog friendly</button>
-          <button onClick={() => go("/ideas")}>Ideas</button>
+          <button onClick={() => go("/map?layer=foodbanks")}>Food banks</button>
           <button onClick={() => go("/game")}>Radar Catch</button>
+        </nav>
+        <nav aria-label="Stay in touch"><b>Stay in touch</b>
           <button onClick={() => go("/newsletter")}>Weekly email</button>
-          <button onClick={() => window.location.assign("/box-kit")}>Free box for websites</button>
           <button onClick={() => go("/alerts")}>Alerts</button>
+          <button onClick={() => go("/ideas")}>Ideas</button>
+          <button onClick={() => go("/submit")}>Add an offer</button>
+          <button onClick={() => window.location.assign("/box-kit")}>Free box for websites</button>
         </nav>
         <nav aria-label="About"><b>About</b>
           <button onClick={() => go("/about")}>About</button>
           <button onClick={() => go("/how-we-are-paid")}>How we are paid</button>
-          <button onClick={() => go("/submit")}>Add an offer</button>
           <button onClick={() => go("/venues")}>For venues</button>
           <button onClick={() => go("/contact")}>Contact</button>
           <button onClick={() => go("/privacy")}>Privacy</button>

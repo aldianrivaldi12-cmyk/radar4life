@@ -9,14 +9,14 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const http = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
 export const boxCity = (slug: string | null): City => CITIES.find(c => c.slug === slug) ?? CITIES[0];
 
-const SHELF = /book (swap|exchange|share)|little (free )?library|phone box|telephone box|book box/i;
+const SHELF = /book ?(swap|exchange|share)|little (free )?library|phone box|telephone box|book box/i;
 const DAY = 86400;
 
 /** Up to five things: dated events first, then one of each kind of free place, rotating daily so the box never looks frozen. */
 export function pickForBox(items: BoxItem[], now: number): BoxItem[] {
   const day = Math.floor(now / DAY);
   const dated = items.filter(i => i.endAt - i.startAt <= 14 * DAY).sort((a, b) => a.startAt - b.startAt || a.miles - b.miles);
-  const places = items.filter(i => i.endAt - i.startAt > 14 * DAY && !SHELF.test(i.title));
+  const places = items.filter(i => i.endAt - i.startAt > 14 * DAY && !SHELF.test(`${i.title} ${i.placeName}`));
   const groups = new Map<string, BoxItem[]>();
   for (const p of places.sort((a, b) => a.miles - b.miles)) groups.set(p.valueLabel, [...(groups.get(p.valueLabel) ?? []), p]);
   const lists = [...groups.values()].map(l => l.slice(0, 7));

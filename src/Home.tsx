@@ -17,7 +17,7 @@ const APP_ICONS = { free: Gift, coupons: Ticket, deals: Tag, events: CalendarDay
 type Geo = ReturnType<typeof useLocation>;
 
 // Book swap boxes and phone-box libraries are real, but they would crowd out time-limited offers on the front page.
-const SHELF = /book (swap|exchange|share)|little (free )?library|telephone box|phone box|book box/i;
+const SHELF = /book ?(swap|exchange|share)|little (free )?library|telephone box|phone box|book box/i;
 
 const useCountUp = (n: number) => n; // final number straight away, no counting up
 

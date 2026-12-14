@@ -299,7 +299,7 @@ export function OnlinePage() {
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <PageHead icon={Globe} title="Online offers" tone="sky" sub="Work anywhere in the UK." stat={items ? base.length : undefined} statLabel={items ? "live online" : undefined} />
+      <PageHead icon={Globe} title="Online offers" tone="sky" sub="Work anywhere in the UK." stat={items ? base.length : undefined} statLabel={items ? (cat === "all" && !searching && counts?.students ? `plus ${counts.students} for students` : "live online") : undefined} />
       <div className="drHead"><DealTicker /></div>
       <div className="onCats" role="group" aria-label="Online offer categories">
         {ONLINE_CATS.filter(c => counts === null || c === "all" || c === cat || (counts[c] ?? 0) > 0).map(c => {

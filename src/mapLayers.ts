@@ -135,9 +135,15 @@ export function outdoorsAt(kind: "walks" | "dogs", lat: number, lng: number): Pr
   const k = `${kind}:${Math.round(lat / 0.05)},${Math.round(lng / 0.08)}`;
   let job = outCache.get(k);
   if (!job) {
-    job = fetch(`/api/outdoors?kind=${kind}&lat=${lat.toFixed(3)}&lng=${lng.toFixed(3)}`).then(async r => {
+    type Answer = { places: { name: string; lat: number; lng: number; what: string; note: string }[]; ok: boolean };
+    const ask = async (): Promise<Answer> => {
+      const r = await fetch(`/api/outdoors?kind=${kind}&lat=${lat.toFixed(3)}&lng=${lng.toFixed(3)}`);
       if (!r.ok) throw new Error(String(r.status));
-      const j = (await r.json()) as { places: { name: string; lat: number; lng: number; what: string; note: string }[]; ok: boolean };
+      return (await r.json()) as Answer;
+    };
+    job = ask().then(async first => {
+      // The public map server is sometimes busy: wait a moment and ask once more.
+      const j = first.ok ? first : await new Promise(done => setTimeout(done, 3000)).then(ask);
       if (!j.ok) outCache.delete(k);
       return { ok: j.ok, spots: j.places.map(p => ({ id: `${kind[0] === "w" ? "w" : "d"}${p.lat},${p.lng},${p.name}`, lat: p.lat, lng: p.lng, name: p.name, area: "", flags: 0, label: p.what, note: p.note })) };
     });

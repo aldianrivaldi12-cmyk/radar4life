@@ -73,6 +73,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [fetching, setFetching] = useState(false);
   const jumpRef = useRef(false); // true just after a layer is switched on: go to the nearest one if none are in view
   useEffect(() => { void toiletIndex().then(setTiles); }, []);
+  useEffect(() => { if (layer) document.querySelector(".exChips .pill.on")?.scrollIntoView({ block: "nearest", inline: "center" }); }, [layer]);
   // A link such as /map?layer=foodbanks opens that layer straight away.
   useEffect(() => { const l = new URLSearchParams(window.location.search).get("layer"); if (l === "foodbanks" || l === "walks" || l === "dogs") setLayer(l); }, []);
   const layerRef = useRef<Layer | null>(null); layerRef.current = layer;

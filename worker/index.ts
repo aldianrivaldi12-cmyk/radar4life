@@ -561,7 +561,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           out = [...seen.values()];
         }
         // Book swap boxes are real but numerous: they sink below offers with a time limit instead of filling the top of the list.
-        const shelf = (i: { title: string; placeName: string }) => /book (swap|exchange|share)|little (free )?library|telephone box|phone box|book box/i.test(`${i.title} ${i.placeName}`) ? 1 : 0;
+        const shelf = (i: { title: string; placeName: string }) => /book ?(swap|exchange|share)|little (free )?library|telephone box|phone box|book box/i.test(`${i.title} ${i.placeName}`) ? 1 : 0;
         out.sort((a, b) => shelf(a) - shelf(b) || (a.distanceMiles ?? 0) - (b.distanceMiles ?? 0) || a.endAt - b.endAt);
         return json({ items: out });
       }

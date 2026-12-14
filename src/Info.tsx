@@ -123,18 +123,18 @@ export function NewsletterPage() {
   };
   const join = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(""); setState("sending");
-    try { await post("/api/newsletter", { email, consent: agree, website: trap }); setState("done"); }
+    try { await post("/api/newsletter", { email, consent: agree, website: trap, list: "weekly", area: "uk" }); setState("done"); }
     catch (er) { setErr(er instanceof Error ? er.message : "Something went wrong"); setState("idle"); }
   };
   const leave = async () => {
     if (!email) { setErr("Type your email above, then press this button"); return; }
     try { await post("/api/newsletter/leave", { email }); setState("left"); } catch { setErr("Something went wrong"); }
   };
-  if (state === "done") return <div className="doc"><h2>You are on the list</h2><p>Thank you. We have not started sending yet. We will email you once, when the weekly email starts, and only about free and cheap things in Brighton. Every email will have an unsubscribe link.</p></div>;
+  if (state === "done") return <div className="doc"><h2>You are on the list</h2><p>Thank you. We have not started sending yet. We will email you once, when the weekly email starts, and only about free and cheap things. Every email will have an unsubscribe link.</p></div>;
   if (state === "left") return <div className="doc"><h2>Removed</h2><p>Your email address has been deleted from the list.</p></div>;
   return (
     <div className="doc">
-      <h2>Five free things in Brighton, every week</h2>
+      <h2>Free things near you, every week</h2>
       <p className="sub">One short email a week. Free and cheap events, places and offers near you.</p>
       <form className="panel form" onSubmit={join}>
         <label><span>Your email</span><input type="email" required maxLength={254} placeholder="you@example.com" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
@@ -266,7 +266,7 @@ export function VenuesPage() {
 
 export function AboutPage() {
   return (
-    <Doc icon={Radar} title="About Radar4Life" lede={<>A live radar of free and cheap things across the UK. What is on near you, when it ends, and where we found it.</>} facts={["Checked by hand","Removed when it ends","No account needed"]}>
+    <Doc icon={Radar} title="About Radar4Life" lede={<>A live radar of free and cheap things across the UK. What is on near you, when it ends, and where we found it.</>} facts={["Source on every offer","Removed when it ends","No account needed"]}>
       <Sec icon={Radar} tone="mint" title="What it is">
       <p>Radar4Life is a live radar of free and cheap things across the UK: free events and community sessions, coupons, deals and clearance. You see what is on near you, when it ends, and where the information came from.</p>
       </Sec>
@@ -281,7 +281,7 @@ export function AboutPage() {
       </ul>
       </Sec>
       <Sec icon={Database} tone="sky" title="Where the data comes from">
-      <p>Free sessions come from open data published under a Creative Commons licence by Open Sessions (London Sport), GoodGym, Everyone Active, Places Leisure and Better. Other offers come from event and shop partners, and from people who send them in. Credits are at the bottom of every page.</p>
+      <p>Free sessions come from open data published under a Creative Commons licence by Open Sessions (London Sport), GoodGym, Everyone Active, Places Leisure and Better. Free places, walks and dog friendly spots come from OpenStreetMap, public toilets from the Toilet Map, and food banks from Give Food. Other offers we add ourselves or get from people who send them in. Credits are at the bottom of every page.</p>
       </Sec>
       <Sec icon={Mail} tone="violet" title="Get in touch">
       <p><button className="linkBtn" onClick={() => navigate("/contact")}>Contact us</button> to list a venue, report a problem or ask a question.</p>

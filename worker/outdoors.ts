@@ -15,9 +15,9 @@ const OPEN = `["access"!~"private|customers|no|permit"]`;
 export function outdoorQuery(kind: OutKind, lat: number, lng: number) {
   const a = (m: number) => `(around:${m},${lat},${lng})`;
   const parts = kind === "walks"
-    ? [`relation["route"="hiking"]["name"]${a(6000)}`, `nwr["leisure"="nature_reserve"]["name"]${OPEN}${a(9000)}`, `nwr["leisure"="park"]["name"]${OPEN}${a(5000)}`, `node["tourism"="viewpoint"]${OPEN}${a(9000)}`, `nwr["operator"~"National Trust"]["name"]${OPEN}${a(16000)}`]
+    ? [`nwr["leisure"="nature_reserve"]["name"]${OPEN}${a(6000)}`, `way["leisure"="park"]["name"]${OPEN}${a(2500)}`, `node["tourism"="viewpoint"]${OPEN}${a(6000)}`, `nwr["operator"="National Trust"]["name"]${OPEN}${a(10000)}`, `relation["route"="hiking"]["name"]${a(2500)}`]
     : [`nwr["leisure"="dog_park"]${OPEN}${a(10000)}`, `nwr["amenity"~"^(pub|cafe|restaurant)$"]["dog"~"^(yes|leashed|unleashed|outside)$"]["name"]${a(5000)}`, `nwr["leisure"~"^(park|nature_reserve)$"]["dog"~"^(yes|leashed|unleashed|designated)$"]["name"]${a(8000)}`];
-  return `[out:json][timeout:20];(${parts.join(";")};);out center tags 400;`;
+  return `[out:json][timeout:25];(${parts.join(";")};);out center tags 400;`;
 }
 
 const LEAD: Record<string, string> = { leashed: "Dogs on a lead", unleashed: "Dogs can go off the lead", outside: "Dogs welcome outside", yes: "Dogs welcome", designated: "Dogs welcome" };
@@ -54,7 +54,7 @@ export function toOutPlaces(kind: OutKind, elements: any[]): OutPlace[] {
 async function ask(env: Env, kind: OutKind, lat: number, lng: number): Promise<OutPlace[] | null> {
   for (const url of env.OVERPASS_URL ? [env.OVERPASS_URL] : ENDPOINTS) {
     try {
-      const r = await fetch(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": UA }, body: "data=" + encodeURIComponent(outdoorQuery(kind, lat, lng)), signal: AbortSignal.timeout(12000) });
+      const r = await fetch(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": UA }, body: "data=" + encodeURIComponent(outdoorQuery(kind, lat, lng)), signal: AbortSignal.timeout(kind === "walks" ? 20000 : 12000) });
       if (!r.ok) continue;
       const d = (await r.json()) as { elements?: any[]; remark?: string };
       if (d.remark && !d.elements?.length) continue;

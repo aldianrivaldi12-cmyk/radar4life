@@ -46,7 +46,7 @@ export function score(i: Item, now: number, taste: Taste = {}, lift: string[] = 
   // Paid gym and pool sessions are cheap, but they are a timetable, not an offer: they stay findable, never the headline.
   if (i.source === "openactive" && !/\bfree\b/i.test(i.valueLabel)) s -= 3.5;
   if (i.source === "manual" || i.source === "curated") s += 1.5; // picked and checked by hand
-  if (/book (swap|exchange|share)|little (free )?library|book box/i.test(i.title)) s -= 2; // always there, so never the headline
+  if (/book ?(swap|exchange|share)|little (free )?library|book box/i.test(i.title)) s -= 2; // always there, so never the headline
   return s;
 }
 export function why(i: Item, now: number): string {

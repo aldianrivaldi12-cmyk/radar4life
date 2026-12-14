@@ -2048,6 +2048,7 @@ html[data-theme="dark"] .jnTick{color:var(--signal)}
 .foot b{color:var(--text,inherit);font-size:14px;margin-bottom:4px}
 .foot button{text-decoration:none;text-align:left;padding:7px 0;min-height:34px}
 .foot button:hover{text-decoration:underline}
+@media(min-width:800px){.foot{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:700px){.foot{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* Explore: the two doors (their look is in doors.css) */
 .exDoors{display:grid;gap:14px;margin:18px 0 6px}

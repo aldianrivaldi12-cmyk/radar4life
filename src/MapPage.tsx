@@ -3,9 +3,8 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { fetchItems, heatOf, leftOf, navigate, useLocation, useNow, useSaved, type Item } from "./lib";
 import { daypart, getTaste, score, why } from "./smart";
-import { COLORS } from "./Scope";
 import { ACCESSIBLE, BABY, FREE, LAYER_COLOR, facts, milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, type Layer, type Spot } from "./mapLayers";
-import { pinSvg, type PinIcon } from "./mapPins";
+import { pinFor, pinSvg, type PinIcon } from "./mapPins";
 import { KIND_PHOTOS, PHOTOS, colorFor, kindOf, photoAsk } from "./topics";
 
 const TYPES: [string, string][] = [["", "All"], ["free", "Free"], ["events", "Events"], ["deals", "Deals"], ["coupons", "Coupons"]];
@@ -119,7 +118,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       type Pin = { lat: number; lng: number; title: string; col: string; icon: PinIcon; on: boolean; open: () => void };
       const pins: Pin[] = lay
         ? spotsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.name, col: LAYER_COLOR[lay], icon: lay, on: spotRef.current === x.id, open: () => setSpot(x) }))
-        : itemsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.title, col: COLORS[x.type] ?? "#1fc98b", icon: (["free", "events", "deals", "coupons"].includes(x.type) ? x.type : "free") as PinIcon, on: pickRef.current === x.id, open: () => setPick(x) }));
+        : itemsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.title, col: colorFor(kindOf(x), x.category)[2], icon: pinFor(kindOf(x), x), on: pickRef.current === x.id, open: () => setPick(x) }));
       for (const i of pins) {
         const p = map.project([i.lng, i.lat]);
         const k = `${Math.floor(p.x / CELL)}:${Math.floor(p.y / CELL)}`;

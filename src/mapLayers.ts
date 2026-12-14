@@ -1,14 +1,14 @@
 // Extra map layers: public toilets (static tiles built by scripts/toilets.py) and playgrounds (the Kids page's /api/kids).
 import { pinFor, type PinIcon } from "./mapPins";
-export type Layer = "sport" | "toilets" | "playgrounds";
-export type Spot = { id: string; lat: number; lng: number; name: string; area: string; flags: number; hours?: string; price?: string; year?: string; icon?: PinIcon; url?: string; sessions?: Session[] };
+export type Layer = "fuel" | "sport" | "toilets" | "playgrounds";
+export type Spot = { id: string; lat: number; lng: number; name: string; area: string; flags: number; hours?: string; price?: string; year?: string; label?: string; icon?: PinIcon; url?: string; sessions?: Session[] };
 export type Session = { title: string; start: number; price: number; icon: PinIcon };
 export const SWIM = 16, GYM = 32, BALL = 64, PLAY = 128;
 const ACTIVITY: Partial<Record<PinIcon, number>> = { swim: SWIM, fitness: GYM, sport: BALL, play: PLAY };
 export const BIT_ICON: Record<number, PinIcon> = { [SWIM]: "swim", [GYM]: "fitness", [BALL]: "sport", [PLAY]: "play" };
 export const ACCESSIBLE = 1, BABY = 2, FREE = 4, RADAR = 8;
 export const TILE = 0.5; // degrees; must match scripts/toilets.py
-export const LAYER_COLOR: Record<Layer, string> = { sport: "#a855f7", toilets: "#2563eb", playgrounds: "#f59e0b" };
+export const LAYER_COLOR: Record<Layer, string> = { fuel: "#0b6b4f", sport: "#a855f7", toilets: "#2563eb", playgrounds: "#f59e0b" };
 
 type Box = { south: number; north: number; west: number; east: number };
 const cache = new Map<string, Promise<Spot[]>>();
@@ -61,6 +61,15 @@ export function openState(hours: string | undefined, at = new Date()): { open: b
 export function milesBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r;
   return Math.hypot(x, y) * 3958.8;
+}
+
+// Petrol stations near one spot, cheapest first (UK Fuel Finder, through /api/fuel like the Fuel page).
+export async function fuelAt(lat: number, lng: number, kind: "e10" | "b7", radius: number): Promise<Spot[]> {
+  const r = await fetch(`/api/fuel?lat=${lat.toFixed(4)}&lng=${lng.toFixed(4)}&fuel=${kind}&radius=${radius.toFixed(0)}`);
+  if (!r.ok) throw new Error(String(r.status));
+  const j = await r.json() as { stations?: { id: string; name: string; brand: string; postcode: string; lat: number; lng: number; pence: number; updatedAt: number | null }[] };
+  return (j.stations ?? []).map(s => ({ id: `f${kind}${s.id}`, lat: s.lat, lng: s.lng, name: s.name || s.brand || "Petrol station", area: s.postcode, flags: 0, label: `${s.pence.toFixed(1)}p`,
+    price: `${s.pence.toFixed(1)}p a litre, ${kind === "e10" ? "unleaded" : "diesel"}${s.updatedAt ? ` (updated ${when(s.updatedAt).toLowerCase()})` : ""}` }));
 }
 
 type Venue = [number, number, string, string, string, [string, number, number][]];

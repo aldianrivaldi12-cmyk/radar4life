@@ -2113,3 +2113,7 @@ html[data-theme] .exSheet.item.peek img,.exSheet.peek .exKind,.exSheet.peek .whe
 .hereToo button{border:1px solid #d5e3dd;background:#fff;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;color:#0e1a2b;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .exSheet.peek .hereToo{display:none}
 .exSheet .acts{flex-wrap:wrap;row-gap:8px}
+.mapPrice{border:2px solid #0e1a2b22;background:#fff;color:#0e1a2b;border-radius:11px;padding:6px 9px;font:800 13px/1 system-ui,sans-serif;box-shadow:0 4px 10px -3px rgba(14,26,43,.45);cursor:pointer}
+.mapPrice.cheap{background:#0b6b4f;color:#fff;border-color:#fff}
+.mapPrice.on{outline:3px solid #0e1a2b}
+.mapPrice{z-index:3}.mapPrice.on{z-index:4}

@@ -44,8 +44,8 @@ function Deal({ d, near, n }: { d: KidDeal; near: string; n: number }) {
   return (
     <li className="kdTicket" style={{ ["--c1" as string]: c1, ["--c2" as string]: c2, ["--n" as string]: Math.min(n, 5) }}>
       <div className="kdTop">
-        <Art className="kdArt" size={132} strokeWidth={1.4} aria-hidden="true" />
-        <span className="kdBadge"><Art size={24} aria-hidden="true" /></span>
+        <Art className="kdArt" size={104} strokeWidth={1.4} aria-hidden="true" />
+        <span className="kdBadge"><Art size={19} aria-hidden="true" /></span>
         <div className="kdName"><small>{kind}</small><h3>{d.place}</h3></div>
         <span className={"kdStamp" + (d.price === "Free" ? "" : " low")}><b>{d.price}</b><i>kids</i></span>
       </div>

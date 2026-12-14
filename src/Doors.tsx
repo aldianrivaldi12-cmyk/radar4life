@@ -83,7 +83,7 @@ export function MoneyTools() {
         <button type="button" key={to} style={{ background: bg, color: fg, ["--k" as string]: k }} onClick={() => navigate(to)}>
           <Icon className="drBig" size={74} strokeWidth={1.4} aria-hidden="true" />
           <span className="drIco"><Icon size={20} aria-hidden="true" /></span>
-          <b>{title}</b><small>{sub}</small>
+          <span className="drText"><b>{title}</b><small>{sub}</small></span>
         </button>
       ))}
     </div>

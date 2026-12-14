@@ -52,6 +52,11 @@ export function ExplorePage() {
         </div>
       </section>
 
+      <div className="exDoors">
+        <button type="button" className="exDoor online" onClick={() => navigate("/online")}><b>Online deals</b><span>Codes and offers you use on the web</span></button>
+        <button type="button" className="exDoor money" onClick={() => navigate("/money")}><b>Money help</b><span>Savings, bills and free support</span></button>
+      </div>
+
       <section aria-labelledby="exMood">
         <h3 id="exMood" className="exH">What are you in the mood for?</h3>
         <div className="exMoods">

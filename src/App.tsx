@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Radar, Home, Globe, Bookmark, Compass, Map as MapIcon, Sun, Moon, ChevronLeft } from "lucide-react";
+import { Radar, Home, Bookmark, Compass, Map as MapIcon, Sun, Moon, ChevronLeft } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
 import { CITIES, cityFor, cityTopic, TOPIC_TEXT } from "./cities";
 import { HomePage } from "./Home";
@@ -7,6 +7,7 @@ import { LogoMark } from "./LogoMark";
 import { FuelPage } from "./Fuel";
 import { Onboarding } from "./Onboarding";
 import { ExplorePage } from "./Explore";
+import { MoneyPage } from "./Money";
 import { IdeasPage } from "./Ideas";
 import { goBack, navigate, trackView, useLocation } from "./lib";
 import { AccountChip, AccountPage } from "./Account";
@@ -33,7 +34,7 @@ const loadMap = () => import("./MapPage").then(m => ({ default: m.MapPage }));
 if (typeof window !== "undefined") { const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 3000)); idle(() => { void loadMap(); fetch("https://tiles.openfreemap.org/styles/bright").then(r => r.json()).then(j => { const u = Object.values(j.sources ?? {}).map((x) => (x as { url?: string }).url).find(Boolean); if (u) void fetch(u); }).catch(() => { /* warm-up only */ }); }); }
 const MapPage = lazy(loadMap); //() => import("./MapPage").then(m => ({ default: m.MapPage })));
 
-const TABS = [["/", Home, "Home"], ["/radar", Radar, "Radar"], ["/map", MapIcon, "Map"], ["/explore", Compass, "Explore"], ["/online", Globe, "Online"], ["/saved", Bookmark, "Saved"]] as const;
+const TABS = [["/", Home, "Home"], ["/radar", Radar, "Radar"], ["/map", MapIcon, "Map"], ["/explore", Compass, "Explore"], ["/saved", Bookmark, "Saved"]] as const;
 
 export default function App() {
   const clean = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
@@ -59,27 +60,33 @@ export default function App() {
       <div className="brand">{showBack && <button type="button" className="backBtn" aria-label="Back" onClick={goBack}><ChevronLeft size={22} aria-hidden="true" /></button>}<LogoMark className="brandLogo" size={38} /><h1>Radar4Life</h1><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1}>
-      {path === "/" ? <HomePage geo={geo} />  : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} /> : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/savings" ? <SaverPage /> : path === "/game" ? <GamePage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/social-tariffs" ? <TariffsPage /> : path === "/january" ? <JanuaryPage /> : path === "/explore" ? <ExplorePage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/ideas" ? <IdeasPage /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
+      {path === "/" ? <HomePage geo={geo} />  : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} /> : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/savings" ? <SaverPage /> : path === "/game" ? <GamePage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/social-tariffs" ? <TariffsPage /> : path === "/january" ? <JanuaryPage /> : path === "/explore" ? <ExplorePage /> : path === "/money" ? <MoneyPage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/ideas" ? <IdeasPage /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
       </main>
       {path !== "/" && <Onboarding />}
       <footer className="foot">
-        <button onClick={() => go("/submit")}>Add an offer</button><span>·</span>
-        <button onClick={() => go("/kids")}>Kids eat free</button><span>·</span>
-        <button onClick={() => go("/january")}>January Shield</button><span>·</span>
-        <button onClick={() => go("/savings")}>Savings Finder</button><span>·</span>
-        <button onClick={() => go("/game")}>Radar Catch</button><span>·</span>
-        <button onClick={() => go("/free-help")}>Free help</button><span>·</span>
-        <button onClick={() => go("/social-tariffs")}>Social tariffs</button><span>·</span>
-        <button onClick={() => go("/map")}>Map</button><span>·</span>
-        <button onClick={() => go("/ideas")}>Ideas</button><span>·</span>
-        <button onClick={() => go("/alerts")}>Alerts</button><span>·</span>
-        <button onClick={() => go("/venues")}>For venues</button><span>·</span>
-        <button onClick={() => go("/newsletter")}>Weekly email</button><span>·</span>
-        <button onClick={() => go("/about")}>About</button><span>·</span>
-        <button onClick={() => go("/how-we-are-paid")}>How we are paid</button><span>·</span>
-        <button onClick={() => go("/contact")}>Contact</button><span>·</span>
-        <button onClick={() => go("/privacy")}>Privacy</button><span>·</span>
-        <button onClick={() => go("/terms")}>Terms</button>
+        <nav aria-label="Save money"><b>Save money</b>
+          <button onClick={() => go("/money")}>Money help</button>
+          <button onClick={() => go("/savings")}>Savings Finder</button>
+          <button onClick={() => go("/social-tariffs")}>Social tariffs</button>
+          <button onClick={() => go("/free-help")}>Free help</button>
+          <button onClick={() => go("/january")}>January Shield</button>
+        </nav>
+        <nav aria-label="Families and fun"><b>Families and fun</b>
+          <button onClick={() => go("/kids")}>Kids eat free</button>
+          <button onClick={() => go("/ideas")}>Ideas</button>
+          <button onClick={() => go("/game")}>Radar Catch</button>
+          <button onClick={() => go("/newsletter")}>Weekly email</button>
+          <button onClick={() => go("/alerts")}>Alerts</button>
+        </nav>
+        <nav aria-label="About"><b>About</b>
+          <button onClick={() => go("/about")}>About</button>
+          <button onClick={() => go("/how-we-are-paid")}>How we are paid</button>
+          <button onClick={() => go("/submit")}>Add an offer</button>
+          <button onClick={() => go("/venues")}>For venues</button>
+          <button onClick={() => go("/contact")}>Contact</button>
+          <button onClick={() => go("/privacy")}>Privacy</button>
+          <button onClick={() => go("/terms")}>Terms</button>
+        </nav>
       </footer>
       <p className="credit">Free and cheap session data: <a href="https://openactive.opensessions.io/" target="_blank" rel="noopener noreferrer">Open Sessions</a> (London Sport), <a href="https://www.goodgym.org/api/openactive/" target="_blank" rel="noopener noreferrer">GoodGym</a>, <a href="https://data.everyoneactive.com/OpenActive/" target="_blank" rel="noopener noreferrer">Everyone Active</a>, <a href="https://placesleisure.gs-signature.cloud/OpenActive/" target="_blank" rel="noopener noreferrer">Places Leisure</a>, <a href="https://better-admin.org.uk/api/openactive/better" target="_blank" rel="noopener noreferrer">Better</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Free places: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL). Hero photo: <a href="https://unsplash.com/@tanyabarrow" target="_blank" rel="noopener noreferrer">@tanyabarrow</a> on <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></p>
       <nav className="nav" aria-label="Main">

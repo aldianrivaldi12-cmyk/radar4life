@@ -2042,3 +2042,20 @@ html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .jnTick{width:100%;min-height:44px;margin-top:12px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--signal-ink);font:inherit;font-weight:650;font-size:14.5px;cursor:pointer}
 html[data-theme="dark"] .jnTick{color:var(--signal)}
 .jnShare{text-align:center;padding:8px 0 14px}.jnShare h3{margin:0 0 10px;font-size:17px}
+/* grouped footer */
+.foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px;align-items:start;justify-items:start;text-align:left;padding:0 6px}
+.foot nav{display:flex;flex-direction:column;align-items:flex-start}
+.foot b{color:var(--text,inherit);font-size:14px;margin-bottom:4px}
+.foot button{text-decoration:none;text-align:left;padding:7px 0;min-height:34px}
+.foot button:hover{text-decoration:underline}
+@media(min-width:700px){.foot{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Explore: two clear doors */
+.exDoors{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}
+.exDoor{border:0;border-radius:22px;padding:16px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.exDoor b{font-size:17px}.exDoor span{font-size:13px;line-height:1.35}
+.exDoor.online{background:#dbeafe;color:#1e4a99}.exDoor.money{background:#d0f5e4;color:#0b5c3e}
+/* Money help */
+.mhList{display:grid;gap:10px;margin-top:14px}
+.mhDoor{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mhIcon{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;flex:none}
+.mhText{flex:1;display:flex;flex-direction:column;gap:2px}.mhText small{color:var(--muted);font-size:13px;line-height:1.4}

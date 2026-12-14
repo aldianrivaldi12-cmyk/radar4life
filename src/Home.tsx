@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Gamepad2, ArrowRight, BadgeCheck, Bell, Compass, Database, EyeOff, Fuel, Globe, HandHeart, Layers, LocateFixed, Map as MapIcon, Store, X as XIcon, Check } from "lucide-react";
+import { CalendarDays, Flame, Gift, Tag, Ticket, Gamepad2, ArrowRight, BadgeCheck, Bell, Compass, Database, EyeOff, Fuel, Globe, HandHeart, Layers, LocateFixed, Map as MapIcon, Store, X as XIcon, Check } from "lucide-react";
 import { Card, artIds } from "./Card";
 import { Spotlight } from "./Spotlight";
 import { tankVerdict } from "./Fuel";
@@ -7,12 +7,12 @@ import "./doors.css";
 import { CITIES } from "./cities";
 import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal } from "./smart";
 import { useOffers } from "./Pages";
-import { charSvg } from "./chars";
 import { RIGHTS } from "./rights";
 import { EMPTY as SV_EMPTY, answered as svAnswered, match as svMatch, totals as svTotals, type Ans as SvAns } from "./saver";
 import { type Item, type useLocation, DEFAULT_LOC, leftOf, navigate, report, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
+const APP_ICONS = { free: Gift, coupons: Ticket, deals: Tag, events: CalendarDays, clearance: Flame } as const;
 type Geo = ReturnType<typeof useLocation>;
 
 // Book swap boxes and phone-box libraries are real, but they would crowd out time-limited offers on the front page.
@@ -216,7 +216,7 @@ export function HomePage({ geo }: { geo: Geo }) {
       <section className="hApps" aria-label="Services">
         {([["free", "Free"], ["coupons", "Coupons"], ["deals", "Deals"], ["events", "Events"], ["clearance", "Clearance"]] as const).map(([t, l], k) => (
           <button type="button" key={t} className={"hApp" + (items !== null && count(t) === 0 ? " none" : "")} style={{ ["--c" as string]: COLORS[t], ["--k" as string]: k }} onClick={() => navigate(`/radar?type=${t}`)}>
-            <span className="hAppIco" dangerouslySetInnerHTML={{ __html: charSvg(t, 30) }} />{items !== null && count(t) > 0 && <u>{count(t)}</u>}<span className="hAppL">{l}</span>
+            <span className="hAppIco">{(() => { const I = APP_ICONS[t]; return <I size={24} strokeWidth={1.6} aria-hidden="true" />; })()}</span>{items !== null && count(t) > 0 && <u>{count(t)}</u>}<span className="hAppL">{l}</span>
           </button>
         ))}
         <button type="button" className="hApp" style={{ ["--c" as string]: "#ffb020", ["--k" as string]: 5 }} onClick={() => navigate("/fuel")}>

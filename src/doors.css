@@ -75,3 +75,41 @@
 .spTank{font-style:normal;font-size:11.5px;font-weight:800;line-height:1.3;padding:5px 8px;border-radius:9px;background:rgba(74,222,128,.18);color:#86efac}
 .hHero.v3.fresh .hPulse{margin-bottom:8px}
 .hHero.v3.fresh .hForm{margin-top:12px}
+/* Home, quieter and richer: ink, ivory and one gold line. Colour is kept for the thing that matters on each card. */
+.home{--ink9:#0f1b2d;--gold:#c9a45c;--ivory:#fffdf8}
+.home .spot h3,.home .hHead h3{font-weight:700;letter-spacing:-.025em}
+.home .sp{border:1px solid rgba(201,164,92,.42);box-shadow:0 18px 30px -24px rgba(15,27,45,.55)}
+.home .sp.kids,.home .sp.money{background:var(--ivory);color:var(--ink9)}
+.home .sp.petrol,.home .sp.online{background:linear-gradient(165deg,#17263f,#0c1524);color:#f6efe0}
+.home .spBig{font-weight:500;color:#9a7428}
+.home .spTxt b{font-weight:700}.home .spTxt small{opacity:.65}
+.home .spStamp{background:transparent;color:#8a6720;box-shadow:inset 0 0 0 1px var(--gold),0 0 0 4px var(--ivory),0 0 0 5px rgba(201,164,92,.5);font-weight:700;letter-spacing:.06em;font-size:13px}
+.home .spKick{color:#9a7428;letter-spacing:.16em;font-weight:700}
+.home .sp.petrol .spKick{color:var(--gold)}
+.home .spLed{font-family:inherit;font-weight:500;letter-spacing:-.02em;color:#f3d999;text-shadow:none}
+.home .spTank{background:transparent;padding:0;color:#d9c48f;font-weight:600}
+.home .sp.money b{font-weight:700}
+.home .sp.money .drPig path,.home .sp.money .drPig ellipse{fill:#d8b56a}
+.home .sp.money .drPig path[fill="none"]{fill:none;stroke:#8a6720}
+.home .sp.money .drPig circle{fill:#3d2c08}
+.home .sp.money .drCoin circle{fill:#f0d896;stroke:#8a6720}
+.home .drTag i{background:var(--gold)}
+.home .sp.online .drChip{background:rgba(255,255,255,.07);color:#f6efe0;border:1px solid rgba(201,164,92,.35)}
+.home .sp.online .drChip b{color:#f3d999;font-weight:700}
+.home .hApps{border:1px solid rgba(201,164,92,.3);background:var(--ivory)}
+.home .hApp{color:var(--ink9)}
+.home .hApp .hAppIco{background:#fff;color:var(--ink9);border:1px solid rgba(201,164,92,.45);box-shadow:none;border-radius:50%}
+.home .hApp u{background:var(--ink9);color:#f3d999;box-shadow:0 0 0 2px var(--ivory)}
+.home .hGameSlim{background:linear-gradient(165deg,#17263f,#0c1524);border:1px solid rgba(201,164,92,.42)}
+.home .hGameSlim>svg{color:var(--gold)}.home .hGameSlim em{background:transparent;color:#f3d999;border:1px solid var(--gold)}
+.home .hGo,.home .hWhyGo{background:var(--ink9)!important;color:#f3d999!important;box-shadow:0 14px 24px -16px rgba(15,27,45,.8)!important}
+html[data-theme="light"] .home .hHero.v3{background:linear-gradient(165deg,#fffdf8,#f7f1e4);border:1px solid rgba(201,164,92,.35)}
+html[data-theme="light"] .home .hHero.v3 .hCopy h2 span{background:none;-webkit-background-clip:initial;background-clip:initial;color:#9a7428}
+html[data-theme="light"] .home .hHero.v3 .hGridBg{display:none}
+html[data-theme="light"] .home .hPulse em{color:#9a7428}
+html[data-theme="dark"] .home{--ivory:#121f33}
+html[data-theme="dark"] .home .sp.kids,html[data-theme="dark"] .home .sp.money,html[data-theme="dark"] .home .hApps,html[data-theme="dark"] .home .hApp{color:#f6efe0}
+html[data-theme="dark"] .home .hApp .hAppIco{background:#0c1524;color:#f3d999}
+html[data-theme="dark"] .home .spBig,html[data-theme="dark"] .home .spStamp,html[data-theme="dark"] .home .spKick{color:#d9bc7a}
+html[data-theme="dark"] .home .hGo,html[data-theme="dark"] .home .hWhyGo{background:#d8b56a!important;color:#0c1524!important}
+.home .hOne{background:linear-gradient(165deg,#1c2e49,#0c1524);border:1px solid rgba(201,164,92,.42)}.home .hOneTag{background:transparent;color:#f3d999;border:1px solid var(--gold)}

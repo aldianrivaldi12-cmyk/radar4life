@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Flame, Gift, Tag, Ticket, Gamepad2, ArrowRight, BadgeCheck, Bell, Compass, Database, EyeOff, Fuel, Globe, HandHeart, Layers, LocateFixed, Map as MapIcon, Store, X as XIcon, Check } from "lucide-react";
 import { Card, artIds } from "./Card";
 import { Spotlight } from "./Spotlight";
+import { SeasonBoard } from "./SeasonBoard";
 import { tankVerdict } from "./Fuel";
 import "./doors.css";
 import { CITIES } from "./cities";
@@ -25,48 +26,6 @@ function pickToday(items: Item[], now: number): Item[] {
   const ok = items.filter(i => !i.online && i.endAt > now + 600 && !SHELF.test(`${i.title} ${i.placeName}`) && !seen.has(i.title + i.placeName) && !!seen.add(i.title + i.placeName));
   const taste = getTaste(), lift = daypart(now).lift;
   return spread(groupRepeats(ok).map(i => [i, score(i, now, taste, lift)] as const).sort((a, b) => b[1] - a[1]).map(x => x[0])).slice(0, 6);
-}
-
-type Slide = { id: string; photo?: string; by?: string; user?: string; video?: string; kick: string; title: string; sub: string; cta: string; to: string; chip?: string };
-const ph = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1000&q=70`;
-// Slides follow the season. Winter set for now; other months fall back to the all-year set below.
-function seasonOf(d: Date): "xmas" | "other" { const m = d.getMonth(), day = d.getDate(); return (m === 10 && day >= 15) || m === 11 || (m === 0 && day <= 6) ? "xmas" : "other"; }
-
-function HeroSlider({ slides }: { slides: Slide[] }) {
-  const [i, setI] = useState(0);
-  const [hold, setHold] = useState(false);
-  const x0 = useRef<number | null>(null);
-  const n = slides.length;
-  // A short muted clip over the photo, only when the person has not asked for less motion or less data.
-  const [clip] = useState(() => { const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection; return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches && !c?.saveData && !/(^|-)2g$/.test(c?.effectiveType ?? ""); });
-  useEffect(() => {
-    if (hold || n < 2 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setTimeout(() => setI(k => (k + 1) % n), 5500);
-    return () => clearTimeout(t);
-  }, [i, hold, n]);
-  const go = (k: number) => setI(((k % n) + n) % n);
-  return (
-    <div className="hSlider" role="region" aria-roledescription="carousel" aria-label="What is on near you"
-      onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}
-      onTouchStart={e => { x0.current = e.touches[0].clientX; setHold(true); }}
-      onTouchEnd={e => { const d = x0.current == null ? 0 : e.changedTouches[0].clientX - x0.current; x0.current = null; setHold(false); if (Math.abs(d) > 40) go(i + (d < 0 ? 1 : -1)); }}>
-      {slides.map((s, k) => (
-        <div key={s.id} className={"hSlide" + (k === i ? " on" : "")} aria-hidden={k !== i} style={s.photo ? { backgroundImage: `url(${ph(s.photo)})` } : undefined}>
-          {s.video && k === i && clip && <video className="hSlideVideo" src={`/api/video?q=${encodeURIComponent(s.video)}`} muted loop playsInline autoPlay preload="none" aria-hidden="true" onCanPlay={e => e.currentTarget.classList.add("ready")} onError={e => e.currentTarget.remove()} />}
-          <div className="hSlideBody">
-            <span className="hSlideKick">{s.kick}</span>
-            <b>{s.title}</b>
-            <span className="hSlideSub">{s.sub}</span>
-            {s.chip && <em className="hSlideChip">{s.chip}</em>}
-            <button type="button" tabIndex={k === i ? 0 : -1} onClick={() => navigate(s.to)}>{s.cta} <ArrowRight size={16} aria-hidden="true" /></button>
-          </div>
-          {s.video && k === i && clip && <span className="hSlideCredit vid">Video: Pixabay</span>}
-          {s.by && !(s.video && k === i && clip) && <a className="hSlideCredit" tabIndex={k === i ? 0 : -1} href={`https://unsplash.com/@${s.user}`} target="_blank" rel="noopener noreferrer">Photo: {s.by} / Unsplash</a>}
-        </div>
-      ))}
-      <div className="hDots">{slides.map((s, k) => <button type="button" key={s.id} className={k === i ? "on" : ""} aria-label={`Slide ${k + 1}: ${s.kick}`} onClick={() => go(k)} />)}</div>
-    </div>
-  );
 }
 
 export function HomePage({ geo }: { geo: Geo }) {
@@ -158,23 +117,6 @@ export function HomePage({ geo }: { geo: Geo }) {
       list: local.filter(i => i.type === type && i.endAt > now + 600 && !seenS.has(i.id) && !SHELF.test(`${i.title} ${i.placeName}`)).slice(0, 8),
     })).filter(sh => sh.list.length >= 2);
   }, [local, today, now]);
-  const cnt = (t: string) => { const c = count(t); return c > 0 ? `${c} live near ${loc.label}` : undefined; };
-  const slides: Slide[] = useMemo(() => {
-    const L: Slide[] = seasonOf(new Date()) === "xmas" ? [
-      { id: "xmas", photo: "1575627693896-218836d20576", by: "Sam Headland", user: "samjheadland", kick: "Christmas near you", title: "Markets, lights and free festive fun", sub: "Christmas events and seasonal offers close to you.", cta: "See events", to: "/radar?type=events", chip: cnt("events") },
-      { id: "warm", video: "hot chocolate steam", photo: "1513427123250-82a01b806f1b", by: "orva studio", user: "orvastudio", kick: "Warm up for less", title: "Free drinks and cafe deals", sub: "Hot chocolate, coffee and two-for-one offers.", cta: "See free things", to: "/radar?type=free", chip: cnt("free") },
-      { id: "sale", photo: "1768733992493-5112f33fd9d5", by: "@tanyabarrow", user: "tanyabarrow", kick: "Winter sales", title: "Clearance and coupons on your high street", sub: "Price drops and vouchers, checked and timed.", cta: "See clearance", to: "/radar?type=clearance", chip: cnt("clearance") },
-      { id: "family", photo: "1768852662798-a9afcf9a06c0", by: "Jim Luo", user: "jimluo", kick: "Family days out", title: "Cheap and free things for the kids", sub: "Kids-eat-free today, free places and family sessions.", cta: "Open the guide", to: "/kids", chip: cnt("deals") },
-    ] : [
-      { id: "all", photo: "1763236606698-931549215a5c", kick: "Near you today", title: "Free and cheap, right now", sub: "Free things, coupons, deals, clearance and events around you.", cta: "Open the radar", to: "/radar", chip: n > 0 ? `${n} live near ${loc.label}` : undefined },
-      { id: "free2", kick: "Free", title: "Free things near you", sub: "Samples, freebies and free sessions, checked and timed.", cta: "See free things", to: "/radar?type=free", chip: cnt("free") },
-      { id: "deals2", kick: "Deals", title: "Deals and coupons today", sub: "Two-for-one and money off, with the time on every offer.", cta: "See deals", to: "/radar?type=deals", chip: cnt("deals") },
-    ];
-    if (fuel != null) L.push({ id: "fuel", kick: "Fuel", title: `Cheapest petrol nearby: ${fuel.toFixed(1)}p`, sub: "Official UK Government fuel price data.", cta: "Compare fuel", to: "/fuel" });
-    return L;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fuel, loc.label, items]);
-
   return (
     <div className="home">
       <section className="hHero v3 fresh" aria-labelledby="hTitle">
@@ -242,7 +184,7 @@ export function HomePage({ geo }: { geo: Geo }) {
         </div>
       </section>
 
-      <section className="hSeason" aria-label="In season"><HeroSlider slides={slides} /></section>
+      {items !== null && <SeasonBoard items={items} now={now} place={loc.label} />}
 
       {shelves.map(sh => (
         <section className="hSec" key={sh.type} aria-label={sh.title}>

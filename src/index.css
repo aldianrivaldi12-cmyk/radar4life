@@ -442,20 +442,20 @@ html[data-theme="light"] .navbtn span,html[data-theme="light"] .navbtn.on span{d
 html[data-theme="light"] .wrap{padding-bottom:128px}
 
 /* Free-explore map: full height, chips on top, card at the bottom */
-html[data-theme="light"] .exMapWrap{position:relative;margin:0 -12px;height:calc(100vh - 150px);min-height:420px}
-html[data-theme="light"] .exMap{position:absolute;inset:0;border-radius:0;z-index:0}
-html[data-theme="light"] .exChips{position:absolute;top:10px;left:10px;right:56px;z-index:500;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
-html[data-theme="light"] .exChips .pill{flex:none;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:1px solid #fff;box-shadow:0 6px 14px -8px rgba(14,26,43,.45);padding:8px 14px;border-radius:999px;font-weight:600;color:var(--ink)}
-html[data-theme="light"] .exChips .pill.on{background:linear-gradient(180deg,var(--em2),var(--em));color:#fff}
-html[data-theme="light"] .exCount{flex:none;font-size:12px;color:var(--ink);background:rgba(255,255,255,.85);padding:6px 10px;border-radius:999px}
-html[data-theme="light"] .exLocate{position:absolute;right:10px;bottom:150px;z-index:500;width:46px;height:46px;border-radius:50%;border:1px solid #fff;background:rgba(255,255,255,.95);font-size:22px;color:var(--em);box-shadow:0 8px 18px -8px rgba(14,26,43,.5)}
-html[data-theme="light"] .exSheet{position:absolute;left:10px;right:10px;bottom:84px;z-index:600;display:flex;gap:12px;padding:10px;border-radius:22px;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border:1px solid #fff;box-shadow:0 24px 50px -18px rgba(14,26,43,.55);animation:rise .25s ease both}
-html[data-theme="light"] .exSheet img,html[data-theme="light"] .exArt{flex:none;width:96px;height:96px;border-radius:16px;object-fit:cover;background:color-mix(in srgb,var(--c,#1fc98b) 22%,#fff);display:grid;place-items:center}
-html[data-theme="light"] .exBody{min-width:0;flex:1}
-html[data-theme="light"] .exBody h3{margin:0 0 2px;font-size:16px;line-height:1.2;color:var(--ink)}
-html[data-theme="light"] .exBody .acts{margin-top:8px;flex-wrap:wrap}
-html[data-theme="light"] .exSheet .acts>*{flex:0 0 auto;width:auto;padding:9px 14px;font-size:13px}
-html[data-theme="light"] .exSheet .acts .save.wide{padding:9px 18px}
+html[data-theme] .exMapWrap{position:relative;margin:0 -12px;height:calc(100vh - 150px);min-height:420px}
+html[data-theme] .exMap{position:absolute;inset:0;border-radius:0;z-index:0}
+html[data-theme] .exChips{position:absolute;top:10px;left:10px;right:56px;z-index:500;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+html[data-theme] .exChips .pill{flex:none;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:1px solid #fff;box-shadow:0 6px 14px -8px rgba(14,26,43,.45);padding:8px 14px;border-radius:999px;font-weight:600;color:var(--ink)}
+html[data-theme] .exChips .pill.on{background:linear-gradient(180deg,var(--em2),var(--em));color:#fff}
+html[data-theme] .exCount{flex:none;font-size:12px;color:var(--ink);background:rgba(255,255,255,.85);padding:6px 10px;border-radius:999px}
+html[data-theme] .exLocate{position:absolute;right:10px;bottom:150px;z-index:500;width:46px;height:46px;border-radius:50%;border:1px solid #fff;background:rgba(255,255,255,.95);font-size:22px;color:var(--em);box-shadow:0 8px 18px -8px rgba(14,26,43,.5)}
+html[data-theme] .exSheet{position:absolute;left:10px;right:10px;bottom:84px;z-index:600;display:flex;gap:12px;padding:10px;border-radius:22px;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border:1px solid #fff;box-shadow:0 24px 50px -18px rgba(14,26,43,.55);animation:rise .25s ease both}
+html[data-theme] .exSheet img,html[data-theme] .exArt{flex:none;width:96px;height:96px;border-radius:16px;object-fit:cover;background:color-mix(in srgb,var(--c,#1fc98b) 22%,#fff);display:grid;place-items:center}
+html[data-theme] .exBody{min-width:0;flex:1}
+html[data-theme] .exBody h3{margin:0 0 2px;font-size:16px;line-height:1.2;color:var(--ink)}
+html[data-theme] .exBody .acts{margin-top:8px;flex-wrap:wrap}
+html[data-theme] .exSheet .acts>*{flex:0 0 auto;width:auto;padding:9px 14px;font-size:13px}
+html[data-theme] .exSheet .acts .save.wide{padding:9px 18px}
 
 /* Card v3: one clear label instead of an icon tile, photo as the background, Details as the main action, Save as a small bookmark */
 .offer.o3{position:relative;display:block;overflow:hidden;padding:16px;border-radius:24px;min-height:0;--ink3:var(--ink)}
@@ -1523,8 +1523,8 @@ html[data-theme="light"] .rIcon.on{background:#fff;border-color:#0a8f68}
 .exSearch input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink)}
 .exBack,.exClear{flex:none;height:36px;padding:0 14px;border-radius:999px;border:0;background:#eef2f7;color:var(--ink);font-weight:650;font-size:14px}
 .exClear{padding:0 12px;font-size:18px;background:none}
-html[data-theme="light"] .exTop .exChips,.exTop .exChips{position:static;top:auto;left:auto;right:auto;display:flex;gap:6px;overflow-x:auto;padding:0 0 2px;scrollbar-width:none}
-html[data-theme="light"] .exTop{position:absolute;top:10px;left:10px;right:10px}
+html[data-theme] .exTop .exChips,.exTop .exChips{position:static;top:auto;left:auto;right:auto;display:flex;gap:6px;overflow-x:auto;padding:0 0 2px;scrollbar-width:none}
+html[data-theme] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .exArea{position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:5;height:38px;padding:0 16px;border:0;border-radius:999px;background:#fff;color:var(--ink);font-weight:650;font-size:14px;box-shadow:0 6px 18px -6px rgba(14,26,43,.4)}
 .exCount{position:absolute;left:12px;bottom:92px;z-index:4;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.92);font-size:12px;font-weight:600;color:var(--ink)}
 .exLocate{z-index:5}
@@ -2130,3 +2130,5 @@ html[data-theme] .exSheet.item.peek img,.exSheet.peek .exKind,.exSheet.peek .whe
 .fcWorth.good{background:#e3f6ec;color:#0b6b4f}
 .fcWorth.over{background:#fff1ec;color:#9a2a1a}
 .mapFuel.peek .fcWorth{display:none}
+/* links written as buttons: readable on a light page */
+html[data-theme="light"] .linkBtn{color:#0b7a56}

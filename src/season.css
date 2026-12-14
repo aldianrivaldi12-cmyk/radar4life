@@ -1,0 +1,42 @@
+.sb{margin:18px 0;border-radius:24px;overflow:hidden;background:#fffdf8;color:#0f1b2d;border:1px solid rgba(201,164,92,.45);box-shadow:0 24px 40px -28px rgba(15,27,45,.55)}
+.sbHead{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px 16px;background:radial-gradient(90% 120% at 90% 0%,rgba(201,164,92,.35),transparent 60%),#0f1b2d;color:#fff}
+.sb.xmas .sbHead{padding-top:28px}
+.sbHead p{margin:0 0 3px;font-size:11.5px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:#e2c27e}
+.sbHead h3{margin:0;font-size:20px;line-height:1.15;letter-spacing:-.02em;color:#fff}
+.sbLights{position:absolute;left:8px;right:8px;top:0;display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.22)}
+.sbLights i{width:7px;height:10px;margin-top:2px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:#ffd98a;box-shadow:0 0 10px 2px rgba(255,208,110,.65);animation:sbGlow 2.4s ease-in-out infinite}
+.sbLights i:nth-child(3n+2){background:#ff8f7a;box-shadow:0 0 10px 2px rgba(255,120,100,.6);animation-delay:.8s}
+.sbLights i:nth-child(3n){background:#7be8c2;box-shadow:0 0 10px 2px rgba(80,230,180,.55);animation-delay:1.6s}
+@keyframes sbGlow{50%{opacity:.35}}
+.sbCount{flex:none;display:grid;place-items:center;width:66px;height:66px;border-radius:50%;border:1.5px solid #c9a45c;line-height:1}
+.sbCount b{font-size:24px;font-weight:800}
+.sbCount span{font-size:10px;color:#e2c27e;margin-top:-10px}
+.sbTabs{display:flex;gap:6px;overflow-x:auto;padding:12px 12px 4px;scrollbar-width:none}
+.sbTabs button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(15,27,45,.14);background:transparent;color:inherit;font:inherit;font-size:13.5px;font-weight:650;cursor:pointer}
+.sbTabs button u{text-decoration:none;font-size:11.5px;font-weight:700;color:#8a6d2f}
+.sbTabs button.on{background:#0f1b2d;border-color:#0f1b2d;color:#fff}
+.sbTabs button.on u{color:#e2c27e}
+.sbList{list-style:none;margin:0;padding:4px 12px 0}
+.sbList li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(15,27,45,.08)}
+.sbList li:first-child{border-top:0}
+.sbDate{flex:none;display:grid;place-items:center;align-content:center;width:44px;height:48px;border-radius:12px;background:#f4ecda;line-height:1.05}
+.sbDate small{font-size:10.5px;font-weight:750;text-transform:uppercase;color:#8a6d2f}
+.sbDate b{font-size:17px}
+.sbBody{min-width:0;flex:1}
+.sbBody>a,.sbBody>span{display:block;font-weight:680;font-size:14.5px;line-height:1.25;color:inherit;text-decoration:none}
+.sbBody p{margin:3px 0 0;font-size:12.5px;color:#5b6a7e;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sbBody em{font-style:normal;font-weight:750;color:#0b7a56;margin-right:6px}
+.sbAct{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid rgba(15,27,45,.14);background:transparent;color:inherit;cursor:pointer}
+.sbEmpty{margin:0;padding:14px 16px;font-size:13.5px;color:#5b6a7e}
+.sbAll{display:flex;align-items:center;justify-content:center;gap:6px;width:calc(100% - 24px);margin:8px 12px 12px;min-height:44px;border:0;border-radius:999px;background:linear-gradient(180deg,#e2c27e,#c9a45c);color:#1d1503;font:inherit;font-weight:750;cursor:pointer}
+html[data-theme="dark"] .sb{background:#121f33;color:#eef2f7}
+html[data-theme="dark"] .sbTabs button{border-color:rgba(255,255,255,.16)}
+html[data-theme="dark"] .sbTabs button.on{background:#eef2f7;color:#0f1b2d;border-color:#eef2f7}
+html[data-theme="dark"] .sbTabs button u{color:#e2c27e}
+html[data-theme="dark"] .sbTabs button.on u{color:#8a6d2f}
+html[data-theme="dark"] .sbList li,html[data-theme="dark"] .sbAct{border-color:rgba(255,255,255,.12)}
+html[data-theme="dark"] .sbDate{background:rgba(201,164,92,.18)}
+html[data-theme="dark"] .sbDate small{color:#e2c27e}
+html[data-theme="dark"] .sbBody p,html[data-theme="dark"] .sbEmpty{color:#9fb0c6}
+html[data-theme="dark"] .sbBody em{color:#4fe0ab}
+@media (prefers-reduced-motion:reduce){.sbLights i{animation:none}}

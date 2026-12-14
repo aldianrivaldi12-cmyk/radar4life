@@ -77,3 +77,12 @@ button.pill.on{background:var(--signal);color:#04281c;border-color:var(--signal)
 .photo.art{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 28%,#0a1424),color-mix(in srgb,var(--c) 8%,#0a1424))}
 .photo.art{color:var(--c)}
 .offer .thumb.art{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 28%,#0a1424),color-mix(in srgb,var(--c) 8%,#0a1424))}
+
+/* The map's tiles are light in both themes, so everything floating on it stays light too. */
+.exMapWrap{--ink:#0e1a2b;--muted:#5b6a7e;--line:rgba(14,26,43,.09);--card:#fff;--signal-ink:#08724f;--signal-soft:#e3f8ef;--em:#0b7a56;--em2:#14a373;color:#0e1a2b;color-scheme:light}
+/* controls that turned white on white */
+.exSearch input{color:#0e1a2b}
+.jnAsk button.on,.jnBtn:not(.ghosty):not(.solid){color:#06121f}
+.save.wide{background:var(--signal);color:#04281c}
+.ideaForm input,.ideaForm textarea{background:rgba(255,255,255,.07)}
+html[data-theme="dark"] a.save.wide{color:#04281c}

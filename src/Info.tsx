@@ -154,7 +154,7 @@ const SRC_NAME: Record<string, string> = { osm: "OpenStreetMap", openactive: "Op
 
 export function InsightsPage() {
   const [d, setD] = useState<Insights | null>(null), [bad, setBad] = useState(false);
-  useEffect(() => { fetch("/api/insights").then(r => r.json()).then(setD).catch(() => setBad(true)); }, []);
+  useEffect(() => { fetch("/api/insights").then(r => r.json()).then(j => Array.isArray(j?.byCategory) && Array.isArray(j?.bySource) ? setD(j) : setBad(true)).catch(() => setBad(true)); }, []);
   if (bad) return <div className="doc"><h2>Brighton free things: snapshot</h2><p>We could not load the numbers. Please try again.</p></div>;
   if (!d) return <div className="doc"><h2>Brighton free things: snapshot</h2><p className="sub">Loading…</p></div>;
   const label = (k: string) => CAT_OPTS.find(([v]) => v === k)?.[1] ?? k;

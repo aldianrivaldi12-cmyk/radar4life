@@ -39,12 +39,12 @@ export function pinFor(kind: string, i: { title: string; category: string; sourc
   if (kind in ICONS) return kind as PinIcon;
   if (i.source === "openactive") {
     const t = i.title.toLowerCase();
-    if (/swim|splash|aqua|\bpool\b/.test(t)) return "swim";
+    if (/swim|splash|aqua|waterslide|\bpool\b/.test(t)) return "swim";
     if (/soft ?play|\bplay\b/.test(t)) return "play";
-    if (/badminton|tennis|squash|football|netball|basketball|pickleball|volleyball|cricket/.test(t)) return "sport";
-    if (/\bwalk|\brun\b|running/.test(t)) return "walk";
+    if (/badminton|tennis|squash|football|netball|basketball|pickleball|volleyball|cricket|bball|boulder|climb/.test(t)) return "sport";
+    if (/\bwalk|parkrun|\brun\b|running/.test(t)) return "walk";
     if (/danc|zumba|music|choir|sing/.test(t)) return "music";
-    if (/gym|fitness|pump|circuit|spin|rpm|motiview|yoga|pilates|aerobic|body|hiit|strength|tone|cycle|core/.test(t)) return "fitness";
+    if (/gym|fitness|pump|circuit|spin|rpm|motiview|yoga|pilates|aerobic|body|hiit|strength|tone|cycle|core|tai ?chi|taekwondo|karate|judo|clubbercise|metafit|fit\b/.test(t)) return "fitness";
   }
   return (i.category in ICONS ? i.category : "freebies") as PinIcon;
 }

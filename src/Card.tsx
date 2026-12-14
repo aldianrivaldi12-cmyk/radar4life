@@ -7,6 +7,7 @@ import { shareOffer } from "./share";
 import { LiveLeft } from "./live";
 import { bump as likeCat } from "./smart";
 import { openState } from "./hours";
+import { pinFor, pinSvg } from "./mapPins";
 import { CAT_TONE, colorFor, kindOf, photoAsk, stockFor } from "./topics";
 
 // Card density: "Compact" fits more offers on a phone screen. Kept on this device only.
@@ -78,13 +79,13 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const real = !!item.imageUrl && !photoBad;
   const kind = kindOf(item);
   const [cb, ci, ca] = colorFor(kind, item.category);
-  const stock = !real && allowArt ? stockFor(kind, item.category, item.id, `${item.title} ${item.placeName ?? ""}`) : undefined;
+  const stock = !real && allowArt && item.online ? stockFor(kind, item.category, item.id, `${item.title} ${item.placeName ?? ""}`) : undefined;
   const [stockBad, setStockBad] = useState(false);
   // The place's own website, or the official offer page; never the map data page it was found on.
   const site = item.website ?? (item.sourceUrl && !/openstreetmap\.org/.test(item.sourceUrl) ? item.sourceUrl : null);
   const [dynBad, setDynBad] = useState(false);
   const ask = photoAsk(item, kind);
-  const dyn = !real && allowArt && ask && !dynBad ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}&n=${ask.n}` : undefined;
+  const dyn = !real && allowArt && item.online && ask && !dynBad ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}&n=${ask.n}` : undefined;
   const art = dyn ?? (stock && !stockBad ? stock : undefined);
   const photo = real || !!art;
   const [credit, setCredit] = useState<{ by: string; license: string; page: string } | null>(null);
@@ -123,9 +124,9 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
     <article ref={box} className={"oc f-" + item.type + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} {...swipe} style={{ ...(dx ? { transform: `translateX(${dx}px) rotate(${dx / 60}deg)`, transition: "none" } : {}), "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
       {dx > 0 && <span className={"swipeHint" + (dx > 84 ? " go" : "")} aria-hidden="true"><Bookmark size={14} fill={dx > 84 ? "currentColor" : "none"} />{saved ? (dx > 84 ? "Release to remove" : "Remove") : dx > 84 ? "Release to save" : "Save"}</span>}
       <button type="button" className="ocMain" onClick={() => { if (!open) likeCat(item.category); setOpen(o => !o); }} aria-expanded={open}>
-        <span className={"ocThumb" + (!photo && !isEvent && hasMono ? " mono" : "")} style={{ ["--a" as string]: ART[item.type] ?? "#1fc98b", ["--h" as string]: hueOf(item.placeName) }}>
+        <span className={"ocThumb" + (!photo && !isEvent && item.online && hasMono ? " mono" : "")} style={{ ["--a" as string]: ART[item.type] ?? "#1fc98b", ["--h" as string]: hueOf(item.placeName) }}>
           {photo ? <img src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : dyn ? setDynBad(true) : setStockBad(true))} />
-            : isEvent ? null : hasMono ? <span className="ocMono" aria-hidden="true">{monogram(item.placeName)}<Icon size={13} className="ocMi" /></span> : <Icon size={28} aria-hidden="true" />}
+            : isEvent ? null : !item.online ? <span className="ocPin" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinSvg(pinFor(kind, item)) }} /> : hasMono ? <span className="ocMono" aria-hidden="true">{monogram(item.placeName)}<Icon size={13} className="ocMi" /></span> : <Icon size={28} aria-hidden="true" />}
           {isEvent && <span className={"ocDate" + (photo ? "" : " big")} aria-hidden="true"><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small>{d.getDate()}</span>}
           {photo && <span className="ocKi" aria-hidden="true"><Icon size={13} /></span>}
           {pct && <span className="ocPct" aria-hidden="true">-{pct}%</span>}

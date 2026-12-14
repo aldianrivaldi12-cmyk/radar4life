@@ -7,7 +7,6 @@ import { useOffers } from "./Pages";
 import { charSvg } from "./chars";
 import { RIGHTS } from "./rights";
 import { EMPTY as SV_EMPTY, answered as svAnswered, match as svMatch, totals as svTotals, type Ans as SvAns } from "./saver";
-import { kindOf, photoAsk } from "./topics";
 import { type Item, type useLocation, DEFAULT_LOC, leftOf, navigate, report, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
@@ -86,7 +85,8 @@ export function HomePage({ geo }: { geo: Geo }) {
     return pool.map(i => ({ i, s: score(i, now, taste, lift) })).sort((a, b) => b.s - a.s).map(x => x.i)
       .filter(i => { const k = (i.placeName || i.title).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
   }, [local, now]);
-  const oneFree = freePicks.length ? freePicks[freeK % freePicks.length] : null;
+  const pictured = freePicks.filter(i => i.imageUrl), oneList = pictured.length ? pictured : freePicks;
+  const oneFree = oneList.length ? oneList[freeK % oneList.length] : null;
   const n = useCountUp(local.length); // same number the Radar page shows
   const locKey = `${loc.lat},${loc.lng}`;
   const first = useRef(locKey);
@@ -245,8 +245,7 @@ export function HomePage({ geo }: { geo: Geo }) {
       </section>
 
       {oneFree && (() => {
-        const k = kindOf(oneFree), ask = photoAsk(oneFree, k);
-        const src = oneFree.imageUrl ?? (ask ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}&n=${ask.n}` : "");
+        const src = oneFree.imageUrl ?? "";
         return (
           <section className="hOne" aria-labelledby="hOneT">
             {src && <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={e => { e.currentTarget.style.display = "none"; }} />}

@@ -149,7 +149,22 @@ export async function fetchItems(params: Record<string, string>): Promise<Item[]
   if (params.lat && params.lng && Number.isFinite(+params.lat) && Number.isFinite(+params.lng)) origin = { lat: +params.lat, lng: +params.lng };
   const r = await fetch(`/api/items?${new URLSearchParams(params)}`);
   if (!r.ok) throw new Error("Could not load offers");
-  return (await r.json()).items;
+  return tidyItems((await r.json()).items);
+}
+// What people see: only a real photo of the place, no repeated listing of the same thing, and names that can be told apart.
+const RANK: Record<string, number> = { manual: 0, curated: 1, community: 2, openactive: 3, osm: 4 };
+export function tidyItems(items: Item[]): Item[] {
+  const key = (i: Item) => i.online ? `${i.id}` : `${i.title.toLowerCase()}|${i.lat.toFixed(3)},${i.lng.toFixed(3)}|${i.source === "openactive" ? i.startAt : ""}`;
+  const best = new Map<string, Item>();
+  for (const i of items) { const k = key(i), old = best.get(k); if (!old || (RANK[i.source] ?? 9) < (RANK[old.source] ?? 9)) best.set(k, i); }
+  const keep = new Set(best.values());
+  return items.filter(i => keep.has(i)).map(i => {
+    // A photo "taken nearby" is often something else altogether, so it is never shown as this place.
+    const out = i.imagePage?.endsWith("#nearby") ? { ...i, imageUrl: null, imagePage: null } : i;
+    const where = i.placeName?.split(",")[0].trim();
+    // Thousands of places share one name ("Free book swap"): add where it is.
+    return i.source === "osm" && where && where !== "See map" && !i.title.toLowerCase().includes(where.toLowerCase()) ? { ...out, title: `${i.title} · ${where}` } : out;
+  });
 }
 export async function report(itemId: number) {
   await fetch("/api/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId, deviceId: deviceId() }) });

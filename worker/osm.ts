@@ -170,29 +170,6 @@ async function checkPhotos(batch: Candidate[]) {
 }
 
 
-// Many places have no photo of their own. Wikimedia Commons (free licences, author credited on the file page) holds geotagged photos,
-// so a photo taken within 50 m of the place is used and marked "nearby" (the page link ends in #nearby, the app says so).
-// One request per place, so only PHOTO_PER_RUN places are looked up each run. No photo found is stored as "" so it is not asked again.
-const PHOTO_PER_RUN = 40;
-const NOT_A_PHOTO = /map|logo|diagram|plan\b|sign\b|poster|screenshot|flag|coat of arms|\.svg|\.pdf|\.tif|chart|graph|scan|document/i;
-async function enrichNearbyPhotos(batch: Candidate[]) {
-  const todo = batch.filter(c => c.imageUrl === undefined && Number.isFinite(c.lat) && Number.isFinite(c.lng)).slice(0, PHOTO_PER_RUN);
-  await Promise.all(todo.map(async c => {
-    try {
-      const r = await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=geosearch&ggsnamespace=6&ggsradius=50&ggslimit=8"
-        + `&ggscoord=${c.lat}%7C${c.lng}&prop=imageinfo&iiprop=url%7Cmime&iiurlwidth=640`, { headers: { "user-agent": UA } });
-      if (!r.ok) return; // try again next run
-      const d = (await r.json()) as any;
-      const pages = Object.values<any>(d?.query?.pages ?? {}).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
-      const pick = pages.find(p => p?.imageinfo?.[0]?.mime === "image/jpeg" && !NOT_A_PHOTO.test(String(p.title)));
-      if (!pick) { c.imageUrl = ""; return; }
-      const name = String(pick.title).replace(/^File:/, "").replace(/ /g, "_");
-      c.imageUrl = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}?width=640`;
-      c.imagePage = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(name)}#nearby`;
-    } catch { /* leave it for the next run */ }
-  }));
-}
-
 // Unnamed fridges and book swaps often have no address, and most places have no postcode tag. postcodes.io (open data, no key)
 // turns coordinates into the nearest postcode, ward and district, 100 places per request. Only fills what is missing.
 export async function enrichArea(batch: Candidate[]) {
@@ -286,7 +263,6 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   const out = all.slice(0, BATCH);
   await enrichWikidata(out);
   await enrichArea(out);
-  await enrichNearbyPhotos(out);
   await Promise.all([checkPhotos(out), checkSites(out)]);
   for (const c of out) if (WD.has(c.extId)) { c.website ??= ""; c.imageUrl ??= ""; } // looked up: do not ask again every run
   return out;

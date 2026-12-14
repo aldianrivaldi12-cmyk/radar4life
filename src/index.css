@@ -2097,3 +2097,19 @@ html[data-theme] .exSheet.place .acts>*{height:40px;display:inline-flex;align-it
 .exSheet.peek{cursor:pointer}
 html[data-theme] .exSheet.item.peek img,.exSheet.peek .exKind,.exSheet.peek .where,.exSheet.peek .acts,.exSheet.peek .pnote,.exSheet.peek .trust,.exSheet.peek .plList,.exSheet.peek .plTags,.exSheet.peek .plSrc,.exSheet.place.peek .meta~.meta{display:none!important}
 .exSheet.peek h3{margin:0 34px 0 0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* No photo: the same pin as on the map, never a stand-in picture */
+.ocPin{display:grid;place-items:center;width:100%;height:100%}
+.ocPin svg{width:34px;height:42px;overflow:visible}
+.ocPin .drop{fill:var(--ca);stroke:#fff;stroke-width:2}
+.exSheet .pinArt,.exRecCard .exPin{flex:none;display:grid;place-items:center;border-radius:14px;background:color-mix(in srgb,var(--c) 14%,#fff)}
+.exSheet .pinArt{width:76px;height:76px}
+.exRecCard .exPin{width:60px;height:60px;font-style:normal}
+.pinArt svg,.exPin svg{width:30px;height:38px;overflow:visible}
+.pinArt .drop,.exPin .drop{fill:var(--c);stroke:#fff;stroke-width:2}
+.mapPin em{position:absolute;top:-6px;right:-8px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#0e1a2b;color:#fff;border:2px solid #fff;font:800 11px/15px system-ui,sans-serif;font-style:normal;text-align:center}
+.hereToo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-height:92px;overflow:auto}
+.hereToo b{font-size:12px;width:100%}
+.hereToo button{border:1px solid #d5e3dd;background:#fff;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;color:#0e1a2b;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exSheet.peek .hereToo{display:none}
+.exSheet .acts{flex-wrap:wrap;row-gap:8px}

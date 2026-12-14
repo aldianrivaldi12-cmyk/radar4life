@@ -5,7 +5,7 @@ import { fetchItems, heatOf, leftOf, navigate, useLocation, useNow, useSaved, ty
 import { daypart, getTaste, score, why } from "./smart";
 import { ACCESSIBLE, BABY, BALL, BIT_ICON, FREE, GYM, LAYER_COLOR, PLAY, SWIM, sportIn, when, facts, milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, type Layer, type Spot } from "./mapLayers";
 import { pinFor, pinSvg, type PinIcon } from "./mapPins";
-import { KIND_PHOTOS, PHOTOS, colorFor, kindOf, photoAsk } from "./topics";
+import { colorFor, kindOf } from "./topics";
 
 const TYPES: [string, string][] = [["", "All"], ["free", "Free"], ["events", "Events"], ["deals", "Deals"], ["coupons", "Coupons"]];
 // Ideas by interest, like the category buttons on Google Maps. Each one is a group of our own categories.
@@ -21,6 +21,8 @@ maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs"); // the worker file 
 
 // A map to explore like Google Maps: search, filter chips, pins that merge into numbered bubbles, "Search this area" after you move,
 // a blue dot for you, and a card at the bottom with photo, time left, directions and website.
+const sameSpot = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => Math.abs(a.lat - b.lat) < 0.00012 && Math.abs(a.lng - b.lng) < 0.0002;
+
 export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -36,8 +38,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [busy, setBusy] = useState(false);
   const [moved, setMoved] = useState(false);
   const [imgBad, setImgBad] = useState(false);
-  const [dynBad, setDynBad] = useState(false);
-  useEffect(() => { setImgBad(false); setDynBad(false); }, [pick?.id]);
+  useEffect(() => { setImgBad(false); }, [pick?.id]);
   const [peek, setPeek] = useState(false);
   const [lost, setLost] = useState("");
   const goPlace = async () => {
@@ -96,6 +97,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       .filter(i => { const k = (i.placeName || i.title).toLowerCase(); if (seenPlace.has(k)) return false; seenPlace.add(k); return true; }).slice(0, 10);
   }, [shown, view]);
   const choose = (i: Item) => { setPick(i); setPeek(false); mapRef.current?.flyTo({ center: [i.lng, i.lat], zoom: Math.max(mapRef.current.getZoom(), 15), duration: 500 }); };
+  const hereToo = pick ? shown.filter(i => i.id !== pick.id && sameSpot(i, pick)).slice(0, 8) : [];
   const surprise = () => { const pool = picks.slice(0, 8); if (pool.length) choose(pool[Math.floor(Math.random() * pool.length)]); };
 
   // Load what is in view (centre and radius of the visible area), merge with what was already loaded.
@@ -151,14 +153,17 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         const first = group[0], col = first.col;
         const node = document.createElement("button"); node.type = "button";
         let lat: number, lng: number;
-        if (group.length === 1) {
+        // Several things at one address can never be pulled apart by zooming: one pin with a number, and the card lists them.
+        const oneSpot = group.every(g => sameSpot(g, first));
+        if (group.length === 1 || oneSpot) {
           node.className = "mapPin" + (first.on ? " on" : ""); node.style.setProperty("--c", col); node.setAttribute("aria-label", first.title);
           node.addEventListener("click", e => { e.stopPropagation(); first.open(); });
           node.innerHTML = pinSvg(first.icon);
+          if (group.length > 1) { const n = document.createElement("em"); n.textContent = String(group.length); node.appendChild(n); node.setAttribute("aria-label", `${group.length} things at ${first.title}`); }
           // A name beside the pin once you are close in, like Google Maps, but only where it will not cover a neighbour.
           if (map.getZoom() >= 14.5) {
             const p = map.project([first.lng, first.lat]);
-            const crowded = pins.some(o => { if (o === first) return false; const q = map.project([o.lng, o.lat]); return q.x > p.x - 20 && q.x - p.x < 140 && Math.abs(q.y - p.y) < 34; });
+            const crowded = pins.some(o => { if (o === first || sameSpot(o, first)) return false; const q = map.project([o.lng, o.lat]); return q.x > p.x - 20 && q.x - p.x < 140 && Math.abs(q.y - p.y) < 34; });
             if (first.on || !crowded) { const tag = document.createElement("span"); tag.textContent = first.title; node.appendChild(tag); }
           }
           lat = first.lat; lng = first.lng;
@@ -171,7 +176,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           });
           lat = group.reduce((t, x) => t + x.lat, 0) / group.length; lng = group.reduce((t, x) => t + x.lng, 0) / group.length;
         }
-        markers.push(new maplibregl.Marker({ element: node, anchor: group.length === 1 ? "bottom" : "center" }).setLngLat([lng, lat]).addTo(map));
+        markers.push(new maplibregl.Marker({ element: node, anchor: group.length === 1 || oneSpot ? "bottom" : "center" }).setLngLat([lng, lat]).addTo(map));
       });
     };
     drawRef.current = draw;
@@ -228,12 +233,11 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           <div className="exRecHead"><b>Picked for you here</b><button type="button" onClick={surprise}>Surprise me</button></div>
           <div className="exRecRow">
             {picks.map(i => {
-              const k = kindOf(i), ask = photoAsk(i, k);
-              const src = i.imageUrl ?? (ask ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}&n=${ask.n}` : (KIND_PHOTOS[k] ?? PHOTOS[i.category]));
+              const k = kindOf(i);
               const reason = why(i, now), hot = heatOf(i);
               return (
                 <button key={i.id} type="button" className="exRecCard" onClick={() => choose(i)}>
-                  {src && <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+                  {i.imageUrl ? <img src={i.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i className="exPin" style={{ "--c": colorFor(k, i.category)[2] } as React.CSSProperties} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinSvg(pinFor(k, i)) }} />}
                   <span><b>{i.title}</b><em>{i.placeName}{i.distanceMiles != null ? ` · ${i.distanceMiles.toFixed(1)} mi` : ""}</em>{(reason || hot >= 2) && <i>{hot >= 2 ? `Hot ${hot}` : reason}</i>}</span>
                 </button>
               );
@@ -272,15 +276,12 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       {!layer && pick && (() => {
         const kind = kindOf(pick), [cb, ci, ca] = colorFor(kind, pick.category);
         const real = !!pick.imageUrl && !imgBad;
-        const ask = !real ? photoAsk(pick, kind) : undefined;
-        const dyn = ask && !dynBad ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}&n=${ask.n}` : undefined;
-        const art = !real ? (dyn ?? KIND_PHOTOS[kind] ?? PHOTOS[pick.category]) : undefined;
-        const src = real ? pick.imageUrl! : art;
         const site = pick.website ?? (pick.sourceUrl && !/openstreetmap\.org/.test(pick.sourceUrl) ? pick.sourceUrl : null);
         return (
         <div className={"exSheet item" + (peek ? " peek" : "")} onClick={() => setPeek(false)} role="dialog" aria-label={pick.title} style={{ "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
           <button type="button" className="shut" onClick={e => { e.stopPropagation(); setPick(null); }} aria-label="Close">×</button>
-          {src && <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => (real ? setImgBad(true) : setDynBad(true))} />}
+          {real ? <img src={pick.imageUrl!} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setImgBad(true)} />
+            : <span className="exArt pinArt" style={{ "--c": ca } as React.CSSProperties} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinSvg(pinFor(kind, pick)) }} />}
           <div className="exBody">
             <span className="exKind">{kind}</span>
             <h3>{pick.title}</h3>
@@ -293,7 +294,8 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
                 : <a className="web" href={`https://www.google.com/search?q=${encodeURIComponent(`${pick.placeName ?? pick.title} ${pick.postcode ?? ""}`.trim())}`} target="_blank" rel="noopener noreferrer nofollow">Search online</a>}
               <button className={"save" + (saved.ids.includes(pick.id) ? " on" : "")} onClick={() => saved.toggle(pick.id)}>{saved.ids.includes(pick.id) ? "Saved" : "Save"}</button>
             </div>
-            {src && <div className="pnote">{real ? (pick.imagePage?.endsWith("#nearby") ? "Photo taken nearby" : "Photo of this place") : "Illustration · not a photo of this place"}</div>}
+            {hereToo.length > 0 && <div className="hereToo"><b>Also here</b>{hereToo.map(i => <button key={i.id} type="button" onClick={e => { e.stopPropagation(); setPick(i); }}>{i.title}</button>)}</div>}
+            {real && <div className="pnote">Photo of this place</div>}
             {real && pick.imagePage && <div className="trust"><a href={pick.imagePage} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></div>}
           </div>
         </div>

@@ -15,7 +15,7 @@ const OPEN = `["access"!~"private|customers|no|permit"]`;
 export function outdoorQuery(kind: OutKind, lat: number, lng: number) {
   const a = (m: number) => `(around:${m},${lat},${lng})`;
   const parts = kind === "walks"
-    ? [`nwr["leisure"="nature_reserve"]["name"]${OPEN}${a(6000)}`, `way["leisure"="park"]["name"]${OPEN}${a(2500)}`, `node["tourism"="viewpoint"]${OPEN}${a(6000)}`, `nwr["operator"="National Trust"]["name"]${OPEN}${a(10000)}`, `relation["route"="hiking"]["name"]${a(2500)}`]
+    ? [`nwr["leisure"="nature_reserve"]["name"]${OPEN}${a(6000)}`, `way["leisure"="park"]["name"]${OPEN}${a(2500)}`, `node["tourism"="viewpoint"]["name"]${OPEN}${a(6000)}`, `nwr["operator"="National Trust"]["name"]${OPEN}${a(10000)}`, `relation["route"="hiking"]["name"]${a(2500)}`]
     : [`nwr["leisure"="dog_park"]${OPEN}${a(10000)}`, `nwr["amenity"~"^(pub|cafe|restaurant)$"]["dog"~"^(yes|leashed|unleashed|outside)$"]["name"]${a(5000)}`, `nwr["leisure"~"^(park|nature_reserve)$"]["dog"~"^(yes|leashed|unleashed|designated)$"]["name"]${a(8000)}`];
   return `[out:json][timeout:25];(${parts.join(";")};);out center tags 400;`;
 }
@@ -33,7 +33,6 @@ export function toOutPlaces(kind: OutKind, elements: any[]): OutPlace[] {
     if (kind === "walks") {
       const trust = /National Trust/i.test(t.operator ?? "");
       what = t.route === "hiking" ? "Walking route" : t.tourism === "viewpoint" ? "Viewpoint" : trust ? "National Trust" : t.leisure === "nature_reserve" ? "Nature reserve" : t.leisure === "park" ? "Park" : "";
-      name ||= what === "Viewpoint" ? "Viewpoint" : "";
       // Never call a paid place free: National Trust houses, gardens and car parks often charge.
       note = t.fee === "yes" ? "There is an entry fee" : trust ? "Members free. Others may pay for entry or parking" : what === "Walking route" ? "The pin marks the middle of the route" : "";
     } else {
@@ -67,7 +66,7 @@ async function ask(env: Env, kind: OutKind, lat: number, lng: number): Promise<O
 export async function outdoorPlaces(req: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
   const lat = Number(url.searchParams.get("lat")), lng = Number(url.searchParams.get("lng"));
   const kind: OutKind = url.searchParams.get("kind") === "dogs" ? "dogs" : "walks";
-  const reply = (places: OutPlace[], ok: boolean, cache: string) => new Response(JSON.stringify({ places, ok }), { headers: { "content-type": "application/json", "cache-control": cache } });
+  const reply = (places: OutPlace[], ok: boolean, cache: string) => new Response(JSON.stringify({ places: places.filter(p => p.name !== "Viewpoint"), ok }), { headers: { "content-type": "application/json", "cache-control": cache } });
   if (!(lat > 49.8 && lat < 60.9 && lng > -8.7 && lng < 1.8)) return reply([], true, "no-store");
   const la = +(Math.round(lat / 0.05) * 0.05).toFixed(2), ln = +(Math.round(lng / 0.08) * 0.08).toFixed(2), k = `${kind}:${la},${ln}`;
   const hit = await env.DB.prepare("SELECT data,at FROM outdoor_cells WHERE k=?").bind(k).first<{ data: string; at: number }>();

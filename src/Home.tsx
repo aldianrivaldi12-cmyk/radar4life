@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Gamepad2, ArrowRight, BadgeCheck, Bell, Compass, Database, EyeOff, Fuel, Globe, HandHeart, Layers, LocateFixed, Map as MapIcon, Store, X as XIcon, Check } from "lucide-react";
 import { Card, artIds } from "./Card";
+import { Spotlight } from "./Spotlight";
+import "./doors.css";
 import { CITIES } from "./cities";
 import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal } from "./smart";
 import { useOffers } from "./Pages";
@@ -128,7 +130,7 @@ export function HomePage({ geo }: { geo: Geo }) {
   }, [loc.lat, loc.lng]);
   const saved = useSaved(), reported = useReported();
   const arts = useMemo(() => artIds(today), [today]);
-  const [stats, setStats] = useState<{ total: number; sources?: number; places?: number; lastChecked?: number | null; forecourts?: number } | null>(null);
+  const [stats, setStats] = useState<{ total: number; online?: number; sources?: number; places?: number; lastChecked?: number | null; forecourts?: number } | null>(null);
   useEffect(() => { fetch("/api/stats").then(r => r.json()).then(d => { if (typeof d?.total === "number") setStats(d); }).catch(() => {}); }, []);
   const ago = stats?.lastChecked ? Math.max(1, Math.round((now - stats.lastChecked) / 60)) : null;
   const dp = daypart(now);
@@ -167,7 +169,7 @@ export function HomePage({ geo }: { geo: Geo }) {
 
   return (
     <div className="home">
-      <section className="hHero v3" aria-labelledby="hTitle">
+      <section className="hHero v3 fresh" aria-labelledby="hTitle">
         <div className="hSweep" aria-hidden="true" />
         <div className="hGridBg" aria-hidden="true" />
         <div className="hCopy">
@@ -183,8 +185,9 @@ export function HomePage({ geo }: { geo: Geo }) {
           {loc.label === DEFAULT_LOC.label && <button type="button" className="hNear" onClick={gps} disabled={busy}><LocateFixed size={15} aria-hidden="true" /> Use my location instead of {DEFAULT_LOC.label}</button>}
           {error && <p className="hErr" role="alert">{error}</p>}
         </div>
-        <HeroSlider slides={slides} />
       </section>
+
+      <Spotlight now={now} fuel={fuel} owed={hsMoney?.sure ?? null} online={stats?.online} place={loc.label} />
 
       <section className="hApps" aria-label="Services">
         {([["free", "Free"], ["coupons", "Coupons"], ["deals", "Deals"], ["events", "Events"], ["clearance", "Clearance"]] as const).map(([t, l], k) => (
@@ -203,46 +206,19 @@ export function HomePage({ geo }: { geo: Geo }) {
         </button>
       </section>
 
-      <button type="button" className="hSave hSave2" onClick={() => navigate("/savings")} aria-label="Open Savings Finder">
-        <svg className="hsJar" viewBox="0 0 120 150" aria-hidden="true">
-          <defs>
-            <linearGradient id="hsGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#ffffff" stopOpacity=".34" /><stop offset=".5" stopColor="#ffffff" stopOpacity=".08" /><stop offset="1" stopColor="#ffffff" stopOpacity=".26" /></linearGradient>
-            <linearGradient id="hsGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe08a" /><stop offset="1" stopColor="#e0a526" /></linearGradient>
-          </defs>
-          <g className="hsPile">
-            <ellipse cx="60" cy="126" rx="34" ry="9" fill="url(#hsGold)" /><ellipse cx="60" cy="120" rx="34" ry="9" fill="#f4c553" /><ellipse cx="60" cy="114" rx="34" ry="9" fill="url(#hsGold)" />
-            <ellipse cx="46" cy="106" rx="20" ry="6" fill="#f4c553" /><ellipse cx="74" cy="104" rx="20" ry="6" fill="url(#hsGold)" />
-          </g>
-          <path d="M26 44 Q26 36 34 36 H86 Q94 36 94 44 V128 Q94 142 80 142 H40 Q26 142 26 128 Z" fill="url(#hsGlass)" stroke="rgba(255,255,255,.6)" strokeWidth="2" />
-          <rect x="30" y="22" width="60" height="14" rx="6" fill="#19d38e" /><rect x="30" y="22" width="60" height="5" rx="3" fill="#7bf0c4" opacity=".7" />
-          <path d="M36 52 V118" stroke="#fff" strokeOpacity=".4" strokeWidth="3" strokeLinecap="round" />
-          <g className="hsCoin c1"><circle cx="60" cy="8" r="11" fill="url(#hsGold)" stroke="#b9801a" strokeWidth="1.5" /><text x="60" y="13" textAnchor="middle" fontSize="13" fontWeight="800" fill="#7a4d00">£</text></g>
-          <g className="hsCoin c2"><circle cx="40" cy="10" r="8" fill="url(#hsGold)" stroke="#b9801a" strokeWidth="1.5" /><text x="40" y="14" textAnchor="middle" fontSize="10" fontWeight="800" fill="#7a4d00">£</text></g>
-          <g className="hsCoin c3"><circle cx="78" cy="10" r="9" fill="url(#hsGold)" stroke="#b9801a" strokeWidth="1.5" /><text x="78" y="14" textAnchor="middle" fontSize="11" fontWeight="800" fill="#7a4d00">£</text></g>
-          <g className="hsSpark s1"><path d="M104 40 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" fill="#fff3b8" /></g>
-          <g className="hsSpark s2"><path d="M12 70 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6z" fill="#fff3b8" /></g>
-          <g className="hsSpark s3"><path d="M100 98 l1.4 3.6 3.6 1.4 -3.6 1.4 -1.4 3.6 -1.4 -3.6 -3.6 -1.4 3.6 -1.4z" fill="#ffe08a" /></g>
-        </svg>
-        <span className="hsTag">Savings Finder</span>
-        <b>{hsMoney ? `You may be owed £${hsMoney.sure.toLocaleString("en-GB")}` : "Money you may be missing"}</b>
-        <span className="hsSub">{hsMoney ? `${hsMoney.done} of ${hsMoney.total} done` : "Five taps. Official help that fits you."}</span>
-        {!hsMoney && <span className="hsChips"><i>£100 energy payment</i><i>Up to £2,000 childcare</i><i>Free school meals</i></span>}
-        <span className="hsFine">Official GOV.UK sources · stays on your phone</span>
-        <span className="hSaveGo">{hsMoney ? "Continue" : "Find my savings"} <ArrowRight size={16} aria-hidden="true" /></span>
-      </button>
-
-      <button type="button" className="hGame hGame2" onClick={() => navigate("/game")} aria-label="Play Radar Catch, a free game">
-        <span className="hgRadar" aria-hidden="true"><i /><i /><u /><em /><em /><em /></span>
-        <span className="hgBadge"><Gamepad2 size={14} aria-hidden="true" /> FREE GAME</span>
-        <b className="hgTitle"><span>RADAR</span> <span>CATCH</span></b>
-        <span className="hgSub">Catch real offers near you in 45 seconds. Beat your score every day.</span>
-        <span className="hgPlay">PLAY</span>
-      </button>
-
-      <section className="hCities" aria-label="Browse by city">
-        <span>Looking elsewhere?</span>
-        <div>{CITIES.map(c => <a key={c.slug} href={`/${c.slug}`}>{c.name}</a>)}</div>
+      <section className="hSec" aria-labelledby="hToday">
+        <div className="hHead"><h3 id="hToday">Best right now near {loc.label}</h3><button type="button" className="hMore" onClick={() => navigate("/radar")}>See all <ArrowRight size={15} aria-hidden="true" /></button></div>
+        {items === null && <div className="hSkel" aria-hidden="true"><i /><i /><i /></div>}
+        {items !== null && today.length === 0 && <p className="hEmpty">Nothing time-limited live near {loc.label} right now. The radar can look wider, and the Online tab has freebies and coupons for everyone.</p>}
+        <div className="cardGrid">
+          {today.slice(0, 6).map((i, k) => (
+            <Card key={i.id} item={i} idx={k} now={now} art={arts.has(i.id)} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
+              onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
+          ))}
+        </div>
       </section>
+
+      <section className="hSeason" aria-label="In season"><HeroSlider slides={slides} /></section>
 
       {oneFree && (() => {
         const src = oneFree.imageUrl ?? "";
@@ -262,18 +238,6 @@ export function HomePage({ geo }: { geo: Geo }) {
         );
       })()}
 
-      <section className="hSec" aria-labelledby="hToday">
-        <div className="hHead"><h3 id="hToday">Best right now near {loc.label}</h3><button type="button" className="hMore" onClick={() => navigate("/radar")}>See all <ArrowRight size={15} aria-hidden="true" /></button></div>
-        {items === null && <div className="hSkel" aria-hidden="true"><i /><i /><i /></div>}
-        {items !== null && today.length === 0 && <p className="hEmpty">Nothing time-limited live near {loc.label} right now. The radar can look wider, and the Online tab has freebies and coupons for everyone.</p>}
-        <div className="cardGrid">
-          {today.slice(0, 6).map((i, k) => (
-            <Card key={i.id} item={i} idx={k} now={now} art={arts.has(i.id)} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
-              onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
-          ))}
-        </div>
-      </section>
-
       {shelves.map(sh => (
         <section className="hSec" key={sh.type} aria-label={sh.title}>
           <div className="hHead"><h3>{sh.title}</h3><button type="button" className="hMore" onClick={() => navigate(`/radar?type=${sh.type}`)}>See all <ArrowRight size={15} aria-hidden="true" /></button></div>
@@ -286,6 +250,15 @@ export function HomePage({ geo }: { geo: Geo }) {
         </section>
       ))}
 
+      <section className="hCities" aria-label="Browse by city">
+        <span>Looking elsewhere?</span>
+        <div>{CITIES.map(c => <a key={c.slug} href={`/${c.slug}`}>{c.name}</a>)}</div>
+      </section>
+
+      <button type="button" className="hGameSlim" onClick={() => navigate("/game")}>
+        <Gamepad2 size={24} aria-hidden="true" /><span><b>Radar Catch</b><small>A free 45 second game with real offers</small></span><em>PLAY</em>
+      </button>
+
       <section className="hWhy2" aria-labelledby="hWhyT">
         <div className="hGridBg" aria-hidden="true" />
         <p className="hWhyKick">Why Radar4Life</p>
@@ -296,13 +269,13 @@ export function HomePage({ geo }: { geo: Geo }) {
           <div><b>{stats?.forecourts ? stats.forecourts.toLocaleString("en-GB") : "–"}</b><span>forecourts with official fuel prices</span></div>
           <div><b>{ago == null ? "–" : ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`}</b><span>since the newest check</span></div>
         </div>
+        <details className="hVsWrap"><summary>Why trust it, and how it compares</summary>
         <div className="hPros">
           <div><Layers size={20} aria-hidden="true" /><b>One place, not ten apps</b><span>Free things, coupons, events, fuel, help you are owed and online deals together.</span></div>
           <div><BadgeCheck size={20} aria-hidden="true" /><b>Checked, with a time</b><span>Every offer shows its source and when it was last checked. Three reports take it down.</span></div>
           <div><EyeOff size={20} aria-hidden="true" /><b>Private by design</b><span>No account, no cookies. Your location stays on your phone.</span></div>
           <div><Database size={20} aria-hidden="true" /><b>Official data first</b><span>UK Government Fuel Finder, GOV.UK, OpenActive and OpenStreetMap.</span></div>
         </div>
-        <details className="hVsWrap"><summary>Searching yourself vs Radar4Life</summary>
         <div className="hVs" role="table" aria-label="Searching yourself compared with Radar4Life">
           <div role="row" className="hVsHead"><span role="columnheader" /><span role="columnheader">Searching yourself</span><span role="columnheader">Radar4Life</span></div>
           {([["Sites to check", "Ten tabs", "One radar"], ["Old deals", "Often expired", "Time on every offer"], ["Sign-ups", "Accounts and emails", "None"], ["Paid placements", "Hidden in results", "Always labelled"]] as const).map(([a, b, c]) => (

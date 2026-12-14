@@ -12,7 +12,8 @@
 .kdDays button b{font-size:18px}
 .kdDays button.on{background:#0e1a2b;color:#fff}.kdDays button.on small{color:#c9d3e3}
 .kdList,.kdSoon{list-style:none;margin:0;padding:0;display:grid;gap:9px}
-.kdDeal{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--card);border-radius:22px;padding:12px;box-shadow:0 1px 0 var(--line),0 12px 24px -20px rgba(15,27,45,.45)}
+.kdList:has(.kdTicket){gap:16px}
+.kdDeal{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:22px;padding:12px;box-shadow:0 1px 0 var(--line),0 12px 24px -20px rgba(15,27,45,.45)}
 .kdPrice,.kdIcon{flex:none;width:52px;height:52px;border-radius:17px;display:grid;place-items:center;font-weight:800;font-size:16px;align-self:flex-start}
 .kdPrice.p-free{background:#d0f5e4;color:#0b5c3e}.kdPrice.p-low{background:#fff0bd;color:#5a4300}
 .kdIcon.k-mint{background:#d0f5e4;color:#0b5c3e}.kdIcon.k-sun{background:#fff0bd;color:#5a4300}.kdIcon.k-violet{background:#e6e0ff;color:#3b2a8f}.kdIcon.k-sky{background:#d6eaff;color:#124e8a}.kdIcon.k-rose{background:#ffdbe7;color:#8a1f45}
@@ -36,7 +37,26 @@
 .kdSmall{color:var(--muted);font-size:12.5px;text-align:center;margin:14px 6px 0}
 .kdSr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0;margin:-1px}
 @media (min-width:760px){.kdList,.kdSoon{grid-template-columns:1fr 1fr}}
-.kdBtns{flex-basis:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.kdBtns .kdGo{justify-content:center;min-height:44px}
-.kdGo.web{background:#dbeafe;color:#1e4a99}
-@media(min-width:700px){.kdBtns{flex-basis:auto;grid-template-columns:auto auto}}
+/* offers as meal tickets: the restaurant's colour on top, a tear line, then what to do */
+.kdTicket{list-style:none;border-radius:26px;filter:drop-shadow(0 14px 18px rgba(15,27,45,.16));animation:kdIn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--n) * 70ms)}
+.kdTop{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;min-height:104px;padding:16px 14px;border-radius:26px 26px 0 0;background:linear-gradient(125deg,var(--c1),var(--c2));color:#fff;
+ -webkit-mask:radial-gradient(circle 11px at 0 100%,#0000 98%,#000) bottom left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 100%,#0000 98%,#000) bottom right/51% 100% no-repeat;mask:radial-gradient(circle 11px at 0 100%,#0000 98%,#000) bottom left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 100%,#0000 98%,#000) bottom right/51% 100% no-repeat}
+.kdArt{position:absolute;right:52px;bottom:-34px;opacity:.16;transform:rotate(-14deg)}
+.kdBadge{flex:none;width:50px;height:50px;border-radius:17px;display:grid;place-items:center;background:#fff;color:var(--c1);transform:rotate(-6deg)}
+.kdName{position:relative;flex:1;min-width:0}
+.kdName small{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.kdName h3{margin:2px 0 0;font-size:21px;line-height:1.15;color:#fff}
+.kdStamp{position:relative;flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-content:center;text-align:center;background:#ffd23f;color:#3a2300;box-shadow:0 0 0 3px #ffd23f,inset 0 0 0 2px #fff6cc;transform:rotate(9deg);animation:kdPop .6s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--n) * 70ms + .25s)}
+.kdStamp b{font-size:21px;line-height:1;font-weight:850;text-transform:uppercase}.kdStamp i{font-style:normal;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+.kdStamp.low{background:#fff;box-shadow:0 0 0 3px #fff,inset 0 0 0 2px #ffd23f}
+.kdBody{position:relative;padding:16px 16px 14px;border-radius:0 0 26px 26px;background:var(--card);
+ -webkit-mask:radial-gradient(circle 11px at 0 0,#0000 98%,#000) top left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 0,#0000 98%,#000) top right/51% 100% no-repeat;mask:radial-gradient(circle 11px at 0 0,#0000 98%,#000) top left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 0,#0000 98%,#000) top right/51% 100% no-repeat}
+.kdBody::before{content:"";position:absolute;left:18px;right:18px;top:0;border-top:2px dashed var(--line)}
+.kdBody p{margin:0}.kdOffer{font-size:16.5px;font-weight:700;line-height:1.35}
+.kdBody .kdNote{color:var(--muted);font-size:12.5px;margin-top:6px}
+.kdBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.kdBtns .kdGo{flex:1 1 auto;justify-content:center;min-height:46px;background:var(--c1);color:#fff;font-size:14.5px}
+.kdBtns .kdGo.web{flex:0 1 auto;background:transparent;color:inherit;border:1.5px solid var(--line)}
+@keyframes kdIn{from{opacity:0;transform:translateY(16px)}}
+@keyframes kdPop{from{opacity:0;transform:scale(.4) rotate(-30deg)}}
+@media(prefers-reduced-motion:reduce){.kdTicket,.kdStamp{animation:none}}

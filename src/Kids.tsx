@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Carrot, ExternalLink, LocateFixed, MapPin, Navigation, Share2, ToyBrick, Landmark, CalendarDays, Globe } from "lucide-react";
+import { BookOpen, Carrot, ExternalLink, LocateFixed, MapPin, Navigation, Share2, ToyBrick, Landmark, CalendarDays, Globe, Armchair, Banana, ChefHat, Citrus, Coffee, Croissant, Drumstick, Flame, PartyPopper, Pizza, Salad, ShoppingBasket, TreePalm, Utensils } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { CITIES } from "./cities";
 import { KID_DEALS, addDays, comingAfter, dayName, onDay, ukDate, type KidDeal } from "./kids";
 import { fetchItems, navigate, trackOut, type Item, type useLocation } from "./lib";
@@ -21,18 +22,40 @@ const KIND = {
 } as const;
 const KID_WORDS = /\b(kid|kids|child|children|family|families|craft|crafts|story|stories|rhyme|toddler|baby|half term|holiday club)\b/i;
 
-function Deal({ d, near }: { d: KidDeal; near: string }) {
+// One look per restaurant: its own colour, a food picture and what kind of place it is. Colours and icons, never logos.
+const LOOKS: Record<string, [string, string, LucideIcon, string]> = {
+  "Morrisons Café": ["#00733b", "#14a558", Coffee, "Supermarket café"],
+  "Turtle Bay": ["#d9480f", "#ff8a3d", TreePalm, "Caribbean"],
+  "Las Iguanas": ["#b0125b", "#f0447f", Citrus, "Latin American"],
+  "TGI Fridays": ["#b30f1f", "#ee3b3b", PartyPopper, "American diner"],
+  "ASK Italian": ["#14406e", "#2f7bbf", Pizza, "Italian"],
+  "Premier Inn": ["#4a1d6b", "#8647ad", Croissant, "Hotel breakfast"],
+  "Banana Tree": ["#14665a", "#22a58c", Banana, "Pan-Asian"],
+  "Gordon Ramsay Restaurants": ["#111827", "#3d4a63", ChefHat, "Restaurant dining"],
+  "Asda Café": ["#3f7d12", "#74b82a", ShoppingBasket, "Supermarket café"],
+  "Hungry Horse": ["#7c2d12", "#c2571f", Drumstick, "Family pub"],
+  "Sizzling Pubs": ["#8f1d0c", "#e0551b", Flame, "Family pub"],
+  "Harvester": ["#2f5d34", "#5b9a4a", Salad, "Grill and salad"],
+  "IKEA Restaurant": ["#00498a", "#1479d1", Armchair, "Store restaurant"],
+};
+
+function Deal({ d, near, n }: { d: KidDeal; near: string; n: number }) {
+  const [c1, c2, Art, kind] = LOOKS[d.place] ?? ["#14406e", "#2f7bbf", Utensils, "Restaurant"];
   return (
-    <li className="kdDeal">
-      <span className={"kdPrice p-" + (d.price === "Free" ? "free" : "low")}>{d.price}</span>
-      <div className="kdText">
-        <h3>{d.place}</h3>
-        <p>{d.deal}</p>
-        <p className="kdNote">{d.note} <a href={d.url} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-terms")}>Terms<ExternalLink size={11} aria-hidden="true" /></a></p>
+    <li className="kdTicket" style={{ ["--c1" as string]: c1, ["--c2" as string]: c2, ["--n" as string]: Math.min(n, 5) }}>
+      <div className="kdTop">
+        <Art className="kdArt" size={132} strokeWidth={1.4} aria-hidden="true" />
+        <span className="kdBadge"><Art size={24} aria-hidden="true" /></span>
+        <div className="kdName"><small>{kind}</small><h3>{d.place}</h3></div>
+        <span className={"kdStamp" + (d.price === "Free" ? "" : " low")}><b>{d.price}</b><i>kids</i></span>
       </div>
-      <div className="kdBtns">
-        <a className="kdGo web" href={d.site ?? new URL(d.url).origin + "/"} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-site")} aria-label={`${d.place} website`}><Globe size={15} aria-hidden="true" />Website</a>
-        <a className="kdGo" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.place} near ${near}`)}`} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-nearest")} aria-label={`Find the nearest ${d.place}`}><MapPin size={15} aria-hidden="true" />Nearest</a>
+      <div className="kdBody">
+        <p className="kdOffer">{d.deal}</p>
+        <p className="kdNote">{d.note} <a href={d.url} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-terms")}>Terms<ExternalLink size={11} aria-hidden="true" /></a></p>
+        <div className="kdBtns">
+          <a className="kdGo" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.place} near ${near}`)}`} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-nearest")} aria-label={`Find the nearest ${d.place}`}><MapPin size={16} aria-hidden="true" />Find the nearest</a>
+          <a className="kdGo web" href={d.site ?? new URL(d.url).origin + "/"} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-site")} aria-label={`${d.place} website`}><Globe size={16} aria-hidden="true" />Website</a>
+        </div>
       </div>
     </li>
   );
@@ -138,12 +161,12 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
 
       <section aria-labelledby="kdFree">
         <h2 id="kdFree">Eat free {dayWord}</h2>
-        <ul className="kdList">{free.map(d => <Deal key={d.id} d={d} near={near} />)}</ul>
+        <ul className="kdList">{free.map((d, n) => <Deal key={d.id} d={d} near={near} n={n} />)}</ul>
       </section>
 
       {low.length > 0 && <section aria-labelledby="kdLow">
         <h2 id="kdLow">{low.some(d => d.price === "95p") ? "Kids eat from 95p" : "Kids eat for £1"}</h2>
-        <ul className="kdList">{low.map(d => <Deal key={d.id} d={d} near={near} />)}</ul>
+        <ul className="kdList">{low.map((d, n) => <Deal key={d.id} d={d} near={near} n={n} />)}</ul>
       </section>}
 
       <section aria-labelledby="kdPlaces">

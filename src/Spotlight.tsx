@@ -15,7 +15,7 @@ export function Spotlight({ now, fuel, tank, owed, online, place }: { now: numbe
       <h3 id="spotT">Save today</h3>
       <div className="spotGrid">
         {free.length > 0 && (
-          <button type="button" className="sp kids" style={pic("1759678595341-fb3d4412c55b")} onClick={() => navigate("/kids")}>
+          <button type="button" className="sp kids" style={pic("1541018939203-36eeab6d5721")} onClick={() => navigate("/kids")}>
             <span className="spBig">{free.length}</span>
             <span className="spTxt"><b>places feed kids free today</b><small>{free.slice(0, 3).map(d => d.place.replace(" Café", "")).join(" · ")} and more</small></span>
             <span className="spStamp" aria-hidden="true">FREE<i>kids</i></span>
@@ -27,12 +27,12 @@ export function Spotlight({ now, fuel, tank, owed, online, place }: { now: numbe
           <small>{fuel != null ? `cheapest near ${place}` : "official UK prices"}</small>
           {tank && <em className="spTank">{tank}</em>}
         </button>
-        <button type="button" className="sp money" style={pic("1607863680198-23d4b2565df0")} onClick={() => navigate(owed ? "/savings" : "/money")}>
+        <button type="button" className="sp money" style={pic("1633158829875-e5316a358c6f")} onClick={() => navigate(owed ? "/savings" : "/money")}>
           <PiggyArt />
           <span className="spKick">Money help</span>
           <b>{owed ? `You may be owed £${owed.toLocaleString("en-GB")}` : "Keep more of your money"}</b>
         </button>
-        <button type="button" className="sp online" style={pic("1758598738092-a7cd486baadd")} onClick={() => navigate("/online")}>
+        <button type="button" className="sp online" style={pic("1512909006721-3d6018887383")} onClick={() => navigate("/online")}>
           <span className="spRow"><b>Online deals</b><span>{online ? `${online.toLocaleString("en-GB")} live` : ""} <ArrowRight size={16} aria-hidden="true" /></span></span>
           <DealTicker />
         </button>

@@ -48,7 +48,7 @@ const DOORS: Record<string, Door> = {
 const NEXT: Record<string, string[]> = {
   "/money": ["day", "radar", "alerts"], "/best": ["day", "map", "email"], "/saved": ["best", "map", "alerts"],
   "/alerts": ["radar", "email", "saved"], "/ideas": ["add", "explore", "email"], "/newsletter": ["best", "day", "alerts"],
-  "/submit": ["radar", "ideas", "map"], "/contact": ["add", "ideas", "explore"],
+  "/submit": ["radar", "ideas", "map"], "/learn": ["money", "day", "email"], "/contact": ["add", "ideas", "explore"],
 };
 
 export function NextDoors({ path }: { path: string }) {

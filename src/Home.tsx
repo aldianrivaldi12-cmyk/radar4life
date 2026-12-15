@@ -258,7 +258,7 @@ export function HomePage({ geo }: { geo: Geo }) {
         </div>
       </section>
 
-      <section className="hBiz" style={{ ["--pic" as string]: bg(PIC.submit, 900) }}>
+      <section className="hBiz" style={{ ["--pic" as string]: bg("1441984904996-e0b6ba687e04", 900) }}>
         <Store size={26} aria-hidden="true" />
         <div><b>Run a shop, café or club?</b><span>Put your offer on the radar for people walking past.</span></div>
         <button type="button" onClick={() => navigate("/venues")}>For venues <ArrowRight size={16} aria-hidden="true" /></button>

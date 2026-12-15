@@ -23,6 +23,7 @@ export function MoneyPage() {
         { to: "/free-help", photo: PIC.help, name: "Free help", line: "Support you may be missing" },
         { to: "/january", photo: PIC.january, name: "January Shield", line: "Get through January" },
         { to: "/fuel", photo: PIC.fuel, name: "Cheaper fuel", line: "Petrol and diesel near you" },
+        { to: "/learn", photo: PIC.learn, name: "Learn and borrow", line: "Free courses and books" },
       ]} />
     </>
   );

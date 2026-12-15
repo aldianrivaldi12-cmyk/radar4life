@@ -38,3 +38,11 @@ html main .rTop .rHead .rLoc{color:#fff}
 html main .cityBanner + .rTop{min-height:0;padding:0;border-radius:0;color:inherit;background:none;box-shadow:none;overflow:visible}
 html main .cityBanner + .rTop::before{display:none}
 html main .cityBanner + .rTop .rHead :is(h2,.rLoc){color:var(--ink)}
+/* Tile pictures drift slowly so they feel alive */
+.tiles .tile{isolation:isolate}
+.tiles .tile .tileImg{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center;animation:tileDrift 11s ease-in-out infinite alternate}
+.tiles .tile:nth-child(2n) .tileImg{animation-delay:-5s}
+.tiles .tile::before{z-index:-1}
+@keyframes tileDrift{from{transform:scale(1)}to{transform:scale(1.14)}}
+html main .rTop{background-image:url(/photos/1786545638116-1e78f52d1783.jpg)}
+@media(prefers-reduced-motion:reduce){.tiles .tile .tileImg{animation:none}}

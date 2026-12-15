@@ -1,5 +1,6 @@
 // Page pictures. All are Unsplash photos already kept in public/photos; a sharper copy loads over the local one.
 export const PIC = {
+  learn: "1764173039117-e1ef87b26ec4", savings2: "1764173038859-11b5bcf26d0f",
   email2: "1758525223125-2b04c32dc236", food: "1583258292688-d0213dc5a3a8",
   money: "1611095777904-271a798ed635", saved: "1759678595341-fb3d4412c55b", alerts: "1758525223047-f16c990b6e48", ideas: "1764173038859-11b5bcf26d0f",
   email: "1755003842792-9d2b7ad08862", submit: "1753351056544-7446ea89311c", best: "1693611596653-c73231aefd85", contact: "1758599668429-121d54188b9c",

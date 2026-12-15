@@ -91,7 +91,7 @@ export function SubmitPage() {
         sub="Free to list. We check each one."
         stats={[[num(stats?.total), "things live now"], [num(stats?.places), "places"], ["£0", "to list"]]} />
       <ol className="phSteps">
-        {([["Send it", PIC.email2], ["We check", PIC.wrong], ["It goes live", PIC.radar]] as const).map(([t, p], k) => <li key={t} style={{ backgroundImage: bg(p, 400) }}><i>{k + 1}</i><b>{t}</b></li>)}
+        {([["Send it", "1648994605501-fe0a391d2653"], ["We check", "1585336261022-680e295ce3fe"], ["It goes live", "1609162554108-6490759499ef"]] as const).map(([t, p], k) => <li key={t} style={{ backgroundImage: bg(p, 400) }}><i>{k + 1}</i><b>{t}</b></li>)}
       </ol>
       <form className="panel form" onSubmit={send}>
         <div className="two">

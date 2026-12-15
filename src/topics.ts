@@ -185,6 +185,9 @@ const BRAND_Q: [RegExp, string][] = [
 ];
 // What the offer itself is about, read from its name (checked first, so "British whole turkey" shows a roast dinner, not a supermarket aisle).
 const TOPIC: [RegExp, string][] = [
+  [/winter fuel|pension credit/i, "elderly couple winter home"], [/warm home discount/i, "radiator warm"], [/cold weather payment/i, "snow frost winter street"],
+  [/council tax/i, "house keys home"], [/help to save/i, "piggy bank coins"], [/household energy payment/i, "light bulb electricity"],
+  [/crisis and resilience/i, "warm blanket tea winter"], [/clubcard/i, "supermarket loyalty card shopping"],
   [/kids meals?|children'?s meals?/i, "family restaurant meal"], [/\bindian|\bcurry|\bgymkhana/i, "indian curry meal"], [/\bitalian|\bpasta/i, "italian pasta meal"],
   [/\bstir fry/i, "stir fry wok"], [/\btacos?\b/i, "tacos mexican food"], [/dine in for|gastropub/i, "dinner for two table"], [/\btakeaway/i, "takeaway food box"],
   [/\bchocolate|ferrero|lindt|truffle|\bpouch/i, "chocolate gift box"], [/pampers|\bnappy|\bnappies|\bbaby/i, "baby nappies"], [/car check|\bmot\b|\bgarage|\btyres?\b/i, "car garage mechanic"],

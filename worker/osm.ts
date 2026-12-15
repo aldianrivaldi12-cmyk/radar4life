@@ -238,7 +238,7 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
   for (const x of rows.results ?? []) seen.set(x.id, x);
 
   const end = t + KEEP_DAYS * 86400;
-  let photoQuota = PHOTO_PER_RUN;
+  let photoQuota = 0; // nearby-photo lookups were removed (only real photos of the place are shown)
   const fresh: Candidate[] = [], stale: Candidate[] = [], changed: Candidate[] = [];
   for (const el of els) {
     const c = toCandidate(el, end);

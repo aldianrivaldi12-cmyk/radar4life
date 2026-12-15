@@ -163,7 +163,7 @@ const productWord = (title: string): string => {
 // Brand or issuer to a picture of what they do (checked before generic words, so "Eurostar" never gets a random keyword).
 const BRAND_Q: [RegExp, string][] = [
   [/waitrose|iceland|asda|tesco|sainsbury|lidl|aldi|morrisons|co-?op\b|m&s|marks/i, "supermarket aisle"],
-  [/eurostar|lner|scotrail|railcard|national rail|avanti|gwr|trainline|northern rail/i, "train station platform"],
+  [/eurostar|lner|scotrail|railcard|national rail|avanti|gwr|trainline|northern rail/i, "railway station train"],
   [/flixbus|megabus|national express|coachcard|tfl\b|\bbus\b/i, "bus coach travel"],
   [/royal albert hall|atg|theatre|odeon|picturehouse|cineworld|\bvue\b/i, "theatre stage red seats"],
   [/alton towers|legoland|blackpool|pleasure beach|theme park/i, "theme park rollercoaster"],
@@ -183,12 +183,50 @@ const BRAND_Q: [RegExp, string][] = [
   [/\bnext\b(?! (week|month|year|day|to|door))|tk maxx|schuh|uniqlo|primark|h&m|clearance/i, "fashion clothing store"], [/hmv|vinyl/i, "vinyl records"],
   [/waterstones|books?\b|paperback/i, "bookshop shelves"],
 ];
-export function photoAsk(i: { id: number; title: string; placeName?: string | null; category: string; online?: boolean }, kind = ""): { q: string; b: string; n: number } | undefined {
+// What the offer itself is about, read from its name (checked first, so "British whole turkey" shows a roast dinner, not a supermarket aisle).
+const TOPIC: [RegExp, string][] = [
+  [/turkey/i, "roast turkey dinner"], [/pigs in blankets|sausage/i, "sausages roast dinner"], [/cauliflower|veg(etable)?s?\b|sprouts|carrots|potato/i, "fresh vegetables"],
+  [/whisk(e)?y|gin\b|vodka|rum\b/i, "whisky glass bar"], [/lager|beer|ale\b|cider/i, "beer glasses pub"], [/wine|prosecco|champagne/i, "wine glasses"],
+  [/meal deal|sandwich|lunch/i, "sandwich lunch"], [/party food|buffet|nibbles/i, "party food buffet"], [/surplus food|olio|too good to go|food waste/i, "food sharing basket"],
+  [/hellofresh|meal kit|recipe box|\bbox\b.*(first|next)/i, "meal kit ingredients box"], [/kids eat free|children eat/i, "family restaurant meal"],
+  [/water (bill|tariff)|waterhelp|clean-water|water help|help to pay/i, "tap water glass"], [/energy|gas\b|electric|heating|warm home/i, "radiator heating home"],
+  [/broadband|fibre|wi-?fi/i, "wifi router"], [/\bsim\b|mobile data|airtime|unlimited mobile/i, "smartphone hand"],
+  [/eurostar|youth fares/i, "high speed train"], [/railcard|rail fares|train fares/i, "railway station train"],
+  [/boots?\b|dr\.? martens|shoes|trainers|kurt geiger|dune\b/i, "boots shoes"], [/home accessories|heal'?s|furniture|bedding|cushion/i, "home decor interior"],
+  [/gift card|voucher/i, "gift box present"], [/cinema|film|movie/i, "cinema popcorn"],
+  [/coffee|latte|cafe/i, "coffee cup"], [/pizza/i, "pizza"], [/burger/i, "burger"], [/cake|dessert|pudding/i, "cake dessert"],
+];
+// The big shared searches, split into a few looks so that forty cards do not all draw from the same twenty photos.
+const POOL: Record<string, string[]> = {
+  "supermarket aisle": ["supermarket aisle", "grocery shopping basket", "fresh produce market", "bread bakery shelf", "shopping trolley groceries", "food shopping bags"],
+  "household bills calculator": ["household bills calculator", "paying bills at home", "piggy bank savings", "budget notebook coins", "kitchen table paperwork"],
+  "fashion clothing store": ["fashion clothing store", "clothes rail shop", "winter coat fashion", "knitwear sweaters", "shopping bags street"],
+  "smartphone mobile": ["smartphone mobile", "phone screen hand", "wifi router", "laptop home internet"],
+  "railway station train": ["railway station train", "railway journey window", "commuter train", "railway tickets"],
+  "fast food meal": ["fast food meal", "takeaway food box", "burger fries", "street food"],
+  "shopping bags retail": ["shopping bags retail", "high street shops", "shop window sale", "gift shopping christmas"],
+  "beauty cosmetics makeup": ["beauty cosmetics makeup", "skincare cream", "perfume bottles", "hair salon"],
+  "home interior living room": ["home interior living room", "sofa cushions", "bedroom bedding", "kitchen interior"],
+};
+// Cards that share a search take turns, so two of them never show the same photo (in one visit each gets the next number for that search).
+const SEQ = new Map<string, Map<number, number>>();
+const turn = (q: string, id: number): number => { let m = SEQ.get(q); if (!m) SEQ.set(q, (m = new Map())); let n = m.get(id); if (n === undefined) m.set(id, (n = m.size)); return n; };
+// The shop's own front, from Wikimedia Commons (free licence, credit shown on the card). Chosen by eye so the brand's sign is visible.
+const SHOP_FILE: [RegExp, string][] = [
+  [/^tesco/i, "Tesco Burscough store.JPG"], [/^morrisons/i, "Morrisons, Kilmarnock.jpg"], [/^waitrose/i, "Waitrose store, High Street, Marlborough - geograph.org.uk - 5444713.jpg"],
+  [/^sainsbury/i, "Sainsbury's store at Alphinton - geograph.org.uk - 2468897.jpg"], [/^co-?op/i, "Co-op food store, Kent (27709014811).jpg"],
+  [/^iceland/i, "Iceland, 161-163 Commercial Street, Newport, May 2020.jpg"], [/^cineworld/i, "Cineworld in Didcot - geograph.org.uk - 5022102.jpg"],
+  [/^aldi/i, "Aldi store, Berwick - geograph.org.uk - 3322529.jpg"], [/^lidl/i, "Lidl Store, Blackpole, Worcester - geograph.org.uk - 4991619.jpg"],
+  [/^legoland/i, "Entrance to Legoland Windsor.jpg"], [/^megabus/i, "Megabus coach 54023 (PX07 EAA), 15 September 2011.jpg"],
+];
+export function photoAsk(i: { id: number; title: string; placeName?: string | null; category: string; online?: boolean }, kind = ""): { q: string; b: string; n: number; f?: string } | undefined {
   const name = `${i.title} ${i.placeName ?? ""}`;
-  const q = KIND_Q[kind] ?? BRAND_Q.find(([re]) => re.test(`${i.placeName ?? ""} ${i.title}`))?.[1] ?? SEM.find(([re]) => re.test(name))?.[1] ?? (i.online ? productWord(i.title) || ONLINE_Q[i.category] || "" : i.category === "food" ? "restaurant dining table" : ONLINE_Q[i.category] ?? "");
+  const q0 = KIND_Q[kind] ?? (i.online ? TOPIC.find(([re]) => re.test(i.title))?.[1] : undefined) ?? BRAND_Q.find(([re]) => re.test(`${i.placeName ?? ""} ${i.title}`))?.[1] ?? SEM.find(([re]) => re.test(name))?.[1] ?? (i.online ? productWord(i.title) || ONLINE_Q[i.category] || "" : i.category === "food" ? "restaurant dining table" : ONLINE_Q[i.category] ?? "");
+  const alt = POOL[q0]; const q = alt ? alt[Math.abs(i.id) % alt.length] : q0;
   const chain = ["food", "supermarket", "tickets", "fashion", "beauty", "home"].includes(i.category);
   // The place's own photo is only asked for when its name carries a town ("Palace Pier Brighton"), so a shop in another town is never shown.
   const w = (i.placeName ?? "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean).filter((x, k, a) => a.indexOf(x) === k);
   const b = chain && w.some(x => CITY.has(x)) ? w.slice(0, 3).join(" ") : "";
-  return q || b.length >= 3 ? { q, b, n: Math.abs(i.id) } : undefined;
+  const f = i.online ? SHOP_FILE.find(([re]) => re.test((i.placeName ?? "").trim()))?.[1] : undefined;
+  return f || q || b.length >= 3 ? { q, b, n: turn(q || b, i.id), f } : undefined;
 }

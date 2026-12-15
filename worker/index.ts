@@ -353,7 +353,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         // A free photo that matches an offer. First the place's own photo from Wikimedia Commons (only when the file name carries the place name), then a Pixabay photo for what the offer is, then any Commons photo. Found once, remembered with its credit.
         const clean = (v: string, n: number) => v.toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
         const q = clean(url.searchParams.get("q") ?? "", 40), brand = clean(url.searchParams.get("b") ?? "", 40);
-        if (q.length < 3 && brand.length < 3) return json({ error: "Not found" }, 404);
+        if (q.length < 3 && brand.length < 3 && !url.searchParams.get("f")) return json({ error: "Not found" }, 404);
         const UA = { "User-Agent": "Radar4Life/1.0 (https://radar4life.com; hello@radar4life.com)" };
         type Pick = { u: string; a: string; l: string; p: string };
         type Found = { ok: boolean; pick: Pick | null; status: number };
@@ -384,7 +384,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         };
         const pixabayList = async (term: string): Promise<{ ok: boolean; list: Pick[] }> => {
           // Up to 20 photos for one search, kept together so cards that share a search can show different ones with one lookup.
-          const r = await fetch(`https://pixabay.com/api/?key=${encodeURIComponent(env.PIXABAY_KEY!)}&q=${encodeURIComponent(term)}&image_type=photo&orientation=horizontal&safesearch=true&min_width=640&per_page=20&order=popular`, { headers: UA });
+          const r = await fetch(`https://pixabay.com/api/?key=${encodeURIComponent(env.PIXABAY_KEY!)}&q=${encodeURIComponent(term)}&image_type=photo&orientation=horizontal&safesearch=true&min_width=640&per_page=40&order=popular`, { headers: UA });
           if (!r.ok) return { ok: false, list: [] };
           const d = (await r.json()) as { hits?: { webformatURL?: string; user?: string; pageURL?: string }[] };
           return { ok: true, list: (d.hits ?? []).filter(x => x.webformatURL).map(h => ({ u: h.webformatURL!, a: (h.user ?? "Pixabay user").slice(0, 60), l: "Pixabay Content Licence", p: h.pageURL ?? "https://pixabay.com" })) };
@@ -417,8 +417,21 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           try { return JSON.parse(row.src) as Pick[]; } catch { return []; }
         };
         const n = Math.max(0, parseInt(url.searchParams.get("n") ?? "0", 10) || 0);
-        let pick: Pick | null = brand.length >= 3 ? await cached("b:" + brand, byBrand) : null;
-        if (!pick && q && env.PIXABAY_KEY) { const list = await cachedList("pxl:" + q, q); if (list.length) pick = list[n % list.length]; }
+        // A named Commons file for a shop front: asked of Commons by its exact title, kept only when its licence is free to reuse.
+        const file = (url.searchParams.get("f") ?? "").replace(/[^\w ,.'&()-]/g, "").slice(0, 140);
+        const byFile = async (): Promise<Found> => {
+          const r = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&titles=${encodeURIComponent("File:" + file)}&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=420`, { headers: UA });
+          if (!r.ok) return { ok: false, pick: null, status: r.status };
+          const d = (await r.json()) as { query?: { pages?: Record<string, { imageinfo?: { thumburl?: string; descriptionurl?: string; mime: string; extmetadata?: Record<string, { value?: string }> }[] }> } };
+          const ii = Object.values(d.query?.pages ?? {})[0]?.imageinfo?.[0];
+          const lic = ii?.extmetadata?.LicenseShortName?.value ?? "";
+          if (!ii?.thumburl || ii.mime !== "image/jpeg" || !/^(CC0|Public domain|PD|CC BY)/i.test(lic)) return { ok: true, pick: null, status: 200 };
+          const artist = (ii.extmetadata?.Artist?.value ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 60) || "Wikimedia Commons user";
+          return { ok: true, pick: { u: ii.thumburl, a: artist, l: lic, p: ii.descriptionurl ?? "https://commons.wikimedia.org" }, status: 200 };
+        };
+        let pick: Pick | null = file.length >= 5 ? await cached("f:" + file, byFile) : null;
+        if (!pick && brand.length >= 3) pick = await cached("b:" + brand, byBrand);
+        if (!pick && q && env.PIXABAY_KEY) { const list = await cachedList("pxl2:" + q, q); if (list.length) pick = list[n % list.length]; }
         if (!pick && q) pick = await cached(q, async () => (q ? commons(q) : { ok: true, pick: null, status: 200 }));
         if (!pick) return json({ error: "Not found" }, 404);
         if (url.searchParams.get("meta") === "1") return json({ by: pick.a, license: pick.l, page: pick.p });

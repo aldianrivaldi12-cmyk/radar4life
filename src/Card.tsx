@@ -85,7 +85,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const site = item.website ?? (item.sourceUrl && !/openstreetmap\.org/.test(item.sourceUrl) ? item.sourceUrl : null);
   const [dynBad, setDynBad] = useState(false);
   const ask = photoAsk(item, kind);
-  const dyn = !real && allowArt && item.online && ask && !dynBad ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}&n=${ask.n}` : undefined;
+  const dyn = !real && allowArt && item.online && ask && !dynBad ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}&n=${ask.n}${ask.f ? `&f=${encodeURIComponent(ask.f)}` : ""}` : undefined;
   const art = dyn ?? (stock && !stockBad ? stock : undefined);
   const photo = real || !!art;
   const [credit, setCredit] = useState<{ by: string; license: string; page: string } | null>(null);

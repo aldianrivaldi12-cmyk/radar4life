@@ -418,7 +418,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         };
         const n = Math.max(0, parseInt(url.searchParams.get("n") ?? "0", 10) || 0);
         // A named Commons file for a shop front: asked of Commons by its exact title, kept only when its licence is free to reuse.
-        const file = (url.searchParams.get("f") ?? "").replace(/[^\w ,.'&()-]/g, "").slice(0, 140);
+        const file = (url.searchParams.get("f") ?? "").replace(/[^\w ,.'&()^-]/g, "").slice(0, 140);
         const byFile = async (): Promise<Found> => {
           const r = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&titles=${encodeURIComponent("File:" + file)}&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=420`, { headers: UA });
           if (!r.ok) return { ok: false, pick: null, status: r.status };

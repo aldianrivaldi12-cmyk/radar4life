@@ -222,6 +222,14 @@ const SHOP_FILE: [RegExp, string][] = [
   [/^sainsbury/i, "Sainsbury's store at Alphinton - geograph.org.uk - 2468897.jpg"], [/^co-?op/i, "Co-op food store, Kent (27709014811).jpg"],
   [/^iceland/i, "Iceland, 161-163 Commercial Street, Newport, May 2020.jpg"], [/^cineworld/i, "Cineworld in Didcot - geograph.org.uk - 5022102.jpg"],
   [/^aldi/i, "Aldi store, Berwick - geograph.org.uk - 3322529.jpg"], [/^lidl/i, "Lidl Store, Blackpole, Worcester - geograph.org.uk - 4991619.jpg"],
+  [/^m&s|^marks/i, "Marks & Spencer store, Newborough - geograph.org.uk - 3752866.jpg"], [/^paultons/i, "Raven's Entrance - Paultons Park.jpg"],
+  [/^holland/i, "Holland ^ Barrett, 92 High Street Barnstaple - geograph.org.uk - 7750867.jpg"], [/^pizza hut/i, "Pizza Hut - geograph.org.uk - 6265972.jpg"],
+  [/^pets at home/i, "Pets at Home, Park Road Retail Park, Pontefract (4th September 2020).jpg"], [/^card factory/i, "Card Factory shop, Northumberland Street, Newcastle upon Tyne - geograph.org.uk - 6513619.jpg"],
+  [/^ikea/i, "The IKEA Store Croft Road Coventry - geograph.org.uk - 2805604.jpg"], [/^next$/i, "Next Store Canterbury England UK 2004 LTT.jpg"],
+  [/^superdrug/i, "Superdrug Store - geograph.org.uk - 2533159.jpg"], [/^pret/i, "Veggie Pret Oxford.jpg"], [/^eurostar/i, "Eurostar at St Pancras railway station.jpg"],
+  [/^english heritage/i, "Stonehenge, Condado de Wiltshire, Inglaterra, 2014-08-12, DD 08.JPG"], [/^alton towers/i, "Spinball Whizzer (Alton Towers) 06.jpg"],
+  [/^blackpool pleasure/i, "Pleasure Beach, Blackpool - Panorama.jpg"], [/^dunelm/i, "Reading , Dunelm Store - geograph.org.uk - 5058872.jpg"],
+  [/^national express/i, "National Express coach at the Queensgate bus station, Peterborough - geograph.org.uk - 5842837.jpg"],
   [/^legoland/i, "Entrance to Legoland Windsor.jpg"], [/^megabus/i, "Megabus coach 54023 (PX07 EAA), 15 September 2011.jpg"],
 ];
 export function photoAsk(i: { id: number; title: string; placeName?: string | null; category: string; online?: boolean }, kind = ""): { q: string; b: string; n: number; f?: string } | undefined {
@@ -232,8 +240,8 @@ export function photoAsk(i: { id: number; title: string; placeName?: string | nu
   // The place's own photo is only asked for when its name carries a town ("Palace Pier Brighton"), so a shop in another town is never shown.
   const w = (i.placeName ?? "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean).filter((x, k, a) => a.indexOf(x) === k);
   const b = chain && w.some(x => CITY.has(x)) ? w.slice(0, 3).join(" ") : "";
-  // The shop front goes to one card per shop, and only one that says nothing more specific; the others show what they are about.
-  const shop = i.online && !TOPIC.some(([re]) => re.test(i.title)) ? SHOP_FILE.find(([re]) => re.test((i.placeName ?? "").trim()))?.[1] : undefined;
+  // The shop front goes to one card per shop (the first one shown); the others show what they are about.
+  const shop = i.online ? SHOP_FILE.find(([re]) => re.test((i.placeName ?? "").trim()))?.[1] : undefined;
   const f = shop && (SHOP_USED.get(shop) ?? i.id) === i.id ? (SHOP_USED.set(shop, i.id), shop) : undefined;
   return f || q || b.length >= 3 ? { q, b, n: turn(q || b, i.id), f } : undefined;
 }

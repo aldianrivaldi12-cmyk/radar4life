@@ -1,4 +1,5 @@
 import { NextDoors } from "./PageHome";
+import { lookFor } from "./looks";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { SOCIAL } from "./social";
 import { Radar, Home, Bookmark, Compass, Map as MapIcon, Sun, Moon, ChevronLeft } from "lucide-react";
@@ -62,7 +63,7 @@ export default function App() {
       <a className="skip" href="#main">Skip to content</a>
       <div className="brand">{showBack && <button type="button" className="backBtn" aria-label="Back" onClick={goBack}><ChevronLeft size={22} aria-hidden="true" /></button>}<LogoMark className="brandLogo" size={38} /><h1>Radar4Life</h1><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
-      <main id="main" tabIndex={-1}>
+      <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
       {path === "/" ? <HomePage geo={geo} />  : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} /> : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/savings" ? <SaverPage /> : path === "/game" ? <GamePage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/social-tariffs" ? <TariffsPage /> : path === "/january" ? <JanuaryPage /> : path === "/free-day" ? <FreeDayPage geo={geo} /> : path === "/explore" ? <ExplorePage /> : path === "/money" ? <MoneyPage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/ideas" ? <IdeasPage /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
       </main>
       <NextDoors path={path} />

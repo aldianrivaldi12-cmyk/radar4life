@@ -149,7 +149,22 @@ async function checkSites(batch: Candidate[]) {
 
 // OpenStreetMap tags can point at files that were renamed or deleted on Commons, so every photo is checked with one
 // Commons API call per 50 files before it is saved. A missing file is stored as "" (checked, no photo) so it is not retried each run.
+// Brighton and Hove places whose OpenStreetMap entry has no photo tag: a CC0 photo of the building from Commons (checked by eye, same Commons check below).
+const PLACE_FILE: [RegExp, string][] = [
+  [/^whitehawk library/i, "Whitehawk Library and Community Hub, Whitehawk Way, Whitehawk (December 2013).jpg"],
+  [/^moulsecoomb library/i, "Moulsecoomb Library, Lewes Road, Moulsecoomb (October 2011).JPG"],
+  [/^woodingdean library/i, "Woodingdean Library, Warren Road, Woodingdean (from NW) (October 2011).JPG"],
+  [/^carden library/i, "Hollingbury Library, Carden Hill, Hollingbury (October 2011).JPG"],
+];
 async function checkPhotos(batch: Candidate[]) {
+  for (const c of batch) {
+    if (c.imagePage || c.imageUrl) continue;
+    const f = PLACE_FILE.find(([re]) => re.test(c.placeName.trim()))?.[1];
+    if (!f) continue;
+    const name = f.replace(/ /g, "_");
+    c.imageUrl = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}?width=640`;
+    c.imagePage = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(name)}`;
+  }
   const withPhoto = batch.filter(c => c.imagePage);
   for (let i = 0; i < withPhoto.length; i += 50) {
     const part = withPhoto.slice(i, i + 50);

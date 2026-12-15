@@ -164,7 +164,7 @@ const productWord = (title: string): string => {
 const BRAND_Q: [RegExp, string][] = [
   [/waitrose|iceland|asda|tesco|sainsbury|lidl|aldi|morrisons|co-?op\b|m&s|marks/i, "supermarket aisle"],
   [/eurostar|lner|scotrail|railcard|national rail|avanti|gwr|trainline|northern rail/i, "railway station train"],
-  [/flixbus|megabus|national express|coachcard|tfl\b|\bbus\b/i, "bus coach travel"],
+  [/flixbus|megabus|national express|coachcard|tfl\b|\bbus\b/i, "coach bus motorway"],
   [/royal albert hall|atg|theatre|odeon|picturehouse|cineworld|\bvue\b/i, "theatre stage red seats"],
   [/alton towers|legoland|blackpool|pleasure beach|theme park/i, "theme park rollercoaster"],
   [/gov\.uk|tv licens|council tax|dwp|hmrc|warm home|pension credit|help to save/i, "household bills calculator"],
@@ -185,23 +185,27 @@ const BRAND_Q: [RegExp, string][] = [
 ];
 // What the offer itself is about, read from its name (checked first, so "British whole turkey" shows a roast dinner, not a supermarket aisle).
 const TOPIC: [RegExp, string][] = [
-  [/turkey/i, "roast turkey dinner"], [/pigs in blankets|sausage/i, "sausages roast dinner"], [/cauliflower|veg(etable)?s?\b|sprouts|carrots|potato/i, "fresh vegetables"],
-  [/whisk(e)?y|gin\b|vodka|rum\b/i, "whisky glass bar"], [/lager|beer|ale\b|cider/i, "beer glasses pub"], [/wine|prosecco|champagne/i, "wine glasses"],
-  [/meal deal|sandwich|lunch/i, "sandwich lunch"], [/party food|buffet|nibbles/i, "party food buffet"], [/surplus food|olio|too good to go|food waste/i, "food sharing basket"],
+  [/kids meals?|children'?s meals?/i, "family restaurant meal"], [/\bindian|\bcurry|\bgymkhana/i, "indian curry meal"], [/\bitalian|\bpasta/i, "italian pasta meal"],
+  [/\bstir fry/i, "stir fry wok"], [/\btacos?\b/i, "tacos mexican food"], [/dine in for|gastropub/i, "dinner for two table"], [/\btakeaway/i, "takeaway food box"],
+  [/\bchocolate|ferrero|lindt|truffle|\bpouch/i, "chocolate gift box"], [/pampers|\bnappy|\bnappies|\bbaby/i, "baby nappies"], [/car check|\bmot\b|\bgarage|\btyres?\b/i, "car garage mechanic"],
+  [/collagen|face mask|\bskincare|\bmediheal/i, "face mask skincare"], [/gift box|gift set/i, "gift box present"], [/\bcoats?\b|\bjackets?\b/i, "winter coat fashion"],
+  [/\bturkey/i, "roast turkey dinner"], [/pigs in blankets|\bsausage/i, "sausages roast dinner"], [/cauliflower|\bveg(etable)?s?\b|\bsprouts|\bcarrots|\bpotato/i, "fresh vegetables"],
+  [/\bwhisk(e)?y|\bgin\b|\bvodka|\brum\b/i, "whisky glass bar"], [/\blager|\bbeer|\bale\b|\bcider/i, "beer glasses pub"], [/\bwine|\bprosecco|\bchampagne/i, "wine glasses"],
+  [/meal deal|\bsandwich|\blunch/i, "sandwich lunch"], [/party food|buffet|nibbles/i, "party food buffet"], [/surplus food|olio|too good to go|food waste/i, "food sharing basket"],
   [/hellofresh|meal kit|recipe box|\bbox\b.*(first|next)/i, "meal kit ingredients box"], [/kids eat free|children eat/i, "family restaurant meal"],
-  [/water (bill|tariff)|waterhelp|clean-water|water help|help to pay/i, "tap water glass"], [/energy|gas\b|electric|heating|warm home/i, "radiator heating home"],
-  [/broadband|fibre|wi-?fi/i, "wifi router"], [/\bsim\b|mobile data|airtime|unlimited mobile/i, "smartphone hand"],
+  [/water (bill|tariff)|waterhelp|clean-water|water help|help to pay/i, "tap water glass"], [/\benergy|\bgas\b|\belectric|\bheating|warm home/i, "radiator heating home"],
+  [/\bbroadband|\bfibre|\bwi-?fi/i, "internet router cable"], [/\bsim\b/i, "mobile phone sim card"], [/mobile data|airtime|unlimited mobile/i, "person using smartphone"],
   [/eurostar|youth fares/i, "high speed train"], [/railcard|rail fares|train fares/i, "railway station train"],
-  [/boots?\b|dr\.? martens|shoes|trainers|kurt geiger|dune\b/i, "boots shoes"], [/home accessories|heal'?s|furniture|bedding|cushion/i, "home decor interior"],
-  [/gift card|voucher/i, "gift box present"], [/cinema|film|movie/i, "cinema popcorn"],
-  [/coffee|latte|cafe/i, "coffee cup"], [/pizza/i, "pizza"], [/burger/i, "burger"], [/cake|dessert|pudding/i, "cake dessert"],
+  [/\bboots?\b|dr\.? martens|\bshoes|\btrainers|kurt geiger|\bdune\b/i, "boots shoes"], [/home accessories|heal'?s|furniture|bedding|cushion/i, "home decor interior"],
+  [/gift card|voucher/i, "gift box present"], [/\bcinema|\bfilm|\bmovie/i, "cinema popcorn"],
+  [/\bcoffee|\blatte|\bcafe/i, "coffee cup"], [/\bpizza/i, "pizza"], [/\bburger/i, "burger"], [/\bcake|\bdessert|\bpudding/i, "cake dessert"],
 ];
 // The big shared searches, split into a few looks so that forty cards do not all draw from the same twenty photos.
 const POOL: Record<string, string[]> = {
   "supermarket aisle": ["supermarket aisle", "grocery shopping basket", "fresh produce market", "bread bakery shelf", "shopping trolley groceries", "food shopping bags"],
-  "household bills calculator": ["household bills calculator", "paying bills at home", "piggy bank savings", "budget notebook coins", "kitchen table paperwork"],
-  "fashion clothing store": ["fashion clothing store", "clothes rail shop", "winter coat fashion", "knitwear sweaters", "shopping bags street"],
-  "smartphone mobile": ["smartphone mobile", "phone screen hand", "wifi router", "laptop home internet"],
+  "household bills calculator": ["household bills calculator", "bank card payment", "piggy bank savings", "budget notebook coins", "kitchen table paperwork"],
+  "fashion clothing store": ["fashion clothing store", "clothes rail shop", "winter coat fashion", "wool sweater"],
+  "smartphone mobile": ["smartphone mobile", "phone screen hand", "internet router cable", "laptop home internet"],
   "railway station train": ["railway station train", "railway journey window", "commuter train", "railway tickets"],
   "fast food meal": ["fast food meal", "takeaway food box", "burger fries", "street food"],
   "shopping bags retail": ["shopping bags retail", "high street shops", "shop window sale", "gift shopping christmas"],
@@ -209,6 +213,7 @@ const POOL: Record<string, string[]> = {
   "home interior living room": ["home interior living room", "sofa cushions", "bedroom bedding", "kitchen interior"],
 };
 // Cards that share a search take turns, so two of them never show the same photo (in one visit each gets the next number for that search).
+const SHOP_USED = new Map<string, number>();
 const SEQ = new Map<string, Map<number, number>>();
 const turn = (q: string, id: number): number => { let m = SEQ.get(q); if (!m) SEQ.set(q, (m = new Map())); let n = m.get(id); if (n === undefined) m.set(id, (n = m.size)); return n; };
 // The shop's own front, from Wikimedia Commons (free licence, credit shown on the card). Chosen by eye so the brand's sign is visible.
@@ -227,6 +232,8 @@ export function photoAsk(i: { id: number; title: string; placeName?: string | nu
   // The place's own photo is only asked for when its name carries a town ("Palace Pier Brighton"), so a shop in another town is never shown.
   const w = (i.placeName ?? "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean).filter((x, k, a) => a.indexOf(x) === k);
   const b = chain && w.some(x => CITY.has(x)) ? w.slice(0, 3).join(" ") : "";
-  const f = i.online ? SHOP_FILE.find(([re]) => re.test((i.placeName ?? "").trim()))?.[1] : undefined;
+  // The shop front goes to one card per shop, and only one that says nothing more specific; the others show what they are about.
+  const shop = i.online && !TOPIC.some(([re]) => re.test(i.title)) ? SHOP_FILE.find(([re]) => re.test((i.placeName ?? "").trim()))?.[1] : undefined;
+  const f = shop && (SHOP_USED.get(shop) ?? i.id) === i.id ? (SHOP_USED.set(shop, i.id), shop) : undefined;
   return f || q || b.length >= 3 ? { q, b, n: turn(q || b, i.id), f } : undefined;
 }

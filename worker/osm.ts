@@ -263,6 +263,7 @@ export async function fetchOsm(env: Env): Promise<Candidate[]> {
     // saved again when it is old, or when OpenStreetMap now has a website or photo we have not stored
     else if ((c.website && old.w !== "" && old.w !== c.website) || (c.imageUrl && old.im !== "" && old.im !== c.imageUrl)
       || (c.hours && old.h !== c.hours)
+      || (!old.im && PLACE_FILE.some(([re]) => re.test(c.placeName.trim()))) // a hand-picked Commons photo exists but is not stored yet
       || (WD.has(c.extId) && (old.w == null || old.im == null))) changed.push(c); // new tag, or never looked up on Wikidata
     else if (old.im == null && photoQuota > 0 && t - old.c > 1800) { photoQuota--; changed.push(c); } // never looked for a nearby photo
     else if ((old.pc === "-" || old.pn === "See map") && t - old.c > 6 * 3600) changed.push(c); // no postcode or area yet: fill it in (retried at most every 6 hours)

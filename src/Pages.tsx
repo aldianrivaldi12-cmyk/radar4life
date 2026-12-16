@@ -10,7 +10,7 @@ const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf, TOPICS, CAT_TONE } from "./topics";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
 import { openState } from "./hours";
-import { type Item, effectiveType, fetchItems, fetchOnline, pounds, navigate, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved, heatOf, isStanding } from "./lib";
+import { type Item, effectiveType, fetchItems, fetchOnline, pounds, navigate, readListMapCtx, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
 import { CITY_PHOTOS, cityFor } from "./cities";
 import { DealTicker } from "./Doors";
 
@@ -34,8 +34,12 @@ export function useOffers(params: Record<string, string>, key: string) {
 }
 
 const SORTS: [string, string][] = [["best", "Best right now"], ["near", "Nearest"], ["soon", "Ending soon"], ["hot", "Hottest"], ["save", "Biggest saving"], ["new", "Recently checked"]];
-function useFilter(items: Item[] | null, _online: boolean) {
-  const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get("q") ?? "");
+function useFilter(items: Item[] | null, online: boolean) {
+  const [q, setQ] = useState(() => {
+    const sp = new URLSearchParams(window.location.search).get("q");
+    if (sp !== null) return sp;
+    return online ? "" : (readListMapCtx().q ?? "");
+  });
   const [sort, setSort] = useState("best");
   const [kind, setKind] = useState("all");
   const [openOnly, setOpenOnly] = useState(false);
@@ -144,13 +148,28 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { loc, busy, error, shareGps, lookupPostcode } = geo;
   const [radius, setRadius] = useRadius();
   const cityPhoto = useMemo(() => { const c = cityFor(window.location.pathname); return c && CITY_PHOTOS[c.slug] ? { c, p: CITY_PHOTOS[c.slug] } : null; }, []);
-  const [type, setType] = useState(() => { const seg = window.location.pathname.split("/")[2] ?? ""; return TYPES.includes(seg) ? seg : qp("type", TYPES); });
-  const [cat, setCat] = useState(() => qp("cat", CATS));
+  const [type, setType] = useState(() => {
+    const seg = window.location.pathname.split("/")[2] ?? "";
+    if (TYPES.includes(seg)) return seg;
+    const fromUrl = qp("type", TYPES);
+    if (fromUrl !== "all") return fromUrl;
+    const ctxT = readListMapCtx().type ?? "";
+    return TYPES.includes(ctxT) ? ctxT : "all";
+  });
+  const [cat, setCat] = useState(() => {
+    const fromUrl = qp("cat", CATS);
+    if (fromUrl !== "all") return fromUrl;
+    const ctxC = readListMapCtx().cat ?? "";
+    return CATS.includes(ctxC) ? ctxC : "all";
+  });
   const [pc, setPc] = useState("");
   const [activeId, setActiveId] = useState<number | null>(null);
   const saved = useSaved(), reported = useReported(), now = useNow();
   const { items, err } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
   const f = useFilter(items, false);
+  useEffect(() => {
+    writeListMapCtx({ type: type !== "all" ? type : undefined, cat: cat !== "all" ? cat : undefined, q: f.q.trim() || undefined });
+  }, [type, cat, f.q]);
   const pre = useMemo(() => (items ?? []).filter(i => (type === "all" || effectiveType(i) === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
   // Two kinds of card: offers that end ("Live now") and places that are always free ("Always there"). Live first when there are enough of them.
   const nLive = useMemo(() => pre.filter(i => !isStanding(i)).length, [pre]);

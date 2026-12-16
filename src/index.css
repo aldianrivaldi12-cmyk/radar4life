@@ -449,7 +449,7 @@ html[data-theme] .exChips .pill{flex:none;background:rgba(255,255,255,.92);backd
 html[data-theme] .exChips .pill.on{background:linear-gradient(180deg,var(--em2),var(--em));color:#fff}
 html[data-theme] .exCount{flex:none;font-size:12px;color:var(--ink);background:rgba(255,255,255,.85);padding:6px 10px;border-radius:999px}
 html[data-theme] .exLocate{position:absolute;right:10px;bottom:150px;z-index:500;width:46px;height:46px;border-radius:50%;border:1px solid #fff;background:rgba(255,255,255,.95);font-size:22px;color:var(--em);box-shadow:0 8px 18px -8px rgba(14,26,43,.5)}
-html[data-theme] .exSheet{position:absolute;left:10px;right:10px;bottom:84px;z-index:600;display:flex;gap:12px;padding:10px;border-radius:22px;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border:1px solid #fff;box-shadow:0 24px 50px -18px rgba(14,26,43,.55);animation:rise .25s ease both}
+html[data-theme] .exSheet{position:absolute;left:10px;right:10px;bottom:94px;z-index:600;display:flex;gap:12px;padding:10px;border-radius:22px;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border:1px solid #fff;box-shadow:0 24px 50px -18px rgba(14,26,43,.55);animation:rise .25s ease both}
 html[data-theme] .exSheet img,html[data-theme] .exArt{flex:none;width:96px;height:96px;border-radius:16px;object-fit:cover;background:color-mix(in srgb,var(--c,#1fc98b) 22%,#fff);display:grid;place-items:center}
 html[data-theme] .exBody{min-width:0;flex:1}
 html[data-theme] .exBody h3{margin:0 0 2px;font-size:16px;line-height:1.2;color:var(--ink)}
@@ -1526,12 +1526,14 @@ html[data-theme="light"] .rIcon.on{background:#fff;border-color:#0a8f68}
 html[data-theme] .exTop .exChips,.exTop .exChips{position:static;top:auto;left:auto;right:auto;display:flex;gap:6px;overflow-x:auto;padding:0 0 2px;scrollbar-width:none}
 html[data-theme] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .exArea{position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:5;height:38px;padding:0 16px;border:0;border-radius:999px;background:#fff;color:var(--ink);font-weight:650;font-size:14px;box-shadow:0 6px 18px -6px rgba(14,26,43,.4)}
-.exCount{position:absolute;left:12px;bottom:92px;z-index:4;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.92);font-size:12px;font-weight:600;color:var(--ink)}
+.exCount{position:absolute;left:12px;bottom:96px;z-index:4;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.92);font-size:12px;font-weight:600;color:var(--ink)}
 .exLocate{z-index:5}
 .mapPin{width:22px;height:22px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 3px 8px rgba(14,26,43,.4);padding:0;cursor:pointer}
 .mapPin.on{width:30px;height:30px;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 35%,transparent),0 4px 12px rgba(14,26,43,.45)}
 .mapMe{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 8px rgba(37,99,235,.2)}
-.exMap .maplibregl-ctrl-bottom-right{bottom:70px}
+.exMap .maplibregl-ctrl-bottom-right{bottom:66px;right:6px;z-index:620;pointer-events:auto}
+.exMap .maplibregl-ctrl-attrib{background:rgba(255,255,255,.92)!important;color:#24344d!important;border-radius:999px;padding:2px 8px;font-size:10.5px;line-height:1.3;box-shadow:0 2px 6px rgba(14,26,43,.18)}
+.exJump{margin-left:8px;padding:3px 10px;border:0;border-radius:999px;background:#0e1a2b;color:#fff;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
 
 .hShelf>.oc{touch-action:pan-x pan-y}
 .ocKi{position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.94);color:var(--a);box-shadow:0 1px 4px rgba(0,0,0,.25)}
@@ -1563,7 +1565,7 @@ html[data-theme] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .heatBtn.cold.on{background:#e8f3ff;border-color:#3b82f6;color:#1d4ed8}
 .ocHot{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:11.5px;font-weight:700;color:#c2410c;background:#fff1e8;padding:2px 8px;border-radius:999px}
 /* Map: picked for you here */
-.exRec{position:absolute;left:0;right:0;bottom:84px;z-index:5;display:grid;gap:6px}
+.exRec{position:absolute;left:0;right:0;bottom:94px;z-index:5;display:grid;gap:6px}
 .exRecHead{display:flex;align-items:center;justify-content:space-between;padding:0 12px}
 .exRecHead b{font-size:13.5px;color:var(--ink);background:rgba(255,255,255,.92);padding:5px 11px;border-radius:999px}
 .exRecHead button{border:0;border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;background:linear-gradient(180deg,var(--em2),var(--em));color:#fff;box-shadow:0 6px 14px -6px rgba(14,26,43,.5)}
@@ -1574,8 +1576,8 @@ html[data-theme] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .exRecCard b{font-size:13.5px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .exRecCard em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .exRecCard i{font-style:normal;font-size:11.5px;font-weight:700;color:var(--em)}
-.exMapWrap.withRec .exCount{bottom:226px}
-.exMapWrap.withRec .exLocate{bottom:236px}
+.exMapWrap.withRec .exCount{bottom:236px}
+.exMapWrap.withRec .exLocate{bottom:246px}
 .exChips .pill.interest{background:rgba(255,255,255,.92)}
 /* One free thing today */
 .hOne{position:relative;overflow:hidden;border-radius:26px;min-height:190px;margin:14px 0;background:linear-gradient(135deg,#0f6b4c,#1fc98b);color:#fff;display:flex;align-items:flex-end;box-shadow:0 22px 40px -26px rgba(14,26,43,.6)}

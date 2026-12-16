@@ -210,3 +210,13 @@ export async function fetchOnline(): Promise<Item[]> {
   if (!r.ok) throw new Error("Could not load offers");
   return (await r.json()).items;
 }
+
+// Shared List <-> Map filter context in sessionStorage so switching between /radar and /map never drops active filters.
+export type ListMapCtx = { type?: string; cat?: string; q?: string };
+const CTX_KEY = "r4l_list_map_ctx";
+export function readListMapCtx(): ListMapCtx {
+  try { return JSON.parse(sessionStorage.getItem(CTX_KEY) || "{}") as ListMapCtx; } catch { return {}; }
+}
+export function writeListMapCtx(ctx: ListMapCtx) {
+  try { sessionStorage.setItem(CTX_KEY, JSON.stringify(ctx)); } catch { /* ignore */ }
+}

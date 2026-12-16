@@ -3,7 +3,7 @@ import "./freeday.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { fetchItems, heatOf, leftOf, navigate, useLocation, useNow, useSaved, type Item } from "./lib";
+import { effectiveType, fetchItems, heatOf, leftOf, navigate, readListMapCtx, useLocation, useNow, useSaved, writeListMapCtx, type Item } from "./lib";
 import { daypart, getTaste, score, why } from "./smart";
 import { ACCESSIBLE, BABY, BALL, BIT_ICON, FREE, GYM, LAYER_COLOR, PLAY, SWIM, fuelAt, sportIn, when, facts, milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, foodbanksIn, outdoorsAt, type Layer, type Spot } from "./mapLayers";
 import { pinFor, pinSvg, type PinIcon } from "./mapPins";
@@ -25,22 +25,56 @@ maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs"); // the worker file 
 // a blue dot for you, and a card at the bottom with photo, time left, directions and website.
 const sameSpot = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => Math.abs(a.lat - b.lat) < 0.00012 && Math.abs(a.lng - b.lng) < 0.0002;
 
+const topicForCat = (cat: string) => TOPICS.find(t => t[0] === cat || t[2].includes(cat))?.[0] ?? "";
+const catForTopic = (topic: string) => TOPICS.find(t => t[0] === topic)?.[2]?.[0] ?? "";
+
 export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const drawRef = useRef<() => void>(() => {});
   const now = useNow();
   const saved = useSaved();
-  const [type, setType] = useState("");
-  const [topic, setTopic] = useState("");
+  const [type, setType] = useState(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const v = sp.get("type") ?? readListMapCtx().type ?? "";
+    return TYPES.some(([k]) => k && k === v) ? v : "";
+  });
+  const [topic, setTopic] = useState(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const t = sp.get("topic") ?? sp.get("cat") ?? readListMapCtx().cat ?? "";
+    return topicForCat(t);
+  });
   const [view, setView] = useState<[number, number, number, number] | null>(null);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get("q") ?? readListMapCtx().q ?? "");
   const [seen, setSeen] = useState<Map<number, Item>>(new Map());
   const [pick, setPick] = useState<Item | null>(null);
   const [busy, setBusy] = useState(false);
   const [moved, setMoved] = useState(false);
   const [imgBad, setImgBad] = useState(false);
+  const [onMapCount, setOnMapCount] = useState<number | null>(null);
+  const [nearestJump, setNearestJump] = useState<{ lat: number; lng: number; miles: number; zoom: number } | null>(null);
   useEffect(() => { setImgBad(false); }, [pick?.id]);
+  // Keep List <-> Map filter context in sync (sessionStorage + URL query) without creating extra history entries.
+  useEffect(() => {
+    const cat = catForTopic(topic);
+    writeListMapCtx({ type: type || undefined, cat: cat || undefined, q: q.trim() || undefined });
+    const sp = new URLSearchParams(window.location.search);
+    if (type) sp.set("type", type); else sp.delete("type");
+    if (topic) sp.set("topic", topic); else sp.delete("topic");
+    sp.delete("cat");
+    if (q.trim()) sp.set("q", q.trim()); else sp.delete("q");
+    const qs = sp.toString();
+    window.history.replaceState(window.history.state, "", qs ? `/map?${qs}` : "/map");
+  }, [type, topic, q]);
+  const goList = () => {
+    const sp = new URLSearchParams();
+    if (type) sp.set("type", type);
+    const cat = catForTopic(topic);
+    if (cat) sp.set("cat", cat);
+    if (q.trim()) sp.set("q", q.trim());
+    const qs = sp.toString();
+    navigate(qs ? `/radar?${qs}` : "/radar");
+  };
   const [peek, setPeek] = useState(false);
   const [lost, setLost] = useState("");
   const goPlace = async () => {
@@ -58,7 +92,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const shown = useMemo(() => {
     const w = q.toLowerCase().split(/\s+/).filter(Boolean);
     const cats = TOPICS.find(t => t[0] === topic)?.[2];
-    return [...seen.values()].filter(i => !i.online && (!type || i.type === type) && (!cats || cats.includes(i.category)) && w.every(x => `${i.title} ${i.placeName ?? ""} ${i.category}`.toLowerCase().includes(x)));
+    return [...seen.values()].filter(i => !i.online && (!type || effectiveType(i) === type) && (!cats || cats.includes(i.category)) && w.every(x => `${i.title} ${i.placeName ?? ""} ${i.category}`.toLowerCase().includes(x)));
   }, [seen, type, topic, q]);
   itemsRef.current = shown;
   // Map layers: toilets and playgrounds replace the offers while switched on, so the map never gets crowded.
@@ -103,10 +137,11 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       if (!jump) return;
       const me = { lat: (south + north) / 2, lng: (west + east) / 2 };
       const wide = await sportIn({ south: me.lat - 0.8, north: me.lat + 0.8, west: me.lng - 1.2, east: me.lng + 1.2 });
-      const best = wide.map(s => ({ s, d: milesBetween(me, s) })).sort((a, b) => a.d - b.d)[0];
+      const best = wide.map(s => ({ s, d: milesBetween(geo.loc, s) })).sort((a, b) => a.d - b.d)[0];
       if (!live || !best) return;
-      mapRef.current?.flyTo({ center: [best.s.lng, best.s.lat], zoom: 12.5, duration: 900 });
-      setHint(`Nearest sport venue is ${Math.round(best.d)} miles away`);
+      // Anti-teleport: never move the map without the user asking; offer an explicit button instead.
+      setNearestJump({ lat: best.s.lat, lng: best.s.lng, miles: best.d, zoom: 12.5 });
+      setHint(`No sport venues here · Nearest is ${Math.round(best.d)} mi away`);
     }).catch(() => { if (live) setNote("Could not load, move the map to try again"); }).finally(done);
     else if (layer === "toilets") void toiletsIn({ south, north, west, east }, tiles).then(got => { if (live) setSpots(got); }).finally(done);
     else if (layer === "foodbanks") void foodbanksIn({ south, north, west, east }).then(got => { if (live) setSpots(got); }).catch(() => { if (live) setNote("Could not load, move the map to try again"); }).finally(done);
@@ -123,26 +158,24 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     }).catch(() => { if (live) setNote("Could not load, move the map to try again"); }).finally(done);
     return () => { live = false; setFetching(false); };
   }, [layer, view, tiles, fuel]);
-  const openLayer = (l: Layer) => { setLayer(layer === l ? null : l); setSpots([]); setSpot(null); setPick(null); setNeed(0); setHint(""); jumpRef.current = layer !== l; };
-  const offers = () => { setLayer(null); setSpot(null); setHint(""); };
-  // A filter with nothing on screen must not look broken: look 60 miles around and go to the nearest ones.
+  const openLayer = (l: Layer) => { setLayer(layer === l ? null : l); setSpots([]); setSpot(null); setPick(null); setNeed(0); setHint(""); setNearestJump(null); jumpRef.current = layer !== l; };
+  const offers = () => { setLayer(null); setSpot(null); setHint(""); setNearestJump(null); };
+  // Anti-teleport filter: fetch nearby matches for the active filter, but NEVER auto-pan/zoom the map away from where the user is looking.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || (!type && !topic)) return;
+    if (!map || (!type && !topic)) { setHint(""); setNearestJump(null); return; }
     const c = map.getCenter(), cats = TOPICS.find(t => t[0] === topic)?.[2];
     let live = true;
-    setBusy(true); setHint("");
+    setBusy(true); setHint(""); setNearestJump(null);
     fetchItems({ lat: String(c.lat), lng: String(c.lng), radius: "60", ...(type ? { type } : {}), ...(cats ? { cats: cats.join(",") } : {}) }).then(got => {
       if (!live) return;
       setSeen(prev => { const n = new Map(prev); for (const i of got) n.set(i.id, i); return n; });
-      const near = got.filter(i => !i.online && (!type || i.type === type) && (!cats || cats.includes(i.category))).map(i => ({ i, d: milesBetween({ lat: c.lat, lng: c.lng }, i) })).sort((a, b) => a.d - b.d);
+      const near = got.filter(i => !i.online && (!type || effectiveType(i) === type) && (!cats || cats.includes(i.category))).map(i => ({ i, d: milesBetween(geo.loc, i) })).sort((a, b) => a.d - b.d);
       if (!near.length) { setHint("Nothing like this within 60 miles yet"); return; }
-      const view = map.getBounds();
-      if (near.some(x => view.contains([x.i.lng, x.i.lat]))) return;
-      const box = new maplibregl.LngLatBounds();
-      near.slice(0, 6).filter(x => x.d <= near[0].d + 8).forEach(x => box.extend([x.i.lng, x.i.lat]));
-      map.fitBounds(box, { padding: { top: 190, bottom: 130, left: 50, right: 50 }, maxZoom: 14, duration: 700 });
-      setHint(`Nearest is ${Math.round(near[0].d)} miles away`);
+      const b = map.getBounds();
+      if (near.some(x => b.contains([x.i.lng, x.i.lat]))) return;
+      setNearestJump({ lat: near[0].i.lat, lng: near[0].i.lng, miles: near[0].d, zoom: 13.5 });
+      setHint(`None in this area · Nearest is ${Math.round(near[0].d)} mi away`);
     }).catch(() => { if (live) setHint("Could not load, try again"); }).finally(() => { if (live) setBusy(false); });
     return () => { live = false; setBusy(false); };
   }, [type, topic]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -182,7 +215,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 
   useEffect(() => {
     if (!el.current) return;
-    const map = new maplibregl.Map({ container: el.current, style: STYLE, center: [geo.loc.lng, geo.loc.lat], zoom: 13, fadeDuration: 0, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+    const map = new maplibregl.Map({ container: el.current, style: STYLE, center: [geo.loc.lng, geo.loc.lat], zoom: 13, fadeDuration: 0, attributionControl: { compact: false }, dragRotate: false, pitchWithRotate: false });
     map.touchZoomRotate.disableRotation();
     mapRef.current = map;
     const meEl = document.createElement("div"); meEl.className = "mapMe"; meEl.setAttribute("aria-label", "You are here");
@@ -209,6 +242,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           node.addEventListener("click", e => { e.stopPropagation(); setSpot(s); setPeek(false); });
           markers.push(new maplibregl.Marker({ element: node, anchor: node.className === "mapDot" ? "center" : "bottom" }).setLngLat([s.lng, s.lat]).addTo(map));
         });
+        setOnMapCount(onView.length);
         return;
       }
       for (const i of pins) {
@@ -218,13 +252,16 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         const k = `${Math.floor(p.x / CELL)}:${Math.floor(p.y / CELL)}`;
         const c = cells.get(k); if (c) c.push(i); else cells.set(k, [i]);
       }
+      let rendered = 0;
       // Like Google Maps: the very common places are only small dots until you come closer. If nothing else is in view, they still show.
       if (zoom >= 9 || !cells.size) quiet.forEach(i => {
+        rendered++;
         const node = document.createElement("button"); node.type = "button"; node.className = "mapDot"; node.style.setProperty("--c", i.col); node.setAttribute("aria-label", i.title);
         node.addEventListener("click", e => { e.stopPropagation(); i.open(); });
         markers.push(new maplibregl.Marker({ element: node }).setLngLat([i.lng, i.lat]).addTo(map));
       });
       cells.forEach(group => {
+        rendered += group.length;
         const first = group[0], col = first.col;
         const node = document.createElement("button"); node.type = "button";
         let lat: number, lng: number;
@@ -253,11 +290,13 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         }
         markers.push(new maplibregl.Marker({ element: node, anchor: group.length === 1 || oneSpot ? "bottom" : "center" }).setLngLat([lng, lat]).addTo(map));
       });
+      setOnMapCount(rendered);
     };
     drawRef.current = draw;
     let t: ReturnType<typeof setTimeout>;
     const sync = () => { const b = map.getBounds(); setView([b.getSouth(), b.getNorth(), b.getWest(), b.getEast()]); };
-    map.on("load", sync);
+    map.on("load", () => { draw(); sync(); });
+    map.on("resize", () => { draw(); sync(); });
     map.on("moveend", () => { draw(); sync(); clearTimeout(t); t = setTimeout(load, 500); });
     map.on("dragstart", () => setMoved(true));
     map.on("movestart", e => { if ((e as { originalEvent?: Event }).originalEvent) { setPeek(true); if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur(); } });
@@ -268,9 +307,9 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 
   useEffect(() => { drawRef.current(); }, [seen, type, topic, q, pick, layer, spots, need, spot]);
 
-  // Count only what is on screen, so the number always matches the pins.
-  const onScreen = (p: { lat: number; lng: number }) => !view || (p.lat >= view[0] && p.lat <= view[1] && p.lng >= view[2] && p.lng <= view[3]);
-  const count = (layer ? spotsRef.current : shown).filter(onScreen).length;
+  // Count strictly matches the pins currently rendered inside map bounds.
+  const onScreen = (p: { lat: number; lng: number }) => !!view && p.lat >= view[0] && p.lat <= view[1] && p.lng >= view[2] && p.lng <= view[3];
+  const count = onMapCount ?? 0;
   const prices = layer === "fuel" ? spots.filter(onScreen).map(x => x.station?.pence ?? Infinity) : [];
   const lowest = prices.length ? Math.min(...prices) : undefined;
   const here = () => mapRef.current?.flyTo({ center: [geo.loc.lng, geo.loc.lat], zoom: 14, duration: 600 });
@@ -280,7 +319,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <div ref={el} className="exMap" />
       <div className="exTop">
         <form className="exSearch" role="search" onSubmit={e => { e.preventDefault(); void goPlace(); }}>
-          <button type="button" className="exBack" onClick={() => navigate("/radar")} aria-label="Back to the list">List</button>
+          <button type="button" className="exBack" onClick={goList} aria-label="Back to the list">List</button>
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Town, postcode or place" aria-label="Search the map" enterKeyHint="go" />
           {q && <button type="button" className="exClear" onClick={() => setQ("")} aria-label="Clear search">×</button>}
         </form>
@@ -312,10 +351,10 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           </div>
         )}
         {moved && !busy && !layer && <button type="button" className="exArea" onClick={load}>Search this area</button>}
-        {hint && <p className="exNote">{hint}</p>}
+        {hint && <p className="exNote">{hint}{nearestJump && <button type="button" className="exJump" onClick={() => { mapRef.current?.flyTo({ center: [nearestJump.lng, nearestJump.lat], zoom: nearestJump.zoom, duration: 700 }); setNearestJump(null); setHint(""); }}>Go to nearest</button>}</p>}
         {layer && !hint && <p className="exNote">{note || (layer === "walks" || layer === "dogs" ? "From OpenStreetMap. Check access and rules on site" : layer === "fuel" ? "Green is the cheapest on screen. UK Fuel Finder" : layer === "sport" ? "OpenActive, CC BY 4.0. Check times before you go" : layer === "toilets" ? <>Data: <a href="https://www.toiletmap.org.uk/dataset" target="_blank" rel="noopener noreferrer">Toilet Map</a>, CC BY 4.0</> : layer === "foodbanks" ? <>Many need a referral, check first. Data: <a href="https://www.givefood.org.uk" target="_blank" rel="noopener noreferrer">Give Food</a>, CC BY 4.0</> : "© OpenStreetMap contributors")}</p>}
       </div>
-      <span className="exCount" aria-live="polite">{busy || fetching ? "Loading…" : `${count} on map`}</span>
+      <span className="exCount" aria-live="polite">{busy || fetching || onMapCount === null ? "Loading…" : `${count} on map`}</span>
       <button className="exLocate" aria-label="Back to my location" onClick={here}>◎</button>
       {!layer && !pick && picks.length > 0 && (
         <div className="exRec" role="region" aria-label="Picked for you here">
@@ -327,7 +366,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
               return (
                 <button key={i.id} type="button" className="exRecCard" onClick={() => choose(i)}>
                   {i.imageUrl ? <img src={i.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i className="exPin" style={{ "--c": colorFor(k, i.category)[2] } as React.CSSProperties} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinSvg(pinFor(k, i)) }} />}
-                  <span><b>{i.title}</b><em>{i.placeName}{i.distanceMiles != null ? ` · ${i.distanceMiles.toFixed(1)} mi` : ""}</em>{(reason || hot >= 2) && <i>{hot >= 2 ? `Hot ${hot}` : reason}</i>}</span>
+                  <span><b>{i.title}</b><em>{i.placeName} · {milesBetween(geo.loc, i).toFixed(1)} mi</em>{(reason || hot >= 2) && <i>{hot >= 2 ? `Hot ${hot}` : reason}</i>}</span>
                 </button>
               );
             })}
@@ -354,7 +393,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           <div className={"exSheet place" + (peek ? " peek" : "")} onClick={() => setPeek(false)} role="dialog" aria-label={spot.name} style={{ "--ca": LAYER_COLOR[layer] } as React.CSSProperties}>
             <button type="button" className="shut" onClick={e => { e.stopPropagation(); setSpot(null); }} aria-label="Close">×</button>
             <h3>{spot.name}</h3>
-            <p className="meta">{layer === "sport" ? "Sport venue" : layer === "toilets" ? "Public toilet" : layer === "foodbanks" ? "Food bank" : layer === "walks" || layer === "dogs" ? spot.label : "Playground"} · {miles.toFixed(1)} mi{spot.area ? ` · ${spot.area}` : ""}</p>
+            <p className="meta">{layer === "sport" ? "Sport venue" : layer === "toilets" ? "Public toilet" : layer === "foodbanks" ? "Food bank" : layer === "walks" || layer === "dogs" ? spot.label : "Playground"} · {miles.toFixed(1)} mi from {geo.loc.label}{spot.area ? ` · ${spot.area}` : ""}</p>
             {state && <p className={"plState" + (state.open === true ? " yes" : state.open === false ? " no" : "")}>{state.text}</p>}
             {layer === "sport" && <ul className="plList">{next.slice(0, 3).map(s => <li key={s.title + s.start}><b>{when(s.start)}</b><span>{s.title}</span><em>{s.price ? `£${s.price.toFixed(2)}` : "Free"}</em></li>)}</ul>}
             {layer === "sport" && next.length > 3 && <p className="meta">+{next.length - 3} more in the next few days</p>}
@@ -383,7 +422,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           <div className="exBody">
             <span className="exKind">{kind}</span>
             <h3>{pick.title}</h3>
-            <div className="where">{pick.placeName}{pick.distanceMiles != null ? `, ${pick.distanceMiles.toFixed(1)} mi` : ""}</div>
+            <div className="where">{pick.placeName}, {milesBetween(geo.loc, pick).toFixed(1)} mi from {geo.loc.label}</div>
             <div className="timeLeft">{pick.valueLabel ? `${pick.valueLabel} · ` : ""}{leftOf(pick, now)}</div>
             <div className="acts">
               <a className="save wide" href={mapsLink(pick)} target="_blank" rel="noopener noreferrer">Directions</a>

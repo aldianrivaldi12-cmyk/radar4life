@@ -83,7 +83,7 @@ const ROWS: Row[] = [
   { title: "Friday Rush theatre tickets for £10", brand: "National Theatre", kind: "deals", category: "tickets", label: "£10 tickets Fridays 1pm", url: "https://www.nationaltheatre.org.uk/fridayrush", checked: "2026-12-05", days: 7 },
   { title: "English Heritage members: discounts at partner attractions", brand: "English Heritage", kind: "deals", category: "tickets", label: "Member discounts", url: "https://www.english-heritage.org.uk/members-area/partner-attractions/midlands/", until: "2027-03-16", checked: "2026-12-14" },
   { title: "Free Gloup sample sachets in 3 flavours", brand: "Gloup", kind: "free", category: "freebies", label: "Free sample pack", url: "https://gloup.shop/samples/", checked: "2026-12-05", days: 7 },
-  { title: "Free 2kg puppy food plus 4kg adult food", brand: "Burns", kind: "free", category: "freebies", label: "Free food and £5 delivery", url: "https://burnspet.co.uk/pages/join-our-puppy-club", checked: "2026-12-05", days: 7 },
+  { title: "Free 2kg puppy food plus 4kg adult food", brand: "Burns", kind: "deals", category: "freebies", label: "Free food, £5 delivery", url: "https://burnspet.co.uk/pages/join-our-puppy-club", checked: "2026-12-05", days: 7 },
   { title: "Free public domain audiobooks over 21000 titles", brand: "LibriVox", kind: "free", category: "freebies", label: "Free audiobooks", url: "https://librivox.org/", checked: "2026-12-14" },
   { title: "Nearly 80000 free classic eBooks to keep", brand: "Project Gutenberg", kind: "free", category: "freebies", label: "Free eBooks", url: "https://www.gutenberg.org/", checked: "2026-12-14" },
   { title: "Over 600 free audio stories for kids", brand: "Storynory", kind: "free", category: "freebies", label: "Free audio stories", url: "https://www.storynory.com/", checked: "2026-12-14" },
@@ -146,15 +146,15 @@ const ROWS: Row[] = [
   { title: "All You Can Ride eTicket from £30 (price varies by date)", brand: "Blackpool Pleasure Beach", kind: "deals", category: "tickets", label: "From £30", url: "https://www.blackpoolpleasurebeach.com/opening-times-prices/", checked: "2026-12-15" },
   // Muse UK-wide sweep, 10 Dec 2026 (batches 5 and 6)
   { title: "20% off your first order at Space NK", brand: "Space NK", kind: "coupons", category: "beauty", label: "20% off first order (FIRST20)", url: "https://www.spacenk.com/uk/offers", checked: "2026-12-10" },
-  { title: "Free Mediheal Collagen Firming Pad when you spend £25 on Mediheal at Space NK", brand: "Space NK", kind: "free", category: "beauty", label: "Free gift with £25 spend", url: "https://www.spacenk.com/uk/offers", checked: "2026-12-10" },
+  { title: "Free Mediheal Collagen Firming Pad when you spend £25 on Mediheal at Space NK", brand: "Space NK", kind: "deals", category: "beauty", label: "Free with £25 spend", url: "https://www.spacenk.com/uk/offers", checked: "2026-12-10" },
   { title: "20% off Fleur De Force gifting picks (code FLEURCB)", brand: "Cult Beauty", kind: "coupons", category: "beauty", label: "20% off, code FLEURCB", url: "https://www.cultbeauty.co.uk/offers.list", checked: "2026-12-10" },
   { title: "Up to 25% off fragrance", brand: "Sephora UK", kind: "deals", category: "beauty", label: "Up to 25% off", url: "https://www.sephora.co.uk/offers", checked: "2026-12-10" },
   { title: "Up to 60% off gift sets", brand: "Sephora UK", kind: "deals", category: "beauty", label: "Up to 60% off", url: "https://www.sephora.co.uk/offers", checked: "2026-12-10" },
   { title: "15% off plus free delivery on your first order (code DARLING15)", brand: "Charlotte Tilbury", kind: "coupons", category: "beauty", label: "15% off, DARLING15", url: "https://www.charlottetilbury.com/uk/content/charlotte-tilbury-promos", checked: "2026-12-10" },
-  { title: "Free ESPA Bestsellers gift worth £60 when you spend £100 on ESPA", brand: "Lookfantastic", kind: "free", category: "beauty", label: "Free £60 gift", url: "https://www.lookfantastic.com/offers.list", checked: "2026-12-10" },
+  { title: "Free ESPA Bestsellers gift worth £60 when you spend £100 on ESPA", brand: "Lookfantastic", kind: "deals", category: "beauty", label: "Free with £100 spend", url: "https://www.lookfantastic.com/offers.list", checked: "2026-12-10" },
   { title: "50% off any Signature Candle when you spend £60 (code CANDLE)", brand: "Molton Brown", kind: "coupons", category: "beauty", label: "50% off candle, CANDLE", url: "https://www.moltonbrown.co.uk/store/special-offers/catUKSpecialOffers", checked: "2026-12-10" },
-  { title: "Free Festive Fragrance Bauble Duo when you spend £75", brand: "Molton Brown", kind: "free", category: "beauty", label: "Free bauble duo, £75+", url: "https://www.moltonbrown.co.uk/store/special-offers/catUKSpecialOffers", checked: "2026-12-10" },
-  { title: "Free fragrance sample with every order", brand: "Molton Brown", kind: "free", category: "freebies", label: "Free sample", url: "https://www.moltonbrown.co.uk/store/special-offers/catUKSpecialOffers", checked: "2026-12-10" },
+  { title: "Free Festive Fragrance Bauble Duo when you spend £75", brand: "Molton Brown", kind: "deals", category: "beauty", label: "Free with £75 spend", url: "https://www.moltonbrown.co.uk/store/special-offers/catUKSpecialOffers", checked: "2026-12-10" },
+  { title: "Free fragrance sample with every order", brand: "Molton Brown", kind: "deals", category: "freebies", label: "Free with spend", url: "https://www.moltonbrown.co.uk/store/special-offers/catUKSpecialOffers", checked: "2026-12-10" },
   { title: "3 for 2 mix and match", brand: "Holland & Barrett", kind: "deals", category: "shopping", label: "3 for 2", url: "https://www.hollandandbarrett.com/shop/offers/3-for-2-mix-match/", checked: "2026-12-10" },
   { title: "20% off your first order in the app (code WELCOME20)", brand: "Holland & Barrett", kind: "coupons", category: "shopping", label: "20% off, WELCOME20", url: "https://www.hollandandbarrett.com/shop/offers/", checked: "2026-12-10" },
   { title: "Sale up to 50% off", brand: "Boden", kind: "deals", category: "fashion", label: "Up to 50% off", url: "https://www.boden.co.uk/en-gb/sale", checked: "2026-12-10" },
@@ -172,7 +172,7 @@ const ROWS: Row[] = [
   { title: "3 for £7.50 fiction books", brand: "The Works", kind: "deals", category: "shopping", label: "3 for £7.50", url: "https://www.theworks.co.uk/c/offers/multibuys/3-for-7-50-fiction-books", checked: "2026-12-10" },
   { title: "10% student discount", brand: "Ryman", kind: "coupons", category: "shopping", label: "10% off for students", url: "https://www.ryman.co.uk/student-discount", checked: "2026-12-10" },
   { title: "10% student discount in store (show student ID)", brand: "Robert Dyas", kind: "coupons", category: "home", label: "10% off for students", url: "https://www.robertdyas.co.uk/student-discount", checked: "2026-12-10" },
-  { title: "Free gifts worth up to £495 with a mattress", brand: "Emma", kind: "free", category: "home", label: "Free gifts up to £495", url: "https://www.emma-sleep.co.uk/sale/", checked: "2026-12-10" },
+  { title: "Free gifts worth up to £495 with a mattress", brand: "Emma", kind: "deals", category: "home", label: "Free with spend", url: "https://www.emma-sleep.co.uk/sale/", checked: "2026-12-10" },
   { title: "Up to 50% off bathroom", brand: "Homebase", kind: "deals", category: "home", label: "Up to 50% off", url: "https://www.homebase.co.uk/en-uk/deals/bathrooms-plumbing-deals/c/h2001", checked: "2026-12-10" },
   { title: "Home accessories clearance up to 40% off", brand: "Heal's", kind: "clearance", category: "home", label: "Up to 40% off", url: "https://www.heals.com/collections/home-accessories-clearance", checked: "2026-12-10" },
   { title: "30% off 2 personalised cards (code 2CARD30)", brand: "Card Factory", kind: "coupons", category: "shopping", label: "30% off, 2CARD30", url: "https://www.cardfactory.co.uk/offers-and-inspo/online-offers/", checked: "2026-12-10" },
@@ -185,15 +185,15 @@ const ROWS: Row[] = [
   { title: "50% off sale", brand: "Not On The High Street", kind: "clearance", category: "shopping", label: "Half price", url: "https://www.notonthehighstreet.com/sale/50-off-sale", checked: "2026-12-10" },
   { title: "Up to 28% off coffee subscription plus a free Christmas tin", brand: "Grind", kind: "deals", category: "food", label: "Up to 28% off", url: "https://grind.co.uk/pages/grind-discounts", checked: "2026-12-10" },
   { title: "Kids eat free: 1-24 Dec (ASK Perks app)", brand: "ASK Italian", kind: "free", category: "family", label: "Kids eat free", url: "https://www.askitalian.co.uk/offers/kids-eat-free", until: "2026-12-24", checked: "2026-12-10" },
-  { title: "Kids eat free with a full-price adult main (Stripes members)", brand: "TGI Fridays", kind: "free", category: "family", label: "Kids eat free", url: "https://www.tgifridays.co.uk/promotions/kids-eat-free", until: "2027-01-03", checked: "2026-12-10" },
-  { title: "Free tacos for groups of 4 or more (Christmas bookings)", brand: "Wahaca", kind: "free", category: "family", label: "Free tacos, groups of 4+", url: "https://www.wahaca.co.uk/wildcard-terms-conditions/", until: "2026-12-24", checked: "2026-12-10" },
-  { title: "Kids eat free every day with the app", brand: "Las Iguanas", kind: "free", category: "family", label: "Kids eat free daily", url: "https://www.iguanas.co.uk/kids", checked: "2026-12-10" },
+  { title: "Kids eat free with a full-price adult main (Stripes members)", brand: "TGI Fridays", kind: "deals", category: "family", label: "Free with adult main", url: "https://www.tgifridays.co.uk/promotions/kids-eat-free", until: "2027-01-03", checked: "2026-12-10" },
+  { title: "Free tacos for groups of 4 or more (Christmas bookings)", brand: "Wahaca", kind: "deals", category: "family", label: "Free with group booking", url: "https://www.wahaca.co.uk/wildcard-terms-conditions/", until: "2026-12-24", checked: "2026-12-10" },
+  { title: "Kids eat free every day with the app", brand: "Las Iguanas", kind: "deals", category: "family", label: "Free with adult main", url: "https://www.iguanas.co.uk/kids", checked: "2026-12-10" },
   { title: "Kids eat free every Sunday", brand: "Banana Tree", kind: "free", category: "family", label: "Kids eat free Sundays", url: "https://bananatree.co.uk/kids-eat-free", checked: "2026-12-10" },
   { title: "Kids eat free with Kids Pass (paid membership from £1)", brand: "Zizzi", kind: "deals", category: "family", label: "Free kids meal, Kids Pass", url: "https://www.zizzi.co.uk/offers/partners/kids-pass", checked: "2026-12-10" },
-  { title: "Kids eat free, 10 and under, with 2 à la carte courses", brand: "Gordon Ramsay Restaurants", kind: "free", category: "family", label: "Kids eat free", url: "https://www.gordonramsayrestaurants.com/terms-and-conditions/", checked: "2026-12-10" },
-  { title: "Kids eat free every day (adult spends £15+)", brand: "Turtle Bay", kind: "free", category: "family", label: "Kids eat free daily", url: "https://turtlebay.co.uk/bay-club-terms", checked: "2026-12-10" },
-  { title: "Kids eat free with an adult main of £5+", brand: "Morrisons Cafe", kind: "free", category: "family", label: "Kids eat free daily", url: "https://www.morrisons.com/terms/kids-eat-free-t-and-cs", checked: "2026-12-10" },
-  { title: "Kids eat free breakfast (up to 2 under-16s per adult Full Breakfast)", brand: "Premier Inn", kind: "free", category: "food", label: "Kids eat free breakfast", url: "https://www.premierinn.com/gb/en/why/food.html", checked: "2026-12-10" },
+  { title: "Kids eat free, 10 and under, with 2 à la carte courses", brand: "Gordon Ramsay Restaurants", kind: "deals", category: "family", label: "Free with spend", url: "https://www.gordonramsayrestaurants.com/terms-and-conditions/", checked: "2026-12-10" },
+  { title: "Kids eat free every day (adult spends £15+)", brand: "Turtle Bay", kind: "deals", category: "family", label: "Free with £15 spend", url: "https://turtlebay.co.uk/bay-club-terms", checked: "2026-12-10" },
+  { title: "Kids eat free with an adult main of £5+", brand: "Morrisons Cafe", kind: "deals", category: "family", label: "Free with £5 spend", url: "https://www.morrisons.com/terms/kids-eat-free-t-and-cs", checked: "2026-12-10" },
+  { title: "Kids eat free breakfast (up to 2 under-16s per adult Full Breakfast)", brand: "Premier Inn", kind: "deals", category: "food", label: "Free with adult meal", url: "https://www.premierinn.com/gb/en/why/food.html", checked: "2026-12-10" },
   { title: "Kids eat for £1, Monday to Friday", brand: "Sizzling Pubs", kind: "deals", category: "food", label: "Kids eat for £1", url: "https://www.sizzlingpubs.co.uk/offers/kids-eat-for-1pound", checked: "2026-12-10" },
   { title: "Kids eat for £1 every Monday", brand: "Hungry Horse", kind: "deals", category: "food", label: "Kids eat for £1", url: "https://www.hungryhorse.co.uk/deals/family-meal-deal", checked: "2026-12-10" },
   { title: "Kids meals from 95p", brand: "IKEA Restaurant", kind: "deals", category: "family", label: "Kids from 95p", url: "https://www.ikea.com/gb/en/food/", checked: "2026-12-10" },
@@ -294,15 +294,21 @@ const ymd = (s: string, endOfDay = false) => Math.floor(Date.parse(s + "T00:00:0
 // Standing offers checked from this date stay live for 21 days. Older checks keep their original, shorter life.
 const LONG_FROM = "2026-12-14";
 
+// Official end dates (`until`) are the only end dates shown to visitors; ongoing offers keep a separate internal recheck window (`recheckAt`).
+const SAFETY_DAYS = 90;
+
 export function onlineOffers(nowSec: number): Candidate[] {
   const out: Candidate[] = [];
   for (const r of ROWS) {
     const checked = ymd(r.checked);
-    const end = Math.min(checked + (r.days ?? (r.checked >= LONG_FROM ? 21 : 14)) * DAY, r.until ? ymd(r.until, true) : Infinity);
+    const officialEndAt = r.until ? ymd(r.until, true) : null;
+    const recheckAt = checked + (r.days ?? (r.checked >= LONG_FROM ? 21 : 14)) * DAY;
+    const end = officialEndAt ?? checked + SAFETY_DAYS * DAY;
     if (end <= nowSec) continue;
     out.push({
       extId: `curated:${r.brand}:${r.title}`.slice(0, 190),
       type: r.kind, category: r.category, title: r.title, placeName: r.brand, startAt: checked, endAt: end,
+      officialEndAt, recheckAt,
       valueLabel: r.label, sourceUrl: r.url, website: r.website, online: true, checkedAt: checked,
     });
   }
@@ -319,7 +325,7 @@ const LOCAL: Local[] = [
   { title: "Waitrose No.1 Dine In for 2 £15", place: "Waitrose Western Road", postcode: "BN1 2LA", kind: "deals", category: "supermarket", label: "£15", url: "https://www.waitrose.com/ecom/shop/featured/meal-deals/109", until: "2026-12-29", checked: "2026-12-06" },
   { title: "M&S Slow Cooked Dine In £12 for two", place: "M&S Foodhall Carden Avenue", postcode: "BN1 8LW", kind: "deals", category: "supermarket", label: "£12 for two", url: "https://www.marksandspencer.com/food/l/ready-to-cook/mands-dine-in/slow-cooked-dine-in", checked: "2026-12-06" },
   { title: "Iceland 3 for £5 Mix and Match", place: "Iceland Hove", postcode: "BN3 3YH", kind: "deals", category: "supermarket", label: "3 for £5", url: "https://www.iceland.co.uk/offers/3-for-5-mix-and-match", checked: "2026-12-06" },
-  { title: "Kids Eat Free at Bella Italia Brighton", place: "Bella Italia Brighton", postcode: "BN1 1HH", kind: "free", category: "food", label: "Kids eat free", url: "https://www.bellaitalia.co.uk/kids-eat-free-brighton", checked: "2026-12-06" },
+  { title: "Kids Eat Free at Bella Italia Brighton", place: "Bella Italia Brighton", postcode: "BN1 1HH", kind: "deals", category: "food", label: "Free with adult main", url: "https://www.bellaitalia.co.uk/kids-eat-free-brighton", checked: "2026-12-06" },
   { title: "Christmas Starter and Main for £20", place: "PizzaExpress Brighton Jubilee Street", postcode: "BN1 1GE", kind: "deals", category: "food", label: "£20", url: "https://www.pizzaexpress.com/christmas-2-for-20", until: "2027-01-04", checked: "2026-12-06" },
   { title: "2 for £13 Classic Cocktails All Day", place: "Las Iguanas Brighton", postcode: "BN1 1GE", kind: "deals", category: "food", label: "2 for £13", url: "https://www.iguanas.co.uk/happy-hour-offer", checked: "2026-12-06" },
   { title: "ASK Italian Christmas Set Menu from £24.95", place: "ASK Italian Brighton", postcode: "BN1 1AF", kind: "deals", category: "food", label: "£24.95", url: "https://www.askitalian.co.uk/occasions/christmas", until: "2027-01-04", checked: "2026-12-06" },
@@ -377,7 +383,7 @@ const LOCAL: Local[] = [
   { title: "Under-5s go free", place: "Eden Project", postcode: "PL24 2SG", kind: "free", category: "entertainment", label: "Under-5s free", url: "https://www.edenproject.com/visit", checked: "2026-12-14" },
   { title: "Under-3s go free (free ticket needed)", place: "Longleat", postcode: "BA12 7NW", kind: "free", category: "entertainment", label: "Under-3s free", url: "https://help.longleat.co.uk/hc/en-gb/sections/360004996018-On-The-Day", checked: "2026-12-14" },
   { title: "Under-3s go free (booked ticket needed)", place: "Edinburgh Zoo", postcode: "EH12 6TS", kind: "free", category: "entertainment", label: "Under-3s free", url: "https://www.edinburghzoo.org.uk/tickets", checked: "2026-12-14" },
-  { title: "£10 Tuesdays: garden entry for £10 (to 29 Dec); under-4s always free", place: "Kew Gardens", postcode: "TW9 3AE", kind: "free", category: "entertainment", label: "£10 Tuesdays", url: "https://www.kew.org/kew-gardens/visit-kew-gardens/tickets", until: "2026-12-29", checked: "2026-12-14" },
+  { title: "£10 Tuesdays: garden entry for £10 (to 29 Dec); under-4s always free", place: "Kew Gardens", postcode: "TW9 3AE", kind: "deals", category: "entertainment", label: "£10 Tuesdays", url: "https://www.kew.org/kew-gardens/visit-kew-gardens/tickets", until: "2026-12-29", checked: "2026-12-14" },
   // benefit tickets from Muse's 10 Dec 2026 sweep, prices re-read on each official page
   { title: "£1 entry with Universal Credit, Pension Credit, tax credits, ESA, Income Support or JSA (up to 6 tickets)", place: "Caerphilly Castle (Cadw)", postcode: "CF83 1JD", kind: "deals", category: "entertainment", label: "£1 entry", url: "https://www.cadw.gov.wales/visit/places-to-visit/admissions/one-pound-tickets", checked: "2026-12-14" },
   { title: "Universal Credit tickets £8 adult and child (book online, up to 6 per household)", place: "Edinburgh Zoo", postcode: "EH12 6TS", kind: "deals", category: "entertainment", label: "£8 on Universal Credit", url: "https://www.edinburghzoo.org.uk/uc-tickets", checked: "2026-12-14" },
@@ -403,11 +409,14 @@ export function localOffers(nowSec: number): Candidate[] {
   const out: Candidate[] = [];
   for (const r of LOCAL) {
     const checked = ymd(r.checked);
-    const end = Math.min(checked + (r.kind === "free" && r.checked >= LONG_FROM ? 21 : 7) * DAY, r.until ? ymd(r.until, true) : Infinity);
+    const officialEndAt = r.until ? ymd(r.until, true) : null;
+    const recheckAt = checked + (r.kind === "free" && r.checked >= LONG_FROM ? 21 : 7) * DAY;
+    const end = officialEndAt ?? checked + SAFETY_DAYS * DAY;
     if (end <= nowSec) continue;
     out.push({
       extId: `curated-local:${r.place}:${r.title}`.slice(0, 190),
       type: r.kind, category: r.category, title: r.title, placeName: r.place, postcode: r.postcode, startAt: checked, endAt: end,
+      officialEndAt, recheckAt,
       valueLabel: r.label, sourceUrl: r.url, checkedAt: checked,
     });
   }

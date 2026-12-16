@@ -4,7 +4,7 @@ import { pushSaved } from "./account";
 
 export type Item = {
   id: number; type: string; category: string; title: string; placeName: string; postcode: string;
-  lat: number; lng: number; startAt: number; endAt: number; valueLabel: string; savingPence: number;
+  lat: number; lng: number; startAt: number; endAt: number; officialEndAt?: number | null; recheckAt?: number | null; valueLabel: string; savingPence: number;
   source: string; sourceUrl: string | null; website: string | null; imageUrl: string | null; logoUrl?: string | null; imagePage: string | null; hours?: string | null; checkedAt: number; sponsored: boolean;
   distanceMiles: number | null; more?: number; sourceScore: number | null; online: boolean; affiliate: boolean; worked: number; failed: number; hot?: number; cold?: number; confirmed?: number;
 };
@@ -106,11 +106,34 @@ export function useNow() {
 }
 // Map-data places (libraries, museums, fridges) are always there: their stored end date is only a freshness window, never a real deadline.
 export const isStanding = (i: { source: string }) => i.source === "osm";
-export const leftOf = (i: { source: string; endAt: number }, now: number) => (isStanding(i) ? "Always free to visit" : formatLeft(i.endAt, now));
+// Official end date only: never show a fabricated "Ends" countdown for ongoing offers without a stated end date.
+export const officialEnd = (i: { source: string; endAt: number; officialEndAt?: number | null }): number | null =>
+  i.officialEndAt !== undefined ? i.officialEndAt : (i.source === "curated" || i.source === "osm" ? null : i.endAt);
+export const formatCheckedDate = (t: number) =>
+  "Checked " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
+export const leftOf = (i: { source: string; endAt: number; officialEndAt?: number | null; checkedAt: number }, now: number) => {
+  if (isStanding(i)) return "Always free to visit";
+  const end = officialEnd(i);
+  return end == null ? formatCheckedDate(i.checkedAt) : formatLeft(end, now);
+};
+// Strict Free rule: £0 with no spend requirement. Conditional freebies are labelled "Free with spend" / treated as deals.
+const SPEND_FREE_RE = /\b(when you spend|spend £|adult spends|with an? (full[- ]price )?(adult|qualifying|mattress|order)|with every order|with 2 |per adult|£\d+\+?\s*(spend|delivery|entry|tuesday)|paid membership|groups? of \d+)/i;
+export const isFreeWithSpend = (i: { type: string; title: string; valueLabel?: string }) =>
+  i.type === "free" && SPEND_FREE_RE.test(`${i.title} ${i.valueLabel ?? ""}`);
+export const effectiveType = (i: { type: string; title: string; valueLabel?: string }) =>
+  isFreeWithSpend(i) ? "deals" : i.type;
+export const startOfToday = (now: number) => now - (now % 86400);
+export const isPastDated = (i: { type: string; source: string; startAt: number; endAt: number; officialEndAt?: number | null }, now: number) => {
+  const end = officialEnd(i);
+  if (i.endAt <= now || (end != null && end <= now)) return true;
+  if (i.type === "events" && i.startAt < startOfToday(now)) return true;
+  return false;
+};
 export const formatLeft = (end: number, now: number) => {
   const s = end - now; if (s <= 0) return "Ended";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-  return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h left` : h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+  if (h >= 24) return "Ends " + new Date(end * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
+  return h > 0 ? `Ends in ${h}h ${m}m` : `Ends in ${m}m`;
 };
 export const formatStart = (start: number) =>
   "Starts " + new Date(start * 1000).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

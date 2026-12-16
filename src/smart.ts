@@ -3,7 +3,7 @@
 // - why(): a short reason shown on the top picks
 // - parseQuery(): plain-English search ("free for kids this weekend", "coffee under £3")
 // - taste: categories you open and save, kept in localStorage on this phone only
-import type { Item } from "./lib";
+import { type Item, isFreeWithSpend, officialEnd } from "./lib";
 import { openState } from "./hours";
 
 const TASTE_KEY = "r4l_taste";
@@ -30,9 +30,10 @@ export function daypart(now: number) {
 const fmtH = (s: number) => s < 3600 ? `${Math.max(1, Math.round(s / 60))} min` : `${Math.round(s / 3600)} h`;
 export function score(i: Item, now: number, taste: Taste = {}, lift: string[] = []): number {
   let s = 0;
-  const left = i.endAt - now, until = i.startAt - now, started = until <= 0;
-  if (started) s += left < 3 * 3600 ? 5 : left < 12 * 3600 ? 3.5 : left < 36 * 3600 ? 2 : left < 7 * 86400 ? 0.8 : 0;
-  else s += until < 6 * 3600 ? 3 : until < 36 * 3600 ? 2 : until < 4 * 86400 ? 0.8 : -0.5;
+  const end = officialEnd(i);
+  const left = end != null ? end - now : Infinity, until = i.startAt - now, started = until <= 0;
+  if (started && end != null) s += left < 3 * 3600 ? 5 : left < 12 * 3600 ? 3.5 : left < 36 * 3600 ? 2 : left < 7 * 86400 ? 0.8 : 0;
+  else if (!started) s += until < 6 * 3600 ? 3 : until < 36 * 3600 ? 2 : until < 4 * 86400 ? 0.8 : -0.5;
   if (i.distanceMiles != null) s += 3 / (1 + i.distanceMiles);
   const o = i.online ? null : openState(i.hours, now);
   if (o) s += o.open ? 1 : -1.5;
@@ -50,8 +51,9 @@ export function score(i: Item, now: number, taste: Taste = {}, lift: string[] = 
   return s;
 }
 export function why(i: Item, now: number): string {
-  const left = i.endAt - now, until = i.startAt - now, parts: string[] = [];
-  if (until <= 0 && left < 36 * 3600) parts.push(left < 3 * 3600 ? "Last chance" : "Ending soon");
+  const end = officialEnd(i);
+  const left = end != null ? end - now : Infinity, until = i.startAt - now, parts: string[] = [];
+  if (until <= 0 && end != null && left < 36 * 3600) parts.push(left < 3 * 3600 ? "Last chance" : "Ending soon");
   else if (until > 0 && until < 6 * 3600) parts.push(`Starts in ${fmtH(until)}`);
   else if (until > 0 && new Date(i.startAt * 1000).toDateString() === new Date((now + 86400) * 1000).toDateString()) parts.push("Tomorrow");
   const o = i.online ? null : openState(i.hours, now);
@@ -102,10 +104,10 @@ function windowFor(when: Parsed["when"], now: number): [number, number] {
   if (when === "weekend") { const wd = d.getDay(); const toSat = wd === 0 ? -1 : 6 - wd; return [Math.max(now, day(toSat)), day(toSat + 2)]; }
   return [now, day(1)];
 }
-const priceOf = (i: Item) => i.type === "free" || /\bfree\b/i.test(i.valueLabel) ? 0 : (() => { const m = /£\s?(\d+(?:\.\d+)?)/.exec(i.valueLabel); return m ? Math.round(parseFloat(m[1]) * 100) : undefined; })();
+const priceOf = (i: Item) => (!isFreeWithSpend(i) && (i.type === "free" || /\bfree\b/i.test(i.valueLabel))) ? 0 : (() => { const m = /£\s?(\d+(?:\.\d+)?)/.exec(i.valueLabel); return m ? Math.round(parseFloat(m[1]) * 100) : undefined; })();
 export function matches(i: Item, p: Parsed, now: number, kindText: string): boolean {
   const text = `${i.title} ${i.placeName} ${i.postcode} ${i.valueLabel} ${kindText} ${i.category}`.toLowerCase();
-  if (p.type && i.type !== p.type && !(p.type === "free" && /\bfree\b/i.test(i.valueLabel))) return false;
+  if (p.type && (isFreeWithSpend(i) ? "deals" : i.type) !== p.type && !(p.type === "free" && !isFreeWithSpend(i) && /\bfree\b/i.test(i.valueLabel))) return false;
   // A category matches by its own category, or when the offer mentions the word you typed ("coffee" in a freebie still counts).
   if (p.cats.length && !p.cats.some(c => (i.category === c && c !== "entertainment") || (c === "books" ? /book/.test(text) : c === "entertainment" ? /museum|galler|cinema|film|comedy|music|\bart\b|show/.test(text) : c === "family" ? /kid|child|family|baby|toddler|junior|parent/.test(text) : text.includes(c))) && !p.hints.some(h => text.includes(h))) return false;
   if (p.maxPence != null) { const pr = priceOf(i); if (pr == null || pr > p.maxPence) return false; }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { type Item, formatAgo, isStanding, heatVote, myHeat, heatOf, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
+import { type Item, formatAgo, formatCheckedDate, isFreeWithSpend, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
 import { useAccount, vote } from "./account";
 import { Flame, Snowflake, Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2, Globe, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -72,7 +72,8 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   };
   const code = /^code\s+(\S+)/i.exec(item.valueLabel)?.[1];
   const copy = () => { try { navigator.clipboard.writeText(code!).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); } catch { /* clipboard blocked */ } };
-  const left = item.endAt - now;
+  const end = officialEnd(item);
+  const left = end != null ? end - now : Infinity;
   const tone = left < 3600 ? "hot" : left < 10800 ? "warm" : "cool";
   const box = useRef<HTMLElement>(null);
   const Icon = ICON[item.type] ?? Tag;
@@ -133,7 +134,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
         </span>
         <span className="ocBody">
           <span className="ocTop">
-            <i className="ocKind">{LABEL[item.type] ?? item.type}</i>
+            <i className="ocKind">{isFreeWithSpend(item) ? "Free with spend" : (LABEL[item.type] ?? item.type)}</i>
             {(() => { const [t, I, k] = provOf(item.source); return k === "hand" ? <i className="ocSrc s-hand" title={t}><I size={11} aria-hidden="true" />Checked</i> : <i className={"ocSrc s-" + k} title={t}><I size={11} aria-hidden="true" />{t}</i>; })()}
             {(item.sponsored || item.affiliate) && <i className="ocAd">{item.sponsored ? "Sponsored" : "Ad"}</i>}
             {reason && <i className="ocWhy">{reason}</i>}
@@ -142,7 +143,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
           <b className="ocTitle">{item.title}</b>
           <span className="ocMeta">
             {item.valueLabel && <strong>{item.valueLabel}</strong>}
-            <span>{item.source === "curated" ? `Checked ${formatAgo(item.checkedAt, now)}` : isStanding(item) ? "Always free to visit" : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={item.endAt} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>
+            <span>{isStanding(item) ? "Always free to visit" : end == null ? formatCheckedDate(item.checkedAt) : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={end} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>
           </span>
           <span className="ocWhere">{item.online ? `${/\bin[- ]store\b/i.test(item.title) ? "In store" : "Online"} · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{hrs ? ` · ${hrs.open ? "Open" : "Closed"}` : ""}</span>
         </span>

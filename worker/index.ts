@@ -60,8 +60,8 @@ const SCHEMA = [
 let schemaReady: Promise<unknown> | null = null;
 let lastRouteCall = 0; // time of the last call to the routing server from this Worker instance
 // Columns added after launch. SQLite has no "ADD COLUMN IF NOT EXISTS", so a repeat run is allowed to fail quietly.
-const ITEMS_DEF = `id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, value_label TEXT NOT NULL DEFAULT '', saving_pence INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', source_url TEXT, checked_at INTEGER NOT NULL, sponsored INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, online INTEGER NOT NULL DEFAULT 0, website TEXT, image_url TEXT, image_page TEXT, hours TEXT`;
-const ITEM_COLS = "id,type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online,website,image_url,image_page,hours";
+const ITEMS_DEF = `id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, official_end_at INTEGER, recheck_at INTEGER, value_label TEXT NOT NULL DEFAULT '', saving_pence INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', source_url TEXT, checked_at INTEGER NOT NULL, sponsored INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, online INTEGER NOT NULL DEFAULT 0, website TEXT, image_url TEXT, image_page TEXT, hours TEXT`;
+const ITEM_COLS = "id,type,category,title,place_name,postcode,lat,lng,start_at,end_at,official_end_at,recheck_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online,website,image_url,image_page,hours";
 const INDEXES = [
   "CREATE INDEX IF NOT EXISTS idx_items_end ON items (end_at)",
   "CREATE INDEX IF NOT EXISTS idx_items_geo ON items (lat, lng)",
@@ -78,6 +78,8 @@ const MIGRATIONS = [
   "ALTER TABLE items ADD COLUMN image_page TEXT",
   "ALTER TABLE items ADD COLUMN hours TEXT",
   "ALTER TABLE oa_series ADD COLUMN price REAL NOT NULL DEFAULT 0",
+  "ALTER TABLE items ADD COLUMN official_end_at INTEGER",
+  "ALTER TABLE items ADD COLUMN recheck_at INTEGER",
 ];
 async function migrate(env: Env) {
   await env.DB.batch([...SCHEMA, ...AUTH_SCHEMA].map(q => env.DB.prepare(q)));
@@ -229,7 +231,7 @@ async function publishSubmission(env: Env, sub: Row, withLogo = true) {
 
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
-  lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, valueLabel: r.value_label, savingPence: r.saving_pence,
+  lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, officialEndAt: r.official_end_at ?? null, recheckAt: r.recheck_at ?? null, valueLabel: r.value_label, savingPence: r.saving_pence,
   source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: r.image_page ?? null, hours: r.hours ?? null, checkedAt: r.checked_at, sponsored: !!r.sponsored,
   online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, hot: r.hot ?? 0, cold: r.cold ?? 0, confirmed: r.confirmed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
@@ -244,15 +246,16 @@ async function seoItems(env: Env, path: string): Promise<SeoItem[]> {
   await ensureSchema(env);
   const t = now();
   const city = seoCity(path);
+  const todayStart = t - (t % 86400);
   const cols = "id,type,category,title,place_name,postcode,start_at,end_at,value_label,source_url,online";
-  const live = `hidden=0 AND end_at>? AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=items.id)<${AUTO_HIDE_REPORTS}`;
+  const live = `hidden=0 AND end_at>? AND (type!='events' OR start_at>=?) AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=items.id)<${AUTO_HIDE_REPORTS}`;
   const topic = seoTopic(path);
   if (city) {
     const r = 15, dLng = r / (69 * Math.max(Math.cos((city.lat * Math.PI) / 180), 0.2));
     return (await env.DB.prepare(`SELECT ${cols} FROM items WHERE ${live} AND online=0${topic ? " AND type=?" : ""} AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? ORDER BY start_at ASC LIMIT 15`)
-      .bind(t, ...(topic ? [topic] : []), city.lat - r / 69, city.lat + r / 69, city.lng - dLng, city.lng + dLng).all<SeoItem>()).results;
+      .bind(t, todayStart, ...(topic ? [topic] : []), city.lat - r / 69, city.lat + r / 69, city.lng - dLng, city.lng + dLng).all<SeoItem>()).results;
   }
-  return (await env.DB.prepare(`SELECT ${cols} FROM items WHERE ${live} ORDER BY start_at ASC LIMIT 12`).bind(t).all<SeoItem>()).results;
+  return (await env.DB.prepare(`SELECT ${cols} FROM items WHERE ${live} ORDER BY start_at ASC LIMIT 12`).bind(t, todayStart).all<SeoItem>()).results;
 }
 
 const handler = {

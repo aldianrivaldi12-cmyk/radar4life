@@ -12,7 +12,7 @@ import { daypart, forgetTaste, getTaste, groupRepeats, score, spread, tasteTotal
 import { useOffers } from "./Pages";
 import { RIGHTS } from "./rights";
 import { EMPTY as SV_EMPTY, answered as svAnswered, match as svMatch, totals as svTotals, type Ans as SvAns } from "./saver";
-import { type Item, type useLocation, DEFAULT_LOC, leftOf, navigate, report, useNow, useRadius, useReported, useSaved } from "./lib";
+import { type Item, type useLocation, DEFAULT_LOC, effectiveType, isPastDated, leftOf, navigate, report, useNow, useRadius, useReported, useSaved } from "./lib";
 
 const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 const APP_ICONS = { free: Gift, coupons: Ticket, deals: Tag, events: CalendarDays, clearance: Flame } as const;
@@ -25,7 +25,7 @@ const useCountUp = (n: number) => n; // final number straight away, no counting 
 
 function pickToday(items: Item[], now: number): Item[] {
   const seen = new Set<string>();
-  const ok = items.filter(i => !i.online && i.endAt > now + 600 && !SHELF.test(`${i.title} ${i.placeName}`) && !seen.has(i.title + i.placeName) && !!seen.add(i.title + i.placeName));
+  const ok = items.filter(i => !i.online && !isPastDated(i, now) && i.endAt > now + 600 && !SHELF.test(`${i.title} ${i.placeName}`) && !seen.has(i.title + i.placeName) && !!seen.add(i.title + i.placeName));
   const taste = getTaste(), lift = daypart(now).lift;
   return spread(groupRepeats(ok).map(i => [i, score(i, now, taste, lift)] as const).sort((a, b) => b[1] - a[1]).map(x => x[0])).slice(0, 6);
 }
@@ -44,7 +44,7 @@ export function HomePage({ geo }: { geo: Geo }) {
   const freePicks = useMemo(() => {
     const taste = getTaste(), lift = daypart(now).lift, seen = new Set<string>();
     // Close by, and with time to get there: nothing further than 8 miles (widening to 25 if nothing is near) and nothing ending within 2 hours.
-    const free = local.filter(i => i.type === "free" && i.endAt - now > 7200);
+    const free = local.filter(i => effectiveType(i) === "free" && !isPastDated(i, now) && i.endAt - now > 7200);
     const near = free.filter(i => (i.distanceMiles ?? 99) <= 8), pool = near.length ? near : free.filter(i => (i.distanceMiles ?? 99) <= 25);
     return pool.map(i => ({ i, s: score(i, now, taste, lift) })).sort((a, b) => b.s - a.s).map(x => x.i)
       .filter(i => { const k = (i.placeName || i.title).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
@@ -81,7 +81,7 @@ export function HomePage({ geo }: { geo: Geo }) {
       return t.sure > 0 ? { sure: t.sure, total: m.length - 1, done: m.filter(x => done.includes(x.id)).length } : null;
     } catch { return null; }
   }, []);
-  const count = (t: string) => local.filter(i => i.type === t).length;
+  const count = (t: string) => local.filter(i => effectiveType(i) === t).length;
   // Cheapest petrol nearby, shown live on the Fuel tile. Hidden until the official data answers.
   const [fuel, setFuel] = useState<number | null>(null);
   const [tank, setTank] = useState<string | null>(null); // what filling up there really saves, drive included
@@ -116,7 +116,7 @@ export function HomePage({ geo }: { geo: Geo }) {
     const seenS = new Set(today.slice(0, 6).map(i => i.id));
     return ([["free", "Free near you"], ["events", "Coming up near you"], ["deals", "Deals today"]] as const).map(([type, title]) => ({
       type, title,
-      list: local.filter(i => i.type === type && i.endAt > now + 600 && !seenS.has(i.id) && !SHELF.test(`${i.title} ${i.placeName}`)).slice(0, 8),
+      list: local.filter(i => effectiveType(i) === type && !isPastDated(i, now) && i.endAt > now + 600 && !seenS.has(i.id) && !SHELF.test(`${i.title} ${i.placeName}`)).slice(0, 8),
     })).filter(sh => sh.list.length >= 2);
   }, [local, today, now]);
   return (

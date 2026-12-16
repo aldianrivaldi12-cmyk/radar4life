@@ -14,6 +14,8 @@ export type Candidate = {
   lng?: number;
   startAt?: number;
   endAt: number;
+  officialEndAt?: number | null; // only set when the source states a real end date/time
+  recheckAt?: number | null;     // internal re-verification schedule, never shown as "Ends"
   valueLabel: string;
   savingPence?: number;
   sourceUrl?: string;
@@ -76,6 +78,7 @@ const ticketmaster: Adapter = {
           lat: Number.isFinite(lat) ? lat : undefined,
           lng: Number.isFinite(lng) ? lng : undefined,
           endAt: start + 3 * 3600,
+          officialEndAt: start + 3 * 3600,
           valueLabel: price.min === 0 ? "Free" : `From £${price.min.toFixed(price.min % 1 ? 2 : 0)}`,
           sourceUrl: e.url,
         });
@@ -106,7 +109,8 @@ const awin: Adapter = {
       const d = (await r.json()) as any;
       const list: any[] = Array.isArray(d) ? d : d?.data ?? d?.promotions ?? d?.offers ?? [];
       for (const o of list) {
-        const end = o.endDate ? Math.floor(Date.parse(o.endDate + (String(o.endDate).endsWith("Z") ? "" : "Z")) / 1000) + 86399 : t + 7 * 86400;
+        const hasEnd = !!o.endDate;
+        const end = hasEnd ? Math.floor(Date.parse(o.endDate + (String(o.endDate).endsWith("Z") ? "" : "Z")) / 1000) + 86399 : t + 90 * 86400;
         const shop = String(o?.advertiser?.name ?? "").trim();
         const link = String(o.urlTracking || o.url || "");
         if (!o.promotionId || !shop || !String(o.title ?? "").trim() || !/^https:\/\//.test(link)) continue;
@@ -119,6 +123,8 @@ const awin: Adapter = {
           placeName: shop,
           online: true,
           endAt: end,
+          officialEndAt: hasEnd ? end : null,
+          recheckAt: hasEnd ? null : t + 7 * 86400,
           valueLabel: code ? `Code ${code}` : "Online deal",
           sourceUrl: link,
         });
@@ -165,6 +171,7 @@ const tickts: Adapter = {
           postcode: v.postcode,
           lat, lng,
           endAt: start + 3 * 3600,
+          officialEndAt: start + 3 * 3600,
           valueLabel: price === 0 ? "Free" : `From £${price.toFixed(price % 1 ? 2 : 0)}`,
           sourceUrl: e.date_url ?? e.url,
         });
@@ -214,24 +221,28 @@ async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "
     if (!inUk(lat!, lng!)) return "skipped";
   }
   const title = c.title.slice(0, 140), place = c.placeName.slice(0, 100), value = c.valueLabel.slice(0, 30);
+  const officialEndAt = c.officialEndAt !== undefined ? c.officialEndAt : (source === "openactive" ? c.endAt : null);
+  const recheckAt = c.recheckAt ?? null;
   const known = await env.DB.prepare(
-    "SELECT m.item_id, i.title, i.place_name, i.end_at, i.value_label, i.saving_pence, i.source_url, i.checked_at, i.postcode FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source=? AND m.ext_id=?"
-  ).bind(source, c.extId).first<{ item_id: number; title: string; place_name: string; end_at: number; value_label: string; saving_pence: number; source_url: string | null; checked_at: number; postcode: string }>();
+    "SELECT m.item_id, i.type, i.title, i.place_name, i.end_at, i.official_end_at, i.recheck_at, i.value_label, i.saving_pence, i.source_url, i.checked_at, i.postcode FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source=? AND m.ext_id=?"
+  ).bind(source, c.extId).first<{ item_id: number; type: string; title: string; place_name: string; end_at: number; official_end_at: number | null; recheck_at: number | null; value_label: string; saving_pence: number; source_url: string | null; checked_at: number; postcode: string }>();
   if (known) {
     // Nothing changed and it was checked recently: write nothing (saves D1 writes, which are capped per day on the free plan).
     // The "Checked … ago" stamp is refreshed every 3 hours at most.
-    const same = known.title === title && known.place_name === place && known.end_at === c.endAt && known.value_label === value
+    const same = known.type === c.type && known.title === title && known.place_name === place && known.end_at === c.endAt
+      && (known.official_end_at ?? null) === officialEndAt && (known.recheck_at ?? null) === recheckAt
+      && known.value_label === value
       && known.saving_pence === (c.savingPence ?? 0) && known.source_url === (c.sourceUrl ?? null) && (online || !pc || known.postcode === pc)
       && (c.checkedAt || !c.website) && !c.imageUrl && !c.imagePage && !c.hours; // sources that carry extra fields always update
     if (same && (c.checkedAt ? known.checked_at === c.checkedAt : t - known.checked_at < 3 * 3600)) return "saved";
-    await env.DB.prepare("UPDATE items SET postcode=COALESCE(NULLIF(?,''),postcode), title=?, place_name=?, end_at=?, value_label=?, saving_pence=?, source_url=?, website=COALESCE(?,website), image_url=?, image_page=?, hours=COALESCE(?,hours), checked_at=? WHERE id=?")
-      .bind(online ? "" : pc, title, place, c.endAt, value, c.savingPence ?? 0, c.sourceUrl ?? null, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null, c.checkedAt ?? t, known.item_id).run();
+    await env.DB.prepare("UPDATE items SET type=?, postcode=COALESCE(NULLIF(?,''),postcode), title=?, place_name=?, end_at=?, official_end_at=?, recheck_at=?, value_label=?, saving_pence=?, source_url=?, website=COALESCE(?,website), image_url=?, image_page=?, hours=COALESCE(?,hours), checked_at=? WHERE id=?")
+      .bind(c.type, online ? "" : pc, title, place, c.endAt, officialEndAt, recheckAt, value, c.savingPence ?? 0, c.sourceUrl ?? null, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null, c.checkedAt ?? t, known.item_id).run();
     return "saved";
   }
   const res = await env.DB.prepare(
-    `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online,website,image_url,image_page,hours)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,?,?,?,?,?)`
-  ).bind(c.type, c.category, title, place, pc || "-", lat, lng, c.startAt ?? t, c.endAt, value, c.savingPence ?? 0, source, c.sourceUrl ?? null, c.checkedAt ?? t, t, online ? 1 : 0, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null).run();
+    `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,official_end_at,recheck_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online,website,image_url,image_page,hours)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,?,?,?,?,?)`
+  ).bind(c.type, c.category, title, place, pc || "-", lat, lng, c.startAt ?? t, c.endAt, officialEndAt, recheckAt, value, c.savingPence ?? 0, source, c.sourceUrl ?? null, c.checkedAt ?? t, t, online ? 1 : 0, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null).run();
   await env.DB.prepare("INSERT OR REPLACE INTO ext_map (source, ext_id, item_id) VALUES (?,?,?)")
     .bind(source, c.extId, res.meta.last_row_id).run();
   return "saved";

@@ -10,7 +10,7 @@ const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf, TOPICS, CAT_TONE } from "./topics";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
 import { openState } from "./hours";
-import { type Item, fetchItems, fetchOnline, pounds, navigate, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved, heatOf, isStanding } from "./lib";
+import { type Item, effectiveType, fetchItems, fetchOnline, pounds, navigate, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved, heatOf, isStanding } from "./lib";
 import { CITY_PHOTOS, cityFor } from "./cities";
 import { DealTicker } from "./Doors";
 
@@ -151,7 +151,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const saved = useSaved(), reported = useReported(), now = useNow();
   const { items, err } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
   const f = useFilter(items, false);
-  const pre = useMemo(() => (items ?? []).filter(i => (type === "all" || i.type === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
+  const pre = useMemo(() => (items ?? []).filter(i => (type === "all" || effectiveType(i) === type) && (cat === "all" || i.category === cat)), [items, type, cat]);
   // Two kinds of card: offers that end ("Live now") and places that are always free ("Always there"). Live first when there are enough of them.
   const nLive = useMemo(() => pre.filter(i => !isStanding(i)).length, [pre]);
   const [whenPick, setWhenPick] = useState<"all" | "live" | "always" | null>(null);
@@ -177,7 +177,8 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     const t = setTimeout(() => { try { const k = "r4l_miss:" + q; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch { /* ok */ } reportMiss(q); }, 1500);
     return () => clearTimeout(t);
   }, [empty, onlineAll, onlineN, f.q]);
-  const counts = useMemo(() => { const m: Record<string, number> = {}; for (const i of items ?? []) m[i.type] = (m[i.type] ?? 0) + 1; return m; }, [items]);
+  const counts = useMemo(() => { const m: Record<string, number> = {}; for (const i of items ?? []) { const t = effectiveType(i); m[t] = (m[t] ?? 0) + 1; } return m; }, [items]);
+  const catCounts = useMemo(() => { const m: Record<string, number> = {}; for (const i of items ?? []) m[i.category] = (m[i.category] ?? 0) + 1; return m; }, [items]);
   useEffect(() => {
     if (!sheet) return;
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") setSheet(false); };
@@ -235,7 +236,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             <h4>Distance</h4>
             <div className="chips wrapChips">{[1, 3, 5, 10, 25, 50].map(r => <button key={r} className={"pill" + (radius === r ? " on" : "")} onClick={() => setRadius(r)}>{r} mi</button>)}</div>
             <h4>Category</h4>
-            <div className="chips wrapChips">{CATS.map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}</button>)}</div>
+            <div className="chips wrapChips">{CATS.filter(c => c === "all" || items === null || c === cat || (catCounts[c] ?? 0) > 0).map(c => <button key={c} className={"pill" + (c === cat ? " on" : "")} onClick={() => setCat(c)}>{cap(c)}{c !== "all" && catCounts[c] ? <small>{catCounts[c]}</small> : null}</button>)}</div>
             <h4>Sort and kind of place</h4>
             <FilterBar f={f} showSearch={false} />
             <h4>Card size</h4>

@@ -75,22 +75,23 @@ function useFilter(items: Item[] | null, online: boolean) {
   };
   const active = q.trim() !== "" || kind !== "all" || openOnly;
   const reset = () => { setQ(""); setKind("all"); setOpenOnly(false); };
-  const hasHours = (items ?? []).length > 0;
+  const hasHours = (items ?? []).some(i => !!i.hours);
   const hasVotes = (items ?? []).some(i => (i.hot ?? 0) + (i.cold ?? 0) > 0);
   return { loose, parsed, openOnly, setOpenOnly, hasHours, hasVotes, q, setQ, sort, setSort, kind, setKind, kinds, apply, active, reset };
 }
-function FilterBar({ f, showSort = true, showSearch = true }: { f: ReturnType<typeof useFilter>; showSort?: boolean; showSearch?: boolean }) {
+function FilterBar({ f, kinds, openNowCount, showSort = true, showSearch = true }: { f: ReturnType<typeof useFilter>; kinds?: [string, number][]; openNowCount?: number; showSort?: boolean; showSearch?: boolean }) {
   const sorts = f.hasVotes ? SORTS : SORTS.filter(([v]) => v !== "hot");
+  const kindEntries = kinds ?? f.kinds;
   return (
     <>
       <div className="fbar">
         {showSearch && <input type="search" aria-label="Search offers" placeholder="Search" value={f.q} onChange={e => f.setQ(e.target.value)} />}
         {showSort && <select aria-label="Sort by" value={f.sort} onChange={e => f.setSort(e.target.value)}>{sorts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
       </div>
-      {(f.kinds.length > 1 || f.hasHours) && <div className="chips" aria-label="Kind of place">
-        {f.hasHours && <button className={"pill" + (f.openOnly ? " on" : "")} aria-pressed={f.openOnly} onClick={() => f.setOpenOnly(!f.openOnly)}>Open now</button>}
-        <button className={"pill" + (f.kind === "all" ? " on" : "")} onClick={() => f.setKind("all")}>Any kind</button>
-        {f.kinds.map(([k, n]) => <button key={k} className={"pill" + (f.kind === k ? " on" : "")} onClick={() => f.setKind(k)}>{k} · {n}</button>)}
+      {(kindEntries.length > 1 || f.hasHours) && <div className="chips" aria-label="Kind of place">
+        {f.hasHours && <button type="button" className={"pill" + (f.openOnly ? " on" : "")} aria-pressed={f.openOnly} onClick={() => f.setOpenOnly(!f.openOnly)}>Open now{openNowCount != null && openNowCount > 0 ? <small>{openNowCount}</small> : null}</button>}
+        <button type="button" className={"pill" + (f.kind === "all" ? " on" : "")} aria-pressed={f.kind === "all"} onClick={() => f.setKind("all")}>Any kind</button>
+        {kindEntries.map(([k, n]) => <button type="button" key={k} className={"pill" + (f.kind === k ? " on" : "")} aria-pressed={f.kind === k} onClick={() => f.setKind(k)}>{k} · {n}</button>)}
       </div>}
     </>
   );
@@ -212,6 +213,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     setCat("all");
     setFamilyOnly(false);
     setEndsTodayOnly(false);
+    setWhenPick(null);
     f.reset();
     writeListMapCtx({});
     if (window.location.pathname === "/radar" && window.location.search) {
@@ -249,15 +251,24 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const inRadius = useMemo(() => (items ?? []).filter(i => (i.distanceMiles == null || i.distanceMiles <= radius) && !isPastDated(i, now)), [items, radius, now]);
   const dedupedItems = useMemo(() => groupRepeats(inRadius), [inRadius]);
   const groupedExtra = Math.max(0, inRadius.length - dedupedItems.length);
-  const pre = useMemo(() => dedupedItems.filter(i => (type === "all" || effectiveType(i) === type) && (cat === "all" || cat6Of(i) === cat) && (!familyOnly || isFamilyItem(i)) && (!endsTodayOnly || endsToday(i, now))), [dedupedItems, type, cat, familyOnly, endsTodayOnly, now]);
-  // Two kinds of card: offers live today ("Live now") and places that are always free ("Always there"). Live first when there are enough of them.
-  const isLiveToday = (i: Item) => !isStanding(i) && i.startAt <= now + 86400;
-  const nLive = useMemo(() => pre.filter(isLiveToday).length, [pre, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pre = useMemo(() => dedupedItems.filter(i =>
+    (type === "all" || effectiveType(i) === type)
+    && (cat === "all" || cat6Of(i) === cat)
+    && (!familyOnly || isFamilyItem(i))
+    && (!endsTodayOnly || endsToday(i, now))
+    && (!f.openOnly || isOpenNow(i, now))
+  ), [dedupedItems, type, cat, familyOnly, endsTodayOnly, f.openOnly, now]);
+  // Two kinds of card: offers already live right now ("Live now", excluding future/tomorrow starts) and places that are always free ("Always free").
+  const isLiveNow = (i: Item) => !isStanding(i) && i.startAt <= now;
+  const nLive = useMemo(() => pre.filter(isLiveNow).length, [pre, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nAlways = useMemo(() => pre.filter(isStanding).length, [pre]);
   const [whenPick, setWhenPick] = useState<"all" | "live" | "always" | null>(null);
   const when = whenPick ?? (nLive >= 6 ? "live" : "all");
-  const base = useMemo(() => pre.filter(i => when === "all" || (when === "live" ? isLiveToday(i) : isStanding(i))), [pre, when, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useMemo(() => pre.filter(i => when === "all" || (when === "live" ? isLiveNow(i) : isStanding(i))), [pre, when, now]); // eslint-disable-line react-hooks/exhaustive-deps
   const kindList = useMemo(() => { const m = new Map<string, number>(); base.forEach(i => { const k = kindOf(i); m.set(k, (m.get(k) ?? 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); }, [base]);
+  useEffect(() => { if (f.kind !== "all" && kindList.length > 0 && !kindList.some(([k]) => k === f.kind)) f.setKind("all"); }, [when, kindList]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openNowCount = useMemo(() => dedupedItems.filter(i => isOpenNow(i, now)).length, [dedupedItems, now]);
   // Radar view and filters stay out of the way: one row of kinds, everything else in a sheet from the bottom.
   const [sheet, setSheet] = useState(false);
   useEffect(() => {
@@ -312,9 +323,9 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         setActiveId(id);
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
       }} /></Suspense>}
-      {items !== null && pre.length > 0 && nLive > 0 && nLive < pre.length && (
+      {items !== null && pre.length > 0 && nLive > 0 && nAlways > 0 && (
         <div className="seg rWhen" role="group" aria-label="Live now or always there">
-          {([["live", "Live now", nLive], ["always", "Always free", pre.length - nLive], ["all", "All", pre.length]] as const).map(([k, l, n]) => (
+          {([["live", "Live now", nLive], ["always", "Always free", nAlways], ["all", "All", pre.length]] as const).map(([k, l, n]) => (
             <button key={k} type="button" className={"pill" + (when === k ? " on" : "")} aria-pressed={when === k} onClick={() => setWhenPick(k)}>{l} · {n}</button>
           ))}
         </div>
@@ -328,7 +339,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <div className="seg rTypes">{TYPES.filter(t => t === "all" || items === null || counts[t] || t === type).map(t => {
         const isOn = t === "all" ? (type === "all" && !endsTodayOnly && !f.openOnly && !familyOnly) : t === type;
         return <button key={t} type="button" className={"pill" + (isOn ? " on" : "")} aria-pressed={isOn} onClick={() => { if (t === "all") { setType("all"); setEndsTodayOnly(false); f.setOpenOnly(false); setFamilyOnly(false); } else setType(t); }}>{t === "free" ? "Pure free" : cap(t)}{t !== "all" && counts[t] ? <small>{counts[t]}</small> : null}</button>;
-      })}{(items === null || familyCount > 0 || familyOnly) && <button type="button" className={"pill" + (familyOnly ? " on" : "")} aria-pressed={familyOnly} onClick={() => setFamilyOnly(v => !v)}>Family{familyCount > 0 ? <small>{familyCount}</small> : null}</button>}<button type="button" className={"pill" + (endsTodayOnly ? " on" : "")} aria-pressed={endsTodayOnly} onClick={() => setEndsTodayOnly(v => !v)}>Ends today</button>{f.hasHours && <button type="button" className={"pill" + (f.openOnly ? " on" : "")} aria-pressed={f.openOnly} onClick={() => f.setOpenOnly(!f.openOnly)}>Open now</button>}</div>
+      })}{(items === null || familyCount > 0 || familyOnly) && <button type="button" className={"pill" + (familyOnly ? " on" : "")} aria-pressed={familyOnly} onClick={() => setFamilyOnly(v => !v)}>Family{familyCount > 0 ? <small>{familyCount}</small> : null}</button>}<button type="button" className={"pill" + (endsTodayOnly ? " on" : "")} aria-pressed={endsTodayOnly} onClick={() => setEndsTodayOnly(v => !v)}>Ends today</button>{f.hasHours && <button type="button" className={"pill" + (f.openOnly ? " on" : "")} aria-pressed={f.openOnly} onClick={() => f.setOpenOnly(!f.openOnly)}>Open now{openNowCount > 0 ? <small>{openNowCount}</small> : null}</button>}</div>
       {(cat !== "all" || type !== "all" || familyOnly || endsTodayOnly || f.openOnly || f.q.trim() !== "") && (
         <div className="activeFilters" role="region" aria-label="Active filters">
           {cat !== "all" && (
@@ -385,7 +396,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             <h4>Tags</h4>
             <div className="chips wrapChips"><button type="button" className={"pill" + (familyOnly ? " on" : "")} aria-pressed={familyOnly} onClick={() => setFamilyOnly(v => !v)}>Family{familyCount > 0 ? <small>{familyCount}</small> : null}</button></div>
             <h4>Sort and kind of place</h4>
-            <FilterBar f={f} showSearch={false} />
+            <FilterBar f={f} kinds={kindList} openNowCount={openNowCount} showSearch={false} />
             <h4>Card size</h4>
             <DensityToggle />
             <div className="sheetAct">
@@ -395,22 +406,30 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           </div>
         </div>
       )}
-      {items !== null && f.active && <div className="fcount">{list.length} {list.length === 1 ? "result" : "results"}<button onClick={f.reset}>Clear search</button></div>}
+      {items !== null && f.q.trim() !== "" && <div className="fcount">{list.length} {list.length === 1 ? "result" : "results"}<button type="button" onClick={() => f.setQ("")}>Clear search</button></div>}
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
-      {items !== null && list.length === 0 && (
+      {items !== null && list.length === 0 && (() => {
+        const onSp = new URLSearchParams();
+        if (cat !== "all") onSp.set("cat", cat);
+        if (familyOnly) onSp.set("tag", "family");
+        if (f.q.trim()) onSp.set("q", f.q.trim());
+        const onlineUrl = onSp.toString() ? `/online?${onSp.toString()}` : "/online";
+        const onlineNoun = type !== "all" ? (onlineN === 1 ? type.replace(/s$/, "") : type) : (onlineN === 1 ? "offer" : "offers");
+        return (
         <div className="panel empty">
           <svg className="sadBlob" viewBox="0 0 80 80" width="84" height="84" aria-hidden="true"><circle cx="40" cy="44" r="26" fill="none" stroke="#19d38e" strokeWidth="2" strokeDasharray="4 6" opacity=".6" /><circle cx="40" cy="44" r="15" fill="#19d38e" /><ellipse cx="34" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><ellipse cx="46" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><path d="M33.5 52q6.5-5 13 0" fill="none" stroke="#06121f" strokeWidth="2" strokeLinecap="round" /><path d="M50 36q3 4 0 7" fill="#7be8c2" opacity=".8" /></svg>
-          <b>{f.q.trim() ? `Nothing matches "${f.q.trim()}" within ${radius} miles` : f.openOnly ? `Nothing confirmed open right now within ${radius} miles` : endsTodayOnly ? `Nothing ending today within ${radius} miles` : type !== "all" ? `No ${type} within ${radius} miles right now` : `Nothing live within ${radius} miles right now`}</b>
-          {onlineN > 0 && <button type="button" className="smartAlt" onClick={() => navigate(`/online${cat !== "all" ? `?cat=${cat}` : ""}`)}><Globe size={18} aria-hidden="true" /><span><b>{onlineN} {type !== "all" ? type : "offers"} online</b> work anywhere in the UK</span></button>}
-          <p className="sub" style={{ margin: "4px 0 10px" }}>{nActive > 0 ? "Try clearing a filter, or check a wider area." : radius >= 50 ? "You are already searching the widest 50-mile radius. Know a free or cheap offer nearby? Add it and help your neighbours." : "Try a bigger distance. Know a free or cheap offer nearby? Add it and help your neighbours."}</p>
+          <b>{f.q.trim() ? `Nothing matches "${f.q.trim()}" within ${radius} miles` : f.openOnly ? `No venues with confirmed opening hours are open right now within ${radius} miles` : endsTodayOnly ? `Nothing ending today within ${radius} miles` : type !== "all" ? `No ${type} within ${radius} miles right now` : `Nothing live within ${radius} miles right now`}</b>
+          {onlineN > 0 && <button type="button" className="smartAlt" onClick={() => navigate(onlineUrl)}><Globe size={18} aria-hidden="true" /><span><b>{onlineN} {onlineNoun} online</b> {onlineN === 1 ? "works" : "work"} anywhere in the UK</span></button>}
+          <p className="sub" style={{ margin: "4px 0 10px" }}>{nActive > 0 ? (radius >= 50 ? "Try clearing a filter or changing your search." : "Try clearing a filter, or check a wider area.") : radius >= 50 ? "You are already searching the widest 50-mile radius. Know a free or cheap offer nearby? Add it and help your neighbours." : "Try a bigger distance. Know a free or cheap offer nearby? Add it and help your neighbours."}</p>
           <div className="row">
             {nActive > 0 && <button type="button" className="save" onClick={clearAllFilters}>Clear filters</button>}
             {radius < 50 && <button type="button" className="pill" onClick={() => setRadius(Math.min(50, radius < 5 ? 10 : radius < 25 ? 25 : 50))}>Search wider ({radius < 5 ? 10 : radius < 25 ? 25 : 50} mi)</button>}
             <button type="button" className={nActive > 0 ? "pill" : "save"} onClick={() => navigate("/submit")}>Add an offer</button>
           </div>
         </div>
-      )}
+        );
+      })()}
       <div className="cardGrid">
         {list.map((i, ix) => (
           <Card key={i.id} art={arts.has(i.id)} reason={f.sort === "best" && ix < 3 ? why(i, now) : undefined} item={i} hero={ix === 0} idx={ix} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}

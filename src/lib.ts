@@ -123,8 +123,9 @@ export const leftOf = (i: { source: string; endAt: number; officialEndAt?: numbe
 const SPEND_FREE_RE = /\b(when you spend|spend £|adult spends|with an? (full[- ]price )?(adult|qualifying|mattress|order)|with every order|with 2 |per adult|£\d+\+?\s*(spend|delivery|entry|tuesday)|paid membership|groups? of \d+)/i;
 export const isFreeWithSpend = (i: { type: string; title: string; valueLabel?: string }) =>
   i.type === "free" && SPEND_FREE_RE.test(`${i.title} ${i.valueLabel ?? ""}`);
+const VALID_TYPES = new Set(["free", "coupons", "deals", "clearance", "events"]);
 export const effectiveType = (i: { type: string; title: string; valueLabel?: string }) =>
-  isFreeWithSpend(i) ? "deals" : i.type;
+  isFreeWithSpend(i) ? "deals" : (VALID_TYPES.has(i.type) ? i.type : "deals");
 export const startOfToday = (now: number) => now - (now % 86400);
 export const endsToday = (i: { source: string; endAt: number; officialEndAt?: number | null }, now: number) => {
   const end = officialEnd(i);
@@ -136,12 +137,9 @@ export const isPastDated = (i: { type: string; source: string; startAt: number; 
   if (i.type === "events" && i.startAt < startOfToday(now)) return true;
   return false;
 };
-// Honest "Open now": uses OSM opening_hours when present; otherwise treats currently-active timed offers/sessions as open now.
-export const isOpenNow = (i: { source: string; hours?: string | null; startAt: number; endAt: number }, now: number) => {
-  const st = openState(i.hours, now);
-  if (st !== null) return st.open === true;
-  return !isStanding(i) && i.startAt <= now && i.endAt > now;
-};
+// Honest "Open now": ONLY venues with confirmed opening hours saying they are open right now.
+export const isOpenNow = (i: { hours?: string | null }, now: number) =>
+  openState(i.hours, now)?.open === true;
 export const formatLeft = (end: number, now: number) => {
   const s = end - now; if (s <= 0) return "Ended";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);

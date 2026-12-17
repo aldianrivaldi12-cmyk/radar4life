@@ -120,28 +120,25 @@ export function matches(i: Item, p: Parsed, now: number, kindText: string): bool
   return p.words.every(w => text.includes(w));
 }
 
-// No exact match? Drop the least important parts one at a time and say which were dropped.
+// No exact match? Drop optional constraints one at a time, NEVER dropping the user's core search words (e.g. "coffee").
 export function relax(p: Parsed): { p: Parsed; dropped: string }[] {
   const out: { p: Parsed; dropped: string }[] = [];
-  if (p.words.length && p.labels.length) out.push({ p: { ...p, words: [] }, dropped: `"${p.words.join(" ")}"` }); // never drop the only thing you asked for
-  const a = out.length ? out[out.length - 1].p : p;
-  if (a.openNow) out.push({ p: { ...a, openNow: false }, dropped: "Open now" });
-  const b = out.length ? out[out.length - 1].p : p;
-  if (b.when) out.push({ p: { ...b, when: undefined }, dropped: b.labels.find(l => /Today|Tonight|Tomorrow|weekend/i.test(l)) ?? "the time" });
-  const c = out.length ? out[out.length - 1].p : p;
-  if (c.maxPence != null) out.push({ p: { ...c, maxPence: undefined }, dropped: "the price" });
-  const d = out.length ? out[out.length - 1].p : p;
-  if (d.type && d.cats.length) out.push({ p: { ...d, type: undefined }, dropped: d.labels[0] });
+  let cur = p;
+  if (cur.openNow) { cur = { ...cur, openNow: false }; out.push({ p: cur, dropped: "Open now" }); }
+  if (cur.when) { const lbl = cur.labels.find(l => /Today|Tonight|Tomorrow|weekend/i.test(l)) ?? "the time"; cur = { ...cur, when: undefined }; out.push({ p: cur, dropped: lbl }); }
+  if (cur.maxPence != null) { cur = { ...cur, maxPence: undefined }; out.push({ p: cur, dropped: "the price" }); }
+  if (cur.type && (cur.cats.length || cur.words.length)) { cur = { ...cur, type: undefined }; out.push({ p: cur, dropped: cur.labels[0] ?? cur.type ?? "the type" }); }
   return out;
 }
 // Session titles often carry their own day and time ("Lane Swim Fast Mon 08:45"); the card shows the time already.
-export const cleanTitle = (t: string) => /\([^)]*(\d{1,2}([:.]\d{2})?\s*(am|pm)|\b(mon|tue|wed|thu|fri|sat|sun))/i.test(t) ? t : t
+export const cleanTitle = (t: string) => /\([^)]*(\d{1,2}([:.]\d{2})?\s*(am|pm)|\b(mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\b)/i.test(t) ? t : t
   .replace(/\b(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(day)?\b\.?/gi, " ")
   .replace(/\b\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b/gi, " ")
   // times only: 08:45, 10.30am, 7pm. Never prices like £5.59.
   .replace(/(?<![£$€\d.])\b\d{1,2}(:\d{2}|\.\d{2}\s*(am|pm))\s*(am|pm)?(\s*[-–]\s*\d{1,2}([:.]\d{2})?\s*(am|pm)?)?/gi, " ")
   .replace(/(?<![£$€\d.])\b\d{1,2}\s*(am|pm)\b/gi, " ")
-  .replace(/\s*[-–|,:·]\s*$/g, "").replace(/\s{2,}/g, " ").trim() || t;
+  .replace(/\(\s*(?:to|from|[-–&,;·/]+)?\s*\)/gi, " ")
+  .replace(/\s*[-–|,:;·]\s*$/g, "").replace(/\s{2,}/g, " ").trim() || t;
 // Group repeated sessions AND repeated generic nearby stops ("Free book swap" x51 in London) into one card with "+N more".
 const REPEAT_PLACE_RE = /^(free book swap|community fridge|give box|little free library)\b/i;
 export function groupRepeats<T extends { title: string; placeName: string; startAt: number; distanceMiles?: number | null; more?: number }>(list: T[]): T[] {

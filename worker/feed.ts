@@ -2,6 +2,8 @@ import type { Env } from "./index";
 import { miles, now } from "./index";
 import { readJson } from "./auth";
 import { cat6Of, isCat6, isFamilyItem } from "../src/categories";
+import { domainOf, fetchOgImage } from "./og";
+export { fetchOgImage };
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -20,45 +22,6 @@ export const FEED_SCHEMA = [
 export const FEED_MIGRATIONS = [
   `ALTER TABLE business_posts ADD COLUMN cover_image_url TEXT`,
 ];
-
-/* ---------- Fetch ONLY og:image from a business website at moderation approval time ---------- */
-export async function fetchOgImage(rawUrl: string): Promise<string | null> {
-  try {
-    const base = new URL(rawUrl);
-    if (base.protocol !== "https:") return null;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 3000);
-    const res = await fetch(base.toString(), {
-      method: "GET",
-      redirect: "follow",
-      signal: ctrl.signal,
-      headers: { "user-agent": "Radar4LifeBot/1.0 (+https://radar4life.com)", accept: "text/html" },
-    }).finally(() => clearTimeout(timer));
-    if (!res.ok) return null;
-    const ct = res.headers.get("content-type") ?? "";
-    if (!ct.includes("text/html")) return null;
-    const reader = res.body?.getReader();
-    if (!reader) return null;
-    let html = "";
-    const dec = new TextDecoder();
-    while (html.length < 65536) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      html += dec.decode(value, { stream: true });
-      if (html.includes("</head>")) break;
-    }
-    reader.cancel().catch(() => {});
-    const m = /<meta[^>]+(?:property|name)=["']og:image["'][^>]+content=["']([^"']+)["']/i.exec(html)
-      ?? /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image["']/i.exec(html);
-    if (!m?.[1]) return null;
-    const imgUrl = new URL(m[1].trim(), base);
-    if (imgUrl.protocol !== "https:") return null;
-    if (/\.svg(\?|$)/i.test(imgUrl.pathname)) return null;
-    return imgUrl.toString().slice(0, 500);
-  } catch {
-    return null;
-  }
-}
 
 export type FeedPost = {
   postKey: string;
@@ -88,6 +51,7 @@ export type FeedPost = {
   distanceMiles: number | null;
   websiteUrl: string | null;
   coverImageUrl: string | null;
+  imageDomain: string | null;
   sponsored: boolean;
   affiliate: boolean;
   up: number;
@@ -135,7 +99,7 @@ export async function getFeed(req: Request, env: Env): Promise<Response> {
   const itemRows = (await env.DB.prepare(
     `SELECT i.id, i.type, i.category, i.title, i.place_name, i.postcode, i.lat, i.lng,
             i.start_at, i.end_at, i.official_end_at, i.value_label, i.source, i.source_url,
-            i.website, i.checked_at, i.created_at, i.sponsored, i.online
+            i.website, i.image_url, i.og_image_url, i.checked_at, i.created_at, i.sponsored, i.online
      FROM items i
      WHERE i.hidden=0 AND i.end_at>? AND i.start_at<=?
        AND i.source IN ('curated','manual','openactive','ticketmaster','awin','tickts')
@@ -179,6 +143,7 @@ export async function getFeed(req: Request, env: Env): Promise<Response> {
       distanceMiles: dist != null ? Math.round(dist * 10) / 10 : null,
       websiteUrl: b.url ? String(b.url) : null,
       coverImageUrl: b.cover_image_url ? String(b.cover_image_url) : null,
+      imageDomain: domainOf(b.url ? String(b.url) : null),
       sponsored: false,
       affiliate: false,
       up: 0,
@@ -234,7 +199,8 @@ export async function getFeed(req: Request, env: Env): Promise<Response> {
       lng: Number(r.lng),
       distanceMiles: dist != null ? Math.round(dist * 10) / 10 : null,
       websiteUrl: site,
-      coverImageUrl: null, // Curated cards use local category covers in UI, never scraped/Google photos
+      coverImageUrl: r.og_image_url ? String(r.og_image_url) : (r.image_url ? String(r.image_url) : null),
+      imageDomain: domainOf(site),
       sponsored: !!r.sponsored,
       affiliate: String(r.source) === "awin",
       up: 0,

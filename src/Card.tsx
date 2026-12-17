@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { type Item, formatAgo, formatCheckedDate, formatPostedDate, isFreeWithSpend, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
 import { useAccount, vote } from "./account";
 import { Flame, Snowflake, Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2, Globe, Search } from "lucide-react";
@@ -8,7 +8,7 @@ import { LiveLeft } from "./live";
 import { bump as likeCat } from "./smart";
 import { openState } from "./hours";
 import { pinFor, pinSvg } from "./mapPins";
-import { CAT_TONE, colorFor, kindOf, photoAsk, stockFor } from "./topics";
+import { CAT_TONE, colorFor, kindOf } from "./topics";
 import { isFamilyItem } from "./categories";
 
 // Card density: "Compact" fits more offers on a phone screen. Kept on this device only.
@@ -50,7 +50,7 @@ const monogram = (n: string) => {
   return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? "?").slice(0, 2)).toUpperCase();
 };
 
-export function Card({ item, now, saved, reported, active, idx, art: allowArt = true, reason, onSave: save0, onReport }: {
+export function Card({ item, now, saved, reported, active, idx, art: _allowArt = true, reason, onSave: save0, onReport }: {
   item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; art?: boolean; reason?: string; onSave: () => void; onReport: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -80,25 +80,18 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
   const tone = left < 3600 ? "hot" : left < 10800 ? "warm" : "cool";
   const box = useRef<HTMLElement>(null);
   const Icon = ICON[item.type] ?? Tag;
-  const real = !!item.imageUrl && !photoBad;
+  // Official og:image first, then verified venue photo; no generic stock category covers (missing => clean text card).
+  const realUrl = item.ogImageUrl || item.imageUrl;
+  const real = !!realUrl && !photoBad;
   const kind = kindOf(item);
   const [cb, ci, ca] = colorFor(kind, item.category);
-  const stock = !real && allowArt && item.online ? stockFor(kind, item.category, item.id, `${item.title} ${item.placeName ?? ""}`) : undefined;
-  const [stockBad, setStockBad] = useState(false);
   // The place's own website, or the official offer page; never the map data page it was found on.
   const site = item.website ?? (item.sourceUrl && !/openstreetmap\.org/.test(item.sourceUrl) ? item.sourceUrl : null);
-  const [dynBad, setDynBad] = useState(false);
-  const ask = photoAsk(item, kind);
-  const dyn = !real && allowArt && item.online && ask && !dynBad ? `/api/photo?q=${encodeURIComponent(ask.q)}&b=${encodeURIComponent(ask.b)}&n=${ask.n}${ask.f ? `&f=${encodeURIComponent(ask.f)}` : ""}` : undefined;
-  const art = dyn ?? (stock && !stockBad ? stock : undefined);
-  const photo = real || !!art;
-  const [credit, setCredit] = useState<{ by: string; license: string; page: string } | null>(null);
-  useEffect(() => {
-    if (!open || !dyn || credit) return;
-    let live = true;
-    fetch(dyn + "&meta=1").then(r => (r.ok ? r.json() : null)).then(c => { if (live && c) setCredit(c); }).catch(() => { /* no credit line if the lookup fails */ });
-    return () => { live = false; };
-  }, [open, dyn, credit]);
+  const photo = real;
+  const ogDomain = (() => {
+    if (!item.ogImageUrl || !site) return null;
+    try { return new URL(site).hostname.replace(/^www\./i, ""); } catch { return null; }
+  })();
   const hasMono = /[A-Za-z0-9]/.test(item.placeName ?? "");
   const hrs = item.online ? null : openState(item.hours, now);
   // Each kind of offer has its own face: a ticket with the code for coupons, a date block for events, a price sticker for clearance.
@@ -135,7 +128,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
         setOpen(o => !o);
       }} aria-expanded={open}>
         <span className={"ocThumb" + (!photo && !isEvent && item.online && hasMono ? " mono" : "")} style={{ ["--a" as string]: ART[item.type] ?? "#1fc98b", ["--h" as string]: hueOf(item.placeName) }}>
-          {photo ? <img src={real ? item.imageUrl! : art} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => (real ? setPhotoBad(true) : dyn ? setDynBad(true) : setStockBad(true))} />
+          {photo ? <img src={realUrl!} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setPhotoBad(true)} />
             : isEvent ? null : !item.online ? <span className="ocPin" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinSvg(pinFor(kind, item)) }} /> : hasMono ? <span className="ocMono" aria-hidden="true">{monogram(item.placeName)}<Icon size={13} className="ocMi" /></span> : <Icon size={28} aria-hidden="true" />}
           {isEvent && <span className={"ocDate" + (photo ? "" : " big")} aria-hidden="true"><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small>{d.getDate()}</span>}
           {photo && <span className="ocKi" aria-hidden="true"><Icon size={13} /></span>}
@@ -175,7 +168,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
           {item.online && item.sourceUrl && <a className="o3main" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
         </div>
         {hrs && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
-        {photo && <div className="trust">{art ? (item.online ? "Picture is an illustration, not the exact product." : "Picture is an illustration, not this place.") : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby." : "Photo of this place."}</div>}
+        {photo && <div className="trust">{ogDomain ? `Preview image from ${ogDomain}` : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby." : "Photo of this place."}</div>}
         {(item.sponsored || item.affiliate) && <div className="tags">{item.sponsored ? "Sponsored" : ""}{item.sponsored && item.affiliate ? " · " : ""}{item.affiliate ? "Ad" : ""}</div>}
         <div className="trust">
           {item.source === "business"
@@ -200,8 +193,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
           <button className="ghost" disabled={iConfirmed || reported} onClick={sayValid}>{iConfirmed ? "Thanks" : "Still valid?"}</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>
         </div>
-        {art && <div className="trust">{dyn ? (credit ? <>Photo: <a href={credit.page} target="_blank" rel="noopener noreferrer">{credit.by}</a>, {credit.license}{credit.license.startsWith("Pixabay") ? "" : ", via Wikimedia Commons"}</> : "Photo credit loading") : <>Illustration: <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></>}</div>}
-        {real && item.imagePage && <div className="trust"><a href={item.imagePage} target="_blank" rel="noopener noreferrer">{item.imagePage.endsWith("#nearby") ? "Nearby photo" : "Photo"}: Wikimedia Commons</a></div>}
+        {real && !item.ogImageUrl && item.imagePage && <div className="trust"><a href={item.imagePage} target="_blank" rel="noopener noreferrer">{item.imagePage.endsWith("#nearby") ? "Nearby photo" : "Photo"}: Wikimedia Commons</a></div>}
         </>}
       </div>
     </article>

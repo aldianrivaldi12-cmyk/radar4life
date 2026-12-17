@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowBigDown, ArrowBigUp, BadgeCheck, Bookmark, ExternalLink, Flag, Globe, MapPin, MessageSquare, Navigation, PlusCircle, Share2, ShieldCheck, X } from "lucide-react";
 import { CAT6_LIST, CAT6_MAP, isCat6 } from "./categories";
-import { CAT_PIC } from "./pics";
 import { deviceId, formatAgo, formatCheckedDate, formatLeft, formatPostedDate, navigate, useLocation, useNow, useSaved } from "./lib";
 
 type FeedPost = {
@@ -32,6 +31,7 @@ type FeedPost = {
   distanceMiles: number | null;
   websiteUrl: string | null;
   coverImageUrl: string | null;
+  imageDomain: string | null;
   sponsored: boolean;
   affiliate: boolean;
   up: number;
@@ -46,16 +46,6 @@ type FeedComment = {
   body: string;
   nick: string;
   createdAt: number;
-};
-
-// Local category cover photos (from our own public/photos/ assets — never Google photos, never scraped body content).
-const CAT6_COVER_ID: Record<string, string> = {
-  places: CAT_PIC.community,
-  sessions: CAT_PIC.entertainment,
-  food: CAT_PIC.food,
-  shops: CAT_PIC.shopping,
-  tickets: CAT_PIC.tickets,
-  money: CAT_PIC.bills,
 };
 
 const monogram = (s: string) => {
@@ -80,9 +70,8 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
   const [cmtBusy, setCmtBusy] = useState(false);
   const [reportedIds, setReportedIds] = useState<number[]>([]);
 
-  const coverUrl = post.kind === "business"
-    ? post.coverImageUrl
-    : (CAT6_COVER_ID[post.category] ? `/photos/${CAT6_COVER_ID[post.category]}.jpg` : null);
+  // Official og:image or verified photo only; no repeated stock category covers. Missing/failed image => clean text-only card.
+  const coverUrl = post.coverImageUrl;
 
   const catLabel = isCat6(post.category) ? CAT6_MAP[post.category].short : post.category;
   const dateFact = post.kind === "business"
@@ -194,12 +183,12 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
             : post.postcode && post.postcode !== "-" ? <span className="fdFactItem"><MapPin size={12} aria-hidden="true" /> {post.postcode}</span> : null}
       </div>
 
-      {/* Rounded attached cover image BELOW text (falls back cleanly to text-only card if missing/broken) */}
+      {/* Rounded og:image attachment BELOW text with clean source domain only; falls back to clean text-only card */}
       {coverUrl && !imgErr && (
-        <div className="fdMedia">
+        <figure className="fdMedia">
           <img src={coverUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImgErr(true)} />
-          <span className="fdMediaCap">{post.kind === "business" ? "Cover from business site" : `${catLabel} cover`}</span>
-        </div>
+          {post.imageDomain && <figcaption className="fdMediaDomain">{post.imageDomain}</figcaption>}
+        </figure>
       )}
 
       {/* Bottom action bar */}

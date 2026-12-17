@@ -15,6 +15,7 @@ import { KIDS_ROUTES, SEO_ROUTES, type SeoItem, seoCity, seoPath, seoTopic, with
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 import { BUSINESS_SCHEMA, expireBusinessPosts, listModerationQueue, manageBlocklist, reportBusinessPost, requestMagicLink, reviewBusinessPost, submitBusinessPost, verifyMagicLink } from "./business";
 import { FEED_MIGRATIONS, FEED_SCHEMA, getFeed, listFeedCommentModeration, listFeedComments, postFeedComment, reportFeedComment, reviewFeedComment, voteFeed } from "./feed";
+import { OG_MIGRATIONS, OG_SCHEMA, backfillOgImages } from "./og";
 
 export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; PIXABAY_KEY?: string; PIXABAY_VIDEO_KEY?: string;
   TICKTS_ON?: string;
@@ -61,6 +62,7 @@ const SCHEMA = [
   ...OFFICE_SCHEMA,
   ...BUSINESS_SCHEMA,
   ...FEED_SCHEMA,
+  ...OG_SCHEMA,
 ];
 let schemaReady: Promise<unknown> | null = null;
 let lastRouteCall = 0; // time of the last call to the routing server from this Worker instance
@@ -86,6 +88,7 @@ const MIGRATIONS = [
   "ALTER TABLE items ADD COLUMN official_end_at INTEGER",
   "ALTER TABLE items ADD COLUMN recheck_at INTEGER",
   ...FEED_MIGRATIONS,
+  ...OG_MIGRATIONS,
 ];
 async function migrate(env: Env) {
   await env.DB.batch([...SCHEMA, ...AUTH_SCHEMA].map(q => env.DB.prepare(q)));
@@ -239,7 +242,7 @@ async function publishSubmission(env: Env, sub: Row, withLogo = true) {
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, officialEndAt: r.official_end_at ?? null, valueLabel: r.value_label, savingPence: r.saving_pence,
-  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: r.image_page ?? null, hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
+  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url ?? null, ogImageUrl: r.og_image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: r.image_page ?? null, hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
   online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, hot: r.hot ?? 0, cold: r.cold ?? 0, confirmed: r.confirmed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
   sourceScore: score ? score[r.source] ?? null : null,
@@ -312,7 +315,7 @@ const handler = {
     }
     ctx.waitUntil((async () => {
       await ensureSchema(env);
-      await guard(env, "janitor", async () => { await cleanup(env); await expireBusinessPosts(env); }, bad);
+      await guard(env, "janitor", async () => { await cleanup(env); await expireBusinessPosts(env); await backfillOgImages(env, 15).catch(bad); }, bad);
       await guard(env, "collector", () => runCollectors(env), bad);
       await guard(env, "watch", () => watchSources(env), bad);
       await guard(env, "alerts", () => notifyAll(env), bad);
@@ -871,6 +874,10 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         }
         if (p === "/api/admin/collect" && req.method === "POST") {
           return json({ results: await runCollectors(env), push: await notifyAll(env) });
+        }
+        if (p === "/api/admin/og-backfill" && req.method === "POST") {
+          const b = (await readJson(req)) as { limit?: number } | null;
+          return json({ ok: true, ...(await backfillOgImages(env, Number(b?.limit) || 15)) });
         }
         if (p === "/api/admin/item" && req.method === "POST") {
           const b = (await readJson(req)) as Row;

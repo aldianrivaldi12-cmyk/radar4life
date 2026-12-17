@@ -1182,33 +1182,84 @@ html[data-theme="dark"] .notFoundPanel h2 {
   cursor: pointer;
 }
 
-/* ---------- 6-tab Bottom Nav (Radar Map Feed Online Savings Catch, Feed center mint highlight) ---------- */
-html[data-theme] .nav.nav6 {
-  grid-template-columns: repeat(6, 1fr) !important;
-  gap: 2px !important;
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+/* ---------- Floating Dark-Glass Capsule 6-Tab Nav (Radar Map Feed Online Savings Catch) ---------- */
+html[data-theme] .wrap {
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
 }
-html[data-theme] .nav.nav6 .navbtn {
-  padding: 6px 2px !important;
-  gap: 2px !important;
-  min-width: 0;
+html[data-theme] .nav.navGlass {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  width: min(374px, calc(100vw - 16px)) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  padding: 6px 8px !important;
+  border-radius: 999px !important;
+  background: rgba(12, 26, 52, 0.88) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+  backdrop-filter: blur(18px) saturate(150%) !important;
+  border: 1px solid rgba(46, 230, 168, 0.24) !important;
+  box-shadow: 0 12px 32px rgba(6, 15, 34, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  z-index: 60 !important;
 }
-html[data-theme] .nav.nav6 .navbtn span {
-  font-size: 10.5px !important;
-  letter-spacing: -0.01em;
+html[data-theme] .nav.navGlass .navbtn {
+  flex: 0 1 auto !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.78) !important;
+  border: 0 !important;
+  transition: background 0.18s ease, color 0.18s ease, padding 0.18s ease, transform 0.14s ease !important;
 }
-html[data-theme] .nav.nav6 .navbtn.navFeed {
+html[data-theme] .nav.navGlass .navbtn svg {
+  flex: none;
+  color: currentColor !important;
+}
+/* Label shown ONLY on the active tab pill */
+html[data-theme] .nav.navGlass .navbtn span {
+  display: none !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em !important;
+  white-space: nowrap !important;
+}
+html[data-theme] .nav.navGlass .navbtn.on {
   background: var(--mt) !important;
   color: var(--nv) !important;
-  border-radius: 16px !important;
-  font-weight: 850 !important;
-  box-shadow: 0 4px 14px rgba(46, 230, 168, 0.35);
+  padding: 0 12px !important;
+  box-shadow: 0 4px 14px rgba(46, 230, 168, 0.34) !important;
 }
-html[data-theme] .nav.nav6 .navbtn.navFeed svg {
+html[data-theme] .nav.navGlass .navbtn.on span {
+  display: inline !important;
   color: var(--nv) !important;
 }
-html[data-theme] .nav.nav6 .navbtn.navFeed.on {
-  box-shadow: 0 0 0 2px #fff, 0 6px 16px rgba(46, 230, 168, 0.45);
+/* Center Feed button: prominent mint circle with radar icon */
+html[data-theme] .nav.navGlass .navbtn.navFeed {
+  min-width: 44px !important;
+  height: 44px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  background: var(--mt) !important;
+  color: var(--nv) !important;
+  box-shadow: 0 4px 16px rgba(46, 230, 168, 0.42) !important;
+}
+html[data-theme] .nav.navGlass .navbtn.navFeed.on {
+  padding: 0 14px !important;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 6px 18px rgba(46, 230, 168, 0.5) !important;
+}
+html[data-theme] .nav.navGlass .navbtn:active {
+  transform: scale(0.95);
 }
 
 /* ---------- Community Feed v1 (Reddit-style: text ABOVE rounded attached cover image) ---------- */
@@ -1421,28 +1472,30 @@ html[data-theme="dark"] .fdSummary { color: #cbd5e1; }
   color: var(--muted, #56647a);
 }
 .fdMedia {
+  margin: 0;
   position: relative;
   border-radius: 14px;
   overflow: hidden;
+  border: 1px solid var(--bd);
   background: #0f172a;
-  aspect-ratio: 16 / 9;
 }
 .fdMedia img {
   width: 100%;
-  height: 100%;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
   display: block;
 }
-.fdMediaCap {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(18, 40, 75, 0.78);
-  color: #fff;
-  font-size: 10.5px;
-  font-weight: 700;
+.fdMediaDomain {
+  padding: 5px 10px;
+  background: var(--sf, #F6F8FB);
+  color: var(--muted, #56647a);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+html[data-theme="dark"] .fdMediaDomain {
+  background: rgba(18, 40, 75, 0.9);
+  color: rgba(255, 255, 255, 0.72);
 }
 .fdActions {
   display: flex;

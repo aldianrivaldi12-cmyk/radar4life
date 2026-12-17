@@ -13,6 +13,7 @@ import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, officeFeed, officeTick, 
 import { notifyAll, pushReady } from "./push";
 import { KIDS_ROUTES, SEO_ROUTES, type SeoItem, seoCity, seoPath, seoTopic, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
+import { BUSINESS_SCHEMA, expireBusinessPosts, listModerationQueue, manageBlocklist, reportBusinessPost, requestMagicLink, reviewBusinessPost, submitBusinessPost, verifyMagicLink } from "./business";
 
 export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; PIXABAY_KEY?: string; PIXABAY_VIDEO_KEY?: string;
   TICKTS_ON?: string;
@@ -20,7 +21,7 @@ export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TI
   SENTRY_DSN?: string;
   AWIN_TOKEN?: string;
   AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string; GOOGLE_CLIENT_ID?: string;
-  FUEL_CLIENT_ID?: string; FUEL_CLIENT_SECRET?: string; FUEL_API_BASE?: string }
+  FUEL_CLIENT_ID?: string; FUEL_CLIENT_SECRET?: string; FUEL_API_BASE?: string; TURNSTILE_SECRET?: string }
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS subscribers (email TEXT PRIMARY KEY, area TEXT NOT NULL DEFAULT 'brighton', created_at INTEGER NOT NULL, ip_hash TEXT NOT NULL, consent TEXT NOT NULL)`,
@@ -57,6 +58,7 @@ const SCHEMA = [
   ...KIDS_SCHEMA,
   ...SPORT_SCHEMA,
   ...OFFICE_SCHEMA,
+  ...BUSINESS_SCHEMA,
 ];
 let schemaReady: Promise<unknown> | null = null;
 let lastRouteCall = 0; // time of the last call to the routing server from this Worker instance
@@ -234,7 +236,7 @@ async function publishSubmission(env: Env, sub: Row, withLogo = true) {
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, officialEndAt: r.official_end_at ?? null, recheckAt: r.recheck_at ?? null, valueLabel: r.value_label, savingPence: r.saving_pence,
-  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: r.image_page ?? null, hours: r.hours ?? null, checkedAt: r.checked_at, sponsored: !!r.sponsored,
+  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: r.image_page ?? null, hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
   online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, hot: r.hot ?? 0, cold: r.cold ?? 0, confirmed: r.confirmed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
   sourceScore: score ? score[r.source] ?? null : null,
@@ -307,7 +309,7 @@ const handler = {
     }
     ctx.waitUntil((async () => {
       await ensureSchema(env);
-      await guard(env, "janitor", () => cleanup(env), bad);
+      await guard(env, "janitor", async () => { await cleanup(env); await expireBusinessPosts(env); }, bad);
       await guard(env, "collector", () => runCollectors(env), bad);
       await guard(env, "watch", () => watchSources(env), bad);
       await guard(env, "alerts", () => notifyAll(env), bad);
@@ -777,6 +779,22 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const q = (url.searchParams.get("q") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
         const place = q.length >= 2 ? await findPlace(q) : null;
         return new Response(JSON.stringify({ place }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400" } });
+      }
+      if (p === "/api/business/magic" && req.method === "POST") return requestMagicLink(req, env);
+      if (p === "/api/business/verify" && req.method === "POST") return verifyMagicLink(req, env);
+      if (p === "/api/business/posts" && req.method === "POST") return submitBusinessPost(req, env);
+      if (p === "/api/business/report" && req.method === "POST") return reportBusinessPost(req, env);
+      if (p === "/api/admin/business-posts" && req.method === "GET") {
+        if (!(await isAdmin(req, env))) return json({ error: "Not authorised" }, 401);
+        return listModerationQueue(req, env);
+      }
+      if (p === "/api/admin/business-posts/review" && req.method === "POST") {
+        if (!(await isAdmin(req, env))) return json({ error: "Not authorised" }, 401);
+        return reviewBusinessPost(req, env);
+      }
+      if (p === "/api/admin/business-blocklist" && req.method === "POST") {
+        if (!(await isAdmin(req, env))) return json({ error: "Not authorised" }, 401);
+        return manageBlocklist(req, env);
       }
       if (p === "/api/geocode" && req.method === "GET") {
         const pc = url.searchParams.get("postcode") ?? "";

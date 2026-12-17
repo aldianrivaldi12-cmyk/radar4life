@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { type Item, formatAgo, formatCheckedDate, isFreeWithSpend, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
+import { type Item, formatAgo, formatCheckedDate, formatPostedDate, isFreeWithSpend, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
 import { useAccount, vote } from "./account";
 import { Flame, Snowflake, Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2, Globe, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -34,6 +34,7 @@ const PROV: Record<string, [string, LucideIcon, string]> = {
   openactive: ["Official feed", Database, "open"], osm: ["Official feed", Database, "open"],
   ticketmaster: ["Official feed", Link2, "feed"], awin: ["Official feed", Link2, "feed"], tickts: ["Official feed", Link2, "feed"],
   community: ["Posted by the business", BadgeCheck, "biz"],
+  business: ["Posted by the business", BadgeCheck, "biz"],
 };
 const provOf = (source: string): [string, LucideIcon, string] => PROV[source] ?? ["Checked by us", BadgeCheck, "hand"];
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
@@ -146,7 +147,7 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
           <b className="ocTitle">{item.title}</b>
           <span className="ocMeta">
             {item.valueLabel && <strong>{item.valueLabel}</strong>}
-            <span>{isStanding(item) ? "Always free to visit" : end == null ? formatCheckedDate(item.checkedAt) : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={end} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>
+            <span>{isStanding(item) ? "Always free to visit" : item.source === "business" ? (<>{end != null ? <LiveLeft end={end} now={now} /> : null}{item.postedAt ? ` · ${formatPostedDate(item.postedAt)}` : ""}{item.humanVerified && item.checkedAt > 0 ? ` · ${formatCheckedDate(item.checkedAt)}` : ""}</>) : end == null ? formatCheckedDate(item.checkedAt) : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={end} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>
           </span>
           <span className="ocWhere">{item.online ? `${/\bin[- ]store\b/i.test(item.title) ? "In store" : "Online"} · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{hrs ? ` · ${hrs.open ? "Open" : "Closed"}` : ""}</span>
         </span>
@@ -171,8 +172,11 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
         {photo && <div className="trust">{art ? (item.online ? "Picture is an illustration, not the exact product." : "Picture is an illustration, not this place.") : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby." : "Photo of this place."}</div>}
         {(item.sponsored || item.affiliate) && <div className="tags">{item.sponsored ? "Sponsored" : ""}{item.sponsored && item.affiliate ? " · " : ""}{item.affiliate ? "Ad" : ""}</div>}
         <div className="trust">
-          Checked {formatAgo(item.checkedAt, now)} via {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source}</a> : item.source}
-          {item.sourceScore != null ? `, ${item.sourceScore}% reliable` : ", new source"}
+          {item.source === "business"
+            ? (item.humanVerified && item.checkedAt > 0
+              ? <>Posted by the business · {formatCheckedDate(item.checkedAt)}</>
+              : <>Posted by the business{item.postedAt ? ` · ${formatPostedDate(item.postedAt)}` : ""}</>)
+            : <>Checked {formatAgo(item.checkedAt, now)} via {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source}</a> : item.source}{item.sourceScore != null ? `, ${item.sourceScore}% reliable` : ", new source"}</>}
         </div>
         {item.hours && !item.online && <div className="trust">Opening hours (OpenStreetMap): {item.hours}. Holidays may differ.</div>}
         {votable && (worked > 0 || failed > 0) && <div className="trust">{worked} said it worked{failed > 0 ? `, ${failed} said it did not` : ""}</div>}

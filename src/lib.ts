@@ -5,7 +5,7 @@ import { pushSaved } from "./account";
 export type Item = {
   id: number; type: string; category: string; title: string; placeName: string; postcode: string;
   lat: number; lng: number; startAt: number; endAt: number; officialEndAt?: number | null; recheckAt?: number | null; valueLabel: string; savingPence: number;
-  source: string; sourceUrl: string | null; website: string | null; imageUrl: string | null; logoUrl?: string | null; imagePage: string | null; hours?: string | null; checkedAt: number; sponsored: boolean;
+  source: string; sourceUrl: string | null; website: string | null; imageUrl: string | null; logoUrl?: string | null; imagePage: string | null; hours?: string | null; checkedAt: number; postedAt?: number | null; humanVerified?: boolean; sponsored: boolean;
   distanceMiles: number | null; more?: number; sourceScore: number | null; online: boolean; affiliate: boolean; worked: number; failed: number; hot?: number; cold?: number; confirmed?: number;
 };
 export type Loc = { lat: number; lng: number; label: string };
@@ -111,6 +111,8 @@ export const officialEnd = (i: { source: string; endAt: number; officialEndAt?: 
   i.officialEndAt !== undefined ? i.officialEndAt : (i.source === "curated" || i.source === "osm" ? null : i.endAt);
 export const formatCheckedDate = (t: number) =>
   "Checked " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
+export const formatPostedDate = (t: number) =>
+  "Posted " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
 export const leftOf = (i: { source: string; endAt: number; officialEndAt?: number | null; checkedAt: number }, now: number) => {
   if (isStanding(i)) return "Always free to visit";
   const end = officialEnd(i);
@@ -196,7 +198,11 @@ export function tidyItems(items: Item[]): Item[] {
   });
 }
 export async function report(itemId: number) {
-  await fetch("/api/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId, deviceId: deviceId() }) });
+  const body = JSON.stringify({ itemId, deviceId: deviceId() });
+  await Promise.allSettled([
+    fetch("/api/report", { method: "POST", headers: { "content-type": "application/json" }, body }),
+    fetch("/api/business/report", { method: "POST", headers: { "content-type": "application/json" }, body }),
+  ]);
 }
 
 // Each in-app step remembers how deep it is, so a Back button knows whether there is an earlier screen of ours to return to.

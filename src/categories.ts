@@ -18,7 +18,7 @@ export const CAT6_LIST: readonly Cat6Meta[] = [
   { id: "food", label: "Food & drink offers", short: "Food & drink", blurb: "Supermarket deals, kids eat free, cafés and surplus food", tone: "amber", to: "/radar?cat=food" },
   { id: "shops", label: "Shops & online deals", short: "Shops & deals", blurb: "Sales, voucher codes, samples, fashion, home and tech", tone: "sand", to: "/online?cat=shops" },
   { id: "tickets", label: "Tickets & attractions", short: "Tickets & days out", blurb: "Cinema, theatre, gigs and cheaper attraction entry", tone: "teal", to: "/radar?cat=tickets" },
-  { id: "money", label: "Money help", short: "Money help", blurb: "Bills, social tariffs, travel, fuel and official entitlements", tone: "sky", to: "/hemat" },
+  { id: "money", label: "Money help", short: "Money help", blurb: "Bills, social tariffs, travel, fuel and official entitlements", tone: "sky", to: "/savings" },
 ] as const;
 
 export const CAT6_IDS: readonly Cat6[] = CAT6_LIST.map(c => c.id);

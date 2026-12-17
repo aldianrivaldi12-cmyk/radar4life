@@ -95,18 +95,44 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
      ORDER BY created_at DESC LIMIT 60`
   ).bind(t).all<Record<string, any>>()).results;
 
-  // 2) Verified curated & official feed items across all UK cities (seeds feed so it is never empty)
-  const itemRows = (await env.DB.prepare(
+  // 2) Verified curated & official feed items: fetch genuinely nearby local items first (within ~60 mi) + UK-wide curated/official pool.
+  const localBox = hasLoc
+    ? (await env.DB.prepare(
+        `SELECT i.id, i.type, i.category, i.title, i.place_name, i.postcode, i.lat, i.lng,
+                i.start_at, i.end_at, i.official_end_at, i.value_label, i.source, i.source_url,
+                i.website, i.image_url, i.og_image_url, i.og_checked_at, i.checked_at, i.created_at, i.sponsored, i.online
+         FROM items i
+         WHERE i.hidden=0 AND i.online=0 AND i.end_at>? AND i.start_at<=?
+           AND (i.official_end_at IS NULL OR i.official_end_at>?)
+           AND i.source IN ('curated','manual','community','openactive','ticketmaster','awin','tickts')
+           AND i.lat BETWEEN ? AND ? AND i.lng BETWEEN ? AND ?
+           AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) < 3
+         ORDER BY i.checked_at DESC
+         LIMIT 120`
+      ).bind(t, t, t, lat - 0.9, lat + 0.9, lng - 1.4, lng + 1.4).all<Record<string, any>>()).results
+    : [];
+
+  const ukPool = (await env.DB.prepare(
     `SELECT i.id, i.type, i.category, i.title, i.place_name, i.postcode, i.lat, i.lng,
             i.start_at, i.end_at, i.official_end_at, i.value_label, i.source, i.source_url,
             i.website, i.image_url, i.og_image_url, i.og_checked_at, i.checked_at, i.created_at, i.sponsored, i.online
      FROM items i
      WHERE i.hidden=0 AND i.end_at>? AND i.start_at<=?
+       AND (i.official_end_at IS NULL OR i.official_end_at>?)
        AND i.source IN ('curated','manual','openactive','ticketmaster','awin','tickts')
        AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) < 3
      ORDER BY CASE i.source WHEN 'curated' THEN 0 WHEN 'manual' THEN 1 ELSE 2 END, i.checked_at DESC
-     LIMIT 160`
-  ).bind(t, t).all<Record<string, any>>()).results;
+     LIMIT 140`
+  ).bind(t, t, t).all<Record<string, any>>()).results;
+
+  const seenIds = new Set<number>();
+  const itemRows: Record<string, any>[] = [];
+  for (const r of [...localBox, ...ukPool]) {
+    const id = Number(r.id);
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+    itemRows.push(r);
+  }
 
   // Non-blocking warm-up: prioritize top unchecked Feed items immediately so og:image appears without waiting for cron.
   if (ctx) {
@@ -221,23 +247,35 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
     });
   }
 
-  // Honest ranking: nearby + fresh + ending soon (no fake boosts)
-  const rankScore = (p: FeedPost) => {
-    let s = 0;
-    if (p.kind === "business") s += 2.5;
-    if (p.distanceMiles != null) s += p.distanceMiles <= 5 ? 5 : p.distanceMiles <= 15 ? 3.2 : p.distanceMiles <= 40 ? 1.5 : 0.2;
-    else if (p.online) s += 1.2;
-    const ageHours = Math.max(0, (t - p.postedAt) / 3600);
-    s += ageHours < 6 ? 3 : ageHours < 24 ? 2 : ageHours < 72 ? 1 : 0;
-    if (p.officialEndAt != null) {
-      const leftH = (p.officialEndAt - t) / 3600;
-      if (leftH > 0 && leftH <= 24) s += 3.5;
-      else if (leftH > 24 && leftH <= 72) s += 1.5;
+  // Honest distance-first ranking:
+  // Tier 0: Local within 25 mi (ascending distance; tie-breaker: ending soonest within 48h, then newest)
+  // Tier 1: Local 25–60 mi (ascending distance; tie-breaker: newest)
+  // Tier 2: UK-wide Online offers (ending soonest within 48h, then newest)
+  // Tier 3: Distant local offers > 60 mi (ascending distance; tie-breaker: newest)
+  // Sponsored/pinned items are never silently boosted without an explicit Paid badge.
+  const tierOf = (p: FeedPost) => {
+    if (!p.online && p.distanceMiles != null) {
+      if (p.distanceMiles <= 25) return 0;
+      if (p.distanceMiles <= 60) return 1;
+      return 3;
     }
-    if (p.pureFree) s += 0.6;
-    return s;
+    return p.online ? 2 : 3;
   };
-  posts.sort((a, b) => rankScore(b) - rankScore(a) || b.postedAt - a.postedAt);
+  const urgentLeft = (p: FeedPost) =>
+    p.officialEndAt != null && p.officialEndAt > t && p.officialEndAt - t <= 48 * 3600 ? p.officialEndAt - t : Infinity;
+
+  posts.sort((a, b) => {
+    const ta = tierOf(a), tb = tierOf(b);
+    if (ta !== tb) return ta - tb;
+    if (ta === 0 || ta === 1 || ta === 3) {
+      const da = a.distanceMiles ?? 1e9, db = b.distanceMiles ?? 1e9;
+      if (Math.abs(da - db) > 0.05) return da - db;
+    }
+    const ua = urgentLeft(a), ub = urgentLeft(b);
+    if (ua !== ub) return ua - ub;
+    if (a.kind !== b.kind) return a.kind === "business" ? -1 : 1;
+    return b.postedAt - a.postedAt;
+  });
 
   // Counts before category/pureFree filters
   const byCat: Record<string, number> = {};

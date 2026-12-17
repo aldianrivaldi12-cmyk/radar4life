@@ -144,7 +144,8 @@ export const formatLeft = (end: number, now: number) => {
   const s = end - now; if (s <= 0) return "Ended";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
   if (h >= 24) return "Ends " + new Date(end * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
-  return h > 0 ? `Ends in ${h}h ${m}m` : `Ends in ${m}m`;
+  if (h > 0) return m > 0 ? `Ends in ${h}h ${m} min` : `Ends in ${h}h`;
+  return m > 0 ? `Ends in ${m} min` : "Ends in <1 min";
 };
 export const formatStart = (start: number) =>
   "Starts " + new Date(start * 1000).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -214,10 +215,9 @@ export async function report(itemId: number) {
 export const canGoBack = () => ((window.history.state as { n?: number } | null)?.n ?? 0) > 0;
 export function goBack() { if (canGoBack()) window.history.back(); else navigate("/"); }
 export function navigate(p: string) {
-  const go = () => { window.history.pushState({ n: ((window.history.state as { n?: number } | null)?.n ?? 0) + 1 }, "", p); flushSync(() => { window.dispatchEvent(new PopStateEvent("popstate")); }); window.scrollTo(0, 0); };
-  // A short cross-fade between pages where the browser supports it (Safari 18+, Chrome); instant everywhere else.
-  const d = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-  if (d.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) d.startViewTransition(go); else go();
+  window.history.pushState({ n: ((window.history.state as { n?: number } | null)?.n ?? 0) + 1 }, "", p);
+  flushSync(() => { window.dispatchEvent(new PopStateEvent("popstate")); });
+  window.scrollTo(0, 0);
 }
 
 export async function fetchOnline(): Promise<Item[]> {

@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { charSvg } from "./chars";
-import { type Item, type Loc, leftOf } from "./lib";
+import { pinFor, pinSvg } from "./mapPins";
+import { kindOf } from "./topics";
+import { type Item, type Loc, effectiveType, leftOf } from "./lib";
 
 export const COLORS: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 
@@ -51,9 +52,12 @@ export function Scope({ loc, items, radius, activeId, now, loading, onPick, onRa
       const color = COLORS[first.type] ?? "#1fc98b";
       const ids = group.map(x => x.id).join(",");
       const lat = group.reduce((t, x) => t + x.lat, 0) / group.length, lng = group.reduce((t, x) => t + x.lng, 0) / group.length;
+      const isFree = effectiveType(first) === "free";
       const html = group.length > 1
-        ? `<span class="blip clu" style="--c:${color}" data-id="${first.id}" data-ids="${ids}"><em>${group.length}</em></span>`
-        : `<span class="blip t-${first.type}${left < 3600 ? " hot" : ""}" style="--c:${color};--d:${(n++ % 6) * 0.45}s" data-id="${first.id}" data-ids="${ids}">${charSvg(first.type, 30)}<b></b></span>`;
+        ? `<span class="blip clu scopeClu" style="--c:${isFree ? "#0B7A56" : "#12284B"}" data-id="${first.id}" data-ids="${ids}"><em>${group.length}</em></span>`
+        : isFree
+          ? `<span class="blip scopePin free${left < 3600 ? " hot" : ""}" style="--c:#0B7A56;--d:${(n++ % 6) * 0.45}s" data-id="${first.id}" data-ids="${ids}"><span>£0</span></span>`
+          : `<span class="blip scopePin${left < 3600 ? " hot" : ""}" style="--c:${color};--d:${(n++ % 6) * 0.45}s" data-id="${first.id}" data-ids="${ids}">${pinSvg(pinFor(kindOf(first), first))}</span>`;
       L.marker([lat, lng], { icon: L.divIcon({ className: "", html, iconSize: [0, 0] }), keyboard: false, title: group.length > 1 ? `${group.length} offers here` : first.title })
         .on("click", () => pick.current(first.id)).addTo(g);
     });
@@ -92,7 +96,7 @@ export function Scope({ loc, items, radius, activeId, now, loading, onPick, onRa
           : <span>{items.length ? "Tap a glowing dot to lock on" : loading ? "Looking for offers near you" : "Try a bigger radius or check back soon"}</span>}
       </div>
       <div className="legend">
-        {Object.entries(COLORS).filter(([k]) => items.some(i => i.type === k)).map(([k, c]) => <span key={k} style={{ color: c }}><em dangerouslySetInnerHTML={{ __html: charSvg(k, 22) }} /><u>{k === "coupons" ? "Coupons" : k[0].toUpperCase() + k.slice(1)}</u></span>)}
+        {Object.entries(COLORS).filter(([k]) => items.some(i => i.type === k)).map(([k, c]) => <span key={k} style={{ color: c }}><i className="legDot" style={{ background: c }} aria-hidden="true" /><u>{k === "coupons" ? "Coupons" : k[0].toUpperCase() + k.slice(1)}</u></span>)}
       </div>
     </section>
   );

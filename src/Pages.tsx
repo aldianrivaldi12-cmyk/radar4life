@@ -250,7 +250,6 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   }, [type, cat, familyOnly, endsTodayOnly, f.openOnly, f.q]);
   const inRadius = useMemo(() => (items ?? []).filter(i => (i.distanceMiles == null || i.distanceMiles <= radius) && !isPastDated(i, now)), [items, radius, now]);
   const dedupedItems = useMemo(() => groupRepeats(inRadius), [inRadius]);
-  const groupedExtra = Math.max(0, inRadius.length - dedupedItems.length);
   const pre = useMemo(() => dedupedItems.filter(i =>
     (type === "all" || effectiveType(i) === type)
     && (cat === "all" || cat6Of(i) === cat)
@@ -268,6 +267,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const kindList = useMemo(() => { const m = new Map<string, number>(); base.forEach(i => { const k = kindOf(i); m.set(k, (m.get(k) ?? 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); }, [base]);
   useEffect(() => { if (f.kind !== "all" && kindList.length > 0 && !kindList.some(([k]) => k === f.kind)) f.setKind("all"); }, [when, kindList]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  const extraInList = useMemo(() => list.reduce((s, i) => s + (i.more ?? 0), 0), [list]);
   const openNowCount = useMemo(() => dedupedItems.filter(i => isOpenNow(i, now)).length, [dedupedItems, now]);
   // Radar view and filters stay out of the way: one row of kinds, everything else in a sheet from the bottom.
   const [sheet, setSheet] = useState(false);
@@ -310,12 +310,19 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       </div>}
       <div className="rTop">
         <div className="rHead">
-          <h2>{items === null ? "Scanning…" : `${list.length} nearby`}</h2>
-          <button type="button" className="rLoc" onClick={() => setSheet(true)}><MapPin size={14} aria-hidden="true" />{loc.label} · {radius} mi{groupedExtra > 0 && nActive === 0 ? ` · ${groupedExtra} grouped` : ""}</button>
+          <h2>{items === null ? "Scanning…" : `${list.length} ${when === "live" ? "live now" : when === "always" ? "always free" : "nearby"}`}</h2>
+          <button type="button" className="rLoc" onClick={() => setSheet(true)}><MapPin size={14} aria-hidden="true" />{loc.label} · {radius} mi</button>
         </div>
         <button type="button" className={"rIcon" + (showScope ? " on" : "")} onClick={flipScope} aria-pressed={showScope} aria-label={showScope ? "Hide radar" : "Show radar"}><RadarDisc n={list.length} on={showScope} /></button>
         <button type="button" className="rFilter" onClick={() => setSheet(true)}><SlidersHorizontal size={17} aria-hidden="true" />Filter{nActive > 0 && <u>{nActive}</u>}</button>
       </div>
+      {items !== null && (extraInList > 0 || (when === "live" && nAlways > 0)) && (
+        <p className="rCountNote">
+          Showing <b>{list.length}</b> {when === "live" ? "live now" : when === "always" ? "always-free places" : "cards"}
+          {when === "live" && nAlways > 0 ? <> · <b>{nAlways}</b> more in “Always free”</> : null}
+          {extraInList > 0 ? <> · <b>{extraInList}</b> repeat stops combined ({list.length + extraInList} stops total)</> : null}
+        </p>
+      )}
       {error && <div className="err">{error}</div>}
       <SmartSearch f={f} />
       <TrustLine />
@@ -502,7 +509,7 @@ export function OnlinePage() {
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <PageHead icon={Globe} title="Online offers" tone="sky" sub="Work anywhere in the UK." stat={items ? base.length : undefined} statLabel={items ? (cat === "all" && !searching && counts?.students ? `of ${items.length} online (${counts.students} in Students tab)` : "live online") : undefined} />
+      <PageHead icon={Globe} title="Online offers" tone="sky" sub="Work anywhere in the UK." stat={items ? list.length : undefined} statLabel={items ? (cat === "all" && !searching && counts?.students ? `shown (+${counts.students} in Students tab)` : "shown online") : undefined} />
       <div className="drHead"><DealTicker /></div>
       <div className="onCats" role="group" aria-label="Online offer categories">
         {ONLINE_CATS.filter(c => counts === null || c === "all" || c === cat || (counts[c] ?? 0) > 0).map(c => {

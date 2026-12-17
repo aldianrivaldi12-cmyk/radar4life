@@ -14,6 +14,7 @@ import { notifyAll, pushReady } from "./push";
 import { KIDS_ROUTES, SEO_ROUTES, type SeoItem, seoCity, seoPath, seoTopic, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 import { BUSINESS_SCHEMA, expireBusinessPosts, listModerationQueue, manageBlocklist, reportBusinessPost, requestMagicLink, reviewBusinessPost, submitBusinessPost, verifyMagicLink } from "./business";
+import { FEED_MIGRATIONS, FEED_SCHEMA, getFeed, listFeedCommentModeration, listFeedComments, postFeedComment, reportFeedComment, reviewFeedComment, voteFeed } from "./feed";
 
 export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; PIXABAY_KEY?: string; PIXABAY_VIDEO_KEY?: string;
   TICKTS_ON?: string;
@@ -59,6 +60,7 @@ const SCHEMA = [
   ...SPORT_SCHEMA,
   ...OFFICE_SCHEMA,
   ...BUSINESS_SCHEMA,
+  ...FEED_SCHEMA,
 ];
 let schemaReady: Promise<unknown> | null = null;
 let lastRouteCall = 0; // time of the last call to the routing server from this Worker instance
@@ -83,6 +85,7 @@ const MIGRATIONS = [
   "ALTER TABLE oa_series ADD COLUMN price REAL NOT NULL DEFAULT 0",
   "ALTER TABLE items ADD COLUMN official_end_at INTEGER",
   "ALTER TABLE items ADD COLUMN recheck_at INTEGER",
+  ...FEED_MIGRATIONS,
 ];
 async function migrate(env: Env) {
   await env.DB.batch([...SCHEMA, ...AUTH_SCHEMA].map(q => env.DB.prepare(q)));
@@ -780,6 +783,13 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const place = q.length >= 2 ? await findPlace(q) : null;
         return new Response(JSON.stringify({ place }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400" } });
       }
+      if (p === "/api/feed" && req.method === "GET") return getFeed(req, env);
+      if (p === "/api/feed/vote" && req.method === "POST") return voteFeed(req, env);
+      if (p === "/api/feed/comments" && req.method === "GET") return listFeedComments(req, env);
+      if (p === "/api/feed/comments" && req.method === "POST") return postFeedComment(req, env);
+      if (p === "/api/feed/comment/report" && req.method === "POST") return reportFeedComment(req, env);
+      if (p === "/api/moderation/feed-comments" && req.method === "GET") { if (!(await isAdmin(req, env))) return json({ error: "Unauthorized" }, 401); return listFeedCommentModeration(req, env); }
+      if (p === "/api/moderation/feed-comments/review" && req.method === "POST") { if (!(await isAdmin(req, env))) return json({ error: "Unauthorized" }, 401); return reviewFeedComment(req, env); }
       if (p === "/api/business/magic" && req.method === "POST") return requestMagicLink(req, env);
       if (p === "/api/business/verify" && req.method === "POST") return verifyMagicLink(req, env);
       if (p === "/api/business/posts" && req.method === "POST") return submitBusinessPost(req, env);

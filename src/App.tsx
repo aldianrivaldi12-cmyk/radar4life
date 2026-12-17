@@ -3,7 +3,7 @@ import { lookFor } from "./looks";
 import { LearnPage } from "./Learn";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { SOCIAL } from "./social";
-import { Radar, Globe, PiggyBank, Gamepad2, Map as MapIcon, Sun, Moon, ChevronLeft } from "lucide-react";
+import { Radar, Globe, PiggyBank, Gamepad2, Map as MapIcon, Sun, Moon, ChevronLeft, Newspaper } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
 import { CITIES, cityFor, cityTopic, TOPIC_TEXT } from "./cities";
 import { HomePage } from "./Home";
@@ -23,6 +23,7 @@ import { JanuaryPage } from "./January";
 import { FreeDayPage } from "./FreeDay";
 import { AboutPage, ContactPage, HowPaidPage, InsightsPage, NewsletterPage, PrivacyPage, RightsPage, SubmitPage, TermsPage, VenuesPage } from "./Info";
 import { BusinessPostPage, ModerationQueuePage } from "./BusinessPost";
+import { FeedPage } from "./FeedPage";
 import { getTheme, setTheme, type Theme } from "./theme";
 import "./index.css";
 import "./modern-v1.css";
@@ -41,7 +42,7 @@ const loadMap = () => import("./MapPage").then(m => ({ default: m.MapPage }));
 if (typeof window !== "undefined") { const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 3000)); idle(() => { void loadMap(); fetch("https://tiles.openfreemap.org/styles/bright").then(r => r.json()).then(j => { const u = Object.values(j.sources ?? {}).map((x) => (x as { url?: string }).url).find(Boolean); if (u) void fetch(u); }).catch(() => { /* warm-up only */ }); }); }
 const MapPage = lazy(loadMap); //() => import("./MapPage").then(m => ({ default: m.MapPage })));
 
-const TABS = [["/radar", Radar, "Radar"], ["/map", MapIcon, "Map"], ["/online", Globe, "Online"], ["/savings", PiggyBank, "Savings"], ["/game", Gamepad2, "Catch"]] as const;
+const TABS = [["/radar", Radar, "Radar"], ["/map", MapIcon, "Map"], ["/feed", Newspaper, "Feed"], ["/online", Globe, "Online"], ["/savings", PiggyBank, "Savings"], ["/game", Gamepad2, "Catch"]] as const;
 
 export default function App() {
   const clean = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
@@ -60,6 +61,7 @@ export default function App() {
       "/": "Radar4Life — Free and cheap, checked today",
       "/radar": "Live Radar near you | Radar4Life",
       "/map": "Map of free and cheap offers | Radar4Life",
+      "/feed": "Community Feed | Radar4Life",
       "/online": "Online offers & codes | Radar4Life",
       "/explore": "Explore 6 categories | Radar4Life",
       "/savings": "Savings Finder & Money help | Radar4Life",
@@ -128,6 +130,7 @@ export default function App() {
         : path === "/best" ? <BestPage geo={geo} />
         : path === "/ideas" ? <IdeasPage />
         : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense>
+        : path === "/feed" ? <FeedPage geo={geo} />
         : path === "/online" ? <OnlinePage />
         : path === "/saved" ? <SavedPage geo={geo} />
         : path === "/alerts" ? <AlertsPage geo={geo} />
@@ -196,9 +199,9 @@ export default function App() {
         </div>
       </footer>
       <p className="credit">Free and cheap session data: <a href="https://openactive.opensessions.io/" target="_blank" rel="noopener noreferrer">Open Sessions</a> (London Sport), <a href="https://www.goodgym.org/api/openactive/" target="_blank" rel="noopener noreferrer">GoodGym</a>, <a href="https://data.everyoneactive.com/OpenActive/" target="_blank" rel="noopener noreferrer">Everyone Active</a>, <a href="https://placesleisure.gs-signature.cloud/OpenActive/" target="_blank" rel="noopener noreferrer">Places Leisure</a>, <a href="https://better-admin.org.uk/api/openactive/better" target="_blank" rel="noopener noreferrer">Better</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Free places: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL). Public toilets: <a href="https://www.toiletmap.org.uk" target="_blank" rel="noopener noreferrer">Toilet Map</a> (CC BY 4.0). Food banks: <a href="https://www.givefood.org.uk" target="_blank" rel="noopener noreferrer">Give Food</a> (CC BY 4.0). Hero photo: <a href="https://unsplash.com/@tanyabarrow" target="_blank" rel="noopener noreferrer">@tanyabarrow</a> on <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></p>
-      <nav className="nav" aria-label="Main">
+      <nav className="nav nav6" aria-label="Main">
         {TABS.map(([p, Icon, label]) => (
-          <button key={p} className={"navbtn" + (isTabOn(p) ? " on" : "")} aria-label={label} aria-current={isTabOn(p) ? "page" : undefined} onClick={() => go(p)}><Icon size={20} aria-hidden="true" /><span>{label}</span></button>
+          <button key={p} className={"navbtn" + (p === "/feed" ? " navFeed" : "") + (isTabOn(p) ? " on" : "")} aria-label={label} aria-current={isTabOn(p) ? "page" : undefined} onClick={() => go(p)}><Icon size={19} aria-hidden="true" /><span>{label}</span></button>
         ))}
       </nav>
     </div>

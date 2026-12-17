@@ -1,6 +1,7 @@
 // Business Feed Panel v1: structured text-only posts, passwordless magic-link email, strict eligibility gate,
 // manual moderation queue (Aldian + Claude, 1 working day SLA, no auto-publish), 3-reports/24h auto-hide, blocklist, cron expiry.
 import { isCat6 } from "../src/categories";
+import { fetchOgImage } from "./feed";
 import { geocode, now, type Env } from "./index";
 import { ipKey, readJson } from "./auth";
 
@@ -397,9 +398,11 @@ export async function reviewBusinessPost(req: Request, env: Env): Promise<Respon
     ).run();
     itemId = Number(ins.meta.last_row_id);
   }
-  await env.DB.prepare("UPDATE business_posts SET status='approved', reject_reason=NULL, human_verified_at=?, reviewed_by=?, reviewed_at=?, item_id=? WHERE id=?")
-    .bind(humanVerified ? t : null, reviewer, t, itemId, id).run();
-  return json({ ok: true, status: "approved", itemId });
+  // Fetch business website og:image once at approval time (never scraping website body text; fallback to text-only card).
+  const coverImageUrl = post.cover_image_url || (post.url ? await fetchOgImage(String(post.url)) : null);
+  await env.DB.prepare("UPDATE business_posts SET status='approved', reject_reason=NULL, human_verified_at=?, reviewed_by=?, reviewed_at=?, item_id=?, cover_image_url=? WHERE id=?")
+    .bind(humanVerified ? t : null, reviewer, t, itemId, coverImageUrl, id).run();
+  return json({ ok: true, status: "approved", itemId, coverImageUrl });
 }
 
 export async function manageBlocklist(req: Request, env: Env): Promise<Response> {

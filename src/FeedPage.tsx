@@ -1,0 +1,405 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowBigDown, ArrowBigUp, BadgeCheck, Bookmark, ExternalLink, Flag, Globe, MapPin, MessageSquare, Navigation, PlusCircle, Share2, ShieldCheck, X } from "lucide-react";
+import { CAT6_LIST, CAT6_MAP, isCat6 } from "./categories";
+import { CAT_PIC } from "./pics";
+import { deviceId, formatAgo, formatCheckedDate, formatLeft, formatPostedDate, navigate, useLocation, useNow, useSaved } from "./lib";
+
+type FeedPost = {
+  postKey: string;
+  itemId: number | null;
+  kind: "business" | "curated";
+  source: string;
+  sourceLabel: "Posted by the business" | "Checked by us" | "Official feed";
+  author: string;
+  title: string;
+  summary: string;
+  category: string;
+  family: boolean;
+  type: string;
+  pureFree: boolean;
+  valueLabel: string;
+  conditions: string | null;
+  startAt: number;
+  endAt: number;
+  officialEndAt: number | null;
+  postedAt: number;
+  checkedAt: number;
+  humanVerified: boolean;
+  online: boolean;
+  postcode: string;
+  lat: number;
+  lng: number;
+  distanceMiles: number | null;
+  websiteUrl: string | null;
+  coverImageUrl: string | null;
+  sponsored: boolean;
+  affiliate: boolean;
+  up: number;
+  down: number;
+  mine: 0 | 1 | -1;
+  commentsCount: number;
+};
+
+type FeedComment = {
+  id: number;
+  postKey: string;
+  body: string;
+  nick: string;
+  createdAt: number;
+};
+
+// Local category cover photos (from our own public/photos/ assets — never Google photos, never scraped body content).
+const CAT6_COVER_ID: Record<string, string> = {
+  places: CAT_PIC.community,
+  sessions: CAT_PIC.entertainment,
+  food: CAT_PIC.food,
+  shops: CAT_PIC.shopping,
+  tickets: CAT_PIC.tickets,
+  money: CAT_PIC.bills,
+};
+
+const monogram = (s: string) => {
+  const w = s.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
+  return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? "R").slice(0, 2)).toUpperCase();
+};
+
+function FeedCard({ post, now, saved, onSave, onVote }: {
+  post: FeedPost;
+  now: number;
+  saved: boolean;
+  onSave: () => void;
+  onVote: (postKey: string, v: 1 | -1) => void;
+}) {
+  const [imgErr, setImgErr] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [cmtOpen, setCmtOpen] = useState(false);
+  const [comments, setComments] = useState<FeedComment[] | null>(null);
+  const [nick, setNick] = useState("");
+  const [body, setBody] = useState("");
+  const [cmtMsg, setCmtMsg] = useState("");
+  const [cmtBusy, setCmtBusy] = useState(false);
+  const [reportedIds, setReportedIds] = useState<number[]>([]);
+
+  const coverUrl = post.kind === "business"
+    ? post.coverImageUrl
+    : (CAT6_COVER_ID[post.category] ? `/photos/${CAT6_COVER_ID[post.category]}.jpg` : null);
+
+  const catLabel = isCat6(post.category) ? CAT6_MAP[post.category].short : post.category;
+  const dateFact = post.kind === "business"
+    ? [
+        post.officialEndAt != null ? formatLeft(post.officialEndAt, now) : null,
+        formatPostedDate(post.postedAt),
+        post.humanVerified && post.checkedAt > 0 ? formatCheckedDate(post.checkedAt) : null,
+      ].filter(Boolean).join(" · ")
+    : (post.officialEndAt != null ? formatLeft(post.officialEndAt, now) : formatCheckedDate(post.checkedAt));
+
+  const loadComments = async () => {
+    try {
+      const r = await fetch(`/api/feed/comments?postKey=${encodeURIComponent(post.postKey)}`);
+      const d = (await r.json()) as { comments?: FeedComment[] };
+      setComments(d.comments ?? []);
+    } catch {
+      setComments([]);
+    }
+  };
+
+  const toggleComments = () => {
+    const next = !cmtOpen;
+    setCmtOpen(next);
+    if (next && comments === null) void loadComments();
+  };
+
+  const submitComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (body.trim().length < 3) { setCmtMsg("Write at least 3 characters."); return; }
+    setCmtBusy(true); setCmtMsg("");
+    try {
+      const r = await fetch("/api/feed/comments", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ postKey: post.postKey, body: body.trim(), nick: nick.trim(), deviceId: deviceId() }),
+      });
+      const d = (await r.json()) as { ok?: boolean; error?: string; note?: string };
+      if (!r.ok) { setCmtMsg(d.error || "Could not post comment."); }
+      else { setBody(""); setCmtMsg(d.note || "Submitted for review (within 1 working day)."); }
+    } catch {
+      setCmtMsg("Network error. Please try again.");
+    } finally {
+      setCmtBusy(false);
+    }
+  };
+
+  const reportComment = async (commentId: number) => {
+    if (reportedIds.includes(commentId)) return;
+    setReportedIds(prev => [...prev, commentId]);
+    try {
+      const r = await fetch("/api/feed/comment/report", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ commentId, deviceId: deviceId() }),
+      });
+      const d = (await r.json()) as { hidden?: boolean };
+      if (d.hidden) setComments(prev => (prev ?? []).filter(c => c.id !== commentId));
+    } catch { /* ignore */ }
+  };
+
+  const share = () => {
+    const url = post.websiteUrl ?? `${window.location.origin}/feed`;
+    const text = `${post.title} — ${post.author} (${post.valueLabel})`;
+    if (navigator.share) void navigator.share({ title: post.title, text, url }).catch(() => {});
+    else void navigator.clipboard?.writeText(`${text} ${url}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+  };
+
+  const score = post.up - post.down;
+
+  return (
+    <article className="fdCard">
+      {/* Top source row: mini avatar, author, source badge, time, category */}
+      <header className="fdMeta">
+        <span className={"fdAvatar" + (post.kind === "business" ? " biz" : " cur")} aria-hidden="true">
+          {post.kind === "business" ? monogram(post.author) : <ShieldCheck size={14} />}
+        </span>
+        <div className="fdMetaTxt">
+          <div className="fdAuthorRow">
+            <b>{post.author}</b>
+            <span className={"fdSrc" + (post.kind === "business" ? " biz" : "")}>
+              <BadgeCheck size={11} aria-hidden="true" /> {post.sourceLabel}
+            </span>
+            {post.sponsored && <span className="fdPaid">Paid</span>}
+            {post.affiliate && <span className="fdAd">Ad</span>}
+          </div>
+          <div className="fdSubRow">
+            <span>{formatAgo(post.postedAt, now)}</span>
+            <span>·</span>
+            <span className="fdCatTag">{catLabel}</span>
+            {post.family && <span className="fdFamTag">Family</span>}
+          </div>
+        </div>
+      </header>
+
+      {/* Big bold title + 2-3 line summary (text ABOVE image) */}
+      <h3 className="fdTitle">{post.title}</h3>
+      {post.summary && <p className="fdSummary">{post.summary}</p>}
+
+      {/* Fact row: mint price, ends/posted/checked, distance */}
+      <div className="fdFacts">
+        <span className={"fdPrice" + (post.pureFree ? " free" : "")}>
+          {post.pureFree ? "£0 · Pure free" : post.valueLabel}
+        </span>
+        <span className="fdFactItem">{dateFact}</span>
+        {post.online
+          ? <span className="fdFactItem"><Globe size={12} aria-hidden="true" /> Online UK</span>
+          : post.distanceMiles != null
+            ? <span className="fdFactItem"><MapPin size={12} aria-hidden="true" /> {post.distanceMiles.toFixed(1)} mi</span>
+            : post.postcode && post.postcode !== "-" ? <span className="fdFactItem"><MapPin size={12} aria-hidden="true" /> {post.postcode}</span> : null}
+      </div>
+
+      {/* Rounded attached cover image BELOW text (falls back cleanly to text-only card if missing/broken) */}
+      {coverUrl && !imgErr && (
+        <div className="fdMedia">
+          <img src={coverUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImgErr(true)} />
+          <span className="fdMediaCap">{post.kind === "business" ? "Cover from business site" : `${catLabel} cover`}</span>
+        </div>
+      )}
+
+      {/* Bottom action bar */}
+      <footer className="fdActions">
+        <div className="fdVoteGroup" role="group" aria-label="Vote on post">
+          <button type="button" className={"fdActBtn" + (post.mine === 1 ? " on" : "")} aria-pressed={post.mine === 1} aria-label="Upvote" onClick={() => onVote(post.postKey, 1)}>
+            <ArrowBigUp size={18} aria-hidden="true" /><span>{score}</span>
+          </button>
+          <button type="button" className={"fdActBtn down" + (post.mine === -1 ? " on" : "")} aria-pressed={post.mine === -1} aria-label="Downvote" onClick={() => onVote(post.postKey, -1)}>
+            <ArrowBigDown size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        <button type="button" className={"fdActBtn" + (cmtOpen ? " on" : "")} aria-expanded={cmtOpen} onClick={toggleComments}>
+          <MessageSquare size={15} aria-hidden="true" /><span>{post.commentsCount}</span>
+        </button>
+
+        <button type="button" className="fdActBtn" onClick={share} aria-label="Share post">
+          <Share2 size={15} aria-hidden="true" /><span>{copied ? "Copied" : "Share"}</span>
+        </button>
+
+        {post.itemId != null && (
+          <button type="button" className={"fdActBtn" + (saved ? " on" : "")} aria-pressed={saved} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save offer"}>
+            <Bookmark size={15} fill={saved ? "currentColor" : "none"} aria-hidden="true" /><span>{saved ? "Saved" : "Save"}</span>
+          </button>
+        )}
+
+        {post.websiteUrl && (
+          <a className="fdActBtn link" href={post.websiteUrl} target="_blank" rel={post.affiliate || post.sponsored ? "sponsored noopener noreferrer" : "noopener noreferrer nofollow"}>
+            <ExternalLink size={14} aria-hidden="true" /><span>Visit</span>
+          </a>
+        )}
+
+        {!post.online && Number.isFinite(post.lat) && Number.isFinite(post.lng) && (post.lat !== 0 || post.lng !== 0) && (
+          <a className="fdActBtn link" href={`https://www.google.com/maps/dir/?api=1&destination=${post.lat},${post.lng}`} target="_blank" rel="noopener noreferrer">
+            <Navigation size={14} aria-hidden="true" /><span>Directions</span>
+          </a>
+        )}
+      </footer>
+
+      {/* Moderated anonymous comments drawer */}
+      {cmtOpen && (
+        <section className="fdComments" aria-label="Comments">
+          {comments === null && <p className="fdCmtNote">Loading comments…</p>}
+          {comments !== null && comments.length === 0 && (
+            <p className="fdCmtNote">No approved comments yet. Comments are anonymous and reviewed before appearing.</p>
+          )}
+          {comments && comments.length > 0 && (
+            <ul className="fdCmtList">
+              {comments.map(c => (
+                <li key={c.id} className="fdCmtItem">
+                  <div className="fdCmtHead">
+                    <b>{c.nick || "Anonymous"}</b>
+                    <span>{formatAgo(c.createdAt, now)}</span>
+                    <button type="button" className="fdRepBtn" disabled={reportedIds.includes(c.id)} onClick={() => reportComment(c.id)}>
+                      <Flag size={11} aria-hidden="true" /> {reportedIds.includes(c.id) ? "Reported" : "Report"}
+                    </button>
+                  </div>
+                  <p>{c.body}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form className="fdCmtForm" onSubmit={submitComment}>
+            <input type="text" maxLength={24} placeholder="Nickname (optional)" value={nick} onChange={e => setNick(e.target.value)} aria-label="Optional nickname" />
+            <div className="fdCmtRow">
+              <input type="text" maxLength={400} placeholder="Add an anonymous comment (no links)…" value={body} onChange={e => setBody(e.target.value)} aria-label="Comment text" />
+              <button type="submit" disabled={cmtBusy || body.trim().length < 3}>{cmtBusy ? "…" : "Post"}</button>
+            </div>
+            {cmtMsg && <small className="fdCmtNote" role="status">{cmtMsg}</small>}
+          </form>
+        </section>
+      )}
+    </article>
+  );
+}
+
+export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
+  const { loc } = geo;
+  const now = useNow();
+  const saved = useSaved();
+  const [cat, setCat] = useState<string>("all");
+  const [pureFree, setPureFree] = useState(false);
+  const [posts, setPosts] = useState<FeedPost[] | null>(null);
+  const [counts, setCounts] = useState<{ total: number; pureFree: number; byCat: Record<string, number> } | null>(null);
+  const [err, setErr] = useState("");
+
+  const load = useCallback(() => {
+    const sp = new URLSearchParams();
+    sp.set("lat", String(loc.lat));
+    sp.set("lng", String(loc.lng));
+    sp.set("d", deviceId());
+    if (cat !== "all") sp.set("cat", cat);
+    if (pureFree) sp.set("free", "1");
+    fetch(`/api/feed?${sp.toString()}`)
+      .then(r => { if (!r.ok) throw new Error("Could not load feed"); return r.json(); })
+      .then((d: { posts?: FeedPost[]; counts?: { total: number; pureFree: number; byCat: Record<string, number> } }) => {
+        setPosts(d.posts ?? []);
+        if (d.counts) setCounts(d.counts);
+        setErr("");
+      })
+      .catch(e => setErr(e instanceof Error ? e.message : "Could not load feed"));
+  }, [loc.lat, loc.lng, cat, pureFree]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const onVote = async (postKey: string, v: 1 | -1) => {
+    setPosts(prev => (prev ?? []).map(p => {
+      if (p.postKey !== postKey) return p;
+      const nextMine = p.mine === v ? 0 : v;
+      const up = p.up + (nextMine === 1 ? 1 : 0) - (p.mine === 1 ? 1 : 0);
+      const down = p.down + (nextMine === -1 ? 1 : 0) - (p.mine === -1 ? 1 : 0);
+      return { ...p, up, down, mine: nextMine as 0 | 1 | -1 };
+    }));
+    try {
+      const r = await fetch("/api/feed/vote", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ postKey, v, deviceId: deviceId() }),
+      });
+      const d = (await r.json()) as { ok?: boolean; up?: number; down?: number; mine?: 0 | 1 | -1 };
+      if (d.ok) {
+        setPosts(prev => (prev ?? []).map(p => p.postKey === postKey ? { ...p, up: d.up ?? p.up, down: d.down ?? p.down, mine: d.mine ?? p.mine } : p));
+      }
+    } catch { /* optimistic state stays */ }
+  };
+
+  const activeFilters = useMemo(() => (cat !== "all" ? 1 : 0) + (pureFree ? 1 : 0), [cat, pureFree]);
+  const clearAll = () => { setCat("all"); setPureFree(false); };
+
+  return (
+    <div className="fdWrap">
+      <section className="fdHero">
+        <div className="fdHeroTop">
+          <div>
+            <span className="fdEyebrow">Live UK Feed · {loc.label}</span>
+            <h2>Community Feed</h2>
+          </div>
+          <button type="button" className="fdPostBtn" onClick={() => navigate("/post")}>
+            <PlusCircle size={15} aria-hidden="true" /> Post offer
+          </button>
+        </div>
+        <p className="fdHeroSub">Approved business offers and verified Radar4Life picks ranked by distance, freshness, and time left. Anonymous votes, moderated comments.</p>
+      </section>
+
+      <div className="seg rTypes fdFilters" role="group" aria-label="Filter feed">
+        <button type="button" className={"pill" + (cat === "all" && !pureFree ? " on" : "")} aria-pressed={cat === "all" && !pureFree} onClick={clearAll}>
+          All{counts ? <small>{counts.total}</small> : null}
+        </button>
+        <button type="button" className={"pill" + (pureFree ? " on" : "")} aria-pressed={pureFree} onClick={() => setPureFree(v => !v)}>
+          Pure free{counts && counts.pureFree > 0 ? <small>{counts.pureFree}</small> : null}
+        </button>
+        {CAT6_LIST.filter(c => !counts || (counts.byCat[c.id] ?? 0) > 0 || cat === c.id).map(c => (
+          <button key={c.id} type="button" className={"pill" + (cat === c.id ? " on" : "")} aria-pressed={cat === c.id} onClick={() => setCat(cat === c.id ? "all" : c.id)}>
+            {c.short}{counts?.byCat[c.id] ? <small>{counts.byCat[c.id]}</small> : null}
+          </button>
+        ))}
+      </div>
+
+      {activeFilters > 0 && (
+        <div className="activeFilters" role="region" aria-label="Active feed filters">
+          {pureFree && (
+            <button type="button" className="afChip" onClick={() => setPureFree(false)} aria-label="Remove Pure free filter">
+              <span>Pure free</span><X size={14} aria-hidden="true" />
+            </button>
+          )}
+          {cat !== "all" && (
+            <button type="button" className="afChip" onClick={() => setCat("all")} aria-label={`Remove ${isCat6(cat) ? CAT6_MAP[cat].label : cat} filter`}>
+              <span>{isCat6(cat) ? CAT6_MAP[cat].label : cat}</span><X size={14} aria-hidden="true" />
+            </button>
+          )}
+          <button type="button" className="afClear" onClick={clearAll}>Clear all</button>
+        </div>
+      )}
+
+      {err && <div className="err" role="alert">{err}</div>}
+      {posts === null && !err && <p className="sub">Loading live feed…</p>}
+      {posts !== null && posts.length === 0 && (
+        <div className="panel empty">
+          <b>No feed posts match this filter right now</b>
+          <p className="sub" style={{ margin: "4px 0 10px" }}>Clear the filter to see all live UK posts, or post a business offer.</p>
+          <div className="row">
+            {activeFilters > 0 && <button type="button" className="save" onClick={clearAll}>Clear filters</button>}
+            <button type="button" className="pill" onClick={() => navigate("/post")}>Post a business offer</button>
+          </div>
+        </div>
+      )}
+
+      <div className="fdStream">
+        {(posts ?? []).map(p => (
+          <FeedCard
+            key={p.postKey}
+            post={p}
+            now={now}
+            saved={p.itemId != null && saved.ids.includes(p.itemId)}
+            onSave={() => { if (p.itemId != null) saved.toggle(p.itemId); }}
+            onVote={onVote}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}

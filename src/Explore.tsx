@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, CloudRain, Coffee, Heart, PiggyBank, Search, Sparkles, Star, Sun, Baby } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CloudRain, Coffee, Heart, PiggyBank, Search, Sparkles, Star, Sun, Baby, Compass, Users, ShoppingBasket, Shirt, Ticket, Receipt } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { TOPICS, PHOTOS } from "./topics";
+import { PHOTOS } from "./topics";
+import { CAT6_LIST, type Cat6 } from "./categories";
 import { navigate } from "./lib";
 import { MoneyDoor, OnlineDoor } from "./Doors";
 
-type Stats = { total: number; online: number; local: number; sources?: number; places?: number; forecourts?: number; byCategory: Record<string, { local: number; online: number }> };
+type Stats = { total: number; online: number; local: number; sources?: number; places?: number; forecourts?: number; byCategory: Record<string, { local: number; online: number }>; byCategory6?: Record<string, { local: number; online: number }> };
+const CAT6_ICONS: Record<Cat6, LucideIcon> = { places: Compass, sessions: Users, food: ShoppingBasket, shops: Shirt, tickets: Ticket, money: Receipt };
 const fmt = (n: number) => n.toLocaleString("en-GB");
 
 // Ready-made searches for a mood, answered by the plain-English search on the Radar.
@@ -26,8 +28,13 @@ function CountUp({ n }: { n: number }) {
 export function ExplorePage() {
   const [s, setS] = useState<Stats | null>(null);
   useEffect(() => { fetch("/api/stats").then(r => r.json()).then(d => { if (typeof d?.total === "number") setS(d); }).catch(() => {}); }, []);
-  const n = (key: string) => { if (key === "fuel") return s?.forecourts ?? 0; const c = s?.byCategory?.[key]; return c ? c.local + c.online : 0; };
-  const top = [...TOPICS].sort((a, b) => n(b.key) - n(a.key));
+  const n = (key: Cat6) => {
+    const c = s?.byCategory6?.[key];
+    if (c) return c.local + c.online + (key === "money" ? (s?.forecourts ?? 0) : 0);
+    return 0;
+  };
+  const visible = s ? CAT6_LIST.filter(c => n(c.id) > 0) : CAT6_LIST;
+  const top = [...visible].sort((a, b) => n(b.id) - n(a.id));
   const featured = top.slice(0, 3), rest = top.slice(3);
   const [q, setQ] = useState("");
   const go = (e: React.FormEvent) => { e.preventDefault(); const t = q.trim(); navigate(t ? `/radar?q=${encodeURIComponent(t)}` : "/radar"); };
@@ -78,32 +85,38 @@ export function ExplorePage() {
       <section aria-labelledby="exWorlds">
         <h3 id="exWorlds" className="exH">Biggest right now</h3>
         <div className="exPosters" ref={posters}>
-          {featured.map(({ key, label, blurb, Icon, to }, k) => (
-            <button key={key} type="button" className="exPoster" style={{ ["--k" as string]: k }} onClick={() => navigate(to)}>
-              {PHOTOS[key] && <img className="exImg" src={PHOTOS[key]} alt="" loading="eager" decoding="async" onError={e => { e.currentTarget.style.display = "none"; }} />}
-              <span className="exShade" aria-hidden="true" />
-              <span className="exIco"><Icon size={22} aria-hidden="true" /></span>
-              <span className="exRank">#{k + 1}</span>
-              <span className="exTxt"><b className="exN">{s ? <CountUp n={n(key)} /> : "–"}<small>{key === "fuel" ? " forecourts" : " live"}</small></b><strong>{label}</strong><i>{blurb}</i></span>
-            </button>
-          ))}
+          {featured.map(({ id, label, blurb, to }, k) => {
+            const Icon = CAT6_ICONS[id];
+            return (
+              <button key={id} type="button" className="exPoster" style={{ ["--k" as string]: k }} onClick={() => navigate(to)}>
+                {PHOTOS[id] && <img className="exImg" src={PHOTOS[id]} alt="" loading="eager" decoding="async" onError={e => { e.currentTarget.style.display = "none"; }} />}
+                <span className="exShade" aria-hidden="true" />
+                <span className="exIco"><Icon size={22} aria-hidden="true" /></span>
+                <span className="exRank">#{k + 1}</span>
+                <span className="exTxt"><b className="exN">{s ? <CountUp n={n(id)} /> : "–"}<small> live</small></b><strong>{label}</strong><i>{blurb}</i></span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
       <section aria-labelledby="exAll">
-        <h3 id="exAll" className="exH">Everything on the radar</h3>
+        <h3 id="exAll" className="exH">All 6 categories</h3>
         <div className="exGrid">
-          {rest.map(({ key, tone, label, blurb, Icon, to }, k) => (
-            <button key={key} type="button" className={`exTile t-${tone}`} style={{ ["--k" as string]: k }} onClick={() => navigate(to)}>
-              {/* tinted fallback first, photo on top: a photo that fails to load (seen on iPhone) never leaves an empty white box */}
-              <span className="exPh">
-                {PHOTOS[key] && <img className="exImg" src={PHOTOS[key]} alt="" loading="eager" decoding="async" onError={e => { e.currentTarget.style.display = "none"; }} />}
-                <span className="exIco"><Icon size={18} aria-hidden="true" /></span>
-                {s && n(key) > 0 && <span className="exPill">{fmt(n(key))}</span>}
-              </span>
-              <span className="exTxt2"><strong>{label}</strong><i>{blurb}</i></span>
-            </button>
-          ))}
+          {rest.map(({ id, tone, label, blurb, to }, k) => {
+            const Icon = CAT6_ICONS[id];
+            return (
+              <button key={id} type="button" className={`exTile t-${tone}`} style={{ ["--k" as string]: k }} onClick={() => navigate(to)}>
+                {/* tinted fallback first, photo on top: a photo that fails to load (seen on iPhone) never leaves an empty white box */}
+                <span className="exPh">
+                  {PHOTOS[id] && <img className="exImg" src={PHOTOS[id]} alt="" loading="eager" decoding="async" onError={e => { e.currentTarget.style.display = "none"; }} />}
+                  <span className="exIco"><Icon size={18} aria-hidden="true" /></span>
+                  {s && n(id) > 0 && <span className="exPill">{fmt(n(id))}</span>}
+                </span>
+                <span className="exTxt2"><strong>{label}</strong><i>{blurb}</i></span>
+              </button>
+            );
+          })}
         </div>
       </section>
       <p className="credit">Photos from Unsplash</p>

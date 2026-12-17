@@ -142,14 +142,22 @@ export const cleanTitle = (t: string) => /\([^)]*(\d{1,2}([:.]\d{2})?\s*(am|pm)|
   .replace(/(?<![£$€\d.])\b\d{1,2}(:\d{2}|\.\d{2}\s*(am|pm))\s*(am|pm)?(\s*[-–]\s*\d{1,2}([:.]\d{2})?\s*(am|pm)?)?/gi, " ")
   .replace(/(?<![£$€\d.])\b\d{1,2}\s*(am|pm)\b/gi, " ")
   .replace(/\s*[-–|,:·]\s*$/g, "").replace(/\s{2,}/g, " ").trim() || t;
-// The same session every hour, or every day, becomes one card with "+N more times".
-export function groupRepeats<T extends { title: string; placeName: string; startAt: number; more?: number }>(list: T[]): T[] {
+// Group repeated sessions AND repeated generic nearby stops ("Free book swap" x51 in London) into one card with "+N more".
+const REPEAT_PLACE_RE = /^(free book swap|community fridge|give box|little free library)\b/i;
+export function groupRepeats<T extends { title: string; placeName: string; startAt: number; distanceMiles?: number | null; more?: number }>(list: T[]): T[] {
   const m = new Map<string, T>(), order: string[] = [];
   for (const i of list) {
-    const title = cleanTitle(i.title), k = title.toLowerCase() + "|" + i.placeName.toLowerCase(), have = m.get(k);
+    const title = cleanTitle(i.title);
+    const generic = REPEAT_PLACE_RE.exec(title);
+    const k = generic ? `area:${generic[1].toLowerCase()}` : title.toLowerCase() + "|" + i.placeName.toLowerCase();
+    const have = m.get(k);
     if (!have) { m.set(k, { ...i, title }); order.push(k); continue; }
     have.more = (have.more ?? 0) + 1 + (i.more ?? 0);
-    if (i.startAt < have.startAt) Object.assign(have, { ...i, title, more: have.more });
+    if (generic) {
+      if ((i.distanceMiles ?? 1e9) < (have.distanceMiles ?? 1e9)) Object.assign(have, { ...i, title, more: have.more });
+    } else if (i.startAt < have.startAt) {
+      Object.assign(have, { ...i, title, more: have.more });
+    }
   }
   return order.map(k => m.get(k)!);
 }

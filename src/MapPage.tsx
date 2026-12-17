@@ -8,14 +8,12 @@ import { daypart, getTaste, score, why } from "./smart";
 import { ACCESSIBLE, BABY, BALL, BIT_ICON, FREE, GYM, LAYER_COLOR, PLAY, SWIM, fuelAt, sportIn, when, facts, milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, foodbanksIn, outdoorsAt, type Layer, type Spot } from "./mapLayers";
 import { pinFor, pinSvg, type PinIcon } from "./mapPins";
 import { colorFor, kindOf } from "./topics";
+import { CAT6_LIST, cat6Of, isFamilyItem, resolveLegacyCat } from "./categories";
 import { FuelCard, brandLook } from "./Fuel";
 
 const TYPES: [string, string][] = [["", "All"], ["free", "Free"], ["events", "Events"], ["deals", "Deals"], ];
-// Ideas by interest, like the category buttons on Google Maps. Each one is a group of our own categories.
-const TOPICS: [string, string, string[]][] = [
-  ["family", "Family", ["family"]], ["food", "Food and drink", ["food", "supermarket"]], ["culture", "Museums and fun", ["entertainment"]],
-  ["community", "Community", ["community", "freebies"]], ["tickets", "Tickets", ["tickets"]],
-];
+// Canonical 6 categories on the map (matching Radar & Explore).
+const TOPICS: [string, string][] = CAT6_LIST.map(c => [c.id, c.short]);
 const mapsLink = (i: Item) => `https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}`;
 // Free vector map (OpenStreetMap data served by OpenFreeMap: no key, commercial use allowed, credit shown on the map).
 const STYLE = "https://tiles.openfreemap.org/styles/bright";
@@ -25,8 +23,7 @@ maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs"); // the worker file 
 // a blue dot for you, and a card at the bottom with photo, time left, directions and website.
 const sameSpot = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => Math.abs(a.lat - b.lat) < 0.00012 && Math.abs(a.lng - b.lng) < 0.0002;
 
-const topicForCat = (cat: string) => TOPICS.find(t => t[0] === cat || t[2].includes(cat))?.[0] ?? "";
-const catForTopic = (topic: string) => TOPICS.find(t => t[0] === topic)?.[2]?.[0] ?? "";
+const topicForCat = (cat: string) => { const r = resolveLegacyCat(cat); return r.cat !== "all" && r.cat !== "students" ? r.cat : ""; };
 
 export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const el = useRef<HTMLDivElement>(null);
@@ -41,8 +38,15 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   });
   const [topic, setTopic] = useState(() => {
     const sp = new URLSearchParams(window.location.search);
-    const t = sp.get("topic") ?? sp.get("cat") ?? readListMapCtx().cat ?? "";
+    const t = sp.get("cat") ?? sp.get("topic") ?? readListMapCtx().cat ?? "";
     return topicForCat(t);
+  });
+  const [familyOnly, setFamilyOnly] = useState(() => {
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get("tag") === "family") return true;
+    const raw = sp.get("cat") ?? sp.get("topic") ?? "";
+    if (raw && resolveLegacyCat(raw).family) return true;
+    return !!readListMapCtx().family;
   });
   const [view, setView] = useState<[number, number, number, number] | null>(null);
   const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get("q") ?? readListMapCtx().q ?? "");
@@ -56,21 +60,21 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   useEffect(() => { setImgBad(false); }, [pick?.id]);
   // Keep List <-> Map filter context in sync (sessionStorage + URL query) without creating extra history entries.
   useEffect(() => {
-    const cat = catForTopic(topic);
-    writeListMapCtx({ type: type || undefined, cat: cat || undefined, q: q.trim() || undefined });
+    writeListMapCtx({ type: type || undefined, cat: topic || undefined, family: familyOnly || undefined, q: q.trim() || undefined });
     const sp = new URLSearchParams(window.location.search);
     if (type) sp.set("type", type); else sp.delete("type");
-    if (topic) sp.set("topic", topic); else sp.delete("topic");
-    sp.delete("cat");
+    if (topic) sp.set("cat", topic); else sp.delete("cat");
+    sp.delete("topic");
+    if (familyOnly) sp.set("tag", "family"); else sp.delete("tag");
     if (q.trim()) sp.set("q", q.trim()); else sp.delete("q");
     const qs = sp.toString();
     window.history.replaceState(window.history.state, "", qs ? `/map?${qs}` : "/map");
-  }, [type, topic, q]);
+  }, [type, topic, familyOnly, q]);
   const goList = () => {
     const sp = new URLSearchParams();
     if (type) sp.set("type", type);
-    const cat = catForTopic(topic);
-    if (cat) sp.set("cat", cat);
+    if (topic) sp.set("cat", topic);
+    if (familyOnly) sp.set("tag", "family");
     if (q.trim()) sp.set("q", q.trim());
     const qs = sp.toString();
     navigate(qs ? `/radar?${qs}` : "/radar");
@@ -91,9 +95,8 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const itemsRef = useRef<Item[]>([]);
   const shown = useMemo(() => {
     const w = q.toLowerCase().split(/\s+/).filter(Boolean);
-    const cats = TOPICS.find(t => t[0] === topic)?.[2];
-    return [...seen.values()].filter(i => !i.online && (!type || effectiveType(i) === type) && (!cats || cats.includes(i.category)) && w.every(x => `${i.title} ${i.placeName ?? ""} ${i.category}`.toLowerCase().includes(x)));
-  }, [seen, type, topic, q]);
+    return [...seen.values()].filter(i => !i.online && (!type || effectiveType(i) === type) && (!topic || cat6Of(i) === topic) && (!familyOnly || isFamilyItem(i)) && w.every(x => `${i.title} ${i.placeName ?? ""} ${i.category}`.toLowerCase().includes(x)));
+  }, [seen, type, topic, familyOnly, q]);
   itemsRef.current = shown;
   // Map layers: toilets and playgrounds replace the offers while switched on, so the map never gets crowded.
   const [layer, setLayer] = useState<Layer | null>(null);
@@ -163,14 +166,14 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   // Anti-teleport filter: fetch nearby matches for the active filter, but NEVER auto-pan/zoom the map away from where the user is looking.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || (!type && !topic)) { setHint(""); setNearestJump(null); return; }
-    const c = map.getCenter(), cats = TOPICS.find(t => t[0] === topic)?.[2];
+    if (!map || (!type && !topic && !familyOnly)) { setHint(""); setNearestJump(null); return; }
+    const c = map.getCenter();
     let live = true;
     setBusy(true); setHint(""); setNearestJump(null);
-    fetchItems({ lat: String(c.lat), lng: String(c.lng), radius: "60", ...(type ? { type } : {}), ...(cats ? { cats: cats.join(",") } : {}) }).then(got => {
+    fetchItems({ lat: String(c.lat), lng: String(c.lng), radius: "60", ...(type ? { type } : {}), ...(topic ? { cats: topic } : {}) }).then(got => {
       if (!live) return;
       setSeen(prev => { const n = new Map(prev); for (const i of got) n.set(i.id, i); return n; });
-      const near = got.filter(i => !i.online && (!type || effectiveType(i) === type) && (!cats || cats.includes(i.category))).map(i => ({ i, d: milesBetween(geo.loc, i) })).sort((a, b) => a.d - b.d);
+      const near = got.filter(i => !i.online && (!type || effectiveType(i) === type) && (!topic || cat6Of(i) === topic) && (!familyOnly || isFamilyItem(i))).map(i => ({ i, d: milesBetween(geo.loc, i) })).sort((a, b) => a.d - b.d);
       if (!near.length) { setHint("Nothing like this within 60 miles yet"); return; }
       const b = map.getBounds();
       if (near.some(x => b.contains([x.i.lng, x.i.lat]))) return;
@@ -178,7 +181,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       setHint(`None in this area · Nearest is ${Math.round(near[0].d)} mi away`);
     }).catch(() => { if (live) setHint("Could not load, try again"); }).finally(() => { if (live) setBusy(false); });
     return () => { live = false; setBusy(false); };
-  }, [type, topic]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [type, topic, familyOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   // "Picked for you here": the best things inside the part of the map you are looking at, by the same ranking as the Radar (time left, distance, what people voted Hot, what you tend to open).
   const picks = useMemo(() => {
     const nowS = Math.floor(Date.now() / 1000), taste = getTaste(), lift = daypart(nowS).lift;
@@ -305,7 +308,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo.loc.lat, geo.loc.lng]);
 
-  useEffect(() => { drawRef.current(); }, [seen, type, topic, q, pick, layer, spots, need, spot]);
+  useEffect(() => { drawRef.current(); }, [seen, type, topic, familyOnly, q, pick, layer, spots, need, spot]);
 
   // Count strictly matches the pins currently rendered inside map bounds.
   const onScreen = (p: { lat: number; lng: number }) => !!view && p.lat >= view[0] && p.lat <= view[1] && p.lng >= view[2] && p.lng <= view[3];
@@ -332,7 +335,8 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           <button className={"pill interest" + (layer === "foodbanks" ? " on" : "")} aria-pressed={layer === "foodbanks"} onClick={() => openLayer("foodbanks")}>Food banks</button>
           <button className={"pill interest" + (layer === "walks" ? " on" : "")} aria-pressed={layer === "walks"} onClick={() => openLayer("walks")}>Walks</button>
           <button className={"pill interest" + (layer === "dogs" ? " on" : "")} aria-pressed={layer === "dogs"} onClick={() => openLayer("dogs")}>Dogs</button>
-          {TYPES.map(([v, l]) => <button key={v} className={"pill" + (!layer && type === v && !topic ? " on" : "")} onClick={() => { offers(); setType(v); setTopic(""); setPick(null); }}>{l}</button>)}
+          {TYPES.map(([v, l]) => <button key={v} className={"pill" + (!layer && type === v && !topic && !familyOnly ? " on" : "")} onClick={() => { offers(); setType(v); setTopic(""); setFamilyOnly(false); setPick(null); }}>{l}</button>)}
+          <button type="button" className={"pill interest" + (!layer && familyOnly ? " on" : "")} aria-pressed={!layer && familyOnly} onClick={() => { offers(); setFamilyOnly(v => !v); setPick(null); }}>Family</button>
           {TOPICS.map(([v, l]) => <button key={v} className={"pill interest" + (!layer && topic === v ? " on" : "")} onClick={() => { offers(); setTopic(topic === v ? "" : v); setPick(null); }}>{l}</button>)}
         </div>
         {layer === "fuel" && (

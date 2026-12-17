@@ -9,6 +9,7 @@ import { bump as likeCat } from "./smart";
 import { openState } from "./hours";
 import { pinFor, pinSvg } from "./mapPins";
 import { CAT_TONE, colorFor, kindOf, photoAsk, stockFor } from "./topics";
+import { isFamilyItem } from "./categories";
 
 // Card density: "Compact" fits more offers on a phone screen. Kept on this device only.
 const readDense = () => { try { return localStorage.getItem("r4l_dense") === "1"; } catch { return false; } };
@@ -28,12 +29,13 @@ export function artIds(list: Item[]): Set<number> {
   for (const i of list) ok.add(i.id); // also those with their own photo, in case that file no longer loads
   return ok;
 }
-// Where an offer came from, in words anyone understands. Open data and partner feeds are read by machine; the rest a person has looked at.
+// Where an offer came from, in words anyone understands: official feed, checked by us, or posted by the business.
 const PROV: Record<string, [string, LucideIcon, string]> = {
-  openactive: ["Open data", Database, "open"], osm: ["Open data", Database, "open"],
-  ticketmaster: ["Partner feed", Link2, "feed"], awin: ["Partner feed", Link2, "feed"], tickts: ["Partner feed", Link2, "feed"],
+  openactive: ["Official feed", Database, "open"], osm: ["Official feed", Database, "open"],
+  ticketmaster: ["Official feed", Link2, "feed"], awin: ["Official feed", Link2, "feed"], tickts: ["Official feed", Link2, "feed"],
+  community: ["Posted by the business", BadgeCheck, "biz"],
 };
-const provOf = (source: string): [string, LucideIcon, string] => PROV[source] ?? ["Checked by hand", BadgeCheck, "hand"];
+const provOf = (source: string): [string, LucideIcon, string] => PROV[source] ?? ["Checked by us", BadgeCheck, "hand"];
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
 const ICON: Record<string, LucideIcon> = { free: Gift, coupons: Ticket, deals: Tag, clearance: Percent, events: CalendarDays };
 const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
@@ -135,7 +137,8 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
         <span className="ocBody">
           <span className="ocTop">
             <i className="ocKind">{isFreeWithSpend(item) ? "Free with spend" : (LABEL[item.type] ?? item.type)}</i>
-            {(() => { const [t, I, k] = provOf(item.source); return k === "hand" ? <i className="ocSrc s-hand" title={t}><I size={11} aria-hidden="true" />Checked</i> : <i className={"ocSrc s-" + k} title={t}><I size={11} aria-hidden="true" />{t}</i>; })()}
+            {(() => { const [t, I, k] = provOf(item.source); return <i className={"ocSrc s-" + k} title={t}><I size={11} aria-hidden="true" />{t}</i>; })()}
+            {isFamilyItem(item) && <i className="ocWhy">Family</i>}
             {(item.sponsored || item.affiliate) && <i className="ocAd">{item.sponsored ? "Sponsored" : "Ad"}</i>}
             {reason && <i className="ocWhy">{reason}</i>}
             {heatOf(heat) >= 3 && <i className="ocHot"><Flame size={11} aria-hidden="true" />{heatOf(heat)}</i>}
@@ -152,10 +155,12 @@ export function Card({ item, now, saved, reported, active, idx, art: allowArt = 
       {code && <button type="button" className={"fCode" + (copied ? " ok" : "")} onClick={copy} aria-label={`Copy code ${code}`}><span>{code}</span><em>{copied ? "Copied" : "Copy code"}</em></button>}
       <div className="offerBody">
         {open && <>
-        <div className="heatRow" role="group" aria-label="Is this a good offer?">
-          <button type="button" className={"heatBtn hot" + (heat.mine === 1 ? " on" : "")} aria-pressed={heat.mine === 1} onClick={() => rate(1)}><Flame size={15} aria-hidden="true" /> Hot <b>{heat.hot}</b></button>
-          <button type="button" className={"heatBtn cold" + (heat.mine === -1 ? " on" : "")} aria-pressed={heat.mine === -1} onClick={() => rate(-1)}><Snowflake size={15} aria-hidden="true" /> Cold <b>{heat.cold}</b></button>
-        </div>
+        {(heat.hot > 0 || heat.cold > 0) && (
+          <div className="heatRow" role="group" aria-label="Is this a good offer?">
+            <button type="button" className={"heatBtn hot" + (heat.mine === 1 ? " on" : "")} aria-pressed={heat.mine === 1} onClick={() => rate(1)}><Flame size={15} aria-hidden="true" /> Hot <b>{heat.hot}</b></button>
+            <button type="button" className={"heatBtn cold" + (heat.mine === -1 ? " on" : "")} aria-pressed={heat.mine === -1} onClick={() => rate(-1)}><Snowflake size={15} aria-hidden="true" /> Cold <b>{heat.cold}</b></button>
+          </div>
+        )}
         <div className="o3act">
           {!item.online && <a className="o3main" href={`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`} target="_blank" rel="noopener noreferrer"><Navigation size={15} aria-hidden="true" /> Directions</a>}
           {!item.online && site && <a className="o3dir" onClick={() => trackOut(item.source)} href={site} target="_blank" rel={item.sponsored ? "sponsored noopener noreferrer" : "noopener noreferrer nofollow"}><Globe size={15} aria-hidden="true" /> Website</a>}

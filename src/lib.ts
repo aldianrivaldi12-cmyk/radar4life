@@ -212,7 +212,7 @@ export async function fetchOnline(): Promise<Item[]> {
 }
 
 // Shared List <-> Map filter context in sessionStorage so switching between /radar and /map never drops active filters.
-export type ListMapCtx = { type?: string; cat?: string; q?: string };
+export type ListMapCtx = { type?: string; cat?: string; family?: boolean; q?: string };
 const CTX_KEY = "r4l_list_map_ctx";
 export function readListMapCtx(): ListMapCtx {
   try { return JSON.parse(sessionStorage.getItem(CTX_KEY) || "{}") as ListMapCtx; } catch { return {}; }

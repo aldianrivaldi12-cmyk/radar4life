@@ -8,6 +8,7 @@ import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
 import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
+import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
 import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
 import { KIDS_ROUTES, SEO_ROUTES, type SeoItem, seoCity, seoPath, seoTopic, withSeo } from "./seo";
@@ -184,7 +185,8 @@ async function liveItems(env: Env, box?: Box, ids?: number[], online = false, ty
   if (!ids?.length && !online && !box) sql += ` AND i.online=0`;
   // Filter before the limit, so a rare kind far down the list is still found on a wide search.
   if (type) { sql += ` AND i.type=?`; args.push(type); }
-  if (cats.length) { sql += ` AND i.category IN (${cats.map(() => "?").join(",")})`; args.push(...cats); }
+  const dbCats = expandCatsForDb(cats);
+  if (dbCats.length) { sql += ` AND i.category IN (${dbCats.map(() => "?").join(",")})`; args.push(...dbCats); }
   sql += ` ORDER BY i.end_at ASC LIMIT ${online ? 300 : 500}`;
   const rows = (await env.DB.prepare(sql).bind(...args).all<Row>()).results;
   const live = rows.filter(r => r.report_count < AUTO_HIDE_REPORTS);
@@ -263,6 +265,19 @@ const handler = {
     const u = new URL(req.url);
     if (u.pathname.startsWith("/api/")) return withHeaders(await route(req, env, ctx));
     const path = seoPath(u.pathname);
+    // 301 redirect legacy 15-category query URLs to the 6-category taxonomy (+ tag=family) while preserving SEO and other params.
+    if ((req.method === "GET" || req.method === "HEAD") && (path === "/radar" || path === "/online" || path === "/map")) {
+      const rawCat = u.searchParams.get("cat");
+      if (rawCat) {
+        const res = resolveLegacyCat(rawCat);
+        if (res.redirected) {
+          const next = new URL(u.toString());
+          if (res.cat === "all") next.searchParams.delete("cat"); else next.searchParams.set("cat", res.cat);
+          if (res.family) next.searchParams.set("tag", "family");
+          return Response.redirect(next.toString(), 301);
+        }
+      }
+    }
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/box" || path === "/poster" || path === "/box-kit")) return sharePages(path, u, req, env);
     const seo = req.method === "GET" && SEO_ROUTES.includes(path);
     // Kids guide pages are built as /kids/<city>/index.html: serve them without a redirect too.
@@ -541,15 +556,23 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         // Public counts for the Explore page. Same "live" rules as the radar, and a session repeated through the day counts once; cached for a minute so busy days stay cheap.
         const t = now();
         const rows = (await env.DB.prepare(
-          `SELECT category, online, COUNT(DISTINCT title||'|'||place_name||'|'||source) AS n FROM items i WHERE hidden=0 AND end_at>? AND start_at<=? AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id)<? GROUP BY category, online`
-        ).bind(t, t, AUTO_HIDE_REPORTS).all<{ category: string; online: number; n: number }>()).results;
+          `SELECT category, source, type, online, COUNT(DISTINCT title||'|'||place_name||'|'||source) AS n FROM items i WHERE hidden=0 AND end_at>? AND start_at<=? AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id)<? GROUP BY category, source, type, online`
+        ).bind(t, t, AUTO_HIDE_REPORTS).all<{ category: string; source: string; type: string; online: number; n: number }>()).results;
         const byCategory: Record<string, { local: number; online: number }> = {};
+        const byCategory6: Record<string, { local: number; online: number }> = {};
         let total = 0, online = 0;
-        for (const r of rows) { (byCategory[r.category] ??= { local: 0, online: 0 })[r.online ? "online" : "local"] += r.n; total += r.n; if (r.online) online += r.n; }
+        for (const r of rows) {
+          const side = r.online ? "online" : "local";
+          (byCategory[r.category] ??= { local: 0, online: 0 })[side] += r.n;
+          const c6 = cat6Of({ category: r.category, source: r.source, type: r.type, online: r.online });
+          (byCategory6[c6] ??= { local: 0, online: 0 })[side] += r.n;
+          total += r.n;
+          if (r.online) online += r.n;
+        }
         // Proof numbers for the home page: how many separate sources feed the radar, and how fresh the newest check is.
         const meta = await env.DB.prepare("SELECT COUNT(DISTINCT source) AS sources, COUNT(DISTINCT place_name) AS places, MAX(checked_at) AS last FROM items WHERE hidden=0 AND end_at>? AND start_at<=?").bind(t, t).first<{ sources: number; places: number; last: number | null }>();
         const forecourts = await env.DB.prepare("SELECT COUNT(*) AS n FROM fuel_station WHERE closed=0 AND e10 IS NOT NULL").first<{ n: number }>().catch(() => null);
-        return new Response(JSON.stringify({ total, online, local: total - online, byCategory, sources: meta?.sources ?? 0, places: meta?.places ?? 0, lastChecked: meta?.last ?? null, forecourts: forecourts?.n ?? 0 }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=60" } });
+        return new Response(JSON.stringify({ total, online, local: total - online, byCategory, byCategory6, sources: meta?.sources ?? 0, places: meta?.places ?? 0, lastChecked: meta?.last ?? null, forecourts: forecourts?.n ?? 0 }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=60" } });
       }
       if (p === "/api/items" && req.method === "GET") {
         const lat = parseFloat(url.searchParams.get("lat") ?? ""), lng = parseFloat(url.searchParams.get("lng") ?? "");

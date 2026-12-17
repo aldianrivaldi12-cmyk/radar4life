@@ -17,17 +17,23 @@ export const TOPICS = [
 
 // Each category borrows one of the topic colours so offers on the radar match the Explore tiles.
 export const CAT_TONE: Record<string, string> = {
-  family: "sun", community: "violet", freebies: "rose", supermarket: "amber", food: "amber", fuel: "coral", bills: "sky", tech: "sky",
-  travel: "mint", fashion: "sand", shopping: "sand", home: "sand", tickets: "teal", services: "teal", entertainment: "lilac", beauty: "rose",
+  places: "lilac", sessions: "violet", food: "amber", shops: "sand", tickets: "teal", money: "sky",
+  family: "sun", community: "violet", freebies: "rose", supermarket: "amber", fuel: "coral", bills: "sky", tech: "sky",
+  travel: "mint", fashion: "sand", shopping: "sand", home: "sand", services: "teal", entertainment: "lilac", beauty: "rose",
 };
 
 // Photos from Unsplash for four tiles (free licence, credited on the Explore page).
 const U = (id: string) => `/photos/${id}.jpg`;
 export const PHOTOS: Record<string, string> = {
+  places: U("1758592376385-d5296e694beb"),
+  sessions: U("1552912470-ee2e96439539"),
+  food: U("1583258292688-d0213dc5a3a8"),
+  shops: U("1441984904996-e0b6ba687e04"),
+  tickets: U("1470229722913-7c0e2dbbafd3"),
+  money: U("1624258391922-0b3056c471e7"),
   family: U("1759678595341-fb3d4412c55b"),
   community: U("1552912470-ee2e96439539"),
   travel: U("1635388244110-d43e1c8ff208"),
-  tickets: U("1470229722913-7c0e2dbbafd3"),
   supermarket: U("1583258292688-d0213dc5a3a8"),
   fuel: U("1695561324569-5e47c76dc0a3"),
   bills: U("1624258391922-0b3056c471e7"),
@@ -39,6 +45,7 @@ export const PHOTOS: Record<string, string> = {
 
 // One colour per category on the cards: [soft background, text, accent]. Chosen apart from each other so a list can be read by colour.
 export const CAT_COLOR: Record<string, [string, string, string]> = {
+  places: ["#ede0fb", "#55269a", "#a855f7"], sessions: ["#e3dcff", "#4326a0", "#7c3aed"], shops: ["#e7e5ff", "#3b2fa0", "#6366f1"], money: ["#d9e8ff", "#1b3f7a", "#2563eb"],
   food: ["#fff1d6", "#8a4b00", "#f5a524"], supermarket: ["#ffe3d1", "#8f3a0a", "#f97316"], shopping: ["#e7e5ff", "#3b2fa0", "#6366f1"],
   fashion: ["#fde0ef", "#8f1456", "#ec4899"], beauty: ["#fbe3f6", "#7a1a73", "#d946ef"], home: ["#efe6d8", "#5c4320", "#a8844f"],
   tech: ["#dbeafe", "#1e4a99", "#3b82f6"], travel: ["#d6f5ef", "#0b5d4d", "#14b8a6"], entertainment: ["#ede0fb", "#55269a", "#a855f7"],

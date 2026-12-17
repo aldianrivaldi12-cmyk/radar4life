@@ -609,6 +609,7 @@ export function GamePage({ geo }: { geo: Geo }) {
 
       {phase === "count" && (
         <div className="gmCountWrap">
+          <div className="gmPlayBar"><button type="button" className="gmExitBtn" onClick={() => setPhase("ready")}>Close</button></div>
           {mode === "level" && <div className="gmGoal"><b>LEVEL {level}</b><em>{titleOf(level)}</em><span>{g.current.boss ? "BOSS · catch the golden dot" : `Catch ${g.current.need} of ${g.current.blips.length}`}</span><small>{lvlCfg(level).rules}</small></div>}
           <div className="gmCount" key={cd} aria-live="assertive">{cd}</div>
         </div>
@@ -616,6 +617,9 @@ export function GamePage({ geo }: { geo: Geo }) {
 
       {phase === "play" && (
         <section className="gmPlay">
+          <div className="gmPlayBar">
+            <button type="button" className="gmExitBtn" onClick={() => setPhase("ready")}>Exit game</button>
+          </div>
           <div className="gmTime" aria-hidden="true"><i style={{ width: Math.min(100, (left / ROUND) * 100) + "%" }} className={left <= 10 ? "low" : ""} /></div>
           {mode === "level" && <div className="gmLvl">LEVEL {level} · {titleOf(level)} · catch {g.current.need}{g.current.boss ? " + golden dot" : ""}</div>}
           <div className="gmHud"><span className="gmSc" key={score}><small>SCORE</small><b>{score}</b></span><span className={"gmCombo c" + combo} key={"c" + combo}>COMBO x{combo}</span><span className="gmTm"><small>TIME</small><b>{left}</b></span></div>

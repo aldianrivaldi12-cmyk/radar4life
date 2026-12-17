@@ -7,6 +7,7 @@ import { CAT6_LIST, type Cat6 } from "./categories";
 import { cleanTitle, daypart, getTaste, groupRepeats, score, spread } from "./smart";
 import { useOffers } from "./Pages";
 import { type Item, type useLocation, DEFAULT_LOC, effectiveType, isPastDated, leftOf, navigate, report, useNow, useRadius, useReported, useSaved } from "./lib";
+import { openState } from "./hours";
 
 type Geo = ReturnType<typeof useLocation>;
 type Stats = {
@@ -68,11 +69,11 @@ export function HomePage({ geo }: { geo: Geo }) {
   }, []);
   const ago = stats?.lastChecked ? Math.max(1, Math.round((now - stats.lastChecked) / 60)) : null;
 
-  // "One free thing today": strict £0 free, not past-dated, near the user.
+  // "One free thing today": strict £0 free, not past-dated, never a closed venue, near the user.
   const [freeK, setFreeK] = useState(0);
   const freePicks = useMemo(() => {
     const taste = getTaste(), lift = daypart(now).lift, seen = new Set<string>();
-    const free = local.filter(i => effectiveType(i) === "free" && !isPastDated(i, now) && i.endAt - now > 7200 && !SHELF.test(`${i.title} ${i.placeName}`));
+    const free = local.filter(i => effectiveType(i) === "free" && !isPastDated(i, now) && i.endAt - now > 7200 && openState(i.hours, now)?.open !== false && !SHELF.test(`${i.title} ${i.placeName}`));
     const near = free.filter(i => (i.distanceMiles ?? 99) <= 8);
     const pool = near.length ? near : free.filter(i => (i.distanceMiles ?? 99) <= 25);
     return pool.map(i => ({ i, s: score(i, now, taste, lift) })).sort((a, b) => b.s - a.s).map(x => x.i)

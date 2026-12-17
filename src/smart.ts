@@ -3,7 +3,7 @@
 // - why(): a short reason shown on the top picks
 // - parseQuery(): plain-English search ("free for kids this weekend", "coffee under £3")
 // - taste: categories you open and save, kept in localStorage on this phone only
-import { type Item, isFreeWithSpend, officialEnd } from "./lib";
+import { type Item, isFreeWithSpend, isOpenNow, officialEnd } from "./lib";
 import { openState } from "./hours";
 
 const TASTE_KEY = "r4l_taste";
@@ -69,7 +69,7 @@ const TYPE_WORDS: [RegExp, string, string][] = [
 ];
 const CAT_WORDS: [RegExp, string, string][] = [
   [/\b(kids?|child(ren)?|famil(y|ies)|baby|babies|toddlers?)\b/g, "family", "Family"],
-  [/\b(food|eat|eating|coffee|breakfast|lunch|dinner|caf[eé]s?|restaurants?|pizza|meals?)\b/g, "food", "Food"],
+  [/\b(food|eat|eating|restaurants?|meals?)\b/g, "food", "Food"],
   [/\b(supermarkets?|groceries|grocery)\b/g, "supermarket", "Supermarket"],
   [/\b(cinema|films?|movies?|comedy|music|gigs?|museums?|galler(y|ies)|art|shows?)\b/g, "entertainment", "Culture"],
   [/\b(markets?|community|librar(y|ies)|festivals?|volunteer(ing)?)\b/g, "community", "Community"],
@@ -116,7 +116,7 @@ export function matches(i: Item, p: Parsed, now: number, kindText: string): bool
     const [a, b] = windowFor(p.when, now), span = i.endAt - i.startAt, short = p.when === "weekend" ? 3 * 86400 : 12 * 3600;
     if (!((i.startAt >= a && i.startAt < b) || (span <= short && i.startAt < b && i.endAt > a))) return false;
   }
-  if (p.openNow && openState(i.hours, now)?.open !== true) return false;
+  if (p.openNow && !isOpenNow(i, now)) return false;
   return p.words.every(w => text.includes(w));
 }
 

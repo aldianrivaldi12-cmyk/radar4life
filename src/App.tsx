@@ -55,24 +55,106 @@ export default function App() {
   const spot = city ?? kidCity;
   // "Use my location" on a city page of the Kids guide leaves the city, so the phone's own place is shown.
   const geo = spot ? { ...real, loc: { lat: spot.lat, lng: spot.lng, label: spot.name }, shareGps: () => { real.shareGps(); if (kidCity) navigate("/kids"); } } : real;
-  useEffect(() => { if (city) document.title = ct ? `${TOPIC_TEXT[ct.topic].h1(city.name)} | Radar4Life` : `Free and cheap things in ${city.name} today | Radar4Life`; }, [city, ct]);
+  useEffect(() => {
+    const TITLES: Record<string, string> = {
+      "/": "Radar4Life — Free and cheap, checked today",
+      "/radar": "Live Radar near you | Radar4Life",
+      "/map": "Map of free and cheap offers | Radar4Life",
+      "/online": "Online offers & codes | Radar4Life",
+      "/explore": "Explore 6 categories | Radar4Life",
+      "/savings": "Savings Finder & Money help | Radar4Life",
+      "/money": "Money help | Radar4Life",
+      "/game": "Radar Catch | Radar4Life",
+      "/fuel": "Cheapest fuel near you | Radar4Life",
+      "/kids": "Kids eat free & cheap | Radar4Life",
+      "/saved": "Saved offers | Radar4Life",
+      "/post": "Post a business offer | Radar4Life",
+      "/moderation": "Business moderation | Radar4Life",
+      "/alerts": "Alerts | Radar4Life",
+      "/about": "About | Radar4Life",
+      "/best": "Best near you this week | Radar4Life",
+      "/free-help": "Free official help | Radar4Life",
+      "/social-tariffs": "Social tariffs | Radar4Life",
+      "/january": "January Shield | Radar4Life",
+      "/free-day": "Your £0 day | Radar4Life",
+      "/learn": "Learn and borrow | Radar4Life",
+      "/ideas": "Ideas | Radar4Life",
+      "/venues": "For venues | Radar4Life",
+      "/submit": "Add an offer | Radar4Life",
+      "/privacy": "Privacy | Radar4Life",
+      "/terms": "Terms | Radar4Life",
+      "/contact": "Contact | Radar4Life",
+      "/how-we-are-paid": "How we are paid | Radar4Life",
+      "/newsletter": "Weekly email | Radar4Life",
+      "/insights": "Insights | Radar4Life",
+      "/me": "Account | Radar4Life",
+      "/admin": "Admin | Radar4Life",
+    };
+    if (city) document.title = ct ? `${TOPIC_TEXT[ct.topic].h1(city.name)} | Radar4Life` : `Free and cheap things in ${city.name} today | Radar4Life`;
+    else if (kids) document.title = kidCity ? `Kids eat free in ${kidCity.name} | Radar4Life` : TITLES["/kids"];
+    else document.title = TITLES[path] ?? "Page not found | Radar4Life";
+  }, [city, ct, kids, kidCity, path]);
   useEffect(() => { trackView(path); }, [path]);
   useEffect(() => { const on = () => { setPath(clean(window.location.pathname)); redraw(n => n + 1); }; window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
   const go = (p: string) => {
-    if (p === "/radar") {
-      writeListMapCtx({});
-      window.dispatchEvent(new Event("r4l-radar-reset"));
-    }
+    writeListMapCtx({});
+    if (p === "/radar") window.dispatchEvent(new Event("r4l-radar-reset"));
     navigate(p);
+  };
+  const isTabOn = (p: string) => {
+    if (p === "/radar") return path === "/radar" || city !== null;
+    if (p === "/savings") return path === "/savings" || path === "/money";
+    return path === p;
   };
   const showHomeBtn = path !== "/";
   return (
     <div className="wrap">
       <a className="skip" href="#main">Skip to content</a>
-      <div className="brand">{showHomeBtn && <button type="button" className="homeExitBtn" aria-label="Back to Home" onClick={() => go("/")}><ChevronLeft size={18} aria-hidden="true" /><span>Home</span></button>}<button type="button" className="brandHome" onClick={() => go("/")} aria-label="Radar4Life home"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></button><nav className="brandTopNav" aria-label="Primary">{TABS.map(([p, , label]) => <button key={p} type="button" className={path === p ? "on" : ""} onClick={() => go(p)}>{label}</button>)}</nav><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
+      <div className="brand">{showHomeBtn && <button type="button" className="homeExitBtn" aria-label="Back to Home" onClick={() => go("/")}><ChevronLeft size={18} aria-hidden="true" /><span>Home</span></button>}<button type="button" className="brandHome" onClick={() => go("/")} aria-label="Radar4Life home"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></button><nav className="brandTopNav" aria-label="Primary">{TABS.map(([p, , label]) => <button key={p} type="button" className={isTabOn(p) ? "on" : ""} onClick={() => go(p)}>{label}</button>)}</nav><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
-      {path === "/" ? <HomePage geo={geo} />  : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} /> : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/savings" ? <SaverPage /> : path === "/game" ? <GamePage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/social-tariffs" ? <TariffsPage /> : path === "/january" ? <JanuaryPage /> : path === "/free-day" ? <FreeDayPage geo={geo} /> : path === "/explore" ? <ExplorePage /> : path === "/learn" ? <LearnPage /> : path === "/money" ? <MoneyPage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/ideas" ? <IdeasPage /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/post" ? <BusinessPostPage /> : path === "/moderation" ? <ModerationQueuePage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
+      {path === "/" ? <HomePage geo={geo} />
+        : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} />
+        : path === "/fuel" ? <FuelPage geo={geo} />
+        : path === "/savings" ? <SaverPage />
+        : path === "/game" ? <GamePage geo={geo} />
+        : path === "/free-help" ? <RightsPage />
+        : path === "/social-tariffs" ? <TariffsPage />
+        : path === "/january" ? <JanuaryPage />
+        : path === "/free-day" ? <FreeDayPage geo={geo} />
+        : path === "/explore" ? <ExplorePage />
+        : path === "/learn" ? <LearnPage />
+        : path === "/money" ? <MoneyPage />
+        : path === "/best" ? <BestPage geo={geo} />
+        : path === "/ideas" ? <IdeasPage />
+        : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense>
+        : path === "/online" ? <OnlinePage />
+        : path === "/saved" ? <SavedPage geo={geo} />
+        : path === "/alerts" ? <AlertsPage geo={geo} />
+        : path === "/me" ? <AccountPage />
+        : path === "/admin" ? <AdminPage />
+        : path === "/post" ? <BusinessPostPage />
+        : path === "/moderation" ? <ModerationQueuePage />
+        : path === "/submit" ? <SubmitPage />
+        : path === "/privacy" ? <PrivacyPage />
+        : path === "/terms" ? <TermsPage />
+        : path === "/venues" ? <VenuesPage />
+        : path === "/about" ? <AboutPage />
+        : path === "/contact" ? <ContactPage />
+        : path === "/how-we-are-paid" ? <HowPaidPage />
+        : path === "/newsletter" ? <NewsletterPage />
+        : path === "/insights" ? <InsightsPage />
+        : (path === "/radar" || city !== null) ? <RadarPage geo={geo} />
+        : (
+          <section className="panel empty" aria-labelledby="nfTitle" style={{ margin: "24px 0" }}>
+            <h2 id="nfTitle">Page not found</h2>
+            <p className="sub">We could not find <code>{path}</code>. Head back to Home or open the live Radar.</p>
+            <div className="row">
+              <button type="button" className="save" onClick={() => go("/")}>Go to Home</button>
+              <button type="button" className="pill" onClick={() => go("/radar")}>Open Radar</button>
+            </div>
+          </section>
+        )}
       </main>
       <NextDoors path={path} />
       {path !== "/" && <Onboarding />}
@@ -116,7 +198,7 @@ export default function App() {
       <p className="credit">Free and cheap session data: <a href="https://openactive.opensessions.io/" target="_blank" rel="noopener noreferrer">Open Sessions</a> (London Sport), <a href="https://www.goodgym.org/api/openactive/" target="_blank" rel="noopener noreferrer">GoodGym</a>, <a href="https://data.everyoneactive.com/OpenActive/" target="_blank" rel="noopener noreferrer">Everyone Active</a>, <a href="https://placesleisure.gs-signature.cloud/OpenActive/" target="_blank" rel="noopener noreferrer">Places Leisure</a>, <a href="https://better-admin.org.uk/api/openactive/better" target="_blank" rel="noopener noreferrer">Better</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Free places: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL). Public toilets: <a href="https://www.toiletmap.org.uk" target="_blank" rel="noopener noreferrer">Toilet Map</a> (CC BY 4.0). Food banks: <a href="https://www.givefood.org.uk" target="_blank" rel="noopener noreferrer">Give Food</a> (CC BY 4.0). Hero photo: <a href="https://unsplash.com/@tanyabarrow" target="_blank" rel="noopener noreferrer">@tanyabarrow</a> on <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></p>
       <nav className="nav" aria-label="Main">
         {TABS.map(([p, Icon, label]) => (
-          <button key={p} className={"navbtn" + (path === p ? " on" : "")} aria-label={label} aria-current={path === p ? "page" : undefined} onClick={() => go(p)}><Icon size={20} aria-hidden="true" /><span>{label}</span></button>
+          <button key={p} className={"navbtn" + (isTabOn(p) ? " on" : "")} aria-label={label} aria-current={isTabOn(p) ? "page" : undefined} onClick={() => go(p)}><Icon size={20} aria-hidden="true" /><span>{label}</span></button>
         ))}
       </nav>
     </div>

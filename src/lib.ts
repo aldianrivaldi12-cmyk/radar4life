@@ -1,6 +1,7 @@
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useState } from "react";
 import { pushSaved } from "./account";
+import { openState } from "./hours";
 
 export type Item = {
   id: number; type: string; category: string; title: string; placeName: string; postcode: string;
@@ -135,6 +136,12 @@ export const isPastDated = (i: { type: string; source: string; startAt: number; 
   if (i.type === "events" && i.startAt < startOfToday(now)) return true;
   return false;
 };
+// Honest "Open now": uses OSM opening_hours when present; otherwise treats currently-active timed offers/sessions as open now.
+export const isOpenNow = (i: { source: string; hours?: string | null; startAt: number; endAt: number }, now: number) => {
+  const st = openState(i.hours, now);
+  if (st !== null) return st.open === true;
+  return !isStanding(i) && i.startAt <= now && i.endAt > now;
+};
 export const formatLeft = (end: number, now: number) => {
   const s = end - now; if (s <= 0) return "Ended";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
@@ -221,10 +228,14 @@ export async function fetchOnline(): Promise<Item[]> {
   return (await r.json()).items;
 }
 
-// Shared List <-> Map filter context in sessionStorage so switching between /radar and /map never drops active filters.
+// Shared List <-> Map filter context: ONLY restored when explicitly hopping between List and Map (?from=list|map), never on fresh landing or bottom nav.
 export type ListMapCtx = { type?: string; cat?: string; family?: boolean; pureFree?: boolean; endsToday?: boolean; openNow?: boolean; q?: string };
 const CTX_KEY = "r4l_list_map_ctx";
-export function readListMapCtx(): ListMapCtx {
+export function readListMapCtx(explicitOnly = true): ListMapCtx {
+  if (explicitOnly && typeof window !== "undefined") {
+    const f = new URLSearchParams(window.location.search).get("from");
+    if (f !== "map" && f !== "list") return {};
+  }
   try { return JSON.parse(sessionStorage.getItem(CTX_KEY) || "{}") as ListMapCtx; } catch { return {}; }
 }
 export function writeListMapCtx(ctx: ListMapCtx) {

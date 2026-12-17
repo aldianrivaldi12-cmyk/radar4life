@@ -3,7 +3,7 @@ import "./freeday.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { effectiveType, endsToday, fetchItems, heatOf, isFreeWithSpend, leftOf, navigate, readListMapCtx, useLocation, useNow, useSaved, writeListMapCtx, type Item } from "./lib";
+import { effectiveType, endsToday, fetchItems, heatOf, isFreeWithSpend, isOpenNow, leftOf, navigate, readListMapCtx, useLocation, useNow, useSaved, writeListMapCtx, type Item } from "./lib";
 import { openState as itemOpenState } from "./hours";
 import { daypart, getTaste, score, why } from "./smart";
 import { ACCESSIBLE, BABY, BALL, BIT_ICON, FREE, GYM, LAYER_COLOR, PLAY, SWIM, fuelAt, sportIn, when, facts, milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, foodbanksIn, outdoorsAt, type Layer, type Spot } from "./mapLayers";
@@ -114,6 +114,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     if (endsTodayOnly) sp.set("endsToday", "1");
     if (openNowOnly) sp.set("open", "1");
     if (q.trim()) sp.set("q", q.trim());
+    if ([...sp.keys()].length > 0) sp.set("from", "map");
     const qs = sp.toString();
     navigate(qs ? `/radar?${qs}` : "/radar");
   };
@@ -139,7 +140,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       && (!topic || cat6Of(i) === topic)
       && (!familyOnly || isFamilyItem(i))
       && (!endsTodayOnly || endsToday(i, now))
-      && (!openNowOnly || itemOpenState(i.hours, now)?.open === true)
+      && (!openNowOnly || isOpenNow(i, now))
       && w.every(x => `${i.title} ${i.placeName ?? ""} ${i.category}`.toLowerCase().includes(x))
     );
   }, [seen, type, topic, familyOnly, endsTodayOnly, openNowOnly, q, now]);
@@ -411,11 +412,14 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           <button className={"pill interest" + (layer === "foodbanks" ? " on" : "")} aria-pressed={layer === "foodbanks"} onClick={() => openLayer("foodbanks")}>Food banks</button>
           <button className={"pill interest" + (layer === "walks" ? " on" : "")} aria-pressed={layer === "walks"} onClick={() => openLayer("walks")}>Walks</button>
           <button className={"pill interest" + (layer === "dogs" ? " on" : "")} aria-pressed={layer === "dogs"} onClick={() => openLayer("dogs")}>Dogs</button>
-          {TYPES.map(([v, l]) => <button key={v} className={"pill" + (!layer && type === v && !topic && !familyOnly && !endsTodayOnly && !openNowOnly ? " on" : "") + (v === "free" ? " pureFreeChip" : "")} onClick={() => { offers(); setType(v); if (!v) { setTopic(""); setFamilyOnly(false); setEndsTodayOnly(false); setOpenNowOnly(false); } setPick(null); }}>{l}</button>)}
+          {TYPES.map(([v, l]) => {
+            const on = !layer && type === v && (v !== "" || (!topic && !familyOnly && !endsTodayOnly && !openNowOnly));
+            return <button key={v} type="button" className={"pill" + (on ? " on" : "") + (v === "free" ? " pureFreeChip" : "")} aria-pressed={on} onClick={() => { offers(); setType(v); if (!v) { setTopic(""); setFamilyOnly(false); setEndsTodayOnly(false); setOpenNowOnly(false); } setPick(null); }}>{l}</button>;
+          })}
           <button type="button" className={"pill interest" + (!layer && endsTodayOnly ? " on" : "")} aria-pressed={!layer && endsTodayOnly} onClick={() => { offers(); setEndsTodayOnly(v => !v); setPick(null); }}>Ends today</button>
           <button type="button" className={"pill interest" + (!layer && openNowOnly ? " on" : "")} aria-pressed={!layer && openNowOnly} onClick={() => { offers(); setOpenNowOnly(v => !v); setPick(null); }}>Open now</button>
           <button type="button" className={"pill interest" + (!layer && familyOnly ? " on" : "")} aria-pressed={!layer && familyOnly} onClick={() => { offers(); setFamilyOnly(v => !v); setPick(null); }}>Family</button>
-          {TOPICS.map(([v, l]) => <button key={v} className={"pill interest" + (!layer && topic === v ? " on" : "")} onClick={() => { offers(); setTopic(topic === v ? "" : v); setPick(null); }}>{l}</button>)}
+          {TOPICS.map(([v, l]) => <button key={v} type="button" className={"pill interest" + (!layer && topic === v ? " on" : "")} aria-pressed={!layer && topic === v} onClick={() => { offers(); setTopic(topic === v ? "" : v); setPick(null); }}>{l}</button>)}
         </div>
         {layer === "fuel" && (
           <div className="exChips" role="group" aria-label="Fuel type">
@@ -437,7 +441,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         {layer && !hint && <p className="exNote">{note || (layer === "walks" || layer === "dogs" ? "From OpenStreetMap. Check access and rules on site" : layer === "fuel" ? "Green is the cheapest on screen. UK Fuel Finder" : layer === "sport" ? "OpenActive, CC BY 4.0. Check times before you go" : layer === "toilets" ? <>Data: <a href="https://www.toiletmap.org.uk/dataset" target="_blank" rel="noopener noreferrer">Toilet Map</a>, CC BY 4.0</> : layer === "foodbanks" ? <>Many need a referral, check first. Data: <a href="https://www.givefood.org.uk" target="_blank" rel="noopener noreferrer">Give Food</a>, CC BY 4.0</> : "© OpenStreetMap contributors")}</p>}
       </div>
       <div className="exCountRow">
-        <span className="exCount" aria-live="polite">{busy || fetching || onMapCount === null ? "Loading…" : `${count} on map`}</span>
+        <span className="exCount" aria-live="polite">{busy || fetching || onMapCount === null ? "Loading…" : `${count} in view`}</span>
         {!layer && <button type="button" className={"exLegBtn" + (legend ? " on" : "")} aria-expanded={legend} onClick={() => setLegend(v => !v)}>Legend</button>}
       </div>
       {legend && !layer && (

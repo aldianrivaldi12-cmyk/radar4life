@@ -235,7 +235,7 @@ async function publishSubmission(env: Env, sub: Row, withLogo = true) {
 
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
-  lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, officialEndAt: r.official_end_at ?? null, recheckAt: r.recheck_at ?? null, valueLabel: r.value_label, savingPence: r.saving_pence,
+  lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, officialEndAt: r.official_end_at ?? null, valueLabel: r.value_label, savingPence: r.saving_pence,
   source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: r.image_page ?? null, hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
   online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, hot: r.hot ?? 0, cold: r.cold ?? 0, confirmed: r.confirmed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
@@ -282,8 +282,8 @@ const handler = {
     }
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/box" || path === "/poster" || path === "/box-kit")) return sharePages(path, u, req, env);
     const seo = req.method === "GET" && SEO_ROUTES.includes(path);
-    // Kids guide pages are built as /kids/<city>/index.html: serve them without a redirect too.
-    if (req.method === "GET" && KIDS_ROUTES.includes(path)) return env.ASSETS.fetch(new Request(new URL(path + "/", u), req));
+    // Kids guide pages and /online are built as <path>/index.html: serve them cleanly without a 307 trailing-slash hop.
+    if (req.method === "GET" && (KIDS_ROUTES.includes(path) || path === "/online")) return env.ASSETS.fetch(new Request(new URL(path + "/", u), req));
     // City pages live at /city/index.html; asking for the trailing-slash path avoids a redirect, so /city stays the one address.
     const res = await env.ASSETS.fetch(seo && path !== "/" ? new Request(new URL(path + "/", u), req) : req);
     if (!seo || res.status !== 200) return res;

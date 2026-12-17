@@ -116,8 +116,8 @@ export function SaverPage() {
             <small>Counted from official fixed amounts</small>
             <b>{t.sure > 0 ? `About ${gbp(shown)}` : "Money-saving help for you"}</b>
             <span>{t.sure > 0 ? "you may be owed this winter, before the other help below." : "Amounts below come from each official page."}{t.upTo > 0 && ` Plus up to ${gbp(t.upTo)} a year per child on childcare.`}</span>
-            <div className="svTrack" aria-hidden="true"><i style={{ width: (m.length > 1 ? Math.round((doneN / (m.length - 1)) * 100) : 0) + "%" }} /></div>
-            <span className="svTick">{doneN === 0 ? `${m.length - 1} things to check. Tick each one as you claim it.` : `${doneN} of ${m.length - 1} done${claimed > 0 ? ` · ${gbp(claimed)} claimed` : ""}`}</span>
+            <div className="svTrack" aria-hidden="true"><i style={{ width: (m.length > 0 ? Math.round((doneN / m.length) * 100) : 0) + "%" }} /></div>
+            <span className="svTick">{doneN === 0 ? `${m.length} things to check. Tick each one as you claim it.` : `${doneN} of ${m.length} done${claimed > 0 ? ` · ${gbp(claimed)} claimed` : ""}`}</span>
           </section>
           {hints.length > 0 && <aside className="svHints"><b><Sparkles size={14} aria-hidden="true" /> Not sure? A few taps could reveal more</b>{hints.map(h => <span key={h.q}>Answer <em>{h.q}</em> to check up to {h.n} more.</span>)}</aside>}
           {likely.length > 0 && <><h3 className="svH">Likely for you<small>{likely.length}</small></h3>{likely.map((x, i) => <Card key={x.id} m={x} n={i} top={x.id === topId} done={done.includes(x.id)} toggle={() => toggle(x.id)} />)}</>}

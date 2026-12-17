@@ -226,9 +226,28 @@ export function BusinessPostPage() {
 
           {err && <p className="err" role="alert">{err}</p>}
 
-          <button type="submit" className="bpSubmit" disabled={busy || !eligibility.ok || daySpan < 0 || daySpan > 30}>
-            {busy ? "Submitting…" : "Submit for moderation"}
-          </button>
+          {(() => {
+            const missing: string[] = [];
+            if (businessName.trim().length < 2) missing.push("business name");
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) missing.push("valid email");
+            if (title.trim().length < 5) missing.push("title (5+ chars)");
+            if (priceType === "discount" && (!originalPricePounds || Number(originalPricePounds) <= Number(pricePounds || 0))) missing.push("original price higher than offer price");
+            if (conditions.trim().length < 10) missing.push("conditions (10+ chars)");
+            if (daySpan < 0 || daySpan > 30) missing.push("valid dates (max 30 days)");
+            if (!isOnline && !postcode.trim()) missing.push("UK postcode");
+            if (!/^https:\/\/.+\..+/.test(url.trim())) missing.push("https:// website link");
+            const canSubmit = !busy && eligibility.ok && missing.length === 0;
+            return (
+              <>
+                {!canSubmit && !busy && (
+                  <small className="bpHint">To enable submit, complete: {missing.length ? missing.join(", ") : "fix eligibility warning above"}.</small>
+                )}
+                <button type="submit" className="bpSubmit" disabled={!canSubmit}>
+                  {busy ? "Submitting…" : "Submit for moderation"}
+                </button>
+              </>
+            );
+          })()}
 
           <ol className="bpSteps">
             <li><b>Automatic checks</b> — £0 strict Free gate, 30-day cap, link &amp; blocklist rules.</li>
@@ -276,6 +295,7 @@ const fmtD = (sec: number) => new Date(sec * 1000).toLocaleDateString("en-GB", {
 
 export function ModerationQueuePage() {
   const [token, setToken] = useState(() => { try { return sessionStorage.getItem("r4l_admin") || ""; } catch { return ""; } });
+  const [authed, setAuthed] = useState(false);
   const [status, setStatus] = useState("pending");
   const [posts, setPosts] = useState<ModPost[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -292,19 +312,20 @@ export function ModerationQueuePage() {
   const headers = (): Record<string, string> => ({ "content-type": "application/json", authorization: `Bearer ${token}` });
 
   const load = async (st = status) => {
-    if (!token) return;
+    if (!token.trim()) return;
     setErr("");
     try {
       const r = await fetch(`/api/admin/business-posts?status=${encodeURIComponent(st)}`, { headers: { authorization: `Bearer ${token}` } });
       const d = (await r.json()) as { posts?: ModPost[]; counts?: Record<string, number>; blocklist?: BlockEntry[]; error?: string };
-      if (!r.ok) throw new Error(d.error || "Not authorised");
+      if (!r.ok) { setAuthed(false); throw new Error(d.error || "Not authorised"); }
+      setAuthed(true);
       setPosts(d.posts ?? []);
       setCounts(d.counts ?? {});
       setBlocklist(d.blocklist ?? []);
     } catch (e) { setErr(e instanceof Error ? e.message : "Could not load queue"); }
   };
 
-  useEffect(() => { if (token) void load(status); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (authed && token.trim()) void load(status); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveToken = (v: string) => {
     setToken(v);
@@ -355,84 +376,92 @@ export function ModerationQueuePage() {
         <p className="mExpSub">Aldian + Claude review queue. No auto-publish. Only human-verified posts show a Checked date.</p>
       </section>
 
-      <div className="modBar">
-        <input type="password" aria-label="Admin token" placeholder="Admin token" value={token} onChange={e => saveToken(e.target.value)} />
+      <form className="modBar" onSubmit={e => { e.preventDefault(); void load(status); }}>
+        <input type="password" autoComplete="current-password" aria-label="Admin token" placeholder="Enter admin token" value={token} onChange={e => saveToken(e.target.value)} />
         <select aria-label="Reviewer" value={reviewer} onChange={e => setReviewer(e.target.value as "Aldian" | "Claude")}>
           <option value="Aldian">Aldian</option>
           <option value="Claude">Claude</option>
         </select>
-        <button type="button" className="mGoBtn" onClick={() => load(status)}>Load</button>
-      </div>
-
-      <div className="bpSeg" role="tablist" aria-label="Queue status">
-        {(["pending", "approved", "rejected", "hidden", "all"] as const).map(st => (
-          <button key={st} type="button" className={status === st ? "on" : ""} onClick={() => setStatus(st)}>
-            {st[0].toUpperCase() + st.slice(1)}{counts[st] ? ` (${counts[st]})` : ""}
-          </button>
-        ))}
-      </div>
+        <button type="submit" className="mGoBtn" disabled={!token.trim()}>Sign in</button>
+      </form>
 
       {err && <p className="err" role="alert">{err}</p>}
       {msg && <p className="bpHint">{msg}</p>}
 
-      <div className="modList">
-        {posts.length === 0 && <p className="mNote">No {status} business posts{token ? " right now." : ". Enter admin token and tap Load."}</p>}
-        {posts.map(p => {
-          let flags: string[] = [];
-          try { flags = JSON.parse(p.risk_flags || "[]") as string[]; } catch { flags = []; }
-          return (
-            <article key={p.id} className="modCard">
-              <div className="modHead">
-                <b>#{p.id} · {p.business_name}</b>
-                <span className={"modBadge " + p.status}>{p.status}</span>
-              </div>
-              <h3>{p.title}</h3>
-              <p className="modMeta">
-                <b>{p.value_label}</b> ({p.effective_type}) · {p.category}{p.family_tag ? " · Family" : ""} · {p.is_online ? "Online" : p.postcode}
-              </p>
-              <p className="modCond">{p.conditions}</p>
-              <p className="modMeta">Dates: {fmtD(p.start_at)} – {fmtD(p.end_at)} · Email: {p.email}</p>
-              <p className="modMeta">Link: <a href={p.url} target="_blank" rel="noopener noreferrer">{p.url}</a></p>
-              {(p.risk_score > 0 || flags.length > 0) && (
-                <p className="modRisk">Risk {p.risk_score}: {flags.join(", ")}</p>
-              )}
-              {p.reject_reason && <p className="modRisk">Rejected: {p.reject_reason}</p>}
-              <label className="bpCheck">
-                <input type="checkbox" checked={!!verified[p.id]} onChange={e => setVerified(v => ({ ...v, [p.id]: e.target.checked }))} />
-                Human verified (shows Checked date on live card)
-              </label>
-              <div className="modAct">
-                <button type="button" className="mGoBtn" onClick={() => review(p.id, "approve")}>Approve</button>
-                <select aria-label="Rejection reason" value={reasons[p.id] ?? REJECT_REASONS[0].code} onChange={e => setReasons(r => ({ ...r, [p.id]: e.target.value }))}>
-                  {REJECT_REASONS.map(rr => <option key={rr.code} value={rr.code}>{rr.label}</option>)}
-                </select>
-                <button type="button" className="modRej" onClick={() => review(p.id, "reject")}>Reject</button>
-                {p.status === "approved" && <button type="button" className="modHide" onClick={() => review(p.id, "hide")}>Hide</button>}
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      <section className="modBlk">
-        <h3>Blocklist ({blocklist.length})</h3>
-        <form className="modBar" onSubmit={addBlock}>
-          <select aria-label="Block kind" value={blkKind} onChange={e => setBlkKind(e.target.value)}>
-            <option value="domain">Domain</option>
-            <option value="email">Email</option>
-            <option value="keyword">Keyword</option>
-          </select>
-          <input placeholder="spam.example" value={blkVal} onChange={e => setBlkVal(e.target.value)} required />
-          <input placeholder="Reason" value={blkReason} onChange={e => setBlkReason(e.target.value)} />
-          <button type="submit" className="bpMagicBtn">Block</button>
-        </form>
-        {blocklist.map(b => (
-          <div key={b.id} className="modBlkRow">
-            <span><b>{b.kind}:</b> {b.value} {b.reason ? `(${b.reason})` : ""}</span>
-            <button type="button" onClick={() => delBlock(b.id)}>Remove</button>
+      {!authed ? (
+        <section className="modCard">
+          <p className="mNote">Moderators only (Aldian + Claude). Enter your admin token to open the review queue and blocklist.</p>
+        </section>
+      ) : (
+        <>
+          <div className="bpSeg" role="tablist" aria-label="Queue status">
+            {(["pending", "approved", "rejected", "hidden", "all"] as const).map(st => (
+              <button key={st} type="button" className={status === st ? "on" : ""} onClick={() => setStatus(st)}>
+                {st[0].toUpperCase() + st.slice(1)}{counts[st] ? ` (${counts[st]})` : ""}
+              </button>
+            ))}
           </div>
-        ))}
-      </section>
+
+          <div className="modList">
+            {posts.length === 0 && <p className="mNote">No {status} business posts right now.</p>}
+            {posts.map(p => {
+              let flags: string[] = [];
+              try { flags = JSON.parse(p.risk_flags || "[]") as string[]; } catch { flags = []; }
+              return (
+                <article key={p.id} className="modCard">
+                  <div className="modHead">
+                    <b>#{p.id} · {p.business_name}</b>
+                    <span className={"modBadge " + p.status}>{p.status}</span>
+                  </div>
+                  <h3>{p.title}</h3>
+                  <p className="modMeta">
+                    <b>{p.value_label}</b> ({p.effective_type}) · {p.category}{p.family_tag ? " · Family" : ""} · {p.is_online ? "Online" : p.postcode}
+                  </p>
+                  <p className="modCond">{p.conditions}</p>
+                  <p className="modMeta">Dates: {fmtD(p.start_at)} – {fmtD(p.end_at)} · Email: {p.email}</p>
+                  <p className="modMeta">Link: <a href={p.url} target="_blank" rel="noopener noreferrer">{p.url}</a></p>
+                  {(p.risk_score > 0 || flags.length > 0) && (
+                    <p className="modRisk">Risk {p.risk_score}: {flags.join(", ")}</p>
+                  )}
+                  {p.reject_reason && <p className="modRisk">Rejected: {p.reject_reason}</p>}
+                  <label className="bpCheck">
+                    <input type="checkbox" checked={!!verified[p.id]} onChange={e => setVerified(v => ({ ...v, [p.id]: e.target.checked }))} />
+                    Human verified (shows Checked date on live card)
+                  </label>
+                  <div className="modAct">
+                    <button type="button" className="mGoBtn" onClick={() => review(p.id, "approve")}>Approve</button>
+                    <select aria-label="Rejection reason" value={reasons[p.id] ?? REJECT_REASONS[0].code} onChange={e => setReasons(r => ({ ...r, [p.id]: e.target.value }))}>
+                      {REJECT_REASONS.map(rr => <option key={rr.code} value={rr.code}>{rr.label}</option>)}
+                    </select>
+                    <button type="button" className="modRej" onClick={() => review(p.id, "reject")}>Reject</button>
+                    {p.status === "approved" && <button type="button" className="modHide" onClick={() => review(p.id, "hide")}>Hide</button>}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <section className="modBlk">
+            <h3>Blocklist ({blocklist.length})</h3>
+            <form className="modBar" onSubmit={addBlock}>
+              <select aria-label="Block kind" value={blkKind} onChange={e => setBlkKind(e.target.value)}>
+                <option value="domain">Domain</option>
+                <option value="email">Email</option>
+                <option value="keyword">Keyword</option>
+              </select>
+              <input placeholder="spam.example" value={blkVal} onChange={e => setBlkVal(e.target.value)} required />
+              <input placeholder="Reason" value={blkReason} onChange={e => setBlkReason(e.target.value)} />
+              <button type="submit" className="bpMagicBtn">Block</button>
+            </form>
+            {blocklist.map(b => (
+              <div key={b.id} className="modBlkRow">
+                <span><b>{b.kind}:</b> {b.value} {b.reason ? `(${b.reason})` : ""}</span>
+                <button type="button" onClick={() => delBlock(b.id)}>Remove</button>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
     </div>
   );
 }

@@ -57,7 +57,7 @@ export function ExplorePage() {
         <h2 id="exTitle"><span>{s ? fmt(s.total) : "–"}</span> checked offers and places</h2>
         <p className="mExpSub">6 clear categories, honest counts from our live feed. Empty categories are hidden.</p>
         <form className="mSearch" onSubmit={go} role="search">
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search: free kids, coffee, museum…" aria-label="Search the radar" enterKeyHint="search" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search free kids, coffee…" aria-label="Search the radar" enterKeyHint="search" />
           <button type="submit" className="mGoBtn" aria-label="Search"><Search size={16} aria-hidden="true" /> Go</button>
         </form>
         <div className="mStatsRow">

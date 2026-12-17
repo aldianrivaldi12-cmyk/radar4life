@@ -206,6 +206,24 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const saved = useSaved(), reported = useReported(), now = useNow();
   const { items, err } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
   const f = useFilter(items, false);
+  // Reset all active filters cleanly when user taps the Radar tab or clicks "Clear all".
+  const clearAllFilters = () => {
+    setType("all");
+    setCat("all");
+    setFamilyOnly(false);
+    setEndsTodayOnly(false);
+    f.reset();
+    writeListMapCtx({});
+    if (window.location.pathname === "/radar" && window.location.search) {
+      window.history.replaceState(window.history.state, "", "/radar");
+    }
+  };
+  useEffect(() => {
+    const onReset = () => clearAllFilters();
+    window.addEventListener("r4l-radar-reset", onReset);
+    return () => window.removeEventListener("r4l-radar-reset", onReset);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     writeListMapCtx({
       type: type !== "all" ? type : undefined,
@@ -216,6 +234,17 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       openNow: f.openOnly || undefined,
       q: f.q.trim() || undefined,
     });
+    if (window.location.pathname === "/radar") {
+      const sp = new URLSearchParams();
+      if (type !== "all") sp.set("type", type);
+      if (cat !== "all") sp.set("cat", cat);
+      if (familyOnly) sp.set("tag", "family");
+      if (endsTodayOnly) sp.set("endsToday", "1");
+      if (f.openOnly) sp.set("open", "1");
+      if (f.q.trim()) sp.set("q", f.q.trim());
+      const qs = sp.toString();
+      window.history.replaceState(window.history.state, "", qs ? `/radar?${qs}` : "/radar");
+    }
   }, [type, cat, familyOnly, endsTodayOnly, f.openOnly, f.q]);
   const pre = useMemo(() => (items ?? []).filter(i => (type === "all" || effectiveType(i) === type) && (cat === "all" || cat6Of(i) === cat) && (!familyOnly || isFamilyItem(i)) && (!endsTodayOnly || endsToday(i, now))), [items, type, cat, familyOnly, endsTodayOnly, now]);
   // Two kinds of card: offers that end ("Live now") and places that are always free ("Always there"). Live first when there are enough of them.
@@ -287,6 +316,41 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         </div>
       )}
       <div className="seg rTypes">{TYPES.filter(t => t === "all" || items === null || counts[t] || t === type).map(t => <button key={t} className={"pill" + (t === type ? " on" : "")} onClick={() => setType(t)}>{t === "free" ? "Pure free" : cap(t)}{t !== "all" && counts[t] ? <small>{counts[t]}</small> : null}</button>)}{(items === null || familyCount > 0 || familyOnly) && <button type="button" className={"pill" + (familyOnly ? " on" : "")} aria-pressed={familyOnly} onClick={() => setFamilyOnly(v => !v)}>Family{familyCount > 0 ? <small>{familyCount}</small> : null}</button>}<button type="button" className={"pill" + (endsTodayOnly ? " on" : "")} aria-pressed={endsTodayOnly} onClick={() => setEndsTodayOnly(v => !v)}>Ends today</button>{f.hasHours && <button type="button" className={"pill" + (f.openOnly ? " on" : "")} aria-pressed={f.openOnly} onClick={() => f.setOpenOnly(!f.openOnly)}>Open now</button>}</div>
+      {(cat !== "all" || type !== "all" || familyOnly || endsTodayOnly || f.openOnly || f.q.trim() !== "") && (
+        <div className="activeFilters" role="region" aria-label="Active filters">
+          {cat !== "all" && (
+            <button type="button" className="afChip" onClick={() => setCat("all")} aria-label={`Remove ${isCat6(cat) ? CAT6_MAP[cat].label : cat} filter`}>
+              <span>{isCat6(cat) ? CAT6_MAP[cat].label : cap(cat)}</span><X size={14} aria-hidden="true" />
+            </button>
+          )}
+          {type !== "all" && (
+            <button type="button" className="afChip" onClick={() => setType("all")} aria-label={`Remove ${type} filter`}>
+              <span>{type === "free" ? "Pure free" : cap(type)}</span><X size={14} aria-hidden="true" />
+            </button>
+          )}
+          {familyOnly && (
+            <button type="button" className="afChip" onClick={() => setFamilyOnly(false)} aria-label="Remove Family filter">
+              <span>Family</span><X size={14} aria-hidden="true" />
+            </button>
+          )}
+          {endsTodayOnly && (
+            <button type="button" className="afChip" onClick={() => setEndsTodayOnly(false)} aria-label="Remove Ends today filter">
+              <span>Ends today</span><X size={14} aria-hidden="true" />
+            </button>
+          )}
+          {f.openOnly && (
+            <button type="button" className="afChip" onClick={() => f.setOpenOnly(false)} aria-label="Remove Open now filter">
+              <span>Open now</span><X size={14} aria-hidden="true" />
+            </button>
+          )}
+          {f.q.trim() !== "" && (
+            <button type="button" className="afChip" onClick={() => f.setQ("")} aria-label="Clear search query">
+              <span>“{f.q.trim()}”</span><X size={14} aria-hidden="true" />
+            </button>
+          )}
+          <button type="button" className="afClear" onClick={clearAllFilters}>Clear all</button>
+        </div>
+      )}
       {sheet && (
         <div className="sheetBg" onClick={() => setSheet(false)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label="Filter offers" onClick={e => e.stopPropagation()}>
@@ -311,7 +375,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             <h4>Card size</h4>
             <DensityToggle />
             <div className="sheetAct">
-              <button type="button" className="pill" onClick={() => { setCat("all"); setFamilyOnly(false); setEndsTodayOnly(false); f.reset(); }}>Clear</button>
+              <button type="button" className="pill" onClick={clearAllFilters}>Clear</button>
               <button type="button" className="save wide" onClick={() => setSheet(false)}>Show {list.length} {list.length === 1 ? "offer" : "offers"}</button>
             </div>
           </div>

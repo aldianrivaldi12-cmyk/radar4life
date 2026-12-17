@@ -1048,3 +1048,70 @@ html[data-theme="dark"] .bpField label {
   font-weight: 700;
   cursor: pointer;
 }
+
+/* ---------- Clear one-tap Home exit button & removable active filter chips (390px) ---------- */
+html[data-theme] .homeExitBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 38px;
+  padding: 0 12px 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(46, 230, 168, 0.42);
+  background: rgba(46, 230, 168, 0.16);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+html[data-theme] .homeExitBtn svg {
+  color: var(--mt);
+}
+html[data-theme] .homeExitBtn:active {
+  transform: scale(0.97);
+}
+
+.activeFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.afChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--nv);
+  background: var(--nv);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.afChip svg {
+  color: var(--mt);
+}
+.afClear {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--bd);
+  background: transparent;
+  color: var(--nv);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 750;
+  cursor: pointer;
+}
+html[data-theme="dark"] .afClear {
+  color: var(--mt);
+  border-color: rgba(46, 230, 168, 0.3);
+}

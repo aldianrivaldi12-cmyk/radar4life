@@ -13,7 +13,7 @@ import { Onboarding } from "./Onboarding";
 import { ExplorePage } from "./Explore";
 import { MoneyPage } from "./Money";
 import { IdeasPage } from "./Ideas";
-import { goBack, navigate, trackView, useLocation } from "./lib";
+import { navigate, trackView, useLocation, writeListMapCtx } from "./lib";
 import { AccountChip, AccountPage } from "./Account.tsx";
 import { GamePage } from "./Game";
 import { KidsPage } from "./Kids.tsx";
@@ -58,13 +58,18 @@ export default function App() {
   useEffect(() => { if (city) document.title = ct ? `${TOPIC_TEXT[ct.topic].h1(city.name)} | Radar4Life` : `Free and cheap things in ${city.name} today | Radar4Life`; }, [city, ct]);
   useEffect(() => { trackView(path); }, [path]);
   useEffect(() => { const on = () => { setPath(clean(window.location.pathname)); redraw(n => n + 1); }; window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
-  const go = (p: string) => navigate(p);
-  // Installed to the Home Screen there is no browser Back button, so every screen below the five tabs gets one.
-  const showBack = path !== "/" && (!TABS.some(t => t[0] === path) || window.location.search !== "");
+  const go = (p: string) => {
+    if (p === "/radar") {
+      writeListMapCtx({});
+      window.dispatchEvent(new Event("r4l-radar-reset"));
+    }
+    navigate(p);
+  };
+  const showHomeBtn = path !== "/";
   return (
     <div className="wrap">
       <a className="skip" href="#main">Skip to content</a>
-      <div className="brand">{showBack && <button type="button" className="backBtn" aria-label="Back" onClick={goBack}><ChevronLeft size={22} aria-hidden="true" /></button>}<button type="button" className="brandHome" onClick={() => go("/")} aria-label="Radar4Life home"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></button><nav className="brandTopNav" aria-label="Primary">{TABS.map(([p, , label]) => <button key={p} type="button" className={path === p ? "on" : ""} onClick={() => go(p)}>{label}</button>)}</nav><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
+      <div className="brand">{showHomeBtn && <button type="button" className="homeExitBtn" aria-label="Back to Home" onClick={() => go("/")}><ChevronLeft size={18} aria-hidden="true" /><span>Home</span></button>}<button type="button" className="brandHome" onClick={() => go("/")} aria-label="Radar4Life home"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></button><nav className="brandTopNav" aria-label="Primary">{TABS.map(([p, , label]) => <button key={p} type="button" className={path === p ? "on" : ""} onClick={() => go(p)}>{label}</button>)}</nav><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
       {path === "/" ? <HomePage geo={geo} />  : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} /> : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/savings" ? <SaverPage /> : path === "/game" ? <GamePage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/social-tariffs" ? <TariffsPage /> : path === "/january" ? <JanuaryPage /> : path === "/free-day" ? <FreeDayPage geo={geo} /> : path === "/explore" ? <ExplorePage /> : path === "/learn" ? <LearnPage /> : path === "/money" ? <MoneyPage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/ideas" ? <IdeasPage /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/post" ? <BusinessPostPage /> : path === "/moderation" ? <ModerationQueuePage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}

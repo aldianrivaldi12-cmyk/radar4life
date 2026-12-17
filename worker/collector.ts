@@ -2,6 +2,7 @@ import { geocode, now, type Env } from "./index";
 import { fetchOpenActive } from "./openactive";
 import { fetchOsm } from "./osm";
 import { onlineOffers, localOffers, RETIRED } from "./online";
+import { resolveOgImageCached } from "./og";
 
 export type Candidate = {
   extId: string;
@@ -206,8 +207,8 @@ export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts, openactive];
 // curated runs here, in its own invocation, so it never competes with the OpenActive sync for the per-invocation D1 query limit.
 export const OSM_ADAPTERS: Adapter[] = [osm, curated];
 
-/* ---------- Pipeline: clean, de-duplicate, save ---------- */
-async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "skipped"> {
+/* ---------- Pipeline: clean, de-duplicate, save (with instant cached og:image lookup) ---------- */
+async function save(env: Env, source: string, c: Candidate, ogBudget: { rem: number }): Promise<"saved" | "skipped"> {
   const t = now();
   if (!c.title || !c.endAt || c.endAt <= t) return "skipped";
   let lat = c.lat, lng = c.lng, pc = (c.postcode ?? "").toUpperCase().trim();
@@ -239,10 +240,23 @@ async function save(env: Env, source: string, c: Candidate): Promise<"saved" | "
       .bind(c.type, online ? "" : pc, title, place, c.endAt, officialEndAt, recheckAt, value, c.savingPence ?? 0, c.sourceUrl ?? null, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null, c.checkedAt ?? t, known.item_id).run();
     return "saved";
   }
+  let ogImg: string | null = null;
+  let ogAt: number | null = null;
+  if (!c.imageUrl && (c.sourceUrl || c.website)) {
+    const r = await resolveOgImageCached(env, c.sourceUrl, c.website, source !== "osm" && ogBudget.rem > 0);
+    if (r.checked) {
+      ogImg = r.imageUrl;
+      ogAt = t;
+      if (!r.fromCache) {
+        ogBudget.rem--;
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
+  }
   const res = await env.DB.prepare(
-    `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,official_end_at,recheck_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online,website,image_url,image_page,hours)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,?,?,?,?,?)`
-  ).bind(c.type, c.category, title, place, pc || "-", lat, lng, c.startAt ?? t, c.endAt, officialEndAt, recheckAt, value, c.savingPence ?? 0, source, c.sourceUrl ?? null, c.checkedAt ?? t, t, online ? 1 : 0, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null).run();
+    `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,official_end_at,recheck_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online,website,image_url,image_page,hours,og_image_url,og_checked_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,?,?,?,?,?,?,?)`
+  ).bind(c.type, c.category, title, place, pc || "-", lat, lng, c.startAt ?? t, c.endAt, officialEndAt, recheckAt, value, c.savingPence ?? 0, source, c.sourceUrl ?? null, c.checkedAt ?? t, t, online ? 1 : 0, c.website ?? null, c.imageUrl ?? null, c.imagePage ?? null, c.hours ?? null, ogImg, ogAt).run();
   await env.DB.prepare("INSERT OR REPLACE INTO ext_map (source, ext_id, item_id) VALUES (?,?,?)")
     .bind(source, c.extId, res.meta.last_row_id).run();
   return "saved";
@@ -275,7 +289,8 @@ export async function runCollectors(env: Env, adapters: Adapter[] = ADAPTERS) {
     try {
       const list = await a.fetch(env);
       fetched = list.length;
-      for (const c of list) (await save(env, a.name, c)) === "saved" ? saved++ : skipped++;
+      const ogBudget = { rem: 20 };
+      for (const c of list) (await save(env, a.name, c, ogBudget)) === "saved" ? saved++ : skipped++;
     } catch (e) {
       error = e instanceof Error ? e.message : String(e); // one broken source never stops the others
     }

@@ -2,7 +2,7 @@ import type { Env } from "./index";
 import { miles, now } from "./index";
 import { readJson } from "./auth";
 import { cat6Of, isCat6, isFamilyItem } from "../src/categories";
-import { domainOf, fetchOgImage } from "./og";
+import { domainOf, fetchOgImage, warmOgForItems } from "./og";
 export { fetchOgImage };
 
 const json = (data: unknown, status = 200) =>
@@ -75,7 +75,7 @@ function buildCuratedSummary(r: { title: string; place_name: string; value_label
 }
 
 /* ---------- GET /api/feed ---------- */
-export async function getFeed(req: Request, env: Env): Promise<Response> {
+export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const url = new URL(req.url);
   const lat = parseFloat(url.searchParams.get("lat") ?? "");
   const lng = parseFloat(url.searchParams.get("lng") ?? "");
@@ -99,7 +99,7 @@ export async function getFeed(req: Request, env: Env): Promise<Response> {
   const itemRows = (await env.DB.prepare(
     `SELECT i.id, i.type, i.category, i.title, i.place_name, i.postcode, i.lat, i.lng,
             i.start_at, i.end_at, i.official_end_at, i.value_label, i.source, i.source_url,
-            i.website, i.image_url, i.og_image_url, i.checked_at, i.created_at, i.sponsored, i.online
+            i.website, i.image_url, i.og_image_url, i.og_checked_at, i.checked_at, i.created_at, i.sponsored, i.online
      FROM items i
      WHERE i.hidden=0 AND i.end_at>? AND i.start_at<=?
        AND i.source IN ('curated','manual','openactive','ticketmaster','awin','tickts')
@@ -107,6 +107,17 @@ export async function getFeed(req: Request, env: Env): Promise<Response> {
      ORDER BY CASE i.source WHEN 'curated' THEN 0 WHEN 'manual' THEN 1 ELSE 2 END, i.checked_at DESC
      LIMIT 160`
   ).bind(t, t).all<Record<string, any>>()).results;
+
+  // Non-blocking warm-up: prioritize top unchecked Feed items immediately so og:image appears without waiting for cron.
+  if (ctx) {
+    const unchecked = itemRows
+      .filter(r => !r.og_image_url && !r.og_checked_at && !r.image_url && (r.source_url || r.website))
+      .slice(0, 12)
+      .map(r => ({ id: Number(r.id), source_url: r.source_url ? String(r.source_url) : null, website: r.website ? String(r.website) : null }));
+    if (unchecked.length > 0) {
+      ctx.waitUntil(warmOgForItems(env, unchecked, 8).catch(() => {}));
+    }
+  }
 
   const posts: FeedPost[] = [];
   const seenKeys = new Set<string>();

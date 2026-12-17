@@ -101,12 +101,13 @@ export async function fetchOgImage(rawUrl: string): Promise<string | null> {
   }
 }
 
-/* ---------- Cached lookup: official offer page first, then main website root ---------- */
+/* ---------- Cached lookup: official offer page first, then main website root (per-domain cache) ---------- */
 export async function resolveOgImageCached(
   env: Env,
   sourceUrl: string | null | undefined,
   website: string | null | undefined,
-): Promise<{ imageUrl: string | null; fromCache: boolean }> {
+  allowNetwork = true,
+): Promise<{ imageUrl: string | null; fromCache: boolean; checked: boolean }> {
   const candidates: string[] = [];
   const add = (u: string | null) => { if (u && !candidates.includes(u)) candidates.push(u); };
   const s = cleanHttpsUrl(sourceUrl);
@@ -116,38 +117,73 @@ export async function resolveOgImageCached(
   if (w) add(originUrlOf(w));
   else if (s) add(originUrlOf(s));
 
-  if (candidates.length === 0) return { imageUrl: null, fromCache: true };
+  if (candidates.length === 0) return { imageUrl: null, fromCache: true, checked: true };
 
   const t = now();
   let fetchedNetwork = false;
+  let allCached = true;
   for (const cand of candidates) {
     const cached = await env.DB.prepare("SELECT image_url, checked_at FROM og_cache WHERE url=?").bind(cand).first<{ image_url: string | null; checked_at: number }>();
     if (cached) {
       const ttl = cached.image_url ? HIT_TTL : MISS_TTL;
       if (t - cached.checked_at < ttl) {
-        if (cached.image_url) return { imageUrl: cached.image_url, fromCache: !fetchedNetwork };
+        if (cached.image_url) return { imageUrl: cached.image_url, fromCache: !fetchedNetwork, checked: true };
         continue; // cached negative miss: try next candidate (e.g. main website)
       }
     }
+    if (!allowNetwork) { allCached = false; continue; }
     fetchedNetwork = true;
     const found = await fetchOgImage(cand);
     await env.DB.prepare("INSERT OR REPLACE INTO og_cache (url, image_url, checked_at) VALUES (?,?,?)")
       .bind(cand, found, t).run();
-    if (found) return { imageUrl: found, fromCache: false };
+    if (found) return { imageUrl: found, fromCache: false, checked: true };
   }
-  return { imageUrl: null, fromCache: !fetchedNetwork };
+  return { imageUrl: null, fromCache: !fetchedNetwork, checked: allowNetwork || allCached };
 }
 
-/* ---------- Gradual, rate-limited backfill (called by cron & admin trigger) ---------- */
-export async function backfillOgImages(env: Env, limit = 15): Promise<{ checked: number; found: number; examples: { id: number; title: string; domain: string | null; ogImageUrl: string }[] }> {
+/* ---------- Instant warm-up helper for newly imported or top Feed items ---------- */
+export async function warmOgForItems(
+  env: Env,
+  rows: { id: number; source_url: string | null; website: string | null }[],
+  maxNetwork = 8,
+): Promise<{ checked: number; found: number }> {
   const t = now();
-  const cap = Math.min(30, Math.max(1, limit));
+  let netUsed = 0, checked = 0, found = 0;
+  for (const r of rows) {
+    const res = await resolveOgImageCached(env, r.source_url, r.website, netUsed < maxNetwork);
+    if (!res.checked) continue;
+    await env.DB.prepare("UPDATE items SET og_image_url=?, og_checked_at=? WHERE id=?")
+      .bind(res.imageUrl, t, r.id).run();
+    checked++;
+    if (res.imageUrl) found++;
+    if (!res.fromCache) {
+      netUsed++;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+  }
+  return { checked, found };
+}
+
+/* ---------- Gradual, rate-limited backfill (prioritizing Feed & newest items first) ---------- */
+export async function backfillOgImages(env: Env, limit = 30): Promise<{ checked: number; found: number; examples: { id: number; title: string; domain: string | null; ogImageUrl: string }[] }> {
+  const t = now();
+  const cap = Math.min(50, Math.max(1, limit));
   const rows = (await env.DB.prepare(
     `SELECT id, title, source_url, website
      FROM items
      WHERE hidden=0 AND end_at>? AND og_checked_at IS NULL
        AND (source_url IS NOT NULL OR website IS NOT NULL)
-     ORDER BY CASE source WHEN 'business' THEN 0 WHEN 'curated' THEN 1 WHEN 'manual' THEN 2 WHEN 'openactive' THEN 3 ELSE 4 END, checked_at DESC
+     ORDER BY CASE source
+       WHEN 'business' THEN 0
+       WHEN 'curated' THEN 1
+       WHEN 'manual' THEN 2
+       WHEN 'community' THEN 3
+       WHEN 'openactive' THEN 4
+       WHEN 'ticketmaster' THEN 5
+       WHEN 'awin' THEN 6
+       WHEN 'tickts' THEN 7
+       ELSE 8
+     END, created_at DESC, checked_at DESC
      LIMIT ?`
   ).bind(t, cap).all<{ id: number; title: string; source_url: string | null; website: string | null }>()).results;
 
@@ -156,7 +192,7 @@ export async function backfillOgImages(env: Env, limit = 15): Promise<{ checked:
   const examples: { id: number; title: string; domain: string | null; ogImageUrl: string }[] = [];
 
   for (const r of rows) {
-    const res = await resolveOgImageCached(env, r.source_url, r.website);
+    const res = await resolveOgImageCached(env, r.source_url, r.website, true);
     await env.DB.prepare("UPDATE items SET og_image_url=?, og_checked_at=? WHERE id=?")
       .bind(res.imageUrl, t, r.id).run();
     checked++;
@@ -167,7 +203,7 @@ export async function backfillOgImages(env: Env, limit = 15): Promise<{ checked:
       }
     }
     if (!res.fromCache) {
-      await new Promise(resolve => setTimeout(resolve, 120));
+      await new Promise(resolve => setTimeout(resolve, 100));
     }
   }
   return { checked, found, examples };

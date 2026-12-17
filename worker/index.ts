@@ -15,7 +15,7 @@ import { KIDS_ROUTES, SEO_ROUTES, type SeoItem, seoCity, seoPath, seoTopic, with
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 import { BUSINESS_SCHEMA, expireBusinessPosts, listModerationQueue, manageBlocklist, reportBusinessPost, requestMagicLink, reviewBusinessPost, submitBusinessPost, verifyMagicLink } from "./business";
 import { FEED_MIGRATIONS, FEED_SCHEMA, getFeed, listFeedCommentModeration, listFeedComments, postFeedComment, reportFeedComment, reviewFeedComment, voteFeed } from "./feed";
-import { OG_MIGRATIONS, OG_SCHEMA, backfillOgImages } from "./og";
+import { OG_MIGRATIONS, OG_SCHEMA, backfillOgImages, resolveOgImageCached } from "./og";
 
 export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; PIXABAY_KEY?: string; PIXABAY_VIDEO_KEY?: string;
   TICKTS_ON?: string;
@@ -223,9 +223,10 @@ function checkLogo(v: unknown): { mime: string; data: string } | null {
 async function publishSubmission(env: Env, sub: Row, withLogo = true) {
   const g = sub.online ? { lat: 0, lng: 0 } : await geocode(env, sub.postcode); // online offers have no place: 0,0 is far outside every search box
   const t = now();
+  const og = sub.source_url ? await resolveOgImageCached(env, String(sub.source_url), null, true).catch(() => ({ imageUrl: null })) : { imageUrl: null };
   await env.DB.prepare(
-    `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online) VALUES (?,?,?,?,?,?,?,?,?,?,0,'community',?,?,0,0,?,?)`
-  ).bind(sub.type, sub.category, sub.title, sub.place_name, sub.postcode, g.lat, g.lng, t, t + sub.duration_sec, sub.value_label || "Offer", sub.source_url, t, t, sub.online ? 1 : 0).run();
+    `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online,og_image_url,og_checked_at) VALUES (?,?,?,?,?,?,?,?,?,?,0,'community',?,?,0,0,?,?,?,?)`
+  ).bind(sub.type, sub.category, sub.title, sub.place_name, sub.postcode, g.lat, g.lng, t, t + sub.duration_sec, sub.value_label || "Offer", sub.source_url, t, t, sub.online ? 1 : 0, og.imageUrl, t).run();
   // A venue that sent a reviewed logo gets it on its community offers; a venue with an earlier logo keeps it on new offers.
   const pcKey = sub.online ? "-" : sub.postcode, key = venueKey(sub.place_name, pcKey), lg = withLogo ? checkLogo(sub.logo) : null;
   if (lg) {
@@ -309,13 +310,13 @@ const handler = {
     if (event.cron === "15,45 * * * *") {
       ctx.waitUntil((async () => {
         await ensureSchema(env);
-        await guard(env, "mapper", async () => { await fixAreas(env).catch(bad); await runCollectors(env, OSM_ADAPTERS); }, bad);
+        await guard(env, "mapper", async () => { await fixAreas(env).catch(bad); await runCollectors(env, OSM_ADAPTERS); await backfillOgImages(env, 20).catch(bad); }, bad);
       })());
       return;
     }
     ctx.waitUntil((async () => {
       await ensureSchema(env);
-      await guard(env, "janitor", async () => { await cleanup(env); await expireBusinessPosts(env); await backfillOgImages(env, 15).catch(bad); }, bad);
+      await guard(env, "janitor", async () => { await cleanup(env); await expireBusinessPosts(env); await backfillOgImages(env, 30).catch(bad); }, bad);
       await guard(env, "collector", () => runCollectors(env), bad);
       await guard(env, "watch", () => watchSources(env), bad);
       await guard(env, "alerts", () => notifyAll(env), bad);
@@ -786,7 +787,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const place = q.length >= 2 ? await findPlace(q) : null;
         return new Response(JSON.stringify({ place }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400" } });
       }
-      if (p === "/api/feed" && req.method === "GET") return getFeed(req, env);
+      if (p === "/api/feed" && req.method === "GET") return getFeed(req, env, ctx);
       if (p === "/api/feed/vote" && req.method === "POST") return voteFeed(req, env);
       if (p === "/api/feed/comments" && req.method === "GET") return listFeedComments(req, env);
       if (p === "/api/feed/comments" && req.method === "POST") return postFeedComment(req, env);
@@ -877,7 +878,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         }
         if (p === "/api/admin/og-backfill" && req.method === "POST") {
           const b = (await readJson(req)) as { limit?: number } | null;
-          return json({ ok: true, ...(await backfillOgImages(env, Number(b?.limit) || 15)) });
+          return json({ ok: true, ...(await backfillOgImages(env, Number(b?.limit) || 30)) });
         }
         if (p === "/api/admin/item" && req.method === "POST") {
           const b = (await readJson(req)) as Row;
@@ -887,20 +888,28 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           const t = now();
           const end = Number(b.endAt);
           if (!end || end <= t) return json({ error: "End time must be in the future" }, 400);
+          const srcUrl = b.sourceUrl ? String(b.sourceUrl).slice(0, 300) : null;
+          const og = srcUrl ? await resolveOgImageCached(env, srcUrl, null, true).catch(() => ({ imageUrl: null })) : { imageUrl: null };
           await env.DB.prepare(
-            `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?)`
+            `INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,og_image_url,og_checked_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?)`
           ).bind(b.type, b.category, String(b.title).slice(0, 140), String(b.placeName).slice(0, 100), String(b.postcode).toUpperCase().trim(), g.lat, g.lng,
             Number(b.startAt) || t, end, String(b.valueLabel ?? "").slice(0, 30), Math.round((Number(b.savingPounds) || 0) * 100),
-            String(b.source || "manual").slice(0, 40), b.sourceUrl ? String(b.sourceUrl).slice(0, 300) : null, t, b.sponsored ? 1 : 0, t).run();
-          return json({ ok: true });
+            String(b.source || "manual").slice(0, 40), srcUrl, t, b.sponsored ? 1 : 0, t, og.imageUrl, t).run();
+          return json({ ok: true, ogImageUrl: og.imageUrl });
         }
         if (p === "/api/admin/action" && req.method === "POST") {
           const b = (await readJson(req)) as { id?: number; action?: string };
           if (!b.id) return json({ error: "Bad request" }, 400);
           if (b.action === "recheck") {
             await env.DB.prepare("DELETE FROM reports WHERE item_id=?").bind(b.id).run();
-            await env.DB.prepare("UPDATE items SET checked_at=? WHERE id=?").bind(now(), b.id).run();
+            const it = await env.DB.prepare("SELECT source_url, website, og_image_url FROM items WHERE id=?").bind(b.id).first<{ source_url: string | null; website: string | null; og_image_url: string | null }>();
+            if (it && !it.og_image_url && (it.source_url || it.website)) {
+              const og = await resolveOgImageCached(env, it.source_url, it.website, true).catch(() => ({ imageUrl: null }));
+              await env.DB.prepare("UPDATE items SET checked_at=?, og_image_url=?, og_checked_at=? WHERE id=?").bind(now(), og.imageUrl, now(), b.id).run();
+            } else {
+              await env.DB.prepare("UPDATE items SET checked_at=? WHERE id=?").bind(now(), b.id).run();
+            }
           } else if (b.action === "delete") {
             await env.DB.batch([
               env.DB.prepare("DELETE FROM reports WHERE item_id=?").bind(b.id), env.DB.prepare("DELETE FROM votes WHERE item_id=?").bind(b.id),

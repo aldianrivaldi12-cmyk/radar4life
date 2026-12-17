@@ -583,3 +583,232 @@ html[data-theme="dark"] .mCatCount strong {
   font-size: 12.5px;
   color: var(--muted, #56647a);
 }
+
+/* ---------- Map Fix 2: Mint £0 pins, price pins, smart clusters, legend, clean chips & safe attribution ---------- */
+html[data-theme] .exBack {
+  width: auto !important;
+  min-width: 52px;
+  height: 36px;
+  padding: 0 12px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--nv) !important;
+  color: var(--mt) !important;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+html[data-theme] .exTop .exChips {
+  gap: 6px;
+  padding: 2px 18px 4px 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, #000 92%, transparent);
+}
+html[data-theme] .exTop .exChips .pill {
+  flex: none;
+  white-space: nowrap;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+html[data-theme] .exTop .exChips .pill.pureFreeChip.on {
+  background: var(--mt);
+  color: var(--nv);
+  border-color: var(--mt);
+}
+
+/* Mint £0 Pure free & priced pill pins */
+.mapOfferPin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(10, 22, 44, 0.35);
+  transition: transform 0.12s ease;
+}
+.mapOfferPin.pureFree {
+  background: var(--mt);
+  color: var(--nv);
+}
+.mapOfferPin.priced {
+  background: var(--nv);
+  color: #fff;
+}
+.mapOfferPin.on {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px rgba(46, 230, 168, 0.55), 0 6px 16px rgba(10, 22, 44, 0.45);
+  z-index: 4;
+}
+.mapOfferPin em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(18, 40, 75, 0.16);
+}
+.mapOfferPin.priced em {
+  background: rgba(255, 255, 255, 0.18);
+}
+.mapOfferPin .pinPaid {
+  font-size: 9.5px;
+  font-weight: 850;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #ffd467;
+  color: #12284B;
+}
+
+/* Smart clusters */
+.mapClu {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2.5px solid #fff;
+  font-weight: 850;
+  box-shadow: 0 4px 14px rgba(10, 22, 44, 0.4);
+  cursor: pointer;
+}
+.mapClu.sm { width: 32px; height: 32px; font-size: 13px; }
+.mapClu.md { width: 38px; height: 38px; font-size: 13.5px; }
+.mapClu.lg { width: 44px; height: 44px; font-size: 14px; }
+.mapClu.hasFree {
+  border-color: var(--mt);
+  box-shadow: 0 0 0 3px rgba(46, 230, 168, 0.28), 0 4px 14px rgba(10, 22, 44, 0.4);
+}
+
+/* Count row + Legend */
+.exCountRow {
+  position: absolute;
+  left: 12px;
+  bottom: 98px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.exCountRow .exCount {
+  position: static !important;
+  box-shadow: 0 4px 12px rgba(10, 22, 44, 0.2);
+}
+.exLegBtn {
+  border: 1px solid rgba(18, 40, 75, 0.14);
+  border-radius: 999px;
+  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--nv);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(10, 22, 44, 0.16);
+}
+.exLegBtn.on {
+  background: var(--nv);
+  color: var(--mt);
+  border-color: var(--nv);
+}
+.exLegend {
+  position: absolute;
+  left: 12px;
+  bottom: 136px;
+  z-index: 7;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  max-width: calc(100% - 76px);
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(18, 40, 75, 0.12);
+  box-shadow: 0 10px 24px -10px rgba(10, 22, 44, 0.4);
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--nv-ink);
+}
+.exLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.legSwatch {
+  display: inline-grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 850;
+  border-radius: 999px;
+  padding: 2px 6px;
+  line-height: 1;
+}
+.legSwatch.mint { background: var(--mt); color: var(--nv); }
+.legSwatch.navy { background: var(--nv); color: #fff; }
+.legSwatch.clu { background: var(--nv); color: #fff; border: 1.5px solid var(--mt); width: 18px; height: 18px; padding: 0; }
+.legSwatch.dot { background: #64748b; width: 10px; height: 10px; padding: 0; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+
+.exMapWrap.withRec .exCountRow { bottom: 238px; }
+.exMapWrap.withRec .exLegend { bottom: 276px; }
+
+/* Bottom sheet badges */
+.exBadges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+.exBadges .exKind {
+  margin-bottom: 0 !important;
+}
+.exBadges .exKind.pureFree {
+  background: var(--mt) !important;
+  color: var(--nv) !important;
+}
+.exSrcTag, .exPaidTag, .exFamTag {
+  font-size: 10.5px;
+  font-weight: 750;
+  padding: 2px 8px;
+  border-radius: 999px;
+  line-height: 1.3;
+}
+.exSrcTag {
+  background: rgba(18, 40, 75, 0.08);
+  color: var(--nv);
+}
+.exPaidTag {
+  background: #ffd467;
+  color: var(--nv);
+}
+.exFamTag {
+  background: var(--nv);
+  color: #fff;
+}
+
+/* Guarantee bottom nav never covers OSM attribution or map controls on 390px */
+html[data-theme] .exMapWrap {
+  height: calc(100dvh - 144px);
+}
+.exMap .maplibregl-ctrl-bottom-right {
+  bottom: 70px;
+  right: 8px;
+  z-index: 620;
+}
+html[data-theme] .exSheet {
+  bottom: 98px;
+}
+.exRec {
+  bottom: 98px;
+}

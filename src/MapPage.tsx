@@ -3,7 +3,8 @@ import "./freeday.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { effectiveType, fetchItems, heatOf, leftOf, navigate, readListMapCtx, useLocation, useNow, useSaved, writeListMapCtx, type Item } from "./lib";
+import { effectiveType, endsToday, fetchItems, heatOf, isFreeWithSpend, leftOf, navigate, readListMapCtx, useLocation, useNow, useSaved, writeListMapCtx, type Item } from "./lib";
+import { openState as itemOpenState } from "./hours";
 import { daypart, getTaste, score, why } from "./smart";
 import { ACCESSIBLE, BABY, BALL, BIT_ICON, FREE, GYM, LAYER_COLOR, PLAY, SWIM, fuelAt, sportIn, when, facts, milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, foodbanksIn, outdoorsAt, type Layer, type Spot } from "./mapLayers";
 import { pinFor, pinSvg, type PinIcon } from "./mapPins";
@@ -11,9 +12,20 @@ import { colorFor, kindOf } from "./topics";
 import { CAT6_LIST, cat6Of, isFamilyItem, resolveLegacyCat } from "./categories";
 import { FuelCard, brandLook } from "./Fuel";
 
-const TYPES: [string, string][] = [["", "All"], ["free", "Free"], ["events", "Events"], ["deals", "Deals"], ];
+const TYPES: [string, string][] = [["", "All"], ["free", "Pure free"], ["events", "Events"], ["deals", "Deals"]];
 // Canonical 6 categories on the map (matching Radar & Explore).
 const TOPICS: [string, string][] = CAT6_LIST.map(c => [c.id, c.short]);
+const sourceLabelOf = (src: string) =>
+  src === "openactive" || src === "osm" || src === "ticketmaster" || src === "awin" || src === "tickts"
+    ? "Official feed"
+    : src === "community" ? "Posted by the business" : "Checked by us";
+const priceBadgeOf = (i: Item): { text: string; pureFree: boolean } | null => {
+  if (effectiveType(i) === "free") return { text: "£0", pureFree: true };
+  if (isFreeWithSpend(i)) return { text: "Spend", pureFree: false };
+  const s = `${i.valueLabel ?? ""} ${i.title}`;
+  const m = /(£\d+(?:\.\d{1,2})?|\d{1,2}%\s*off|\d+\s*for\s*£?\d+)/i.exec(s);
+  return m ? { text: m[1].replace(/\s+/g, " "), pureFree: false } : null;
+};
 const mapsLink = (i: Item) => `https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}`;
 // Free vector map (OpenStreetMap data served by OpenFreeMap: no key, commercial use allowed, credit shown on the map).
 const STYLE = "https://tiles.openfreemap.org/styles/bright";
@@ -33,7 +45,8 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const saved = useSaved();
   const [type, setType] = useState(() => {
     const sp = new URLSearchParams(window.location.search);
-    const v = sp.get("type") ?? readListMapCtx().type ?? "";
+    if (sp.get("free") === "1") return "free";
+    const v = sp.get("type") ?? (readListMapCtx().pureFree ? "free" : readListMapCtx().type) ?? "";
     return TYPES.some(([k]) => k && k === v) ? v : "";
   });
   const [topic, setTopic] = useState(() => {
@@ -48,6 +61,18 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     if (raw && resolveLegacyCat(raw).family) return true;
     return !!readListMapCtx().family;
   });
+  const [endsTodayOnly, setEndsTodayOnly] = useState(() => {
+    const sp = new URLSearchParams(window.location.search).get("endsToday");
+    if (sp !== null) return sp === "1";
+    return !!readListMapCtx().endsToday;
+  });
+  const [openNowOnly, setOpenNowOnly] = useState(() => {
+    const sp = new URLSearchParams(window.location.search).get("open");
+    if (sp !== null) return sp === "1";
+    return !!readListMapCtx().openNow;
+  });
+  const [legend, setLegend] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
   const [view, setView] = useState<[number, number, number, number] | null>(null);
   const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get("q") ?? readListMapCtx().q ?? "");
   const [seen, setSeen] = useState<Map<number, Item>>(new Map());
@@ -57,24 +82,37 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [imgBad, setImgBad] = useState(false);
   const [onMapCount, setOnMapCount] = useState<number | null>(null);
   const [nearestJump, setNearestJump] = useState<{ lat: number; lng: number; miles: number; zoom: number } | null>(null);
-  useEffect(() => { setImgBad(false); }, [pick?.id]);
+  useEffect(() => { setImgBad(false); setCopiedShare(false); }, [pick?.id]);
   // Keep List <-> Map filter context in sync (sessionStorage + URL query) without creating extra history entries.
   useEffect(() => {
-    writeListMapCtx({ type: type || undefined, cat: topic || undefined, family: familyOnly || undefined, q: q.trim() || undefined });
+    writeListMapCtx({
+      type: type || undefined,
+      cat: topic || undefined,
+      family: familyOnly || undefined,
+      pureFree: type === "free" || undefined,
+      endsToday: endsTodayOnly || undefined,
+      openNow: openNowOnly || undefined,
+      q: q.trim() || undefined,
+    });
     const sp = new URLSearchParams(window.location.search);
     if (type) sp.set("type", type); else sp.delete("type");
+    sp.delete("free");
     if (topic) sp.set("cat", topic); else sp.delete("cat");
     sp.delete("topic");
     if (familyOnly) sp.set("tag", "family"); else sp.delete("tag");
+    if (endsTodayOnly) sp.set("endsToday", "1"); else sp.delete("endsToday");
+    if (openNowOnly) sp.set("open", "1"); else sp.delete("open");
     if (q.trim()) sp.set("q", q.trim()); else sp.delete("q");
     const qs = sp.toString();
     window.history.replaceState(window.history.state, "", qs ? `/map?${qs}` : "/map");
-  }, [type, topic, familyOnly, q]);
+  }, [type, topic, familyOnly, endsTodayOnly, openNowOnly, q]);
   const goList = () => {
     const sp = new URLSearchParams();
     if (type) sp.set("type", type);
     if (topic) sp.set("cat", topic);
     if (familyOnly) sp.set("tag", "family");
+    if (endsTodayOnly) sp.set("endsToday", "1");
+    if (openNowOnly) sp.set("open", "1");
     if (q.trim()) sp.set("q", q.trim());
     const qs = sp.toString();
     navigate(qs ? `/radar?${qs}` : "/radar");
@@ -95,8 +133,16 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const itemsRef = useRef<Item[]>([]);
   const shown = useMemo(() => {
     const w = q.toLowerCase().split(/\s+/).filter(Boolean);
-    return [...seen.values()].filter(i => !i.online && (!type || effectiveType(i) === type) && (!topic || cat6Of(i) === topic) && (!familyOnly || isFamilyItem(i)) && w.every(x => `${i.title} ${i.placeName ?? ""} ${i.category}`.toLowerCase().includes(x)));
-  }, [seen, type, topic, familyOnly, q]);
+    return [...seen.values()].filter(i =>
+      !i.online
+      && (!type || effectiveType(i) === type)
+      && (!topic || cat6Of(i) === topic)
+      && (!familyOnly || isFamilyItem(i))
+      && (!endsTodayOnly || endsToday(i, now))
+      && (!openNowOnly || itemOpenState(i.hours, now)?.open === true)
+      && w.every(x => `${i.title} ${i.placeName ?? ""} ${i.category}`.toLowerCase().includes(x))
+    );
+  }, [seen, type, topic, familyOnly, endsTodayOnly, openNowOnly, q, now]);
   itemsRef.current = shown;
   // Map layers: toilets and playgrounds replace the offers while switched on, so the map never gets crowded.
   const [layer, setLayer] = useState<Layer | null>(null);
@@ -228,10 +274,24 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       markers.forEach(m => m.remove()); markers = [];
       const zoom = map.getZoom(), CELL = zoom < 9 ? 96 : zoom < 12 ? 72 : 52, cells = new Map<string, Pin[]>();
       const lay = layerRef.current;
-      type Pin = { lat: number; lng: number; title: string; col: string; icon: PinIcon; on: boolean; quiet?: boolean; open: () => void };
+      type Pin = { lat: number; lng: number; title: string; col: string; icon: PinIcon; on: boolean; quiet?: boolean; pureFree?: boolean; priceText?: string; paid?: boolean; open: () => void };
       const pins: Pin[] = lay
         ? spotsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.name, col: LAYER_COLOR[lay], icon: lay === "sport" ? BIT_ICON[needRef.current & ~FREE] ?? x.icon ?? "fitness" : lay === "fuel" ? "sport" : lay, on: spotRef.current === x.id, open: () => { setSpot(x); setPeek(false); } }))
-        : itemsRef.current.map(x => ({ lat: x.lat, lng: x.lng, title: x.title, col: colorFor(kindOf(x), x.category)[2], icon: pinFor(kindOf(x), x), on: pickRef.current === x.id, quiet: ["Book swap", "Give box"].includes(kindOf(x)), open: () => { setPick(x); setPeek(false); } }));
+        : itemsRef.current.map(x => {
+            const pb = priceBadgeOf(x);
+            const pureFree = pb?.pureFree === true;
+            return {
+              lat: x.lat, lng: x.lng, title: x.title,
+              col: pureFree ? "#0B7A56" : colorFor(kindOf(x), x.category)[2],
+              icon: pinFor(kindOf(x), x),
+              on: pickRef.current === x.id,
+              quiet: ["Book swap", "Give box"].includes(kindOf(x)),
+              pureFree,
+              priceText: pb?.text,
+              paid: !!(x.sponsored || x.affiliate),
+              open: () => { setPick(x); setPeek(false); },
+            };
+          });
       const view = map.getBounds(), quiet = new Map<string, Pin>();
       if (lay === "fuel") {
         const placed: { x: number; y: number }[] = [];
@@ -271,19 +331,35 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         // Several things at one address can never be pulled apart by zooming: one pin with a number, and the card lists them.
         const oneSpot = group.every(g => sameSpot(g, first));
         if (group.length === 1 || oneSpot) {
-          node.className = "mapPin" + (first.on ? " on" : ""); node.style.setProperty("--c", col); node.setAttribute("aria-label", first.title);
-          node.addEventListener("click", e => { e.stopPropagation(); first.open(); });
-          node.innerHTML = pinSvg(first.icon);
-          if (group.length > 1) { const n = document.createElement("em"); n.textContent = String(group.length); node.appendChild(n); node.setAttribute("aria-label", `${group.length} things at ${first.title}`); }
+          const usePill = !lay && !!first.priceText;
+          if (usePill) {
+            node.className = "mapOfferPin" + (first.pureFree ? " pureFree" : " priced") + (first.on ? " on" : "");
+            node.setAttribute("aria-label", `${first.pureFree ? "Pure free £0" : first.priceText}${first.paid ? " (Paid)" : ""} — ${first.title}`);
+            node.addEventListener("click", e => { e.stopPropagation(); first.open(); });
+            if (first.paid) { const p = document.createElement("b"); p.className = "pinPaid"; p.textContent = "Paid"; node.appendChild(p); }
+            const lbl = document.createElement("span"); lbl.textContent = first.priceText!; node.appendChild(lbl);
+            if (group.length > 1) { const n = document.createElement("em"); n.textContent = `+${group.length - 1}`; node.appendChild(n); }
+          } else {
+            node.className = "mapPin" + (first.pureFree ? " pureFree" : "") + (first.on ? " on" : ""); node.style.setProperty("--c", col); node.setAttribute("aria-label", first.title);
+            node.addEventListener("click", e => { e.stopPropagation(); first.open(); });
+            node.innerHTML = pinSvg(first.icon);
+            if (group.length > 1) { const n = document.createElement("em"); n.textContent = String(group.length); node.appendChild(n); node.setAttribute("aria-label", `${group.length} things at ${first.title}`); }
+          }
           // A name beside the pin once you are close in, like Google Maps, but only where it will not cover a neighbour.
-          if (map.getZoom() >= 14.5) {
+          if (!usePill && map.getZoom() >= 14.5) {
             const p = map.project([first.lng, first.lat]);
             const crowded = pins.some(o => { if (o === first || sameSpot(o, first)) return false; const q = map.project([o.lng, o.lat]); return q.x > p.x - 20 && q.x - p.x < 140 && Math.abs(q.y - p.y) < 34; });
             if (first.on || !crowded) { const tag = document.createElement("span"); tag.textContent = first.title; node.appendChild(tag); }
           }
           lat = first.lat; lng = first.lng;
         } else {
-          node.className = "mapClu"; node.style.setProperty("--c", lay ? col : "#0b6b4f"); node.style.color = "#fff"; node.textContent = String(group.length); node.setAttribute("aria-label", `${group.length} places here`);
+          const freeN = group.filter(g => g.pureFree).length;
+          const sz = group.length >= 50 ? " lg" : group.length >= 10 ? " md" : " sm";
+          node.className = "mapClu" + sz + (freeN > 0 && !lay ? " hasFree" : "");
+          node.style.setProperty("--c", lay ? col : "#12284B");
+          node.style.color = "#fff";
+          node.textContent = String(group.length);
+          node.setAttribute("aria-label", `${group.length} places here${freeN > 0 ? `, ${freeN} free` : ""}`);
           node.addEventListener("click", e => {
             e.stopPropagation();
             const b = new maplibregl.LngLatBounds(); group.forEach(g => b.extend([g.lng, g.lat]));
@@ -308,7 +384,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo.loc.lat, geo.loc.lng]);
 
-  useEffect(() => { drawRef.current(); }, [seen, type, topic, familyOnly, q, pick, layer, spots, need, spot]);
+  useEffect(() => { drawRef.current(); }, [seen, type, topic, familyOnly, endsTodayOnly, openNowOnly, q, pick, layer, spots, need, spot]);
 
   // Count strictly matches the pins currently rendered inside map bounds.
   const onScreen = (p: { lat: number; lng: number }) => !!view && p.lat >= view[0] && p.lat <= view[1] && p.lng >= view[2] && p.lng <= view[3];
@@ -335,7 +411,9 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           <button className={"pill interest" + (layer === "foodbanks" ? " on" : "")} aria-pressed={layer === "foodbanks"} onClick={() => openLayer("foodbanks")}>Food banks</button>
           <button className={"pill interest" + (layer === "walks" ? " on" : "")} aria-pressed={layer === "walks"} onClick={() => openLayer("walks")}>Walks</button>
           <button className={"pill interest" + (layer === "dogs" ? " on" : "")} aria-pressed={layer === "dogs"} onClick={() => openLayer("dogs")}>Dogs</button>
-          {TYPES.map(([v, l]) => <button key={v} className={"pill" + (!layer && type === v && !topic && !familyOnly ? " on" : "")} onClick={() => { offers(); setType(v); setTopic(""); setFamilyOnly(false); setPick(null); }}>{l}</button>)}
+          {TYPES.map(([v, l]) => <button key={v} className={"pill" + (!layer && type === v && !topic && !familyOnly && !endsTodayOnly && !openNowOnly ? " on" : "") + (v === "free" ? " pureFreeChip" : "")} onClick={() => { offers(); setType(v); if (!v) { setTopic(""); setFamilyOnly(false); setEndsTodayOnly(false); setOpenNowOnly(false); } setPick(null); }}>{l}</button>)}
+          <button type="button" className={"pill interest" + (!layer && endsTodayOnly ? " on" : "")} aria-pressed={!layer && endsTodayOnly} onClick={() => { offers(); setEndsTodayOnly(v => !v); setPick(null); }}>Ends today</button>
+          <button type="button" className={"pill interest" + (!layer && openNowOnly ? " on" : "")} aria-pressed={!layer && openNowOnly} onClick={() => { offers(); setOpenNowOnly(v => !v); setPick(null); }}>Open now</button>
           <button type="button" className={"pill interest" + (!layer && familyOnly ? " on" : "")} aria-pressed={!layer && familyOnly} onClick={() => { offers(); setFamilyOnly(v => !v); setPick(null); }}>Family</button>
           {TOPICS.map(([v, l]) => <button key={v} className={"pill interest" + (!layer && topic === v ? " on" : "")} onClick={() => { offers(); setTopic(topic === v ? "" : v); setPick(null); }}>{l}</button>)}
         </div>
@@ -358,7 +436,18 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         {hint && <p className="exNote">{hint}{nearestJump && <button type="button" className="exJump" onClick={() => { mapRef.current?.flyTo({ center: [nearestJump.lng, nearestJump.lat], zoom: nearestJump.zoom, duration: 700 }); setNearestJump(null); setHint(""); }}>Go to nearest</button>}</p>}
         {layer && !hint && <p className="exNote">{note || (layer === "walks" || layer === "dogs" ? "From OpenStreetMap. Check access and rules on site" : layer === "fuel" ? "Green is the cheapest on screen. UK Fuel Finder" : layer === "sport" ? "OpenActive, CC BY 4.0. Check times before you go" : layer === "toilets" ? <>Data: <a href="https://www.toiletmap.org.uk/dataset" target="_blank" rel="noopener noreferrer">Toilet Map</a>, CC BY 4.0</> : layer === "foodbanks" ? <>Many need a referral, check first. Data: <a href="https://www.givefood.org.uk" target="_blank" rel="noopener noreferrer">Give Food</a>, CC BY 4.0</> : "© OpenStreetMap contributors")}</p>}
       </div>
-      <span className="exCount" aria-live="polite">{busy || fetching || onMapCount === null ? "Loading…" : `${count} on map`}</span>
+      <div className="exCountRow">
+        <span className="exCount" aria-live="polite">{busy || fetching || onMapCount === null ? "Loading…" : `${count} on map`}</span>
+        {!layer && <button type="button" className={"exLegBtn" + (legend ? " on" : "")} aria-expanded={legend} onClick={() => setLegend(v => !v)}>Legend</button>}
+      </div>
+      {legend && !layer && (
+        <div className="exLegend" role="note" aria-label="Map pin legend">
+          <span><i className="legSwatch mint">£0</i> Pure free (£0)</span>
+          <span><i className="legSwatch navy">£</i> Paid / deal</span>
+          <span><i className="legSwatch clu">3</i> Cluster (tap to zoom)</span>
+          <span><i className="legSwatch dot" /> Always-free stop</span>
+        </div>
+      )}
       <button className="exLocate" aria-label="Back to my location" onClick={here}>◎</button>
       {!layer && !pick && picks.length > 0 && (
         <div className="exRec" role="region" aria-label="Picked for you here">
@@ -418,22 +507,37 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         const kind = kindOf(pick), [cb, ci, ca] = colorFor(kind, pick.category);
         const real = !!pick.imageUrl && !imgBad;
         const site = pick.website ?? (pick.sourceUrl && !/openstreetmap\.org/.test(pick.sourceUrl) ? pick.sourceUrl : null);
+        const pureFree = effectiveType(pick) === "free";
+        const priceLine = pureFree ? "£0 · Pure free" : (isFreeWithSpend(pick) ? `Free with spend${pick.valueLabel ? ` (${pick.valueLabel})` : ""}` : (pick.valueLabel || "Deal"));
+        const hrs = itemOpenState(pick.hours, now);
+        const sharePick = () => {
+          const url = site ?? `${window.location.origin}/radar?q=${encodeURIComponent(pick.placeName || pick.title)}`;
+          const text = `${pick.title} — ${pick.placeName} (${priceLine})`;
+          if (navigator.share) void navigator.share({ title: pick.title, text, url }).catch(() => {});
+          else void navigator.clipboard?.writeText(`${text} ${url}`).then(() => { setCopiedShare(true); setTimeout(() => setCopiedShare(false), 2000); });
+        };
         return (
         <div className={"exSheet item" + (peek ? " peek" : "")} onClick={() => setPeek(false)} role="dialog" aria-label={pick.title} style={{ "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
           <button type="button" className="shut" onClick={e => { e.stopPropagation(); setPick(null); }} aria-label="Close">×</button>
           {real ? <img src={pick.imageUrl!} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setImgBad(true)} />
-            : <span className="exArt pinArt" style={{ "--c": ca } as React.CSSProperties} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinSvg(pinFor(kind, pick)) }} />}
+            : <span className="exArt pinArt" style={{ "--c": pureFree ? "#0B7A56" : ca } as React.CSSProperties} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinSvg(pinFor(kind, pick)) }} />}
           <div className="exBody">
-            <span className="exKind">{kind}</span>
+            <div className="exBadges">
+              <span className={"exKind" + (pureFree ? " pureFree" : "")}>{pureFree ? "Pure free · £0" : kind}</span>
+              <span className="exSrcTag">{sourceLabelOf(pick.source)}</span>
+              {(pick.sponsored || pick.affiliate) && <span className="exPaidTag">{pick.sponsored ? "Paid" : "Ad"}</span>}
+              {isFamilyItem(pick) && <span className="exFamTag">Family</span>}
+            </div>
             <h3>{pick.title}</h3>
-            <div className="where">{pick.placeName}, {milesBetween(geo.loc, pick).toFixed(1)} mi from {geo.loc.label}</div>
-            <div className="timeLeft">{pick.valueLabel ? `${pick.valueLabel} · ` : ""}{leftOf(pick, now)}</div>
+            <div className="where">{pick.placeName}, {milesBetween(geo.loc, pick).toFixed(1)} mi from {geo.loc.label}{hrs ? ` · ${hrs.open ? "Open now" : "Closed"}` : ""}</div>
+            <div className="timeLeft"><b>{priceLine}</b> · {leftOf(pick, now)}</div>
             <div className="acts">
               <a className="save wide" href={mapsLink(pick)} target="_blank" rel="noopener noreferrer">Directions</a>
               {site
                 ? <a className="web" href={site} target="_blank" rel="noopener noreferrer nofollow">Website</a>
                 : <a className="web" href={`https://www.google.com/search?q=${encodeURIComponent(`${pick.placeName ?? pick.title} ${pick.postcode ?? ""}`.trim())}`} target="_blank" rel="noopener noreferrer nofollow">Search online</a>}
-              <button className={"save" + (saved.ids.includes(pick.id) ? " on" : "")} onClick={() => saved.toggle(pick.id)}>{saved.ids.includes(pick.id) ? "Saved" : "Save"}</button>
+              <button type="button" className={"save" + (saved.ids.includes(pick.id) ? " on" : "")} onClick={() => saved.toggle(pick.id)}>{saved.ids.includes(pick.id) ? "Saved" : "Save"}</button>
+              <button type="button" className="web" onClick={e => { e.stopPropagation(); sharePick(); }}>{copiedShare ? "Copied" : "Share"}</button>
             </div>
             {hereToo.length > 0 && <div className="hereToo"><b>Also here</b>{hereToo.map(i => <button key={i.id} type="button" onClick={e => { e.stopPropagation(); setPick(i); }}>{i.title}</button>)}</div>}
             {real && <div className="pnote">Photo of this place</div>}

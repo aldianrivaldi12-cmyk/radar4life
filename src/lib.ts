@@ -123,6 +123,10 @@ export const isFreeWithSpend = (i: { type: string; title: string; valueLabel?: s
 export const effectiveType = (i: { type: string; title: string; valueLabel?: string }) =>
   isFreeWithSpend(i) ? "deals" : i.type;
 export const startOfToday = (now: number) => now - (now % 86400);
+export const endsToday = (i: { source: string; endAt: number; officialEndAt?: number | null }, now: number) => {
+  const end = officialEnd(i);
+  return end != null && end > now && end <= startOfToday(now) + 86400;
+};
 export const isPastDated = (i: { type: string; source: string; startAt: number; endAt: number; officialEndAt?: number | null }, now: number) => {
   const end = officialEnd(i);
   if (i.endAt <= now || (end != null && end <= now)) return true;
@@ -212,7 +216,7 @@ export async function fetchOnline(): Promise<Item[]> {
 }
 
 // Shared List <-> Map filter context in sessionStorage so switching between /radar and /map never drops active filters.
-export type ListMapCtx = { type?: string; cat?: string; family?: boolean; q?: string };
+export type ListMapCtx = { type?: string; cat?: string; family?: boolean; pureFree?: boolean; endsToday?: boolean; openNow?: boolean; q?: string };
 const CTX_KEY = "r4l_list_map_ctx";
 export function readListMapCtx(): ListMapCtx {
   try { return JSON.parse(sessionStorage.getItem(CTX_KEY) || "{}") as ListMapCtx; } catch { return {}; }

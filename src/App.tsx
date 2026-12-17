@@ -3,7 +3,7 @@ import { lookFor } from "./looks";
 import { LearnPage } from "./Learn";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { SOCIAL } from "./social";
-import { Radar, Home, Bookmark, Compass, Map as MapIcon, Sun, Moon, ChevronLeft } from "lucide-react";
+import { Radar, Globe, PiggyBank, Gamepad2, Map as MapIcon, Sun, Moon, ChevronLeft } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
 import { CITIES, cityFor, cityTopic, TOPIC_TEXT } from "./cities";
 import { HomePage } from "./Home";
@@ -24,6 +24,7 @@ import { FreeDayPage } from "./FreeDay";
 import { AboutPage, ContactPage, HowPaidPage, InsightsPage, NewsletterPage, PrivacyPage, RightsPage, SubmitPage, TermsPage, VenuesPage } from "./Info";
 import { getTheme, setTheme, type Theme } from "./theme";
 import "./index.css";
+import "./modern-v1.css";
 
 function ThemeButton() {
   const [t, setT] = useState<Theme>(getTheme);
@@ -39,7 +40,7 @@ const loadMap = () => import("./MapPage").then(m => ({ default: m.MapPage }));
 if (typeof window !== "undefined") { const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 3000)); idle(() => { void loadMap(); fetch("https://tiles.openfreemap.org/styles/bright").then(r => r.json()).then(j => { const u = Object.values(j.sources ?? {}).map((x) => (x as { url?: string }).url).find(Boolean); if (u) void fetch(u); }).catch(() => { /* warm-up only */ }); }); }
 const MapPage = lazy(loadMap); //() => import("./MapPage").then(m => ({ default: m.MapPage })));
 
-const TABS = [["/", Home, "Home"], ["/radar", Radar, "Radar"], ["/map", MapIcon, "Map"], ["/explore", Compass, "Explore"], ["/saved", Bookmark, "Saved"]] as const;
+const TABS = [["/radar", Radar, "Radar"], ["/map", MapIcon, "Map"], ["/online", Globe, "Online"], ["/savings", PiggyBank, "Savings"], ["/game", Gamepad2, "Catch"]] as const;
 
 export default function App() {
   const clean = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
@@ -62,7 +63,7 @@ export default function App() {
   return (
     <div className="wrap">
       <a className="skip" href="#main">Skip to content</a>
-      <div className="brand">{showBack && <button type="button" className="backBtn" aria-label="Back" onClick={goBack}><ChevronLeft size={22} aria-hidden="true" /></button>}<LogoMark className="brandLogo" size={38} /><h1>Radar4Life</h1><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
+      <div className="brand">{showBack && <button type="button" className="backBtn" aria-label="Back" onClick={goBack}><ChevronLeft size={22} aria-hidden="true" /></button>}<button type="button" className="brandHome" onClick={() => go("/")} aria-label="Radar4Life home"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></button><nav className="brandTopNav" aria-label="Primary">{TABS.map(([p, , label]) => <button key={p} type="button" className={path === p ? "on" : ""} onClick={() => go(p)}>{label}</button>)}</nav><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
       {path === "/" ? <HomePage geo={geo} />  : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} /> : path === "/fuel" ? <FuelPage geo={geo} /> : path === "/savings" ? <SaverPage /> : path === "/game" ? <GamePage geo={geo} /> : path === "/free-help" ? <RightsPage /> : path === "/social-tariffs" ? <TariffsPage /> : path === "/january" ? <JanuaryPage /> : path === "/free-day" ? <FreeDayPage geo={geo} /> : path === "/explore" ? <ExplorePage /> : path === "/learn" ? <LearnPage /> : path === "/money" ? <MoneyPage /> : path === "/best" ? <BestPage geo={geo} /> : path === "/ideas" ? <IdeasPage /> : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense> : path === "/online" ? <OnlinePage /> : path === "/saved" ? <SavedPage geo={geo} /> : path === "/alerts" ? <AlertsPage geo={geo} /> : path === "/me" ? <AccountPage /> : path === "/admin" ? <AdminPage /> : path === "/submit" ? <SubmitPage /> : path === "/privacy" ? <PrivacyPage /> : path === "/terms" ? <TermsPage /> : path === "/venues" ? <VenuesPage /> : path === "/about" ? <AboutPage /> : path === "/contact" ? <ContactPage /> : path === "/how-we-are-paid" ? <HowPaidPage /> : path === "/newsletter" ? <NewsletterPage /> : path === "/insights" ? <InsightsPage /> : <RadarPage geo={geo} />}
@@ -71,8 +72,8 @@ export default function App() {
       {path !== "/" && <Onboarding />}
       <footer className="foot">
         <nav aria-label="Save money"><b>Save money</b>
-          <button onClick={() => go("/money")}>Money help</button>
-          <button onClick={() => go("/savings")}>Savings Finder</button>
+          <button onClick={() => go("/savings")}>Money help</button>
+          <button onClick={() => go("/money")}>All money guides</button>
           <button onClick={() => go("/social-tariffs")}>Social tariffs</button>
           <button onClick={() => go("/free-help")}>Free help</button>
           <button onClick={() => go("/january")}>January Shield</button>

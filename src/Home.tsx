@@ -61,6 +61,8 @@ export function HomePage({ geo }: { geo: Geo }) {
   const [radius] = useRadius();
   const { items } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `home,${loc.lat},${loc.lng},${radius}`);
   const local = useMemo(() => (items ?? []).filter(i => !i.online), [items]);
+  // The same count the Radar page shows: inside the radius, not past-dated, repeat stops combined.
+  const nearCount = useMemo(() => groupRepeats(local.filter(i => (i.distanceMiles == null || i.distanceMiles <= radius) && !isPastDated(i, now))).length, [local, radius, now]);
 
   // Honest UK-wide live stats from /api/stats (no placeholder counts).
   const [stats, setStats] = useState<Stats | null>(peekStats as () => Stats | null);
@@ -119,7 +121,7 @@ export function HomePage({ geo }: { geo: Geo }) {
         <div className="mHeroTop">
           <span className="mLive">
             <i className="mDot" aria-hidden="true" />
-            {items === null ? `Scanning ${loc.label}` : `${local.length} near ${loc.label}${ago ? ` · checked ${ago < 60 ? `${ago}m` : `${Math.round(ago / 60)}h`} ago` : ""}`}
+            {items === null ? `Scanning ${loc.label}` : `${nearCount} near ${loc.label}${ago ? ` · checked ${ago < 60 ? `${ago}m` : `${Math.round(ago / 60)}h`} ago` : ""}`}
           </span>
           <svg className="mRadarSvg" viewBox="0 0 64 64" aria-hidden="true">
             <circle cx="32" cy="32" r="29" fill="none" stroke="rgba(46,230,168,0.22)" strokeWidth="1.2" />

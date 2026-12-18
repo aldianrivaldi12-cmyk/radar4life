@@ -269,6 +269,20 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
   );
 }
 
+// Same wording from different venues ("Sale up to 50% off" at five shops) should not sit back to back: push a repeat down a few places, order otherwise unchanged.
+function apartTitles(list: FeedPost[]): FeedPost[] {
+  const out: FeedPost[] = [], held: FeedPost[] = [];
+  const key = (p: FeedPost) => p.title.trim().toLowerCase();
+  for (const p of list) {
+    const last = out[out.length - 1];
+    if (last && key(last) === key(p)) { held.push(p); continue; }
+    out.push(p);
+    const h = held.findIndex(x => key(x) !== key(p));
+    if (h >= 0) out.push(...held.splice(h, 1));
+  }
+  return [...out, ...held];
+}
+
 export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { loc } = geo;
   const now = useNow();
@@ -396,7 +410,7 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       )}
 
       <div className="fdStream">
-        {(posts ?? []).map(p => (
+        {apartTitles(posts ?? []).map(p => (
           <FeedCard
             key={p.postKey}
             post={p}

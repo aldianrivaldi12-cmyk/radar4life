@@ -517,6 +517,8 @@ export function OnlinePage() {
     }
     return c;
   }, [items, cat]);
+  const [shown, setShown] = useState(40);
+  useEffect(() => { setShown(40); }, [cat, familyOnly, f.q, f.kind, f.sort]);
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
@@ -568,11 +570,14 @@ export function OnlinePage() {
         </div>
       )}
       <div className="cardGrid">
-      {list.map(i => (
+      {list.slice(0, shown).map(i => (
         <Card key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
           onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
       ))}
       </div>
+      {list.length > shown && (
+        <div className="fdPager"><button type="button" className="save" onClick={() => setShown(n => n + 40)}>Show more ({list.length - shown} left)</button></div>
+      )}
     </>
   );
 }

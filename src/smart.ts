@@ -85,7 +85,9 @@ export function parseQuery(raw: string): Parsed {
   const take = (re: RegExp) => { const hit = re.test(q); re.lastIndex = 0; if (hit) q = q.replace(re, " "); return hit; };
   for (const [re, t, l] of TYPE_WORDS) if (take(re) && !p.type) { p.type = t; p.labels.push(l); }
   for (const [re, c, l] of CAT_WORDS) { const found = q.match(re); re.lastIndex = 0; if (found) { p.hints.push(...found.map(w => w.replace(/s$/, ""))); take(re); p.cats.push(c); p.labels.push(l); } }
-  const m = /(?:under|below|less than|max|up to)?\s*£\s?(\d+(?:\.\d+)?)/.exec(q);
+  // "under £3" as before; also "under 3" / "below 5" / "less than 2" / "max 4" without the £ (not when the number is a distance, time or percentage).
+  const m = /(?:under|below|less than|max|up to)?\s*£\s?(\d+(?:\.\d+)?)/.exec(q)
+    ?? /\b(?:under|below|less than|max)\s+(\d+(?:\.\d+)?)(?!\s*(?:\d|%|p\b|pence|mi\b|miles?|km|min|mins|minutes?|hrs?|hours?|days?|years?|yrs?|kids?|people|st\b|nd\b|rd\b|th\b))/.exec(q);
   if (m) { p.maxPence = Math.round(parseFloat(m[1]) * 100); p.labels.push(`Under £${m[1]}`); q = q.replace(m[0], " "); }
   if (take(/\bopen( now)?\b/g)) { p.openNow = true; p.labels.push("Open now"); }
   take(/\b(cheap|offers?)\b/g);

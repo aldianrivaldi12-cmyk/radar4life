@@ -67,13 +67,6 @@ function isPureFree(type: string, title: string, valueLabel: string, spendRequir
   return type === "free" && !SPEND_FREE_RE.test(`${title} ${valueLabel}`);
 }
 
-function buildCuratedSummary(r: { title: string; place_name: string; value_label: string; online: number; postcode: string; source: string; category: string }): string {
-  const where = r.online ? "Available online across the UK" : `Available at ${r.place_name}${r.postcode && r.postcode !== "-" ? ` (${r.postcode})` : ""}`;
-  const val = r.value_label ? `Offer: ${r.value_label}. ` : "";
-  const how = r.source === "curated" || r.source === "manual" ? "Checked directly by Radar4Life." : "Synced from official public feed.";
-  return `${val}${where}. ${how}`;
-}
-
 const decodeOgUrl = (u: string | null | undefined) =>
   u ? u.replace(/&amp;/gi, "&").replace(/&#38;/g, "&") : null;
 const cleanAuthor = (s: string) => s.replace(/^(\w+)\s+(.+)\s+\1$/i, "$1 $2").trim();
@@ -204,15 +197,8 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
       sourceLabel,
       author: cleanAuthor(String(r.place_name)),
       title: String(r.title),
-      summary: buildCuratedSummary({
-        title: String(r.title),
-        place_name: String(r.place_name),
-        value_label: String(r.value_label ?? ""),
-        online: Number(r.online),
-        postcode: String(r.postcode ?? "-"),
-        source: String(r.source),
-        category: String(r.category),
-      }),
+      // No boilerplate sentence: the venue, price, date and distance are already shown on the post, and the same line on every post made the Feed look uniform.
+      summary: "",
       category: cat6,
       family: isFamilyItem({ category: String(r.category), title: String(r.title), valueLabel: String(r.value_label ?? "") }),
       type: pureFree ? "free" : (String(r.type) === "free" ? "deals" : String(r.type)),

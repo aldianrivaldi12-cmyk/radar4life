@@ -422,7 +422,7 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         <div className="fdHeroTop">
           <div>
             <h2>Feed<span className="fdDot">.</span></h2>
-            <span className="fdEyebrow">{loc.label} · nearest + newest first</span>
+            <span className="fdEyebrow">{loc.label === "your location" ? "Near you" : loc.label} · nearest + newest first</span>
           </div>
           <button type="button" className="fdPostBtn" onClick={() => navigate("/post")}>
             <PlusCircle size={15} aria-hidden="true" /> Post free

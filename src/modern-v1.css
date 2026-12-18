@@ -1804,13 +1804,14 @@ html.r4l-nav .hApp,html.r4l-nav .hCopy>*{opacity:1}
     backdrop-filter: none !important;
   }
   html[data-theme] .nav, html[data-theme] .nav.navGlass { background: rgb(12, 26, 52) !important; }
-  .brand { background: rgb(237, 240, 245) !important; }
-  html[data-theme="light"] .brand { background: rgb(245, 247, 250) !important; }
+  /* The header text is white, so its solid background has to be dark in both themes (the earlier light one hid the name). */
+  .brand, html[data-theme="light"] .brand { background: rgb(18, 40, 75) !important; }
   html[data-theme="dark"] .brand { background: rgb(11, 22, 38) !important; }
+  /* Page colour behind and around the floating menu, fading out above it, so cards never show in the gaps beside or under it. */
   body::after {
     content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; pointer-events: none;
-    height: calc(max(14px, env(safe-area-inset-bottom)) + 6px);
-    background: var(--fog);
+    height: calc(env(safe-area-inset-bottom, 0px) + 92px);
+    background: linear-gradient(to top, var(--fog) 0, var(--fog) calc(env(safe-area-inset-bottom, 0px) + 44px), transparent 100%);
   }
   .oc, .offer, .fdCard, .mSec, .mHero > * { animation: none !important; }
   .oc, .offer { opacity: 1 !important; transform: none !important; }

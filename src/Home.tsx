@@ -157,7 +157,13 @@ export function HomePage({ geo }: { geo: Geo }) {
           <button type="button" className="mMore" onClick={() => navigate("/explore")}>Explore <ArrowRight size={14} aria-hidden="true" /></button>
         </div>
         <div className="mCatGrid">
-          {cats.map(c => {
+          {!stats && cats.map(c => (
+            <span key={c.id} className="mCatChip mCatSkel" aria-hidden="true">
+              <span className="mCatIco" />
+              <span className="mCatMeta"><b>&nbsp;</b><small>&nbsp;</small></span>
+            </span>
+          ))}
+          {stats && cats.map(c => {
             const Icon = CAT6_ICONS[c.id];
             const sub = !stats ? "Loading…" : c.id === "money" ? `${c.total.toLocaleString("en-GB")} online · Savings` : c.local === 0 ? `${c.online.toLocaleString("en-GB")} online` : `${c.total.toLocaleString("en-GB")} live`;
             return (

@@ -74,8 +74,62 @@ export function sniffImage(b: Uint8Array): string | null {
   return null;
 }
 
-export type FetchFail = "blocked" | "denied" | "limited" | "toobig" | "badtype" | "timeout" | "error";
-export type FetchResult = { ok: true; bytes: Uint8Array; mime: string; host: string } | { ok: false; why: FetchFail };
+/** Width and height from the file's own header. No decoding. */
+export function imageSize(b: Uint8Array, mime: string): { w: number; h: number } | null {
+  const u16 = (o: number) => (b[o] << 8) | b[o + 1];
+  const u32 = (o: number) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+  try {
+    if (mime === "image/png") return b.length >= 24 ? { w: u32(16), h: u32(20) } : null;
+    if (mime === "image/gif") return b.length >= 10 ? { w: b[6] | (b[7] << 8), h: b[8] | (b[9] << 8) } : null;
+    if (mime === "image/jpeg") {
+      let o = 2;
+      while (o + 9 < b.length) {
+        if (b[o] !== 0xff) { o++; continue; }
+        const m = b[o + 1];
+        if (m === 0xff) { o++; continue; }
+        if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { o += 2; continue; }
+        const len = u16(o + 2);
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: u16(o + 5), w: u16(o + 7) };
+        o += 2 + len;
+      }
+      return null;
+    }
+    if (mime === "image/webp") {
+      const kind = String.fromCharCode(b[12], b[13], b[14], b[15]);
+      if (kind === "VP8X") return { w: 1 + (b[24] | (b[25] << 8) | (b[26] << 16)), h: 1 + (b[27] | (b[28] << 8) | (b[29] << 16)) };
+      if (kind === "VP8L") { const v = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24); return { w: 1 + (v & 0x3fff), h: 1 + ((v >>> 14) & 0x3fff) }; }
+      if (kind === "VP8 ") return { w: (b[26] | (b[27] << 8)) & 0x3fff, h: (b[28] | (b[29] << 8)) & 0x3fff };
+      return null;
+    }
+    if (mime === "image/avif") {
+      const lim = Math.min(b.length - 12, 4096);
+      for (let o = 0; o < lim; o++) if (b[o] === 0x69 && b[o + 1] === 0x73 && b[o + 2] === 0x70 && b[o + 3] === 0x65) return { w: u32(o + 8), h: u32(o + 12) }; // "ispe"
+    }
+  } catch { /* fall through */ }
+  return null;
+}
+
+/* Photos only: logos, text graphics and flat gradients make the Feed look cheap. Judged from the file header and size, no decoding. */
+const NOT_A_PHOTO_PATH = /(?:^|[\/_.-])(?:logo|logos|favicon|placeholder|sprite|avatar|no-?image|image-?coming|coming-?soon|default-?(?:og|share|image|social))(?:[\/_.-]|$)/i;
+export const MIN_SIDE = 400;
+export const MAX_ASPECT = 3.6;
+
+/** Returns why the image is not worth showing, or null when it looks like a photo. */
+export function notAPhoto(url: URL, bytes: Uint8Array, mime: string): string | null {
+  if (NOT_A_PHOTO_PATH.test(decodeURIComponent(url.pathname))) return "url";
+  const sz = imageSize(bytes, mime);
+  if (!sz || !sz.w || !sz.h) return null; // unknown size: let it through rather than lose a good photo
+  if (Math.min(sz.w, sz.h) < MIN_SIDE) return "small";
+  const ar = sz.w / sz.h;
+  if (ar > MAX_ASPECT || ar < 1 / MAX_ASPECT) return "shape";
+  const bpp = (bytes.length * 8) / (sz.w * sz.h);
+  const floor = mime === "image/png" || mime === "image/gif" ? 1.0 : mime === "image/avif" ? 0.2 : 0.35;
+  if (bpp < floor) return "flat"; // flat colour, big blank areas or smooth gradients compress far better than photos
+  return null;
+}
+
+export type FetchFail = "blocked" | "denied" | "limited" | "toobig" | "badtype" | "notphoto" | "timeout" | "error";
+export type FetchResult = { ok: true; bytes: Uint8Array; mime: string; host: string } | { ok: false; why: FetchFail; retryAfter?: number };
 
 async function readCapped(res: Response, max: number): Promise<Uint8Array | null> {
   if (!res.body) return null;
@@ -123,7 +177,7 @@ export async function fetchImageSafely(
         cur = validateImageUrl(next.toString());
         continue;
       }
-      if (res.status === 429) { await res.body?.cancel().catch(() => {}); return { ok: false, why: "limited" }; }
+      if (res.status === 429) { await res.body?.cancel().catch(() => {}); const ra = Number(res.headers.get("retry-after")); return ra > 0 ? { ok: false, why: "limited", retryAfter: ra } : { ok: false, why: "limited" }; }
       if (res.status === 401 || res.status === 403) { await res.body?.cancel().catch(() => {}); return { ok: false, why: "denied" }; }
       if (!res.ok) { await res.body?.cancel().catch(() => {}); return { ok: false, why: "error" }; }
       const ct = (res.headers.get("content-type") || "").toLowerCase();
@@ -137,6 +191,7 @@ export async function fetchImageSafely(
       if (!bytes) return { ok: false, why: "toobig" };
       const mime = sniffImage(bytes);
       if (!mime) return { ok: false, why: "badtype" };
+      if (notAPhoto(cur, bytes, mime)) return { ok: false, why: "notphoto" };
       return { ok: true, bytes, mime, host: cur.hostname.toLowerCase() };
     }
     return { ok: false, why: "error" };
@@ -178,10 +233,12 @@ const jsonRes = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 /* ---------- GET /api/img/<i|b><id> ---------- */
-const FAIL_TTL: Record<FetchFail, number> = { blocked: 3600, denied: 6 * 3600, limited: 6 * 3600, toobig: 86400, badtype: 86400, timeout: 900, error: 900 };
+// 403 and 429 are respected (no retry for an hour or more), but not for long: some sites only refuse certain data centres.
+const FAIL_TTL: Record<FetchFail, number> = { blocked: 3600, denied: 3600, limited: 3600, toobig: 86400, badtype: 86400, notphoto: 7 * 86400, timeout: 900, error: 900 };
 
-function notFound(ttl: number): Response {
-  return new Response(null, { status: 404, headers: { "cache-control": `public, max-age=${ttl}`, "x-content-type-options": "nosniff" } });
+function notFound(ttl: number, why = "none"): Response {
+  // x-img-why only names a category (denied, timeout, notphoto ...). It never holds a URL or anything about the visitor.
+  return new Response(null, { status: 404, headers: { "cache-control": `public, max-age=${ttl}`, "x-content-type-options": "nosniff", "x-img-why": why } });
 }
 
 function okResponse(bytes: Uint8Array, mime: string, host: string): Response {
@@ -206,7 +263,7 @@ function strip(res: Response): Response {
 
 export async function serveImage(req: Request, env: Env, ctx: ExecutionContext, rawId: string): Promise<Response> {
   const m = /^([ib])(\d{1,9})$/.exec(rawId);
-  if (!m) return notFound(3600);
+  if (!m) return notFound(3600, "badid");
   const kind = m[1], id = Number(m[2]);
   // The cache key is the id only. The ?v= tag in the address helps browsers and can not be used to make us refetch.
   const cache = (caches as unknown as { default: Cache }).default;
@@ -216,7 +273,7 @@ export async function serveImage(req: Request, env: Env, ctx: ExecutionContext, 
   const hit = await cache.match(key);
   if (hit) {
     const h = hit.headers.get("x-img-host");
-    if (h && hostIsBlocked(h, blocked)) return notFound(3600);
+    if (h && hostIsBlocked(h, blocked)) return notFound(3600, "blocked");
     return strip(hit);
   }
 
@@ -224,10 +281,10 @@ export async function serveImage(req: Request, env: Env, ctx: ExecutionContext, 
     ? await env.DB.prepare("SELECT og_image_url AS u FROM items WHERE id=? AND hidden=0").bind(id).first<{ u: string | null }>()
     : await env.DB.prepare("SELECT cover_image_url AS u FROM business_posts WHERE id=? AND status='approved'").bind(id).first<{ u: string | null }>();
   const stored = row?.u ? unescapeAmp(row.u) : null;
-  if (!stored) { const nf = notFound(600); ctx.waitUntil(cache.put(key, nf.clone())); return nf; }
+  if (!stored) { const nf = notFound(600, "nourl"); ctx.waitUntil(cache.put(key, nf.clone())); return nf; }
 
   const r = await fetchImageSafely(stored, host => hostIsBlocked(host, blocked));
-  if (!r.ok) { const nf = notFound(FAIL_TTL[r.why]); ctx.waitUntil(cache.put(key, nf.clone())); return nf; }
+  if (!r.ok) { const nf = notFound(r.why === "limited" ? Math.min(Math.max(r.retryAfter ?? 3600, 3600), 21600) : FAIL_TTL[r.why], r.why); ctx.waitUntil(cache.put(key, nf.clone())); return nf; }
 
   const res = okResponse(r.bytes, r.mime, r.host);
   ctx.waitUntil(cache.put(key, res.clone()));

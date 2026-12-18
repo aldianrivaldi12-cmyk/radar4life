@@ -230,6 +230,26 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
     });
   }
 
+  // Photo hygiene (the proxy also drops logos, text graphics and gradients by looking at the file itself).
+  // 1) A picture used by 3 or more different offers is the site's default image or logo, not a photo of that offer.
+  const titlesPerPic = new Map<string, Set<string>>();
+  const picOf = (p: FeedPost) => {
+    const r = p.kind === "curated" && p.itemId != null ? itemRowMap.get(p.itemId) : null;
+    return r?.og_image_url ? decodeOgUrl(String(r.og_image_url)) : null;
+  };
+  for (const p of posts) {
+    const k = picOf(p);
+    if (!k) continue;
+    if (!titlesPerPic.has(k)) titlesPerPic.set(k, new Set());
+    titlesPerPic.get(k)!.add(p.title.trim().toLowerCase());
+  }
+  for (const p of posts) {
+    const k = picOf(p);
+    // 2) Film posters and stills belong to the film studios, so cinema listings show as text only.
+    const film = /\((?:film|movie)\)/i.test(p.title) || /\bcinema\b/i.test(String(itemRowMap.get(p.itemId ?? -1)?.place_name ?? ""));
+    if (film || (k && (titlesPerPic.get(k)?.size ?? 0) >= 3)) p.coverImageUrl = null;
+  }
+
   // Honest distance-first ranking:
   // Tier 0: Local within 25 mi (ascending distance; tie-breaker: ending soonest within 48h, then newest)
   // Tier 1: Local 25–60 mi (ascending distance; tie-breaker: newest)
@@ -259,6 +279,24 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
     if (a.kind !== b.kind) return a.kind === "business" ? -1 : 1;
     return b.postedAt - a.postedAt;
   });
+
+  // The same curated offer can be saved twice with a slightly different venue name ("Brighton Dome" and "Brighton Dome Brighton").
+  // Keep the first (best ranked) copy. Open-data sessions are left alone: the same title at another time is a different session.
+  const seenOffer = new Set<string>();
+  const deduped: FeedPost[] = [];
+  for (const p of posts) {
+    const src = p.kind === "curated" && p.itemId != null ? String(itemRowMap.get(p.itemId)?.source ?? "") : "";
+    if ((src === "curated" || src === "manual") && p.imageDomain) {
+      // same title, same website, within about 1 km: the same offer saved twice (online offers have no place, so only the title and site count)
+      const place = p.online ? "online" : `${p.lat.toFixed(2)},${p.lng.toFixed(2)}`;
+      const key = p.title.trim().toLowerCase().replace(/\s+/g, " ") + "|" + p.imageDomain + "|" + place;
+      if (seenOffer.has(key)) continue;
+      seenOffer.add(key);
+    }
+    deduped.push(p);
+  }
+  posts.length = 0;
+  posts.push(...deduped);
 
   // Counts before category/pureFree filters
   const byCat: Record<string, number> = {};

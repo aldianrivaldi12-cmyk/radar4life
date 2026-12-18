@@ -1,6 +1,6 @@
 // Run: node scripts/test-imgproxy.ts   (Node 22+, strips types itself)
 import assert from "node:assert/strict";
-import { validateImageUrl, sniffImage, fetchImageSafely, hostIsBlocked, imgProxyPath, serveImage, IMG_MAX_BYTES } from "../worker/imgproxy.ts";
+import { validateImageUrl, sniffImage, fetchImageSafely, hostIsBlocked, imgProxyPath, serveImage, imageSize, notAPhoto, IMG_MAX_BYTES } from "../worker/imgproxy.ts";
 
 let n = 0;
 const t = async (name: string, f: () => unknown | Promise<unknown>) => { await f(); n++; console.log("ok  " + name); };
@@ -170,7 +170,7 @@ await t("serveImage: failures are 404 and cached briefly (no hammering)", async 
   globalThis.fetch = (async () => { origin++; return new Response("no", { status: 403 }); }) as any;
   const b = origin; const r1 = await serveImage(req("/api/img/i20"), env, ctx, "i20"); await Promise.all(pending);
   const r2 = await serveImage(req("/api/img/i20"), env, ctx, "i20");
-  assert.equal(r1.status, 404); assert.equal(r2.status, 404); assert.equal(origin - b, 1); assert.match(r1.headers.get("cache-control")!, /max-age=21600/);
+  assert.equal(r1.status, 404); assert.equal(r2.status, 404); assert.equal(origin - b, 1); assert.match(r1.headers.get("cache-control")!, /max-age=3600/); assert.equal(r1.headers.get("x-img-why"), "denied"); assert.equal(r2.headers.get("x-img-why"), "denied");
 });
 await t("serveImage: blocklist applies even to already cached images", async () => {
   rows.img_blocklist = [{ domain: "shop.example.com" }];
@@ -186,6 +186,57 @@ await t("serveImage: blocklist applies even to already cached images", async () 
 await t("imgProxyPath is same-origin and changes with the stored URL", () => {
   const a = imgProxyPath("i", 5, "https://x.com/a.jpg"), b = imgProxyPath("i", 5, "https://x.com/b.jpg");
   assert.match(a, /^\/api\/img\/i5\?v=[a-z0-9]+$/); assert.notEqual(a, b);
+});
+
+// ---- Photo quality: sizes from headers, then the rules ----
+const be32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+const pngOf = (w: number, h: number, total = 5000) => { const b = new Uint8Array(total); b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, ...be32(w), ...be32(h)]); return b; };
+const jpegOf = (w: number, h: number, total = 5000) => { const b = new Uint8Array(total); b.set([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xdb, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, h >> 8, h & 255, w >> 8, w & 255, 3]); return b; };
+const gifOf = (w: number, h: number) => new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, w & 255, w >> 8, h & 255, h >> 8, 0, 0]);
+const webpX = (w: number, h: number) => { const b = new Uint8Array(40); b.set([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x58, 10, 0, 0, 0, 0, 0, 0, 0, (w - 1) & 255, ((w - 1) >> 8) & 255, ((w - 1) >> 16) & 255, (h - 1) & 255, ((h - 1) >> 8) & 255, ((h - 1) >> 16) & 255]); return b; };
+const webpL = (w: number, h: number) => { const v = (w - 1) | ((h - 1) << 14); const b = new Uint8Array(40); b.set([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c, 0, 0, 0, 0, 0x2f, v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255]); return b; };
+const webpLossy = (w: number, h: number) => { const b = new Uint8Array(40); b.set([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20, 0, 0, 0, 0, 0, 0, 0, 0x9d, 0x01, 0x2a, w & 255, w >> 8, h & 255, h >> 8]); return b; };
+const avifOf = (w: number, h: number) => { const b = new Uint8Array(80); b.set([0, 0, 0, 0x1c, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66], 0); b.set([0, 0, 0, 20, 0x69, 0x73, 0x70, 0x65, 0, 0, 0, 0, ...be32(w), ...be32(h)], 40); return b; };
+await t("imageSize reads png, jpeg, gif, webp (3 kinds) and avif headers", () => {
+  assert.deepEqual(imageSize(pngOf(1200, 630), "image/png"), { w: 1200, h: 630 });
+  assert.deepEqual(imageSize(jpegOf(1500, 650), "image/jpeg"), { w: 1500, h: 650 });
+  assert.deepEqual(imageSize(gifOf(500, 300), "image/gif"), { w: 500, h: 300 });
+  assert.deepEqual(imageSize(webpX(1200, 628), "image/webp"), { w: 1200, h: 628 });
+  assert.deepEqual(imageSize(webpL(900, 700), "image/webp"), { w: 900, h: 700 });
+  assert.deepEqual(imageSize(webpLossy(1000, 800), "image/webp"), { w: 1000, h: 800 });
+  assert.deepEqual(imageSize(avifOf(1200, 630), "image/avif"), { w: 1200, h: 630 });
+  assert.equal(imageSize(new Uint8Array([0xff, 0xd8, 0xff]), "image/jpeg"), null);
+});
+const U = (p: string) => new URL("https://x.example.com" + p);
+await t("notAPhoto: a normal photo is kept", () => assert.equal(notAPhoto(U("/sites/default/files/2024/dome.jpg"), jpegOf(1200, 630, 100_000), "image/jpeg"), null));
+await t("notAPhoto: logo and placeholder paths are dropped, 'catalogue' and Drupal 'default' are not", () => {
+  const ok = jpegOf(1200, 630, 100_000);
+  for (const p of ["/images/BHCC-Logo-wide.jpg", "/up/birm_gym_aca_logo.png", "/a/favicon.png", "/a/placeholder.jpg", "/a/no-image.jpg", "/a/default-og.jpg"]) assert.equal(notAPhoto(U(p), ok, "image/jpeg"), "url", p);
+  for (const p of ["/catalogue/a.jpg", "/sites/default/files/a.jpg", "/a/technology.jpg"]) assert.equal(notAPhoto(U(p), ok, "image/jpeg"), null, p);
+});
+await t("notAPhoto: too small, banner and tall strips are dropped", () => {
+  assert.equal(notAPhoto(U("/a.jpg"), jpegOf(300, 300, 50_000), "image/jpeg"), "small");
+  assert.equal(notAPhoto(U("/a.jpg"), jpegOf(2400, 400, 400_000), "image/jpeg"), "shape");
+  assert.equal(notAPhoto(U("/a.jpg"), jpegOf(400, 1600, 300_000), "image/jpeg"), "shape");
+  assert.equal(notAPhoto(U("/a.jpg"), jpegOf(1710, 515, 200_000), "image/jpeg"), null);
+});
+await t("notAPhoto: flat graphics and gradients (very few bytes per pixel) are dropped", () => {
+  assert.equal(notAPhoto(U("/a.jpg"), jpegOf(1200, 630, 20_000), "image/jpeg"), "flat"); // 0.21 bpp
+  assert.equal(notAPhoto(U("/a.png"), pngOf(1200, 1200, 60_000), "image/png"), "flat"); // 0.33 bpp
+  assert.equal(notAPhoto(U("/a.png"), pngOf(1200, 627, 317_000), "image/png"), null); // 3.4 bpp, a real photo
+  assert.equal(notAPhoto(U("/a.avif"), avifOf(1200, 630), "image/avif"), "flat"); // the 80-byte test file is tiny
+});
+await t("unknown size is let through, never lose a photo on a guess", () => assert.equal(notAPhoto(U("/a.jpg"), new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg"), null));
+await t("fetch refuses a not-a-photo image with its own reason", async () => {
+  const f = (async () => img(jpegOf(200, 200, 30_000))) as unknown as typeof fetch;
+  assert.deepEqual(await fetchImageSafely("https://shop.example.com/a.jpg", never, f), { ok: false, why: "notphoto" });
+});
+await t("serveImage: logos 404 for a week with a reason, and 429 honours Retry-After (1 h to 6 h)", async () => {
+  rows.items[30] = { u: "https://photos.example.org/logo.jpg" }; rows.items[31] = { u: "https://busy.example.com/a.jpg" };
+  globalThis.fetch = (async (u: string) => u.includes("logo") ? img(jpegOf(1200, 630, 100_000)) : new Response("slow down", { status: 429, headers: { "retry-after": "7200" } })) as any;
+  const a = await serveImage(req("/api/img/i30"), env, ctx, "i30"), b = await serveImage(req("/api/img/i31"), env, ctx, "i31");
+  assert.equal(a.status, 404); assert.equal(a.headers.get("x-img-why"), "notphoto"); assert.match(a.headers.get("cache-control")!, /max-age=604800/);
+  assert.equal(b.headers.get("x-img-why"), "limited"); assert.match(b.headers.get("cache-control")!, /max-age=7200/);
 });
 globalThis.fetch = realFetch;
 console.log(`\n${n} tests passed`);

@@ -1861,3 +1861,17 @@ html[data-theme="dark"] .fdNew { color: var(--mt); }
 .fdPromo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 2px; border-bottom: 1px solid var(--bd); font-size: 13px; color: var(--muted, #56647a); }
 .fdPromo b { color: var(--nv-ink); }
 .fdPromo button { flex: none; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--mt); color: var(--nv); font: inherit; font-size: 12.5px; font-weight: 850; cursor: pointer; }
+
+/* ---- Feed: photo as a plain attachment, one action row, sticky filters ---- */
+.fdMedia { border: 0; background: rgba(18, 40, 75, 0.06); }
+.fdDomain { font-weight: 600; opacity: 0.85; overflow-wrap: anywhere; }
+.fdActions { flex-wrap: nowrap; gap: 6px; }
+.fdActBtn.icon { padding: 0; width: 34px; justify-content: center; }
+.fdActBtn.icon.wide { width: auto; padding: 0 10px; }
+.fdActSpacer { flex: 1 1 auto; min-width: 0; }
+.fdActBtn.visit { background: rgba(46, 230, 168, 0.2); color: #0B5E42; padding: 0 12px; }
+html[data-theme="dark"] .fdActBtn.visit { background: rgba(46, 230, 168, 0.18); color: #7df0c6; }
+.fdFilters {
+  position: sticky; top: var(--fdStickTop, 0px); z-index: 15;
+  background: var(--fdStickBg, var(--sf)); margin-left: -16px; margin-right: -16px; padding: 8px 16px;
+}

@@ -177,6 +177,7 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
             <span>{formatAgo(post.postedAt, now)}</span>
             <span>·</span>
             <span className="fdCatTag">{catLabel}</span>
+            {post.imageDomain && <><span>·</span><span className="fdDomain">{post.imageDomain}</span></>}
             {post.family && <span className="fdFamTag">Family</span>}
           </div>
         </div>
@@ -210,7 +211,6 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
       {hasImg && (
         <figure className={"fdMedia " + shape}>
           <img src={coverUrl!} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImgErr(true)} />
-          {post.imageDomain && <figcaption className="fdMediaDomain">{post.imageDomain}</figcaption>}
         </figure>
       )}
 
@@ -229,25 +229,27 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
           <MessageSquare size={15} aria-hidden="true" /><span>{post.commentsCount}</span>
         </button>
 
-        <button type="button" className="fdActBtn" onClick={share} aria-label="Share post">
-          <Share2 size={15} aria-hidden="true" /><span>{shareMsg || "Share"}</span>
+        <button type="button" className={"fdActBtn icon" + (shareMsg ? " wide" : "")} onClick={share} aria-label="Share post">
+          <Share2 size={16} aria-hidden="true" />{shareMsg && <span>{shareMsg}</span>}
         </button>
 
         {post.itemId != null && (
-          <button type="button" className={"fdActBtn" + (saved ? " on" : "")} aria-pressed={saved} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save offer"}>
-            <Bookmark size={15} fill={saved ? "currentColor" : "none"} aria-hidden="true" /><span>{saved ? "Saved" : "Save"}</span>
+          <button type="button" className={"fdActBtn icon" + (saved ? " on" : "")} aria-pressed={saved} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save offer"}>
+            <Bookmark size={16} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
           </button>
         )}
 
-        {post.websiteUrl && (
-          <a className="fdActBtn link" href={post.websiteUrl} target="_blank" rel={post.affiliate || post.sponsored ? "sponsored noopener noreferrer" : "noopener noreferrer nofollow"}>
-            <ExternalLink size={14} aria-hidden="true" /><span>Visit</span>
+        <span className="fdActSpacer" aria-hidden="true" />
+
+        {!post.online && Number.isFinite(post.lat) && Number.isFinite(post.lng) && (post.lat !== 0 || post.lng !== 0) && (
+          <a className="fdActBtn icon link" href={`https://www.google.com/maps/dir/?api=1&destination=${post.lat},${post.lng}`} target="_blank" rel="noopener noreferrer" aria-label="Directions">
+            <Navigation size={16} aria-hidden="true" />
           </a>
         )}
 
-        {!post.online && Number.isFinite(post.lat) && Number.isFinite(post.lng) && (post.lat !== 0 || post.lng !== 0) && (
-          <a className="fdActBtn link" href={`https://www.google.com/maps/dir/?api=1&destination=${post.lat},${post.lng}`} target="_blank" rel="noopener noreferrer">
-            <Navigation size={14} aria-hidden="true" /><span>Directions</span>
+        {post.websiteUrl && (
+          <a className="fdActBtn link visit" href={post.websiteUrl} target="_blank" rel={post.affiliate || post.sponsored ? "sponsored noopener noreferrer" : "noopener noreferrer nofollow"}>
+            <ExternalLink size={14} aria-hidden="true" /><span>Visit</span>
           </a>
         )}
       </footer>
@@ -412,6 +414,21 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       }
     } catch { /* optimistic state stays */ }
   };
+
+  // The filter chips stay under the header while scrolling. The header height depends on the phone (notch), so measure it.
+  useEffect(() => {
+    const set = () => {
+      const b = document.querySelector<HTMLElement>(".brand");
+      document.documentElement.style.setProperty("--fdStickTop", `${b ? Math.round(b.getBoundingClientRect().height) - 1 : 0}px`);
+      // Same colour as the page behind it, light or dark, so cards never show through the chips.
+      document.documentElement.style.setProperty("--fdStickBg", getComputedStyle(document.body).backgroundColor);
+    };
+    set();
+    window.addEventListener("resize", set);
+    const mo = new MutationObserver(set);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => { window.removeEventListener("resize", set); mo.disconnect(); };
+  }, []);
 
   const activeFilters = useMemo(() => (cat !== "all" ? 1 : 0) + (pureFree ? 1 : 0), [cat, pureFree]);
   const clearAll = () => { setCat("all"); setPureFree(false); };

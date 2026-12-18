@@ -23,7 +23,7 @@ import { JanuaryPage } from "./January";
 import { FreeDayPage } from "./FreeDay";
 import { AboutPage, ContactPage, HowPaidPage, InsightsPage, NewsletterPage, PrivacyPage, RightsPage, SubmitPage, TermsPage, VenuesPage } from "./Info";
 import { BusinessPostPage, ModerationQueuePage } from "./BusinessPost";
-import { FeedPage } from "./FeedPage";
+import { FeedPage, prefetchFeed } from "./FeedPage";
 import { getTheme, setTheme, type Theme } from "./theme";
 import "./index.css";
 import "./modern-v1.css";
@@ -97,7 +97,14 @@ export default function App() {
     else document.title = TITLES[path] ?? "Page not found | Radar4Life";
   }, [city, ct, kids, kidCity, path]);
   useEffect(() => { trackView(path); }, [path]);
-  useEffect(() => { const on = () => { document.documentElement.classList.add("r4l-nav"); setPath(clean(window.location.pathname)); redraw(n => n + 1); }; window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
+  useEffect(() => { const on = () => {
+      document.documentElement.classList.add("r4l-nav");
+      // One atomic swap: the old page is hidden in the same frame the new one is drawn, and shown again two frames later,
+      // so iOS can never keep the old page painted underneath the new one.
+      const m = document.getElementById("main");
+      if (m) { m.style.visibility = "hidden"; const show = () => { m.style.visibility = ""; }; requestAnimationFrame(() => requestAnimationFrame(show)); setTimeout(show, 150); }
+      setPath(clean(window.location.pathname)); redraw(n => n + 1);
+    }; window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
   const go = (p: string) => {
     writeListMapCtx({});
     if (p === "/radar") window.dispatchEvent(new Event("r4l-radar-reset"));
@@ -201,7 +208,7 @@ export default function App() {
       <p className="credit">Free and cheap session data: <a href="https://openactive.opensessions.io/" target="_blank" rel="noopener noreferrer">Open Sessions</a> (London Sport), <a href="https://www.goodgym.org/api/openactive/" target="_blank" rel="noopener noreferrer">GoodGym</a>, <a href="https://data.everyoneactive.com/OpenActive/" target="_blank" rel="noopener noreferrer">Everyone Active</a>, <a href="https://placesleisure.gs-signature.cloud/OpenActive/" target="_blank" rel="noopener noreferrer">Places Leisure</a>, <a href="https://better-admin.org.uk/api/openactive/better" target="_blank" rel="noopener noreferrer">Better</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Free places: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL). Public toilets: <a href="https://www.toiletmap.org.uk" target="_blank" rel="noopener noreferrer">Toilet Map</a> (CC BY 4.0). Food banks: <a href="https://www.givefood.org.uk" target="_blank" rel="noopener noreferrer">Give Food</a> (CC BY 4.0). Hero photo: <a href="https://unsplash.com/@tanyabarrow" target="_blank" rel="noopener noreferrer">@tanyabarrow</a> on <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></p>
       <nav className="nav nav6 navGlass" aria-label="Main">
         {TABS.map(([p, Icon, label]) => (
-          <button key={p} type="button" className={"navbtn" + (p === "/feed" ? " navFeed" : "") + (isTabOn(p) ? " on" : "")} aria-label={label} aria-current={isTabOn(p) ? "page" : undefined} onClick={() => go(p)}><Icon size={19} strokeWidth={2} aria-hidden="true" /><span>{label}</span></button>
+          <button key={p} type="button" className={"navbtn" + (p === "/feed" ? " navFeed" : "") + (isTabOn(p) ? " on" : "")} aria-label={label} aria-current={isTabOn(p) ? "page" : undefined} onPointerDown={p === "/feed" ? () => prefetchFeed(geo.loc.lat, geo.loc.lng) : undefined} onClick={() => go(p)}><Icon size={19} strokeWidth={2} aria-hidden="true" /><span>{label}</span></button>
         ))}
       </nav>
     </div>

@@ -269,6 +269,33 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
   );
 }
 
+type FeedResp = { posts?: FeedPost[]; totalFiltered?: number; hasMore?: boolean; counts?: { total: number; pureFree: number; byCat: Record<string, number> } };
+// The first page of the Feed is kept for a minute and can be fetched the moment a finger touches the Feed tab,
+// so the page opens already filled instead of showing an empty "Loading" screen over the old page.
+const feedHold = new Map<string, { at: number; d: FeedResp }>();
+const feedFlight = new Map<string, Promise<FeedResp>>();
+const feedKey = (lat: number, lng: number, cat: string, free: boolean) => `${lat.toFixed(3)},${lng.toFixed(3)},${cat},${free ? 1 : 0}`;
+const heldFeed = (lat: number, lng: number, cat: string, free: boolean) => { const h = feedHold.get(feedKey(lat, lng, cat, free)); return h && Date.now() - h.at < 60000 ? h.d : null; };
+function loadFeed(lat: number, lng: number, cat: string, free: boolean, offset: number): Promise<FeedResp> {
+  const k = feedKey(lat, lng, cat, free);
+  if (offset === 0) { const f = feedFlight.get(k); if (f) return f; }
+  const sp = new URLSearchParams();
+  sp.set("lat", String(lat)); sp.set("lng", String(lng)); sp.set("d", deviceId()); sp.set("limit", "40");
+  if (offset > 0) sp.set("offset", String(offset));
+  if (cat !== "all") sp.set("cat", cat);
+  if (free) sp.set("free", "1");
+  const pr = fetch(`/api/feed?${sp.toString()}`)
+    .then(r => { if (!r.ok) throw new Error("Could not load feed"); return r.json() as Promise<FeedResp>; })
+    .then(d => { if (offset === 0) feedHold.set(k, { at: Date.now(), d }); return d; })
+    .finally(() => { if (offset === 0) feedFlight.delete(k); });
+  if (offset === 0) feedFlight.set(k, pr);
+  return pr;
+}
+export function prefetchFeed(lat: number, lng: number) {
+  if (heldFeed(lat, lng, "all", false)) return;
+  loadFeed(lat, lng, "all", false, 0).catch(() => { /* the page loads it again when opened */ });
+}
+
 // Same wording from different venues ("Sale up to 50% off" at five shops) should not sit back to back: push a repeat down a few places, order otherwise unchanged.
 function apartTitles(list: FeedPost[]): FeedPost[] {
   const out: FeedPost[] = [], held: FeedPost[] = [];
@@ -289,42 +316,40 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const saved = useSaved();
   const [cat, setCat] = useState<string>("all");
   const [pureFree, setPureFree] = useState(false);
-  const [posts, setPosts] = useState<FeedPost[] | null>(null);
-  const [counts, setCounts] = useState<{ total: number; pureFree: number; byCat: Record<string, number> } | null>(null);
-  const [totalFiltered, setTotalFiltered] = useState<number>(0);
-  const [hasMore, setHasMore] = useState(false);
+  const held0 = heldFeed(loc.lat, loc.lng, "all", false);
+  const [posts, setPosts] = useState<FeedPost[] | null>(held0?.posts ?? null);
+  const [counts, setCounts] = useState<{ total: number; pureFree: number; byCat: Record<string, number> } | null>(held0?.counts ?? null);
+  const [totalFiltered, setTotalFiltered] = useState<number>(held0 ? (held0.totalFiltered ?? held0.posts?.length ?? 0) : 0);
+  const [hasMore, setHasMore] = useState(!!held0?.hasMore);
   const [loadingMore, setLoadingMore] = useState(false);
   const [err, setErr] = useState("");
 
+  const applyFeed = useCallback((d: FeedResp, append: boolean) => {
+    const next = d.posts ?? [];
+    setPosts(prev => {
+      if (!append || !prev) return next;
+      const seen = new Set(prev.map(p => p.postKey));
+      return [...prev, ...next.filter(p => !seen.has(p.postKey))];
+    });
+    if (d.counts) setCounts(d.counts);
+    setTotalFiltered(d.totalFiltered ?? next.length);
+    setHasMore(!!d.hasMore);
+    setErr("");
+  }, []);
   const fetchPage = useCallback((offset: number, append: boolean) => {
-    const sp = new URLSearchParams();
-    sp.set("lat", String(loc.lat));
-    sp.set("lng", String(loc.lng));
-    sp.set("d", deviceId());
-    sp.set("limit", "40");
-    if (offset > 0) sp.set("offset", String(offset));
-    if (cat !== "all") sp.set("cat", cat);
-    if (pureFree) sp.set("free", "1");
     if (append) setLoadingMore(true);
-    fetch(`/api/feed?${sp.toString()}`)
-      .then(r => { if (!r.ok) throw new Error("Could not load feed"); return r.json(); })
-      .then((d: { posts?: FeedPost[]; totalFiltered?: number; hasMore?: boolean; counts?: { total: number; pureFree: number; byCat: Record<string, number> } }) => {
-        const next = d.posts ?? [];
-        setPosts(prev => {
-          if (!append || !prev) return next;
-          const seen = new Set(prev.map(p => p.postKey));
-          return [...prev, ...next.filter(p => !seen.has(p.postKey))];
-        });
-        if (d.counts) setCounts(d.counts);
-        setTotalFiltered(d.totalFiltered ?? next.length);
-        setHasMore(!!d.hasMore);
-        setErr("");
-      })
+    loadFeed(loc.lat, loc.lng, cat, pureFree, offset)
+      .then(d => applyFeed(d, append))
       .catch(e => setErr(e instanceof Error ? e.message : "Could not load feed"))
       .finally(() => { if (append) setLoadingMore(false); });
-  }, [loc.lat, loc.lng, cat, pureFree]);
+  }, [loc.lat, loc.lng, cat, pureFree, applyFeed]);
 
-  useEffect(() => { setPosts(null); setHasMore(false); fetchPage(0, false); }, [fetchPage]);
+  // Open filled from the held first page when there is one, refresh quietly behind it; otherwise start empty.
+  useEffect(() => {
+    const h = heldFeed(loc.lat, loc.lng, cat, pureFree);
+    if (h) applyFeed(h, false); else { setPosts(null); setHasMore(false); }
+    fetchPage(0, false);
+  }, [fetchPage]); // eslint-disable-line react-hooks/exhaustive-deps
   const loadMore = () => { if (!loadingMore && hasMore && posts) fetchPage(posts.length, true); };
 
   const onVote = async (postKey: string, v: 1 | -1) => {

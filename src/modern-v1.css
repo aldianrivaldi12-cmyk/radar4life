@@ -1782,3 +1782,28 @@ main#main{min-height:calc(100vh - 40px);min-height:calc(100dvh - 40px)}
 /* The entrance animation belongs to the first load only; after the first page change it would replay on every tab. */
 html.r4l-nav .offer,html.r4l-nav .hApp,html.r4l-nav .hCopy>*{animation:none !important}
 html.r4l-nav .hApp,html.r4l-nav .hCopy>*{opacity:1}
+
+/* iPhone Safari / home-screen app only (-webkit-touch-callout exists only on iOS WebKit).
+   A real iPhone recording (19:54) showed card text through and below the floating menu, and the
+   sticky header, the fixed menu and the cards all repaint while scrolling. Frosted glass
+   (backdrop-filter) on two layers that stay on screen is the known cause of repaint glitches on
+   iOS, so the menu and the header become solid colour here, a strip under the menu hides the text
+   that slid below it, and cards no longer fade or rise in when a page opens. */
+@supports (-webkit-touch-callout: none) {
+  html .nav, html[data-theme] .nav, html[data-theme] .nav.navGlass, html[data-theme="light"] .nav,
+  .brand, html[data-theme="light"] .brand, html[data-theme="dark"] .brand {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-theme] .nav, html[data-theme] .nav.navGlass { background: rgb(12, 26, 52) !important; }
+  .brand { background: rgb(237, 240, 245) !important; }
+  html[data-theme="light"] .brand { background: rgb(245, 247, 250) !important; }
+  html[data-theme="dark"] .brand { background: rgb(11, 22, 38) !important; }
+  body::after {
+    content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; pointer-events: none;
+    height: calc(max(14px, env(safe-area-inset-bottom)) + 6px);
+    background: var(--fog);
+  }
+  .oc, .offer, .fdCard, .mSec, .mHero > * { animation: none !important; }
+  .oc, .offer { opacity: 1 !important; transform: none !important; }
+}

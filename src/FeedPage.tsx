@@ -350,6 +350,14 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     if (h) applyFeed(h, false); else { setPosts(null); setHasMore(false); }
     fetchPage(0, false);
   }, [fetchPage]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Opening the Feed draws only the first posts in the tap's own frame; the rest follow a moment later. Drawing all 40 at once
+  // kept the old page on screen for several frames on a phone.
+  const [shownN, setShownN] = useState(6);
+  useEffect(() => {
+    if (!posts || shownN >= posts.length) return;
+    const t = window.setTimeout(() => setShownN(n => n + 10), 60);
+    return () => window.clearTimeout(t);
+  }, [posts, shownN]);
   const loadMore = () => { if (!loadingMore && hasMore && posts) fetchPage(posts.length, true); };
 
   const onVote = async (postKey: string, v: 1 | -1) => {
@@ -435,7 +443,7 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       )}
 
       <div className="fdStream">
-        {apartTitles(posts ?? []).map(p => (
+        {apartTitles(posts ?? []).slice(0, shownN).map(p => (
           <FeedCard
             key={p.postKey}
             post={p}

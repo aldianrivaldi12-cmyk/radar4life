@@ -249,11 +249,31 @@ export function wantTrip(id: number) {
   }, 400);
 }
 
+// Last answers are kept in memory so a page that opens again shows them straight away (no empty screen, no counts back to a dash)
+// and then refreshes in the background. Offers are never shown as fresh from this copy: the live answer always replaces it.
+const itemsHold = new Map<string, Item[]>();
+const holdItems = (k: string, v: Item[]) => { itemsHold.delete(k); itemsHold.set(k, v); if (itemsHold.size > 24) itemsHold.delete(itemsHold.keys().next().value as string); };
+export const cachedItems = (params: Record<string, string>): Item[] | null => itemsHold.get(new URLSearchParams(params).toString()) ?? null;
 export async function fetchItems(params: Record<string, string>): Promise<Item[]> {
   if (params.lat && params.lng && Number.isFinite(+params.lat) && Number.isFinite(+params.lng)) origin = { lat: +params.lat, lng: +params.lng };
-  const r = await fetch(`/api/items?${new URLSearchParams(params)}`);
+  const k = new URLSearchParams(params).toString();
+  const r = await fetch(`/api/items?${k}`);
   if (!r.ok) throw new Error("Could not load offers");
-  return tidyItems((await r.json()).items);
+  const out = tidyItems((await r.json()).items);
+  holdItems(k, out);
+  return out;
+}
+
+// One shared copy of the site numbers, so every page shows the same counts and none starts from an empty dash.
+export type SiteStats = { total: number; online?: number; local?: number; places?: number; forecourts?: number; lastChecked?: number | null; [k: string]: unknown };
+let statsHold: { at: number; data: SiteStats } | null = null;
+let statsFlight: Promise<SiteStats | null> | null = null;
+export const peekStats = (): SiteStats | null => statsHold?.data ?? null;
+export function loadStats(): Promise<SiteStats | null> {
+  if (statsHold && Date.now() - statsHold.at < 60_000) return Promise.resolve(statsHold.data);
+  statsFlight ??= fetch("/api/stats").then(r => (r.ok ? r.json() : null)).then(d => { if (d && typeof d.total === "number") statsHold = { at: Date.now(), data: d as SiteStats }; return statsHold?.data ?? null; })
+    .catch(() => statsHold?.data ?? null).finally(() => { statsFlight = null; });
+  return statsFlight;
 }
 // What people see: only a real photo of the place, no repeated listing of the same thing, and names that can be told apart.
 const RANK: Record<string, number> = { manual: 0, curated: 1, community: 2, openactive: 3, osm: 4 };
@@ -284,13 +304,18 @@ export function goBack() { if (canGoBack()) window.history.back(); else navigate
 export function navigate(p: string) {
   window.history.pushState({ n: ((window.history.state as { n?: number } | null)?.n ?? 0) + 1 }, "", p);
   flushSync(() => { window.dispatchEvent(new PopStateEvent("popstate")); });
-  window.scrollTo(0, 0);
+  const top = () => { window.scrollTo(0, 0); document.scrollingElement?.scrollTo(0, 0); };
+  top();
+  requestAnimationFrame(top); // iOS Safari can apply the new page height a frame later
 }
 
+let onlineHold: Item[] | null = null;
+export const cachedOnline = (): Item[] | null => onlineHold;
 export async function fetchOnline(): Promise<Item[]> {
   const r = await fetch("/api/items?online=1");
   if (!r.ok) throw new Error("Could not load offers");
-  return (await r.json()).items;
+  onlineHold = (await r.json()).items;
+  return onlineHold as Item[];
 }
 
 // Shared List <-> Map filter context: ONLY restored when explicitly hopping between List and Map (?from=list|map), never on fresh landing or bottom nav.

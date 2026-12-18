@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Baby, Compass, Fuel, Gift, Globe, GraduationCap, PiggyBank, Receipt, Search, ShoppingBasket, Shirt, Star, Ticket, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { CAT6_LIST, type Cat6 } from "./categories";
-import { navigate } from "./lib";
+import { loadStats, navigate, peekStats } from "./lib";
 
 type Stats = {
   total: number;
@@ -27,11 +27,9 @@ const CAT6_ICONS: Record<Cat6, LucideIcon> = {
 };
 
 export function ExplorePage() {
-  const [s, setS] = useState<Stats | null>(null);
+  const [s, setS] = useState<Stats | null>(peekStats as () => Stats | null);
   const [q, setQ] = useState("");
-  useEffect(() => {
-    fetch("/api/stats").then(r => r.json()).then(d => { if (typeof d?.total === "number") setS(d); }).catch(() => {});
-  }, []);
+  useEffect(() => { void loadStats().then(d => { if (d) setS(d as Stats); }); }, []);
 
   const cats = useMemo(() => {
     return CAT6_LIST.map(c => {

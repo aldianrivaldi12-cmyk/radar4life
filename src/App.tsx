@@ -97,7 +97,7 @@ export default function App() {
     else document.title = TITLES[path] ?? "Page not found | Radar4Life";
   }, [city, ct, kids, kidCity, path]);
   useEffect(() => { trackView(path); }, [path]);
-  useEffect(() => { const on = () => { setPath(clean(window.location.pathname)); redraw(n => n + 1); }; window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
+  useEffect(() => { const on = () => { document.documentElement.classList.add("r4l-nav"); setPath(clean(window.location.pathname)); redraw(n => n + 1); }; window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
   const go = (p: string) => {
     writeListMapCtx({});
     if (p === "/radar") window.dispatchEvent(new Event("r4l-radar-reset"));

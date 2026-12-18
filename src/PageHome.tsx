@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import { Bell, Bookmark, Compass, HandCoins, Lightbulb, Mail, Map as MapIcon, PlusCircle, Radar, Sparkles, Trophy, Wallet, type LucideIcon } from "lucide-react";
 import { PIC, bg } from "./pics";
+import { loadStats, peekStats } from "./lib";
 import { Tiles } from "./Tiles";
 import "./pagehome.css";
 
 export type Stats = { total: number; online?: number; places?: number; forecourts?: number };
 export function useStats() {
-  const [s, setS] = useState<Stats | null>(null);
-  useEffect(() => { fetch("/api/stats").then(r => (r.ok ? r.json() : null)).then(d => { if (d && typeof d.total === "number") setS(d as Stats); }).catch(() => {}); }, []);
+  const [s, setS] = useState<Stats | null>(peekStats as () => Stats | null);
+  useEffect(() => { void loadStats().then(d => { if (d) setS(d as Stats); }); }, []);
   return s;
 }
 export const num = (n: number | undefined) => (n ? n.toLocaleString("en-GB") : null);

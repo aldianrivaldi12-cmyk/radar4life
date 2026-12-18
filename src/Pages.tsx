@@ -10,7 +10,7 @@ const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf, TOPICS, CAT_TONE } from "./topics";
 import { CAT6_IDS, CAT6_MAP, cat6Of, isCat6, isFamilyItem, resolveLegacyCat } from "./categories";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
-import { type Item, effectiveType, endsToday, fetchItems, fetchOnline, isLiveNowItem, isOpenNow, isPastDated, pounds, navigate, readListMapCtx, report, reportMiss, shareLink, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
+import { type Item, cachedItems, cachedOnline, effectiveType, endsToday, fetchItems, fetchOnline, loadStats, peekStats, isLiveNowItem, isOpenNow, isPastDated, pounds, navigate, readListMapCtx, report, reportMiss, shareLink, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
 import { CITY_PHOTOS, cityFor } from "./cities";
 import { DealTicker } from "./Doors";
 
@@ -20,10 +20,13 @@ const cap = (s: string) => (isCat6(s) ? CAT6_MAP[s].short : s[0].toUpperCase() +
 const qp = (k: string, ok: string[]) => { const v = new URLSearchParams(window.location.search).get(k) ?? ""; return ok.includes(v) ? v : "all"; };
 
 export function useOffers(params: Record<string, string>, key: string) {
-  const [items, setItems] = useState<Item[] | null>(null);
+  // The last answer for these same filters is shown at once and refreshed in the background.
+  const [items, setItems] = useState<Item[] | null>(() => cachedItems(params));
   const [err, setErr] = useState("");
   const load = () => fetchItems(params).then(i => { setItems(i); setErr(""); }).catch(e => setErr(e.message));
   useEffect(() => {
+    const held = cachedItems(params);
+    if (held) setItems(held);
     load();
     const on = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", on);
@@ -137,11 +140,10 @@ function RadarDisc({ n, on }: { n: number; on: boolean }) {
 }
 
 // One line that says how fresh the data is. The number comes from the server, never from the page.
-let statsCache: Promise<{ lastChecked?: number | null; total?: number } | null> | null = null;
 function TrustLine() {
-  const [s, setS] = useState<{ lastChecked?: number | null; total?: number } | null>(null);
+  const [s, setS] = useState<{ lastChecked?: number | null; total?: number } | null>(peekStats);
   const now = useNow();
-  useEffect(() => { statsCache ??= fetch("/api/stats").then(r => r.json()).catch(() => null); statsCache.then(setS); }, []);
+  useEffect(() => { void loadStats().then(d => { if (d) setS(d); }); }, []);
   const mins = s?.lastChecked ? Math.max(1, Math.round((now - s.lastChecked) / 60)) : null;
   return (
     <button type="button" className="trustLine" onClick={() => navigate("/about")}>
@@ -329,20 +331,6 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       )}
       {error && <div className="err">{error}</div>}
       <SmartSearch f={f} />
-      {(cat !== "all" || familyOnly || f.q.trim() !== "") && (
-        <div className="activeFilters" role="region" aria-label="Active online filters">
-          {cat !== "all" && (
-            <button type="button" className="afChip" onClick={() => setCat("all")}><span>{cap(cat)}</span><X size={14} aria-hidden="true" /></button>
-          )}
-          {familyOnly && (
-            <button type="button" className="afChip" onClick={() => setFamilyOnly(false)}><span>Family</span><X size={14} aria-hidden="true" /></button>
-          )}
-          {f.q.trim() !== "" && (
-            <button type="button" className="afChip" onClick={() => f.setQ("")}><span>“{f.q.trim()}”</span><X size={14} aria-hidden="true" /></button>
-          )}
-          <button type="button" className="afClear" onClick={() => { setCat("all"); setFamilyOnly(false); f.reset(); }}>Clear all</button>
-        </div>
-      )}
       <TrustLine />
       {showScope && <Suspense fallback={<section className="scope" style={{ minHeight: "clamp(362px, calc(75vw + 92px), 482px)" }} aria-busy="true" />}><Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} loading={items === null} onRadius={setRadius} onPick={id => {
         setActiveId(id);
@@ -483,7 +471,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 const ONLINE_CATS = ["all", "students", ...CAT6_IDS];
 const isYouth = (i: Item) => /\b(students?|unidays|u25|under[- ]?(22|25|30)s?|youth|ages? \d\d to \d\d)\b/i.test(i.title);
 export function OnlinePage() {
-  const [items, setItems] = useState<Item[] | null>(null);
+  const [items, setItems] = useState<Item[] | null>(cachedOnline);
   const [err, setErr] = useState("");
   const [cat, setCat] = useState<string>(() => {
     const raw = new URLSearchParams(window.location.search).get("cat") ?? "";
@@ -509,7 +497,7 @@ export function OnlinePage() {
     }
   }, []);
   const saved = useSaved(), reported = useReported(), now = useNow();
-  useEffect(() => { fetchOnline().then(setItems).catch(e => setErr(e.message)); }, []);
+  useEffect(() => { fetchOnline().then(setItems).catch(e => setErr(e.message)); }, []); // the last list is already on screen while this refreshes
   const f = useFilter(items, true);
   // Student and youth offers need proof of age or study, so they sit in their own tab and stay out of the main list unless you search for them.
   const searching = f.q.trim() !== "";

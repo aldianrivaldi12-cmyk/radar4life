@@ -6,7 +6,7 @@ import { CITIES } from "./cities";
 import { CAT6_LIST, type Cat6 } from "./categories";
 import { cleanTitle, daypart, getTaste, groupRepeats, score, spread } from "./smart";
 import { useOffers } from "./Pages";
-import { type Item, type useLocation, DEFAULT_LOC, effectiveType, isPastDated, leftOf, navigate, report, useNow, useRadius, useReported, useSaved } from "./lib";
+import { type Item, type useLocation, DEFAULT_LOC, effectiveType, isPastDated, leftOf, loadStats, navigate, peekStats, report, useNow, useRadius, useReported, useSaved } from "./lib";
 import { openState } from "./hours";
 
 type Geo = ReturnType<typeof useLocation>;
@@ -63,10 +63,8 @@ export function HomePage({ geo }: { geo: Geo }) {
   const local = useMemo(() => (items ?? []).filter(i => !i.online), [items]);
 
   // Honest UK-wide live stats from /api/stats (no placeholder counts).
-  const [stats, setStats] = useState<Stats | null>(null);
-  useEffect(() => {
-    fetch("/api/stats").then(r => r.json()).then(d => { if (typeof d?.total === "number") setStats(d); }).catch(() => {});
-  }, []);
+  const [stats, setStats] = useState<Stats | null>(peekStats as () => Stats | null);
+  useEffect(() => { void loadStats().then(d => { if (d) setStats(d as Stats); }); }, []);
   const ago = stats?.lastChecked ? Math.max(1, Math.round((now - stats.lastChecked) / 60)) : null;
 
   // "One free thing today": strict £0 free, not past-dated, never a closed venue, near the user.

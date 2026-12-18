@@ -79,7 +79,7 @@ a{color:var(--signal-ink)}
 .save{border:0;border-radius:999px;padding:10px 20px;background:var(--ink);color:#fff;font-weight:600;cursor:pointer;transition:background .15s,transform .1s}
 .save:active{transform:scale(.95)}
 .save.on{background:var(--signal-soft);color:var(--signal-ink)}
-.map{height:calc(100vh - 230px);min-height:320px;border-radius:24px;overflow:hidden;border:1px solid var(--line)}
+.map{height:calc(100vh - 230px);height:calc(100dvh - 230px);min-height:320px;border-radius:24px;overflow:hidden;border:1px solid var(--line)}
 /* nav */
 .nav{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:4px;background:rgba(15,27,45,.94);backdrop-filter:blur(10px);padding:6px;border-radius:999px;box-shadow:0 14px 30px -10px rgba(11,22,38,.6)}
 .navbtn{background:none;border:0;display:flex;align-items:center;gap:7px;color:#a9b8cc;padding:10px 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer}
@@ -442,7 +442,7 @@ html[data-theme="light"] .navbtn span,html[data-theme="light"] .navbtn.on span{d
 html[data-theme="light"] .wrap{padding-bottom:128px}
 
 /* Free-explore map: full height, chips on top, card at the bottom */
-html[data-theme] .exMapWrap{position:relative;margin:0 -12px;height:calc(100vh - 150px);min-height:420px}
+html[data-theme] .exMapWrap{position:relative;margin:0 -12px;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:420px}
 html[data-theme] .exMap{position:absolute;inset:0;border-radius:0;z-index:0}
 html[data-theme] .exChips{position:absolute;top:10px;left:10px;right:56px;z-index:500;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
 html[data-theme] .exChips .pill{flex:none;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:1px solid #fff;box-shadow:0 6px 14px -8px rgba(14,26,43,.45);padding:8px 14px;border-radius:999px;font-weight:600;color:var(--ink)}

@@ -1774,3 +1774,11 @@ html[data-theme="dark"] .fdCmtHead b { color: #fff; }
 }
 .fdCmtRow button:disabled { opacity: 0.45; }
 .fdCmtNote { margin: 0; font-size: 12px; color: var(--muted, #56647a); }
+
+/* ===== Page changes: the page keeps its place and does not play its entrance twice ===== */
+/* While a page is still loading it would be short, and the footer would climb up under the header and then be pushed down.
+   Keeping the page at least one screen tall puts the footer below the fold from the first frame. */
+main#main{min-height:calc(100vh - 40px);min-height:calc(100dvh - 40px)}
+/* The entrance animation belongs to the first load only; after the first page change it would replay on every tab. */
+html.r4l-nav .offer,html.r4l-nav .hApp,html.r4l-nav .hCopy>*{animation:none !important}
+html.r4l-nav .hApp,html.r4l-nav .hCopy>*{opacity:1}

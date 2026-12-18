@@ -389,14 +389,13 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <section className="fdHero">
         <div className="fdHeroTop">
           <div>
-            <span className="fdEyebrow">Live UK Feed · {loc.label}</span>
-            <h2>Community Feed</h2>
+            <h2>Feed<span className="fdDot">.</span></h2>
+            <span className="fdEyebrow">{loc.label} · nearest + newest first</span>
           </div>
           <button type="button" className="fdPostBtn" onClick={() => navigate("/post")}>
-            <PlusCircle size={15} aria-hidden="true" /> Post offer
+            <PlusCircle size={15} aria-hidden="true" /> Post free
           </button>
         </div>
-        <p className="fdHeroSub">Approved business offers and verified Radar4Life picks ranked by distance, freshness, and time left. Anonymous votes, moderated comments.</p>
       </section>
 
       <div className="seg rTypes fdFilters" role="group" aria-label="Filter feed">

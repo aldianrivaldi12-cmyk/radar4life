@@ -1810,3 +1810,8 @@ html.r4l-nav .hApp,html.r4l-nav .hCopy>*{opacity:1}
 html[data-theme] .homeExitBtn { padding: 0 12px 0 10px; gap: 6px; }
 html[data-theme] .homeExitBtn.on { background: var(--mt); border-color: var(--mt); color: var(--nv); }
 html[data-theme] .homeExitBtn.on svg { color: var(--nv); }
+
+/* Feed header as in the approved mockup: "Feed." big, one small subtitle line under it */
+.fdHero h2 { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; }
+.fdHero h2 .fdDot { color: var(--mt); }
+.fdHero .fdEyebrow { display: block; margin: 2px 0 0; font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, 0.72); }

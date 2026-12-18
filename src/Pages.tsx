@@ -544,6 +544,7 @@ export function OnlinePage() {
           </button>
         )}
       </div>
+      {counts && counts.students > 0 && <p className="onCountNote">{counts.all} in All + {counts.students} in Students = {counts.all + counts.students} online offers. The category tiles count both.</p>}
       {(cat !== "all" || familyOnly || f.q.trim() !== "") && (
         <div className="activeFilters" role="region" aria-label="Active online filters">
           {cat !== "all" && (

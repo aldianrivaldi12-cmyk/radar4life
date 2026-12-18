@@ -84,7 +84,12 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
   const longTitle = post.title.length > 46;
   const leftSec = post.officialEndAt != null ? post.officialEndAt - now : null;
   const urgent = leftSec != null && leftSec > 0 && leftSec <= 48 * 3600;
-  const isNew = now - post.postedAt < 24 * 3600;
+  // One clock per kind of post, so the labels never disagree: a business post is dated by when it was posted;
+  // anything we checked is dated by the day it was checked (a row created today for an offer checked on 6 Dec is not "new").
+  const stampAt = post.kind === "business" ? post.postedAt : post.checkedAt;
+  const isNew = post.kind === "business"
+    ? now - post.postedAt < 24 * 3600
+    : !isOfficialFeedSource(post.source) && post.checkedAt > 0 && now - post.checkedAt < 24 * 3600;
 
   const catLabel = isCat6(post.category) ? CAT6_MAP[post.category].short : post.category;
   const dateFact = post.kind === "business"
@@ -174,7 +179,7 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
             {post.affiliate && <span className="fdAd">Ad</span>}
           </div>
           <div className="fdSubRow">
-            <span>{formatAgo(post.postedAt, now)}</span>
+            <span>{formatAgo(stampAt, now)}</span>
             <span>·</span>
             <span className="fdCatTag">{catLabel}</span>
             {post.imageDomain && <><span>·</span><span className="fdDomain">{post.imageDomain}</span></>}
@@ -512,6 +517,7 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       {posts !== null && posts.length > 0 && (
         <div className="fdPager" ref={endRef}>
           <small className="fdPagerNote">Showing {posts.length} of {Math.max(posts.length, totalFiltered)} posts</small>
+          <small className="fdPagerNote">The Feed lists offers we checked and posts from local businesses. The Radar and Map also show places from OpenStreetMap, so their totals are bigger.</small>
           {hasMore && (
             <button type="button" className="fdLoadMore" disabled={loadingMore} onClick={loadMore}>
               {loadingMore ? "Loading…" : `Load more (${Math.max(0, totalFiltered - posts.length)} remaining)`}

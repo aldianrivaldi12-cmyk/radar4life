@@ -1875,3 +1875,13 @@ html[data-theme="dark"] .fdActBtn.visit { background: rgba(46, 230, 168, 0.18); 
   position: sticky; top: var(--fdStickTop, 0px); z-index: 15;
   background: var(--fdStickBg, var(--sf)); margin-left: -16px; margin-right: -16px; padding: 8px 16px;
 }
+
+/* ---- Home pill: quiet outline on other pages, solid mint only on Home itself ---- */
+html[data-theme] .homeExitBtn:not(.on) {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: rgba(255, 255, 255, 0.92);
+}
+html[data-theme] .homeExitBtn:not(.on) svg { color: rgba(255, 255, 255, 0.92); }
+html[data-theme] .homeExitBtn.on { box-shadow: 0 0 0 2px rgba(46, 230, 168, 0.28); }
+.onCountNote, .fdPagerNote + .fdPagerNote { max-width: 34em; text-align: center; margin: 6px 2px 0; font-size: 12px; line-height: 1.35; color: var(--muted, #56647a); }

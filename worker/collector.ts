@@ -208,7 +208,7 @@ export const ADAPTERS: Adapter[] = [ticketmaster, awin, tickts, openactive];
 export const OSM_ADAPTERS: Adapter[] = [osm, curated];
 
 /* ---------- Pipeline: clean, de-duplicate, save (with instant cached og:image lookup) ---------- */
-async function save(env: Env, source: string, c: Candidate, ogBudget: { rem: number }): Promise<"saved" | "skipped"> {
+export async function save(env: Env, source: string, c: Candidate, ogBudget: { rem: number }): Promise<"saved" | "skipped"> {
   const t = now();
   if (!c.title || !c.endAt || c.endAt <= t) return "skipped";
   let lat = c.lat, lng = c.lng, pc = (c.postcode ?? "").toUpperCase().trim();
@@ -224,9 +224,31 @@ async function save(env: Env, source: string, c: Candidate, ogBudget: { rem: num
   const title = c.title.slice(0, 140), place = c.placeName.slice(0, 100), value = c.valueLabel.slice(0, 30);
   const officialEndAt = c.officialEndAt !== undefined ? c.officialEndAt : (source === "openactive" ? c.endAt : null);
   const recheckAt = c.recheckAt ?? null;
-  const known = await env.DB.prepare(
+  type KnownRow = { item_id: number; type: string; title: string; place_name: string; end_at: number; official_end_at: number | null; recheck_at: number | null; value_label: string; saving_pence: number; source_url: string | null; checked_at: number; postcode: string };
+  let known = await env.DB.prepare(
     "SELECT m.item_id, i.type, i.title, i.place_name, i.end_at, i.official_end_at, i.recheck_at, i.value_label, i.saving_pence, i.source_url, i.checked_at, i.postcode FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source=? AND m.ext_id=?"
-  ).bind(source, c.extId).first<{ item_id: number; type: string; title: string; place_name: string; end_at: number; official_end_at: number | null; recheck_at: number | null; value_label: string; saving_pence: number; source_url: string | null; checked_at: number; postcode: string }>();
+  ).bind(source, c.extId).first<KnownRow>();
+  if (!known && source === "curated") {
+    // The id of a curated offer contains the venue name, so a slightly different name ("Brighton Dome Brighton" vs "Brighton Dome") used to create a second row for the same offer.
+    // Reuse the row with the same title, in the same spot (about 1 km) or online, whose venue name is the same once spaces and punctuation are ignored, or one contains the other.
+    // Different venues that share a title ("10% off for students" at H&M and at Nike) are different offers and are never merged.
+    const squash = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const mine = squash(place);
+    const cands = (await env.DB.prepare(
+      `SELECT i.id AS item_id, i.type, i.title, i.place_name, i.end_at, i.official_end_at, i.recheck_at, i.value_label, i.saving_pence, i.source_url, i.checked_at, i.postcode
+       FROM items i WHERE i.source=? AND i.hidden=0 AND lower(i.title)=lower(?) AND i.online=?
+         AND (? = 1 OR (ABS(i.lat-?)<0.01 AND ABS(i.lng-?)<0.015))
+       ORDER BY i.id LIMIT 30`
+    ).bind(source, title, online ? 1 : 0, online ? 1 : 0, lat ?? 0, lng ?? 0).all<KnownRow>()).results ?? [];
+    const twin = cands.find(r => {
+      const theirs = squash(r.place_name);
+      return mine.length >= 4 && theirs.length >= 4 && (mine === theirs || mine.includes(theirs) || theirs.includes(mine));
+    });
+    if (twin) {
+      await env.DB.prepare("INSERT OR REPLACE INTO ext_map (source, ext_id, item_id) VALUES (?,?,?)").bind(source, c.extId, twin.item_id).run();
+      known = twin;
+    }
+  }
   if (known) {
     // Nothing changed and it was checked recently: write nothing (saves D1 writes, which are capped per day on the free plan).
     // The "Checked … ago" stamp is refreshed every 3 hours at most.

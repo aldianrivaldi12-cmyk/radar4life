@@ -1,0 +1,57 @@
+// Run: node --experimental-sqlite scripts/test-sweep-dedupe.ts   (bundles worker/collector.ts with esbuild, runs the real save() on in-memory SQLite)
+import { DatabaseSync } from "node:sqlite";
+import { build } from "esbuild";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = fileURLToPath(new URL("..", import.meta.url));
+const tmp = mkdtempSync(join(tmpdir(), "sweep-"));
+writeFileSync(join(tmp, "stub.ts"), "export const now = () => Math.floor(Date.now() / 1000); export const geocode = async () => ({ lat: 50.82, lng: -0.14 }); export type Env = any;");
+await build({ entryPoints: [join(root, "worker/collector.ts")], bundle: true, platform: "node", format: "esm", outfile: join(tmp, "collector.mjs"), logLevel: "error", plugins: [{ name: "stub-index", setup(b) { b.onResolve({ filter: /^\.\/index$/ }, () => ({ path: join(tmp, "stub.ts") })); } }] });
+const db = new DatabaseSync(":memory:");
+db.exec(`CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT, category TEXT, title TEXT, place_name TEXT, postcode TEXT, lat REAL, lng REAL, start_at INTEGER, end_at INTEGER, official_end_at INTEGER, recheck_at INTEGER, value_label TEXT, saving_pence INTEGER, source TEXT, source_url TEXT, website TEXT, image_url TEXT, image_page TEXT, hours TEXT, og_image_url TEXT, og_checked_at INTEGER, checked_at INTEGER, sponsored INTEGER DEFAULT 0, hidden INTEGER DEFAULT 0, created_at INTEGER, online INTEGER DEFAULT 0);
+CREATE TABLE ext_map (source TEXT, ext_id TEXT, item_id INTEGER, PRIMARY KEY(source, ext_id));
+CREATE TABLE postcode_cache (postcode TEXT PRIMARY KEY, lat REAL, lng REAL);
+CREATE TABLE og_cache (url TEXT PRIMARY KEY, image_url TEXT, checked_at INTEGER);`);
+const wrap = (sql: string) => { const st = db.prepare(sql); return { bind: (...a: any[]) => ({
+  first: async () => (st.get(...a) as any) ?? null,
+  run: async () => { const r = st.run(...a); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: Number(r.changes) } }; },
+  all: async () => ({ results: st.all(...a) }) }) }; };
+const env: any = { DB: { prepare: wrap } };
+const { save } = await import(join(tmp, "collector.mjs"));
+const t = Math.floor(Date.now() / 1000), cp = t - 12 * 86400;
+const cand = (ext: string, place: string, extra: any = {}) => ({ extId: ext, type: "deals", category: "tickets", title: "Brighton Dome group of 10+ saves 10% on tickets", placeName: place, lat: 50.8237, lng: -0.138084, postcode: "BN1 1UG", startAt: t - 99999, endAt: t + 86400 * 20, valueLabel: "10% off", checkedAt: cp, sourceUrl: "https://brightondome.org/", ...extra });
+const n = () => (db.prepare("SELECT COUNT(*) n FROM items").get() as any).n;
+const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL " + m); process.exit(1); } console.log("ok  " + m); };
+const bud = { rem: 0 };
+await save(env, "curated", cand("curated-local:Brighton Dome Brighton:x", "Brighton Dome Brighton"), bud);
+ok(n() === 1, "first sweep inserts one row");
+await save(env, "curated", cand("curated-local:Brighton Dome Brighton:x", "Brighton Dome Brighton"), bud);
+ok(n() === 1, "same id again: still one row");
+await save(env, "curated", cand("curated-local:Brighton Dome:x", "Brighton Dome"), bud);
+ok(n() === 1, "same offer under a slightly different venue name: reused, no second row");
+const row = db.prepare("SELECT place_name, checked_at, created_at FROM items").get() as any;
+ok(row.place_name === "Brighton Dome" && row.checked_at === cp, "row adopts the new name and keeps the real checked date");
+ok((db.prepare("SELECT COUNT(*) n FROM ext_map WHERE item_id=1").get() as any).n === 2, "both ids now point at the one row");
+await save(env, "curated", cand("curated-local:Brighton Dome:x", "Brighton Dome"), bud);
+ok(n() === 1, "next sweep: still one row");
+await save(env, "curated", cand("curated-local:Pier:y", "Brighton Palace Pier", { title: "Palace Pier Supersaver", lat: 50.8191, lng: -0.13645 }), bud);
+ok(n() === 2, "a different offer is a new row");
+await save(env, "curated", cand("curated-local:Other:z", "Other venue far away", { lat: 51.5, lng: -0.12 }), bud);
+ok(n() === 3, "same title at another place (>1 km) is a different offer");
+const onl = { online: true, lat: undefined, lng: undefined, postcode: undefined };
+await save(env, "curated", cand("curated:Blinds 2go:s", "Blinds 2go", { ...onl, title: "Free samples" }), bud);
+await save(env, "curated", cand("curated:Blinds2go:s", "Blinds2go", { ...onl, title: "Free samples" }), bud);
+ok(n() === 4, "same online offer after a brand rename (spacing) is reused");
+await save(env, "curated", cand("curated:H&M:st", "H&M", { ...onl, title: "10% off for students" }), bud);
+await save(env, "curated", cand("curated:Nike:st", "Nike", { ...onl, title: "10% off for students" }), bud);
+await save(env, "curated", cand("curated:River Island:st", "River Island", { ...onl, title: "10% off for students" }), bud);
+ok(n() === 7, "different brands with the same title are different offers (H&M, Nike, River Island)");
+await save(env, "curated", cand("curated-local:Swift Direct Blinds:b", "Swift Direct Blinds", { title: "Free blind samples (up to 10)", lat: 50.84, lng: -0.14 }), bud);
+await save(env, "curated", cand("curated-local:Blinds 2go:b", "Blinds 2go", { title: "Free blind samples (up to 10)", lat: 50.84, lng: -0.14 }), bud);
+ok(n() === 9, "two shops in the same place with the same title are different offers");
+await save(env, "openactive", cand("oa:1", "Pool", { title: "Lane swim" }), bud);
+await save(env, "openactive", cand("oa:2", "Pool", { title: "Lane swim" }), bud);
+ok(n() === 11, "open-data sessions are never merged (same title at another time is a different session)");
+console.log("twin tests passed");

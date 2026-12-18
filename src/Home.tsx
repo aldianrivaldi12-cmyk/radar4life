@@ -190,7 +190,7 @@ export function HomePage({ geo }: { geo: Geo }) {
 
       <section className="mSec" aria-labelledby="hToday">
         <div className="mSecHead">
-          <h3 id="hToday">Checked near {loc.label}</h3>
+          <h3 id="hToday">Best right now near {loc.label}</h3>
           <button type="button" className="mMore" onClick={() => navigate("/radar")}>See all <ArrowRight size={14} aria-hidden="true" /></button>
         </div>
         {items === null && <div className="hSkel" aria-hidden="true"><i /><i /><i /></div>}

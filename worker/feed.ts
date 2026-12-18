@@ -3,6 +3,7 @@ import { miles, now } from "./index";
 import { readJson } from "./auth";
 import { cat6Of, isCat6, isFamilyItem } from "../src/categories";
 import { domainOf, fetchOgImage, warmOgForItems } from "./og";
+import { imgProxyPath } from "./imgproxy";
 export { fetchOgImage };
 
 const json = (data: unknown, status = 200) =>
@@ -167,7 +168,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
       lng: Number(b.lng),
       distanceMiles: dist != null ? Math.round(dist * 10) / 10 : null,
       websiteUrl: b.url ? String(b.url) : null,
-      coverImageUrl: decodeOgUrl(b.cover_image_url ? String(b.cover_image_url) : null),
+      coverImageUrl: b.cover_image_url ? imgProxyPath("b", Number(b.id), String(b.cover_image_url)) : null,
       imageDomain: domainOf(b.url ? String(b.url) : null),
       sponsored: false,
       affiliate: false,
@@ -217,7 +218,8 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
       lng: Number(r.lng),
       distanceMiles: dist != null ? Math.round(dist * 10) / 10 : null,
       websiteUrl: site,
-      coverImageUrl: decodeOgUrl(r.og_image_url ? String(r.og_image_url) : (r.image_url ? String(r.image_url) : null)),
+      // og:image goes through our own image proxy (visitors never contact the business site). image_url is a photo from a host the CSP already allows.
+      coverImageUrl: r.og_image_url ? imgProxyPath("i", Number(r.id), String(r.og_image_url)) : decodeOgUrl(r.image_url ? String(r.image_url) : null),
       imageDomain: domainOf(site),
       sponsored: !!r.sponsored,
       affiliate: String(r.source) === "awin",

@@ -16,6 +16,7 @@ import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isT
 import { BUSINESS_SCHEMA, expireBusinessPosts, listModerationQueue, manageBlocklist, reportBusinessPost, requestMagicLink, reviewBusinessPost, submitBusinessPost, verifyMagicLink } from "./business";
 import { FEED_MIGRATIONS, FEED_SCHEMA, getFeed, listFeedCommentModeration, listFeedComments, postFeedComment, reportFeedComment, reviewFeedComment, voteFeed } from "./feed";
 import { OG_MIGRATIONS, OG_SCHEMA, backfillOgImages, resolveOgImageCached } from "./og";
+import { IMG_SCHEMA, manageImgBlock, serveImage } from "./imgproxy";
 
 export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; PIXABAY_KEY?: string; PIXABAY_VIDEO_KEY?: string;
   TICKTS_ON?: string;
@@ -63,6 +64,7 @@ const SCHEMA = [
   ...BUSINESS_SCHEMA,
   ...FEED_SCHEMA,
   ...OG_SCHEMA,
+  ...IMG_SCHEMA,
 ];
 let schemaReady: Promise<unknown> | null = null;
 let lastRouteCall = 0; // time of the last call to the routing server from this Worker instance
@@ -658,6 +660,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         }
         return json({ ok: true });
       }
+      if (p.startsWith("/api/img/") && req.method === "GET") return serveImage(req, env, ctx, p.slice(9));
       if (p.startsWith("/api/logo/") && req.method === "GET") {
         const id = Number(p.slice(10));
         const row = Number.isInteger(id) ? await env.DB.prepare("SELECT mime,data FROM venue_logos WHERE id=?").bind(id).first<{ mime: string; data: string }>() : null;
@@ -883,6 +886,9 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         }
         if (p === "/api/admin/collect" && req.method === "POST") {
           return json({ results: await runCollectors(env), push: await notifyAll(env) });
+        }
+        if (p === "/api/admin/img-block" && req.method === "POST") {
+          return manageImgBlock(env, (await readJson(req)) as { domain?: string; reason?: string; remove?: boolean } | null);
         }
         if (p === "/api/admin/og-backfill" && req.method === "POST") {
           const b = (await readJson(req)) as { limit?: number } | null;

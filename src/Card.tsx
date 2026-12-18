@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { type Item, formatAgo, formatCheckedDate, formatPostedDate, isFreeWithSpend, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
+import { type Item, formatAgo, formatCheckedDate, formatPostedDate, formatUpdatedDate, isFreeWithSpend, isOfficialFeedSource, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
 import { useAccount, vote } from "./account";
 import { Flame, Snowflake, Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2, Globe, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -54,6 +54,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
   item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; art?: boolean; reason?: string; onSave: () => void; onReport: () => void;
 }) {
   const [copied, setCopied] = useState(false);
+  const [shareNote, setShareNote] = useState("");
   const onSave = () => { if (!saved) likeCat(item.category, 3); save0(); };
   const acct = useAccount();
   const [counts, setCounts] = useState<{ worked: number; failed: number } | null>(null);
@@ -146,7 +147,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
           <b className="ocTitle">{item.title}</b>
           <span className="ocMeta">
             {item.valueLabel && <strong>{item.valueLabel}</strong>}
-            <span>{isStanding(item) ? "Always free to visit" : item.source === "business" ? (<>{end != null ? <LiveLeft end={end} now={now} /> : null}{item.postedAt ? ` · ${formatPostedDate(item.postedAt)}` : ""}{item.humanVerified && item.checkedAt > 0 ? ` · ${formatCheckedDate(item.checkedAt)}` : ""}</>) : end == null ? formatCheckedDate(item.checkedAt) : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={end} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>
+            <span>{isStanding(item) ? "Always free to visit" : item.source === "business" ? (<>{end != null ? <LiveLeft end={end} now={now} /> : null}{item.postedAt ? ` · ${formatPostedDate(item.postedAt)}` : ""}{item.humanVerified && item.checkedAt > 0 ? ` · ${formatCheckedDate(item.checkedAt)}` : ""}</>) : end == null ? (isOfficialFeedSource(item.source) ? formatUpdatedDate(item.checkedAt) : formatCheckedDate(item.checkedAt)) : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={end} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>
           </span>
           <span className="ocWhere">{item.online ? `${/\bin[- ]store\b/i.test(item.title) ? "In store" : "Online"} · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{hrs ? ` · ${hrs.open ? "Open" : "Closed"}` : ""}</span>
         </span>
@@ -175,7 +176,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
             ? (item.humanVerified && item.checkedAt > 0
               ? <>Posted by the business · {formatCheckedDate(item.checkedAt)}</>
               : <>Posted by the business{item.postedAt ? ` · ${formatPostedDate(item.postedAt)}` : ""}</>)
-            : <>Checked {formatAgo(item.checkedAt, now)} via {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source}</a> : item.source}{item.sourceScore != null ? `, ${item.sourceScore}% reliable` : ", new source"}</>}
+            : <>{isOfficialFeedSource(item.source) ? "Updated" : "Checked"} {formatAgo(item.checkedAt, now)} via {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source}</a> : item.source}{item.sourceScore != null ? `, ${item.sourceScore}% reliable` : ", new source"}</>}
         </div>
         {item.hours && !item.online && <div className="trust">Opening hours (OpenStreetMap): {item.hours}. Holidays may differ.</div>}
         {votable && (worked > 0 || failed > 0) && <div className="trust">{worked} said it worked{failed > 0 ? `, ${failed} said it did not` : ""}</div>}
@@ -189,7 +190,15 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
         {confirmedN > 0 && <div className="trust">{confirmedN} {confirmedN === 1 ? "person" : "people"} said it is still valid</div>}
         {voteErr && <div className="trust" role="alert">{voteErr}</div>}
         <div className="acts">
-          <button className="ghost" onClick={() => { shareOffer(item, now).catch(() => { /* share cancelled or unsupported */ }); }} aria-label="Share this offer"><Share2 size={15} /> Share to Stories</button>
+          <button type="button" className="ghost" onClick={() => {
+            setShareNote("Preparing…");
+            shareOffer(item, now)
+              .then(res => {
+                setShareNote(res === "shared" ? "Shared!" : res === "downloaded" ? "Saved image" : "");
+                if (res !== "cancelled") setTimeout(() => setShareNote(""), 2500);
+              })
+              .catch(() => { setShareNote("Share failed"); setTimeout(() => setShareNote(""), 2500); });
+          }} aria-label="Share this offer"><Share2 size={15} /> {shareNote || "Share to Stories"}</button>
           <button className="ghost" disabled={iConfirmed || reported} onClick={sayValid}>{iConfirmed ? "Thanks" : "Still valid?"}</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>
         </div>

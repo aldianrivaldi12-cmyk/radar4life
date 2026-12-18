@@ -74,6 +74,10 @@ function buildCuratedSummary(r: { title: string; place_name: string; value_label
   return `${val}${where}. ${how}`;
 }
 
+const decodeOgUrl = (u: string | null | undefined) =>
+  u ? u.replace(/&amp;/gi, "&").replace(/&#38;/g, "&") : null;
+const cleanAuthor = (s: string) => s.replace(/^(\w+)\s+(.+)\s+\1$/i, "$1 $2").trim();
+
 /* ---------- GET /api/feed ---------- */
 export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const url = new URL(req.url);
@@ -84,6 +88,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
   const pureFreeOnly = url.searchParams.get("free") === "1";
   const deviceId = (url.searchParams.get("d") ?? "").trim().slice(0, 64);
   const limit = Math.min(80, Math.max(10, parseInt(url.searchParams.get("limit") ?? "40", 10) || 40));
+  const offset = Math.max(0, parseInt(url.searchParams.get("offset") ?? "0", 10) || 0);
   const t = now();
 
   // 1) Approved, non-expired business posts
@@ -122,7 +127,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
        AND i.source IN ('curated','manual','openactive','ticketmaster','awin','tickts')
        AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) < 3
      ORDER BY CASE i.source WHEN 'curated' THEN 0 WHEN 'manual' THEN 1 ELSE 2 END, i.checked_at DESC
-     LIMIT 140`
+     LIMIT 260`
   ).bind(t, t, t).all<Record<string, any>>()).results;
 
   const seenIds = new Set<number>();
@@ -133,17 +138,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
     seenIds.add(id);
     itemRows.push(r);
   }
-
-  // Non-blocking warm-up: prioritize top unchecked Feed items immediately so og:image appears without waiting for cron.
-  if (ctx) {
-    const unchecked = itemRows
-      .filter(r => !r.og_image_url && !r.og_checked_at && !r.image_url && (r.source_url || r.website))
-      .slice(0, 12)
-      .map(r => ({ id: Number(r.id), source_url: r.source_url ? String(r.source_url) : null, website: r.website ? String(r.website) : null }));
-    if (unchecked.length > 0) {
-      ctx.waitUntil(warmOgForItems(env, unchecked, 8).catch(() => {}));
-    }
-  }
+  const itemRowMap = new Map<number, Record<string, any>>(itemRows.map(r => [Number(r.id), r]));
 
   const posts: FeedPost[] = [];
   const seenKeys = new Set<string>();
@@ -179,7 +174,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
       lng: Number(b.lng),
       distanceMiles: dist != null ? Math.round(dist * 10) / 10 : null,
       websiteUrl: b.url ? String(b.url) : null,
-      coverImageUrl: b.cover_image_url ? String(b.cover_image_url) : null,
+      coverImageUrl: decodeOgUrl(b.cover_image_url ? String(b.cover_image_url) : null),
       imageDomain: domainOf(b.url ? String(b.url) : null),
       sponsored: false,
       affiliate: false,
@@ -207,7 +202,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
       kind: "curated",
       source: String(r.source),
       sourceLabel,
-      author: String(r.place_name),
+      author: cleanAuthor(String(r.place_name)),
       title: String(r.title),
       summary: buildCuratedSummary({
         title: String(r.title),
@@ -236,7 +231,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
       lng: Number(r.lng),
       distanceMiles: dist != null ? Math.round(dist * 10) / 10 : null,
       websiteUrl: site,
-      coverImageUrl: r.og_image_url ? String(r.og_image_url) : (r.image_url ? String(r.image_url) : null),
+      coverImageUrl: decodeOgUrl(r.og_image_url ? String(r.og_image_url) : (r.image_url ? String(r.image_url) : null)),
       imageDomain: domainOf(site),
       sponsored: !!r.sponsored,
       affiliate: String(r.source) === "awin",
@@ -269,7 +264,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
     if (ta !== tb) return ta - tb;
     if (ta === 0 || ta === 1 || ta === 3) {
       const da = a.distanceMiles ?? 1e9, db = b.distanceMiles ?? 1e9;
-      if (Math.abs(da - db) > 0.05) return da - db;
+      if (da !== db) return da - db;
     }
     const ua = urgentLeft(a), ub = urgentLeft(b);
     if (ua !== ub) return ua - ub;
@@ -285,9 +280,24 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
     if (p.pureFree) pureFreeCount++;
   }
 
-  const filtered = posts
-    .filter(p => (catFilter === "all" || p.category === catFilter) && (!pureFreeOnly || p.pureFree))
-    .slice(0, limit);
+  const allFiltered = posts
+    .filter(p => (catFilter === "all" || p.category === catFilter) && (!pureFreeOnly || p.pureFree));
+  const totalFiltered = allFiltered.length;
+  const filtered = allFiltered.slice(offset, offset + limit);
+  const hasMore = offset + filtered.length < totalFiltered;
+
+  // Non-blocking warm-up for the top unchecked VISIBLE ranked Feed cards so og:image renders immediately.
+  if (ctx) {
+    const unchecked = filtered
+      .filter(p => p.kind === "curated" && p.itemId != null && !p.coverImageUrl)
+      .map(p => itemRowMap.get(p.itemId!))
+      .filter((r): r is Record<string, any> => !!r && !r.og_checked_at && !!(r.source_url || r.website))
+      .slice(0, 10)
+      .map(r => ({ id: Number(r.id), source_url: r.source_url ? String(r.source_url) : null, website: r.website ? String(r.website) : null }));
+    if (unchecked.length > 0) {
+      ctx.waitUntil(warmOgForItems(env, unchecked, 8).catch(() => {}));
+    }
+  }
 
   // Attach anonymous votes & approved comment counts
   if (filtered.length > 0) {
@@ -313,6 +323,9 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
 
   return json({
     posts: filtered,
+    totalFiltered,
+    hasMore,
+    offset,
     counts: { total: posts.length, pureFree: pureFreeCount, byCat },
   });
 }

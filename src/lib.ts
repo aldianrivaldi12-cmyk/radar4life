@@ -111,13 +111,18 @@ export const isStanding = (i: { source: string }) => i.source === "osm";
 export const officialEnd = (i: { source: string; endAt: number; officialEndAt?: number | null }): number | null =>
   i.officialEndAt !== undefined ? i.officialEndAt : (i.source === "curated" || i.source === "osm" ? null : i.endAt);
 export const formatCheckedDate = (t: number) =>
-  "Checked " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
+  t > 0 ? "Checked " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" }) : "";
+export const formatUpdatedDate = (t: number) =>
+  t > 0 ? "Updated " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" }) : "";
 export const formatPostedDate = (t: number) =>
-  "Posted " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
+  t > 0 ? "Posted " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" }) : "";
+export const isOfficialFeedSource = (src: string) =>
+  src === "openactive" || src === "osm" || src === "ticketmaster" || src === "awin" || src === "tickts";
 export const leftOf = (i: { source: string; endAt: number; officialEndAt?: number | null; checkedAt: number }, now: number) => {
   if (isStanding(i)) return "Always free to visit";
   const end = officialEnd(i);
-  return end == null ? formatCheckedDate(i.checkedAt) : formatLeft(end, now);
+  if (end != null) return formatLeft(end, now);
+  return isOfficialFeedSource(i.source) ? formatUpdatedDate(i.checkedAt) : formatCheckedDate(i.checkedAt);
 };
 // Strict Free rule: £0 with no spend requirement. Conditional freebies are labelled "Free with spend" / treated as deals.
 const SPEND_FREE_RE = /\b(when you spend|spend £|adult spends|with an? (full[- ]price )?(adult|qualifying|mattress|order)|with every order|with 2 |per adult|£\d+\+?\s*(spend|delivery|entry|tuesday)|paid membership|groups? of \d+)/i;
@@ -140,6 +145,68 @@ export const isPastDated = (i: { type: string; source: string; startAt: number; 
 // Honest "Open now": ONLY venues with confirmed opening hours saying they are open right now.
 export const isOpenNow = (i: { hours?: string | null }, now: number) =>
   openState(i.hours, now)?.open === true;
+// Honest "Live now": excludes standing places, past/future items, closed venues, and recurring sessions scheduled for another weekday/time.
+const WD_MAP: Record<string, number> = { sun: 0, mon: 1, tue: 2, tues: 2, wed: 3, thu: 4, thur: 4, thurs: 4, fri: 5, sat: 6 };
+const parseAmPm = (h: string, m: string | undefined, ap: string) => {
+  let hr = Number(h) % 12;
+  if (ap.toLowerCase() === "pm") hr += 12;
+  return hr * 60 + Number(m || 0);
+};
+export function isLiveNowItem(i: { type: string; source: string; title: string; hours?: string | null; startAt: number; endAt: number; officialEndAt?: number | null }, now: number): boolean {
+  if (isStanding(i) || isPastDated(i, now) || i.startAt > now) return false;
+  if (openState(i.hours, now)?.open === false) return false;
+  // Check explicit weekday schedules in title (e.g. "Thursdays 10am-12pm") — skip ranges like "Mon-Fri" or "every day".
+  if (!/\b(every\s*day|daily|mon\s*[-–]\s*(fri|sun|sat)|7\s*days)\b/i.test(i.title)) {
+    const days = [...i.title.matchAll(/\b(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day)?s?\b/gi)]
+      .map(m => WD_MAP[m[1].toLowerCase().slice(0, 3)])
+      .filter((d): d is number => d !== undefined);
+    if (days.length > 0) {
+      const ukParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(now * 1000));
+      const wdStr = (ukParts.find(p => p.type === "weekday")?.value ?? "").toLowerCase().slice(0, 3);
+      const todayWd = WD_MAP[wdStr];
+      if (todayWd !== undefined && !days.includes(todayWd)) return false;
+      const tm = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*[-–to]+\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(i.title);
+      if (tm) {
+        const ukMin = Number(ukParts.find(p => p.type === "hour")?.value ?? 0) * 60 + Number(ukParts.find(p => p.type === "minute")?.value ?? 0);
+        const sMin = parseAmPm(tm[1], tm[2], tm[3]);
+        const eMin = parseAmPm(tm[4], tm[5], tm[6]);
+        if (ukMin < sMin || ukMin > eMin) return false;
+      }
+    }
+  }
+  return true;
+}
+// Shared link-sharing helper with guaranteed fallback and clear status return for UI feedback.
+export async function shareLink(data: { title: string; text: string; url: string }): Promise<"shared" | "copied" | "cancelled" | "failed"> {
+  if (typeof navigator !== "undefined" && navigator.share) {
+    try {
+      await navigator.share(data);
+      return "shared";
+    } catch (e) {
+      if ((e as Error)?.name === "AbortError") return "cancelled";
+    }
+  }
+  const clip = `${data.text} ${data.url}`.trim();
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(clip);
+      return "copied";
+    }
+  } catch { /* fallback below */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = clip;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok ? "copied" : "failed";
+  } catch {
+    return "failed";
+  }
+}
 export const formatLeft = (end: number, now: number) => {
   const s = end - now; if (s <= 0) return "Ended";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);

@@ -91,7 +91,8 @@ export async function fetchOgImage(rawUrl: string): Promise<string | null> {
       if (m?.[1]) { rawImg = m[1].trim(); break; }
     }
     if (!rawImg) return null;
-    const imgUrl = new URL(rawImg, res.url || base);
+    const decoded = rawImg.replace(/&amp;/gi, "&").replace(/&#38;/g, "&");
+    const imgUrl = new URL(decoded, res.url || base);
     if (imgUrl.protocol !== "https:") return null;
     if (BLOCKED_HOST_RE.test(imgUrl.hostname)) return null;
     if (/\.(?:svg|ico)(\?|$)/i.test(imgUrl.pathname)) return null;

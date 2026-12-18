@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowBigDown, ArrowBigUp, BadgeCheck, Bookmark, ExternalLink, Flag, Globe, MapPin, MessageSquare, Navigation, PlusCircle, Share2, ShieldCheck, X } from "lucide-react";
 import { CAT6_LIST, CAT6_MAP, isCat6 } from "./categories";
-import { deviceId, formatAgo, formatCheckedDate, formatLeft, formatPostedDate, navigate, useLocation, useNow, useSaved } from "./lib";
+import { deviceId, formatAgo, formatCheckedDate, formatLeft, formatPostedDate, formatUpdatedDate, isOfficialFeedSource, navigate, shareLink, useLocation, useNow, useSaved } from "./lib";
 
 type FeedPost = {
   postKey: string;
@@ -61,7 +61,7 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
   onVote: (postKey: string, v: 1 | -1) => void;
 }) {
   const [imgErr, setImgErr] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [shareMsg, setShareMsg] = useState("");
   const [cmtOpen, setCmtOpen] = useState(false);
   const [comments, setComments] = useState<FeedComment[] | null>(null);
   const [nick, setNick] = useState("");
@@ -80,7 +80,7 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
         formatPostedDate(post.postedAt),
         post.humanVerified && post.checkedAt > 0 ? formatCheckedDate(post.checkedAt) : null,
       ].filter(Boolean).join(" · ")
-    : (post.officialEndAt != null ? formatLeft(post.officialEndAt, now) : formatCheckedDate(post.checkedAt));
+    : (post.officialEndAt != null ? formatLeft(post.officialEndAt, now) : (isOfficialFeedSource(post.source) ? formatUpdatedDate(post.checkedAt) : formatCheckedDate(post.checkedAt)));
 
   const loadComments = async () => {
     try {
@@ -135,8 +135,11 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
   const share = () => {
     const url = post.websiteUrl ?? `${window.location.origin}/feed`;
     const text = `${post.title} — ${post.author} (${post.valueLabel})`;
-    if (navigator.share) void navigator.share({ title: post.title, text, url }).catch(() => {});
-    else void navigator.clipboard?.writeText(`${text} ${url}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+    void shareLink({ title: post.title, text, url }).then(res => {
+      if (res === "cancelled") return;
+      setShareMsg(res === "shared" ? "Shared!" : res === "copied" ? "Link copied" : "Copy failed");
+      setTimeout(() => setShareMsg(""), 2500);
+    });
   };
 
   const score = post.up - post.down;
@@ -207,7 +210,7 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
         </button>
 
         <button type="button" className="fdActBtn" onClick={share} aria-label="Share post">
-          <Share2 size={15} aria-hidden="true" /><span>{copied ? "Copied" : "Share"}</span>
+          <Share2 size={15} aria-hidden="true" /><span>{shareMsg || "Share"}</span>
         </button>
 
         {post.itemId != null && (
@@ -274,26 +277,41 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [pureFree, setPureFree] = useState(false);
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [counts, setCounts] = useState<{ total: number; pureFree: number; byCat: Record<string, number> } | null>(null);
+  const [totalFiltered, setTotalFiltered] = useState<number>(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [err, setErr] = useState("");
 
-  const load = useCallback(() => {
+  const fetchPage = useCallback((offset: number, append: boolean) => {
     const sp = new URLSearchParams();
     sp.set("lat", String(loc.lat));
     sp.set("lng", String(loc.lng));
     sp.set("d", deviceId());
+    sp.set("limit", "40");
+    if (offset > 0) sp.set("offset", String(offset));
     if (cat !== "all") sp.set("cat", cat);
     if (pureFree) sp.set("free", "1");
+    if (append) setLoadingMore(true);
     fetch(`/api/feed?${sp.toString()}`)
       .then(r => { if (!r.ok) throw new Error("Could not load feed"); return r.json(); })
-      .then((d: { posts?: FeedPost[]; counts?: { total: number; pureFree: number; byCat: Record<string, number> } }) => {
-        setPosts(d.posts ?? []);
+      .then((d: { posts?: FeedPost[]; totalFiltered?: number; hasMore?: boolean; counts?: { total: number; pureFree: number; byCat: Record<string, number> } }) => {
+        const next = d.posts ?? [];
+        setPosts(prev => {
+          if (!append || !prev) return next;
+          const seen = new Set(prev.map(p => p.postKey));
+          return [...prev, ...next.filter(p => !seen.has(p.postKey))];
+        });
         if (d.counts) setCounts(d.counts);
+        setTotalFiltered(d.totalFiltered ?? next.length);
+        setHasMore(!!d.hasMore);
         setErr("");
       })
-      .catch(e => setErr(e instanceof Error ? e.message : "Could not load feed"));
+      .catch(e => setErr(e instanceof Error ? e.message : "Could not load feed"))
+      .finally(() => { if (append) setLoadingMore(false); });
   }, [loc.lat, loc.lng, cat, pureFree]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { setPosts(null); setHasMore(false); fetchPage(0, false); }, [fetchPage]);
+  const loadMore = () => { if (!loadingMore && hasMore && posts) fetchPage(posts.length, true); };
 
   const onVote = async (postKey: string, v: 1 | -1) => {
     setPosts(prev => (prev ?? []).map(p => {
@@ -389,6 +407,16 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           />
         ))}
       </div>
+      {posts !== null && posts.length > 0 && (
+        <div className="fdPager">
+          <small className="fdPagerNote">Showing {posts.length} of {Math.max(posts.length, totalFiltered)} posts</small>
+          {hasMore && (
+            <button type="button" className="fdLoadMore" disabled={loadingMore} onClick={loadMore}>
+              {loadingMore ? "Loading…" : `Load more (${Math.max(0, totalFiltered - posts.length)} remaining)`}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

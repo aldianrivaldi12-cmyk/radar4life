@@ -50,16 +50,17 @@ export async function offerImage(item: Item, now: number): Promise<Blob> {
   return await new Promise<Blob>((res, rej) => cv.toBlob(b => (b ? res(b) : rej(new Error("no image"))), "image/png"));
 }
 
-export async function shareOffer(item: Item, now: number) {
+export async function shareOffer(item: Item, now: number): Promise<"shared" | "downloaded" | "cancelled"> {
   const blob = await offerImage(item, now);
   const file = new File([blob], "radar4life-offer.png", { type: "image/png" });
   const text = `${item.title}${item.valueLabel ? " (" + item.valueLabel + ")" : ""} on Radar4Life`;
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
-    try { await nav.share({ files: [file], text, url: "https://radar4life.com" }); return; } catch (e) { if ((e as Error).name === "AbortError") return; }
+    try { await nav.share({ files: [file], text, url: "https://radar4life.com" }); return "shared"; } catch (e) { if ((e as Error).name === "AbortError") return "cancelled"; }
   }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "radar4life-offer.png"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return "downloaded";
 }
 
 // "Life Safe Hunter" card: only the total and the invitation. No answers, no postcode, nothing personal.

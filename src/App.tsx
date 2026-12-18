@@ -129,9 +129,9 @@ export default function App() {
         : path === "/money" ? <MoneyPage />
         : path === "/best" ? <BestPage geo={geo} />
         : path === "/ideas" ? <IdeasPage />
-        : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage geo={geo} /></Suspense>
-        : path === "/feed" ? <FeedPage geo={geo} />
-        : path === "/online" ? <OnlinePage />
+        : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage key={path} geo={geo} /></Suspense>
+        : path === "/feed" ? <FeedPage key={path} geo={geo} />
+        : path === "/online" ? <OnlinePage key={path} />
         : path === "/saved" ? <SavedPage geo={geo} />
         : path === "/alerts" ? <AlertsPage geo={geo} />
         : path === "/me" ? <AccountPage />
@@ -147,7 +147,7 @@ export default function App() {
         : path === "/how-we-are-paid" ? <HowPaidPage />
         : path === "/newsletter" ? <NewsletterPage />
         : path === "/insights" ? <InsightsPage />
-        : (path === "/radar" || city !== null) ? <RadarPage geo={geo} />
+        : (path === "/radar" || city !== null) ? <RadarPage key={path} geo={geo} />
         : (
           <section className="panel empty" aria-labelledby="nfTitle" style={{ margin: "24px 0" }}>
             <h2 id="nfTitle">Page not found</h2>

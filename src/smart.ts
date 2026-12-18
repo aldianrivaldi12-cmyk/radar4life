@@ -34,7 +34,7 @@ export function score(i: Item, now: number, taste: Taste = {}, lift: string[] = 
   const left = end != null ? end - now : Infinity, until = i.startAt - now, started = until <= 0;
   if (started && end != null) s += left < 3 * 3600 ? 5 : left < 12 * 3600 ? 3.5 : left < 36 * 3600 ? 2 : left < 7 * 86400 ? 0.8 : 0;
   else if (!started) s += until < 6 * 3600 ? 3 : until < 36 * 3600 ? 2 : until < 4 * 86400 ? 0.8 : -0.5;
-  if (i.distanceMiles != null) s += 3 / (1 + i.distanceMiles);
+  if (i.distanceMiles != null) s += 6 / (1 + i.distanceMiles);
   const o = i.online ? null : openState(i.hours, now);
   if (o) s += o.open ? 1 : -1.5;
   if (i.savingPence > 0) s += Math.min(2, Math.log10(1 + i.savingPence / 100));
@@ -117,7 +117,14 @@ export function matches(i: Item, p: Parsed, now: number, kindText: string): bool
     if (!((i.startAt >= a && i.startAt < b) || (span <= short && i.startAt < b && i.endAt > a))) return false;
   }
   if (p.openNow && !isOpenNow(i, now)) return false;
-  return p.words.every(w => text.includes(w));
+  const wordMatch = (w: string) => {
+    if (text.includes(w)) return true;
+    if (w === "coffee" || w === "cafe" || w === "café") {
+      return /\b(coffee|caf[eé]s?|espresso|latte|cappuccino|hot drink|reusable cup|barista|costa|pret|starbucks|nero|gail'?s)\b/i.test(text);
+    }
+    return false;
+  };
+  return p.words.every(wordMatch);
 }
 
 // No exact match? Drop optional constraints one at a time, NEVER dropping the user's core search words (e.g. "coffee").

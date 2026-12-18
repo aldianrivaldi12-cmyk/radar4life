@@ -3,7 +3,7 @@ import "./freeday.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { effectiveType, endsToday, fetchItems, heatOf, isFreeWithSpend, isOpenNow, leftOf, navigate, readListMapCtx, useLocation, useNow, useSaved, writeListMapCtx, type Item } from "./lib";
+import { effectiveType, endsToday, fetchItems, heatOf, isFreeWithSpend, isOpenNow, leftOf, navigate, readListMapCtx, shareLink, useLocation, useNow, useSaved, writeListMapCtx, type Item } from "./lib";
 import { openState as itemOpenState } from "./hours";
 import { daypart, getTaste, score, why } from "./smart";
 import { ACCESSIBLE, BABY, BALL, BIT_ICON, FREE, GYM, LAYER_COLOR, PLAY, SWIM, fuelAt, sportIn, when, facts, milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, foodbanksIn, outdoorsAt, type Layer, type Spot } from "./mapLayers";
@@ -72,7 +72,9 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     return !!readListMapCtx().openNow;
   });
   const [legend, setLegend] = useState(false);
-  const [copiedShare, setCopiedShare] = useState(false);
+  const [shareMsg, setShareMsg] = useState("");
+  const [mapErr, setMapErr] = useState("");
+  const [mapRetry, setMapRetry] = useState(0);
   const [view, setView] = useState<[number, number, number, number] | null>(null);
   const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get("q") ?? readListMapCtx().q ?? "");
   const [seen, setSeen] = useState<Map<number, Item>>(new Map());
@@ -82,7 +84,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [imgBad, setImgBad] = useState(false);
   const [onMapCount, setOnMapCount] = useState<number | null>(null);
   const [nearestJump, setNearestJump] = useState<{ lat: number; lng: number; miles: number; zoom: number } | null>(null);
-  useEffect(() => { setImgBad(false); setCopiedShare(false); }, [pick?.id]);
+  useEffect(() => { setImgBad(false); setShareMsg(""); }, [pick?.id]);
   // Keep List <-> Map filter context in sync (sessionStorage + URL query) without creating extra history entries.
   useEffect(() => {
     writeListMapCtx({
@@ -265,9 +267,27 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 
   useEffect(() => {
     if (!el.current) return;
-    const map = new maplibregl.Map({ container: el.current, style: STYLE, center: [geo.loc.lng, geo.loc.lat], zoom: 13, fadeDuration: 0, attributionControl: { compact: false }, dragRotate: false, pitchWithRotate: false });
+    setMapErr("");
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({ container: el.current, style: STYLE, center: [geo.loc.lng, geo.loc.lat], zoom: 13, fadeDuration: 0, attributionControl: { compact: false }, dragRotate: false, pitchWithRotate: false });
+    } catch {
+      setMapErr("Map view could not start on this device.");
+      return;
+    }
     map.touchZoomRotate.disableRotation();
     mapRef.current = map;
+    const resizeSoon = () => { try { map.resize(); } catch { /* ignore */ } };
+    requestAnimationFrame(resizeSoon);
+    const rTimer = setTimeout(resizeSoon, 250);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resizeSoon) : null;
+    if (ro && el.current) ro.observe(el.current);
+    const onVis = () => { if (document.visibilityState === "visible") resizeSoon(); };
+    document.addEventListener("visibilitychange", onVis);
+    map.on("error", ev => {
+      const msg = String((ev as { error?: { message?: string } })?.error?.message ?? "");
+      if (/webgl|context/i.test(msg)) setMapErr("Map graphics paused. Tap reload to restore.");
+    });
     const meEl = document.createElement("div"); meEl.className = "mapMe"; meEl.setAttribute("aria-label", "You are here");
     new maplibregl.Marker({ element: meEl }).setLngLat([geo.loc.lng, geo.loc.lat]).addTo(map);
     let markers: maplibregl.Marker[] = [];
@@ -381,9 +401,9 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     map.on("dragstart", () => setMoved(true));
     map.on("movestart", e => { if ((e as { originalEvent?: Event }).originalEvent) { setPeek(true); if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur(); } });
     map.on("click", () => { setPick(null); setSpot(null); });
-    return () => { clearTimeout(t); markers.forEach(m => m.remove()); map.remove(); mapRef.current = null; };
+    return () => { clearTimeout(t); clearTimeout(rTimer); ro?.disconnect(); document.removeEventListener("visibilitychange", onVis); markers.forEach(m => m.remove()); map.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [geo.loc.lat, geo.loc.lng]);
+  }, [geo.loc.lat, geo.loc.lng, mapRetry]);
 
   useEffect(() => { drawRef.current(); }, [seen, type, topic, familyOnly, endsTodayOnly, openNowOnly, q, pick, layer, spots, need, spot]);
 
@@ -397,6 +417,15 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     <>
     <div className={"exMapWrap" + (!layer && !pick && picks.length ? " withRec" : "")}>
       <div ref={el} className="exMap" />
+      {mapErr && (
+        <div className="exMapErr" role="alert">
+          <b>{mapErr}</b>
+          <div className="row">
+            <button type="button" className="save" onClick={() => setMapRetry(n => n + 1)}>Reload map</button>
+            <button type="button" className="pill" onClick={goList}>Open Radar list</button>
+          </div>
+        </div>
+      )}
       <div className="exTop">
         <form className="exSearch" role="search" onSubmit={e => { e.preventDefault(); void goPlace(); }}>
           <button type="button" className="exBack" onClick={goList} aria-label="Back to the list">List</button>
@@ -482,8 +511,11 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         const miles = milesBetween(geo.loc, spot);
         const share = () => {
           const url = `https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}`;
-          if (navigator.share) void navigator.share({ title: spot.name, url }).catch(() => {});
-          else void navigator.clipboard?.writeText(url).then(() => setNote("Link copied"));
+          void shareLink({ title: spot.name, text: spot.name, url }).then(res => {
+            if (res === "shared") setNote("Shared!");
+            else if (res === "copied") setNote("Link copied");
+            else if (res === "failed") setNote("Could not copy link");
+          });
         };
         const next = (spot.sessions ?? []).filter(s => (!(need & ~FREE) || s.icon === BIT_ICON[need & ~FREE]) && (!(need & FREE) || s.price === 0));
         return (
@@ -517,8 +549,11 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         const sharePick = () => {
           const url = site ?? `${window.location.origin}/radar?q=${encodeURIComponent(pick.placeName || pick.title)}`;
           const text = `${pick.title} — ${pick.placeName} (${priceLine})`;
-          if (navigator.share) void navigator.share({ title: pick.title, text, url }).catch(() => {});
-          else void navigator.clipboard?.writeText(`${text} ${url}`).then(() => { setCopiedShare(true); setTimeout(() => setCopiedShare(false), 2000); });
+          void shareLink({ title: pick.title, text, url }).then(res => {
+            if (res === "cancelled") return;
+            setShareMsg(res === "shared" ? "Shared!" : res === "copied" ? "Link copied" : "Copy failed");
+            setTimeout(() => setShareMsg(""), 2500);
+          });
         };
         return (
         <div className={"exSheet item" + (peek ? " peek" : "")} onClick={() => setPeek(false)} role="dialog" aria-label={pick.title} style={{ "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
@@ -541,7 +576,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
                 ? <a className="web" href={site} target="_blank" rel="noopener noreferrer nofollow">Website</a>
                 : <a className="web" href={`https://www.google.com/search?q=${encodeURIComponent(`${pick.placeName ?? pick.title} ${pick.postcode ?? ""}`.trim())}`} target="_blank" rel="noopener noreferrer nofollow">Search online</a>}
               <button type="button" className={"save" + (saved.ids.includes(pick.id) ? " on" : "")} onClick={() => saved.toggle(pick.id)}>{saved.ids.includes(pick.id) ? "Saved" : "Save"}</button>
-              <button type="button" className="web" onClick={e => { e.stopPropagation(); sharePick(); }}>{copiedShare ? "Copied" : "Share"}</button>
+              <button type="button" className="web" onClick={e => { e.stopPropagation(); sharePick(); }}>{shareMsg || "Share"}</button>
             </div>
             {hereToo.length > 0 && <div className="hereToo"><b>Also here</b>{hereToo.map(i => <button key={i.id} type="button" onClick={e => { e.stopPropagation(); setPick(i); }}>{i.title}</button>)}</div>}
             {real && <div className="pnote">Photo of this place</div>}

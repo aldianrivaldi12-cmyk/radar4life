@@ -10,7 +10,7 @@ const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf, TOPICS, CAT_TONE } from "./topics";
 import { CAT6_IDS, CAT6_MAP, cat6Of, isCat6, isFamilyItem, resolveLegacyCat } from "./categories";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
-import { type Item, effectiveType, endsToday, fetchItems, fetchOnline, isOpenNow, isPastDated, pounds, navigate, readListMapCtx, report, reportMiss, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
+import { type Item, effectiveType, endsToday, fetchItems, fetchOnline, isLiveNowItem, isOpenNow, isPastDated, pounds, navigate, readListMapCtx, report, reportMiss, shareLink, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
 import { CITY_PHOTOS, cityFor } from "./cities";
 import { DealTicker } from "./Doors";
 
@@ -257,16 +257,19 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     && (!endsTodayOnly || endsToday(i, now))
     && (!f.openOnly || isOpenNow(i, now))
   ), [dedupedItems, type, cat, familyOnly, endsTodayOnly, f.openOnly, now]);
-  // Two kinds of card: offers already live right now ("Live now", excluding future/tomorrow starts) and places that are always free ("Always free").
-  const isLiveNow = (i: Item) => !isStanding(i) && i.startAt <= now;
+  // Partition pre cleanly into Live now, Always free, and Upcoming/Scheduled so segment counts sum to pre.length with zero gap.
+  const isLiveNow = (i: Item) => isLiveNowItem(i, now);
   const nLive = useMemo(() => pre.filter(isLiveNow).length, [pre, now]); // eslint-disable-line react-hooks/exhaustive-deps
   const nAlways = useMemo(() => pre.filter(isStanding).length, [pre]);
-  const [whenPick, setWhenPick] = useState<"all" | "live" | "always" | null>(null);
-  const when = whenPick ?? (nLive >= 6 ? "live" : "all");
-  const base = useMemo(() => pre.filter(i => when === "all" || (when === "live" ? isLiveNow(i) : isStanding(i))), [pre, when, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nOther = Math.max(0, pre.length - nLive - nAlways);
+  const [whenPick, setWhenPick] = useState<"all" | "live" | "always" | "other" | null>(null);
+  // When user types a search query, search across ALL segments unless they explicitly picked a segment.
+  const when = whenPick ?? (f.q.trim() ? "all" : (nLive >= 6 ? "live" : "all"));
+  const base = useMemo(() => pre.filter(i => when === "all" || (when === "live" ? isLiveNow(i) : when === "always" ? isStanding(i) : (!isStanding(i) && !isLiveNow(i)))), [pre, when, now]); // eslint-disable-line react-hooks/exhaustive-deps
   const kindList = useMemo(() => { const m = new Map<string, number>(); base.forEach(i => { const k = kindOf(i); m.set(k, (m.get(k) ?? 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); }, [base]);
   useEffect(() => { if (f.kind !== "all" && kindList.length > 0 && !kindList.some(([k]) => k === f.kind)) f.setKind("all"); }, [when, kindList]); // eslint-disable-line react-hooks/exhaustive-deps
-  const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Keep distance-first ordering on local Radar (spread already caps repeats; interleave is for Online only).
+  const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   const extraInList = useMemo(() => list.reduce((s, i) => s + (i.more ?? 0), 0), [list]);
   const openNowCount = useMemo(() => dedupedItems.filter(i => isOpenNow(i, now)).length, [dedupedItems, now]);
   // Radar view and filters stay out of the way: one row of kinds, everything else in a sheet from the bottom.
@@ -310,29 +313,49 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       </div>}
       <div className="rTop">
         <div className="rHead">
-          <h2>{items === null ? "Scanning…" : `${list.length} ${when === "live" ? "live now" : when === "always" ? "always free" : "nearby"}`}</h2>
+          <h2>{items === null ? "Scanning…" : `${list.length} ${when === "live" ? "live now" : when === "always" ? "always free" : when === "other" ? "scheduled" : "nearby"}`}</h2>
           <button type="button" className="rLoc" onClick={() => setSheet(true)}><MapPin size={14} aria-hidden="true" />{loc.label} · {radius} mi</button>
         </div>
         <button type="button" className={"rIcon" + (showScope ? " on" : "")} onClick={flipScope} aria-pressed={showScope} aria-label={showScope ? "Hide radar" : "Show radar"}><RadarDisc n={list.length} on={showScope} /></button>
         <button type="button" className="rFilter" onClick={() => setSheet(true)}><SlidersHorizontal size={17} aria-hidden="true" />Filter{nActive > 0 && <u>{nActive}</u>}</button>
       </div>
-      {items !== null && (extraInList > 0 || (when === "live" && nAlways > 0)) && (
+      {items !== null && (extraInList > 0 || (when === "live" && (nAlways > 0 || nOther > 0))) && (
         <p className="rCountNote">
-          Showing <b>{list.length}</b> {when === "live" ? "live now" : when === "always" ? "always-free places" : "cards"}
-          {when === "live" && nAlways > 0 ? <> · <b>{nAlways}</b> more in “Always free”</> : null}
+          Showing <b>{list.length}</b> {when === "live" ? "live now" : when === "always" ? "always-free places" : when === "other" ? "scheduled" : "cards"}
+          {when === "live" && nAlways > 0 ? <> · <b>{nAlways}</b> in “Always free”</> : null}
+          {when === "live" && nOther > 0 ? <> · <b>{nOther}</b> in “Scheduled”</> : null}
           {extraInList > 0 ? <> · <b>{extraInList}</b> repeat stops combined ({list.length + extraInList} stops total)</> : null}
         </p>
       )}
       {error && <div className="err">{error}</div>}
       <SmartSearch f={f} />
+      {(cat !== "all" || familyOnly || f.q.trim() !== "") && (
+        <div className="activeFilters" role="region" aria-label="Active online filters">
+          {cat !== "all" && (
+            <button type="button" className="afChip" onClick={() => setCat("all")}><span>{cap(cat)}</span><X size={14} aria-hidden="true" /></button>
+          )}
+          {familyOnly && (
+            <button type="button" className="afChip" onClick={() => setFamilyOnly(false)}><span>Family</span><X size={14} aria-hidden="true" /></button>
+          )}
+          {f.q.trim() !== "" && (
+            <button type="button" className="afChip" onClick={() => f.setQ("")}><span>“{f.q.trim()}”</span><X size={14} aria-hidden="true" /></button>
+          )}
+          <button type="button" className="afClear" onClick={() => { setCat("all"); setFamilyOnly(false); f.reset(); }}>Clear all</button>
+        </div>
+      )}
       <TrustLine />
       {showScope && <Suspense fallback={<section className="scope" style={{ minHeight: "clamp(362px, calc(75vw + 92px), 482px)" }} aria-busy="true" />}><Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} loading={items === null} onRadius={setRadius} onPick={id => {
         setActiveId(id);
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
       }} /></Suspense>}
-      {items !== null && pre.length > 0 && nLive > 0 && nAlways > 0 && (
+      {items !== null && pre.length > 0 && (nLive > 0 || nOther > 0) && nAlways > 0 && (
         <div className="seg rWhen" role="group" aria-label="Live now or always there">
-          {([["live", "Live now", nLive], ["always", "Always free", nAlways], ["all", "All", pre.length]] as const).map(([k, l, n]) => (
+          {([
+            ...(nLive > 0 ? [["live", "Live now", nLive] as const] : []),
+            ["always", "Always free", nAlways] as const,
+            ...(nOther > 0 ? [["other", "Scheduled", nOther] as const] : []),
+            ["all", "All", pre.length] as const,
+          ]).map(([k, l, n]) => (
             <button key={k} type="button" className={"pill" + (when === k ? " on" : "")} aria-pressed={when === k} onClick={() => setWhenPick(k)}>{l} · {n}</button>
           ))}
         </div>
@@ -501,11 +524,11 @@ export function OnlinePage() {
     for (const i of items) {
       const k = cat6Of(i);
       c[k] = (c[k] ?? 0) + 1;
-      if (isFamilyItem(i)) c.family++;
+      if (isFamilyItem(i) && (cat === "all" || (cat === "students" ? isYouth(i) : k === cat))) c.family++;
       if (isYouth(i)) c.students++; else c.all++;
     }
     return c;
-  }, [items]);
+  }, [items, cat]);
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
@@ -531,6 +554,20 @@ export function OnlinePage() {
           </button>
         )}
       </div>
+      {(cat !== "all" || familyOnly || f.q.trim() !== "") && (
+        <div className="activeFilters" role="region" aria-label="Active online filters">
+          {cat !== "all" && (
+            <button type="button" className="afChip" onClick={() => setCat("all")}><span>{cap(cat)}</span><X size={14} aria-hidden="true" /></button>
+          )}
+          {familyOnly && (
+            <button type="button" className="afChip" onClick={() => setFamilyOnly(false)}><span>Family</span><X size={14} aria-hidden="true" /></button>
+          )}
+          {f.q.trim() !== "" && (
+            <button type="button" className="afChip" onClick={() => f.setQ("")}><span>“{f.q.trim()}”</span><X size={14} aria-hidden="true" /></button>
+          )}
+          <button type="button" className="afClear" onClick={() => { setCat("all"); setFamilyOnly(false); f.reset(); }}>Clear all</button>
+        </div>
+      )}
       <TrustLine />
       <SmartSearch f={f} examples={["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} />
       {err && <p className="err">{err}</p>}
@@ -772,17 +809,21 @@ export function BestPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     return out;
   }, [items, now]);
   const bestArts = useMemo(() => artIds(top), [top]);
+  const [shareMsg, setShareMsg] = useState("");
   const share = () => {
-    const text = `Best free and cheap offers near ${loc.label} right now: https://radar4life.com/best`;
-    if (navigator.share) navigator.share({ title: "Radar4Life", text, url: "https://radar4life.com/best" }).catch(() => {});
-    else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    const text = `Best free and cheap offers near ${loc.label} right now:`;
+    void shareLink({ title: "Radar4Life", text, url: "https://radar4life.com/best" }).then(res => {
+      if (res === "cancelled") return;
+      setShareMsg(res === "shared" ? "Shared!" : res === "copied" ? "Link copied" : "Copy failed");
+      setTimeout(() => setShareMsg(""), 2500);
+    });
   };
   return (
     <>
       <PageHome tone="best" icon={Trophy} eyebrow="Radar4Life · Top 10" title="Best near" accent={`${loc.label}.`}
         sub={`Ten picks within ${radius} miles.`}
         stats={items ? [[top.length, "picks"], [items.length, "live to choose from"]] : []}>
-        <button type="button" className="main" onClick={share}><Share2 size={16} aria-hidden="true" /> Share this list</button>
+        <button type="button" className="main" onClick={share}><Share2 size={16} aria-hidden="true" /> {shareMsg || "Share this list"}</button>
         <button type="button" onClick={() => navigate("/map")}>See the map</button>
       </PageHome>
       {err && <p className="err">{err}</p>}

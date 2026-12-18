@@ -1270,6 +1270,11 @@ html[data-theme] .nav.navGlass .navbtn.on span {
 html[data-theme] .nav.navGlass .navbtn:active {
   transform: scale(0.95);
 }
+@media (min-width: 760px) {
+  html[data-theme] .nav.navGlass {
+    display: none !important;
+  }
+}
 
 /* ---------- Radar Hero (replace road photo with dark navy/mint radar banner) + Scope Pins + Count Note ---------- */
 html[data-theme] main .rTop {
@@ -1366,6 +1371,52 @@ html[data-theme] .game.gmFull {
   z-index: 50 !important;
   padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px)) !important;
 }
+
+/* ---------- Map surface + WebGL error fallback ---------- */
+html[data-theme] .exMap {
+  background: #e8eef5;
+}
+.exMapErr {
+  position: absolute;
+  inset: 0;
+  z-index: 650;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(246, 248, 251, 0.96);
+  color: var(--nv);
+}
+.exMapErr .row {
+  justify-content: center;
+}
+
+/* ---------- Feed Load More pager ---------- */
+.fdPager {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px 0 12px;
+}
+.fdPagerNote {
+  font-size: 12.5px;
+  color: var(--muted, #56647a);
+  font-weight: 600;
+}
+.fdLoadMore {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--nv);
+  color: var(--mt);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.fdLoadMore:disabled { opacity: 0.55; }
 
 /* ---------- Community Feed v1 (Reddit-style: text ABOVE rounded attached cover image) ---------- */
 .fdWrap {

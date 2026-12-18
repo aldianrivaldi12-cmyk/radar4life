@@ -3,7 +3,7 @@ import { lookFor } from "./looks";
 import { LearnPage } from "./Learn";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { SOCIAL } from "./social";
-import { Compass, Newspaper, Globe, PiggyBank, Gamepad2, Map as MapIcon, Sun, Moon, ChevronLeft } from "lucide-react";
+import { Compass, Newspaper, Globe, PiggyBank, Gamepad2, Map as MapIcon, Sun, Moon, House } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
 import { CITIES, cityFor, cityTopic, TOPIC_TEXT } from "./cities";
 import { HomePage } from "./Home";
@@ -115,11 +115,11 @@ export default function App() {
     if (p === "/savings") return path === "/savings" || path === "/money";
     return path === p;
   };
-  const showHomeBtn = path !== "/";
+  const showHomeBtn = true;
   return (
     <div className="wrap">
       <a className="skip" href="#main">Skip to content</a>
-      <div className="brand">{showHomeBtn && <button type="button" className="homeExitBtn" aria-label="Back to Home" onClick={() => go("/")}><ChevronLeft size={18} aria-hidden="true" /><span>Home</span></button>}<button type="button" className="brandHome" onClick={() => go("/")} aria-label="Radar4Life home"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></button><nav className="brandTopNav" aria-label="Primary">{TABS.map(([p, , label]) => <button key={p} type="button" className={isTabOn(p) ? "on" : ""} onClick={() => go(p)}>{label}</button>)}</nav><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
+      <div className="brand">{showHomeBtn && <button type="button" className={"homeExitBtn" + (path === "/" ? " on" : "")} aria-label="Home" aria-current={path === "/" ? "page" : undefined} onClick={() => go("/")}><House size={17} aria-hidden="true" /><span>Home</span></button>}<span className="brandHome"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></span><nav className="brandTopNav" aria-label="Primary">{TABS.map(([p, , label]) => <button key={p} type="button" className={isTabOn(p) ? "on" : ""} onClick={() => go(p)}>{label}</button>)}</nav><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
       {path === "/" ? <HomePage geo={geo} />

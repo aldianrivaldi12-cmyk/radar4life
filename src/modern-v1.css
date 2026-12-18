@@ -37,7 +37,7 @@ html[data-theme] .brandHome {
   background: transparent;
   color: #fff;
   padding: 0;
-  cursor: pointer;
+  cursor: default;
   text-align: left;
   font: inherit;
 }
@@ -1805,3 +1805,8 @@ html.r4l-nav .hApp,html.r4l-nav .hCopy>*{opacity:1}
   .oc, .offer, .fdCard, .mSec, .mHero > * { animation: none !important; }
   .oc, .offer { opacity: 1 !important; transform: none !important; }
 }
+
+/* Home concept: the Home pill is always in the header; it is solid mint when you are on Home, like an open tab. */
+html[data-theme] .homeExitBtn { padding: 0 12px 0 10px; gap: 6px; }
+html[data-theme] .homeExitBtn.on { background: var(--mt); border-color: var(--mt); color: var(--nv); }
+html[data-theme] .homeExitBtn.on svg { color: var(--nv); }

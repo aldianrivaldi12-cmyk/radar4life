@@ -290,11 +290,11 @@ const handler = {
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/box" || path === "/poster" || path === "/box-kit")) return sharePages(path, u, req, env);
     const seo = req.method === "GET" && SEO_ROUTES.includes(path);
     // Kids guide pages and /online are built as <path>/index.html: serve them cleanly without a 307 trailing-slash hop.
-    if (req.method === "GET" && (KIDS_ROUTES.includes(path) || path === "/online")) return env.ASSETS.fetch(new Request(new URL(path + "/", u), req));
+    if (req.method === "GET" && (KIDS_ROUTES.includes(path) || path === "/online")) return htmlFresh(await env.ASSETS.fetch(new Request(new URL(path + "/", u), req)));
     // City pages live at /city/index.html; asking for the trailing-slash path avoids a redirect, so /city stays the one address.
     const res = await env.ASSETS.fetch(seo && path !== "/" ? new Request(new URL(path + "/", u), req) : req);
-    if (!seo || res.status !== 200) return res;
-    try { return withSeo(res, path, await seoItems(env, path)); } catch (e) { Sentry.captureException(e); return res; }
+    if (!seo || res.status !== 200) return htmlFresh(res);
+    try { return htmlFresh(withSeo(res, path, await seoItems(env, path))); } catch (e) { Sentry.captureException(e); return htmlFresh(res); }
   },
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     const bad = (e: unknown) => { Sentry.captureException(e); };
@@ -323,6 +323,14 @@ const handler = {
     })());
   },
 };
+
+// Pages (HTML) must be re-checked on every visit: they name the hashed script and style files, so a copy kept for a few
+// minutes can send a phone to the previous build right after a deploy. The hashed files themselves stay cached for good.
+function htmlFresh(res: Response): Response {
+  if (!/text\/html/i.test(res.headers.get("content-type") ?? "")) return res;
+  const h = new Headers(res.headers); h.set("cache-control", "no-cache");
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
 
 const countFrom = (env: Env, src: string) => env.DB.prepare("INSERT INTO visits_from (day,src,n) VALUES (?,?,1) ON CONFLICT(day,src) DO UPDATE SET n=n+1").bind(new Date().toISOString().slice(0, 10), src).run();
 

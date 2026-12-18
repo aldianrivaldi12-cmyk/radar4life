@@ -28,6 +28,9 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListene
 window.addEventListener('vite:preloadError', e => { e.preventDefault(); reloadOnce() })
 window.addEventListener('unhandledrejection', e => { if (STALE.test(String((e.reason && e.reason.message) || e.reason))) reloadOnce() })
 
+import { startBuildWatch } from './diag'
+startBuildWatch()
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

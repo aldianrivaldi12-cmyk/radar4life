@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowBigDown, ArrowBigUp, BadgeCheck, Bookmark, ExternalLink, Flag, Globe, MapPin, MessageSquare, Navigation, PlusCircle, Share2, ShieldCheck, X } from "lucide-react";
 import { CAT6_LIST, CAT6_MAP, isCat6 } from "./categories";
 import { deviceId, formatAgo, formatCheckedDate, formatLeft, formatPostedDate, formatUpdatedDate, isOfficialFeedSource, navigate, shareLink, useLocation, useNow, useSaved } from "./lib";
@@ -53,6 +53,12 @@ const monogram = (s: string) => {
   return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? "R").slice(0, 2)).toUpperCase();
 };
 
+// One stream, Reddit style: words on top, the photo only as an attachment under the text. Sizes vary naturally: text-only posts are
+// compact, long titles run smaller, and attachments come in a few shapes picked from a fixed hash of the post key (so a post never
+// changes shape when the list re-renders).
+const hashKey = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
+const SHAPES = ["wide", "classic", "tall"] as const;
+
 function FeedCard({ post, now, saved, onSave, onVote }: {
   post: FeedPost;
   now: number;
@@ -72,6 +78,13 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
 
   // Official og:image or verified photo only; no repeated stock category covers. Missing/failed image => clean text-only card.
   const coverUrl = post.coverImageUrl;
+
+  const hasImg = !!coverUrl && !imgErr;
+  const shape = SHAPES[hashKey(post.postKey) % SHAPES.length];
+  const longTitle = post.title.length > 46;
+  const leftSec = post.officialEndAt != null ? post.officialEndAt - now : null;
+  const urgent = leftSec != null && leftSec > 0 && leftSec <= 48 * 3600;
+  const isNew = now - post.postedAt < 24 * 3600;
 
   const catLabel = isCat6(post.category) ? CAT6_MAP[post.category].short : post.category;
   const dateFact = post.kind === "business"
@@ -145,7 +158,7 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
   const score = post.up - post.down;
 
   return (
-    <article className="fdCard">
+    <article className={"fdCard" + (hasImg ? " withPhoto" : " textOnly") + (urgent ? " urgent" : "")} data-cat={post.category}>
       {/* Top source row: mini avatar, author, source badge, time, category */}
       <header className="fdMeta">
         <span className={"fdAvatar" + (post.kind === "business" ? " biz" : " cur")} aria-hidden="true">
@@ -167,29 +180,36 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
             {post.family && <span className="fdFamTag">Family</span>}
           </div>
         </div>
+        {urgent && leftSec != null && <span className="fdUrgent"><i aria-hidden="true" />{formatLeft(post.officialEndAt!, now).replace("Ends in ", "")} left</span>}
+        {!urgent && isNew && <span className="fdNew">New</span>}
       </header>
 
-      {/* Big bold title + 2-3 line summary (text ABOVE image) */}
-      <h3 className="fdTitle">{post.title}</h3>
-      {post.summary && <p className="fdSummary">{post.summary}</p>}
+      <div className="fdBodyRow">
+        <div className="fdBody">
+          {/* Big bold title + 2-3 line summary (text ABOVE image) */}
+          <h3 className={"fdTitle" + (longTitle ? " long" : "")}>{post.title}</h3>
+          {post.summary && <p className="fdSummary">{post.summary}</p>}
 
-      {/* Fact row: mint price, ends/posted/checked, distance */}
-      <div className="fdFacts">
-        <span className={"fdPrice" + (post.pureFree ? " free" : "")}>
-          {post.pureFree ? "£0 · Pure free" : post.valueLabel}
-        </span>
-        <span className="fdFactItem">{dateFact}</span>
-        {post.online
-          ? <span className="fdFactItem"><Globe size={12} aria-hidden="true" /> Online UK</span>
-          : post.distanceMiles != null
-            ? <span className="fdFactItem"><MapPin size={12} aria-hidden="true" /> {post.distanceMiles.toFixed(1)} mi</span>
-            : post.postcode && post.postcode !== "-" ? <span className="fdFactItem"><MapPin size={12} aria-hidden="true" /> {post.postcode}</span> : null}
+          {/* Fact row: mint price, ends/posted/checked, distance */}
+          <div className="fdFacts">
+            <span className={"fdPrice" + (post.pureFree ? " free" : "")}>
+              {post.pureFree ? "£0 · Pure free" : post.valueLabel}
+            </span>
+            <span className="fdFactItem">{dateFact}</span>
+            {post.online
+              ? <span className="fdFactItem"><Globe size={12} aria-hidden="true" /> Online UK</span>
+              : post.distanceMiles != null
+                ? <span className="fdFactItem"><MapPin size={12} aria-hidden="true" /> {post.distanceMiles.toFixed(1)} mi</span>
+                : post.postcode && post.postcode !== "-" ? <span className="fdFactItem"><MapPin size={12} aria-hidden="true" /> {post.postcode}</span> : null}
+          </div>
+        </div>
+
       </div>
 
-      {/* Rounded og:image attachment BELOW text with clean source domain only; falls back to clean text-only card */}
-      {coverUrl && !imgErr && (
-        <figure className="fdMedia">
-          <img src={coverUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImgErr(true)} />
+      {/* Rounded og:image attachment BELOW the text, clean source domain only; no photo => no photo block */}
+      {hasImg && (
+        <figure className={"fdMedia " + shape}>
+          <img src={coverUrl!} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImgErr(true)} />
           {post.imageDomain && <figcaption className="fdMediaDomain">{post.imageDomain}</figcaption>}
         </figure>
       )}
@@ -359,6 +379,18 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     return () => window.clearTimeout(t);
   }, [posts, shownN]);
   const loadMore = () => { if (!loadingMore && hasMore && posts) fetchPage(posts.length, true); };
+  // Scrolling to the end loads the next page by itself, like a normal feed; the button below stays as a fallback.
+  const endRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreRef = useRef(loadMore);
+  loadMoreRef.current = loadMore;
+  const allDrawn = !!posts && shownN >= posts.length;
+  useEffect(() => {
+    const el = endRef.current;
+    if (!el || !allDrawn || !hasMore || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) loadMoreRef.current(); }, { rootMargin: "600px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [allDrawn, hasMore, posts?.length]);
 
   const onVote = async (postKey: string, v: 1 | -1) => {
     setPosts(prev => (prev ?? []).map(p => {
@@ -442,19 +474,26 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       )}
 
       <div className="fdStream">
-        {apartTitles(posts ?? []).slice(0, shownN).map(p => (
-          <FeedCard
-            key={p.postKey}
-            post={p}
-            now={now}
-            saved={p.itemId != null && saved.ids.includes(p.itemId)}
-            onSave={() => { if (p.itemId != null) saved.toggle(p.itemId); }}
-            onVote={onVote}
-          />
+        {apartTitles(posts ?? []).slice(0, shownN).map((p, i) => (
+          <Fragment key={p.postKey}>
+            {(i === 5 || (i > 5 && (i - 5) % 14 === 0)) && (
+              <aside className="fdPromo">
+                <span><b>Run a local business?</b> Post your free offer here.</span>
+                <button type="button" onClick={() => navigate("/post")}>Post free</button>
+              </aside>
+            )}
+            <FeedCard
+              post={p}
+              now={now}
+              saved={p.itemId != null && saved.ids.includes(p.itemId)}
+              onSave={() => { if (p.itemId != null) saved.toggle(p.itemId); }}
+              onVote={onVote}
+            />
+          </Fragment>
         ))}
       </div>
       {posts !== null && posts.length > 0 && (
-        <div className="fdPager">
+        <div className="fdPager" ref={endRef}>
           <small className="fdPagerNote">Showing {posts.length} of {Math.max(posts.length, totalFiltered)} posts</small>
           {hasMore && (
             <button type="button" className="fdLoadMore" disabled={loadingMore} onClick={loadMore}>

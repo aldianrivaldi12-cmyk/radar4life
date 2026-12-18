@@ -113,7 +113,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
            AND i.lat BETWEEN ? AND ? AND i.lng BETWEEN ? AND ?
            AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) < 3
          ORDER BY i.checked_at DESC
-         LIMIT 120`
+         LIMIT 400`
       ).bind(t, t, t, lat - 0.9, lat + 0.9, lng - 1.4, lng + 1.4).all<Record<string, any>>()).results
     : [];
 
@@ -127,7 +127,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
        AND i.source IN ('curated','manual','openactive','ticketmaster','awin','tickts')
        AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id) < 3
      ORDER BY CASE i.source WHEN 'curated' THEN 0 WHEN 'manual' THEN 1 ELSE 2 END, i.checked_at DESC
-     LIMIT 260`
+     LIMIT 1200`
   ).bind(t, t, t).all<Record<string, any>>()).results;
 
   const seenIds = new Set<number>();

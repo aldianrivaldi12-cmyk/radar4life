@@ -1815,3 +1815,49 @@ html[data-theme] .homeExitBtn.on svg { color: var(--nv); }
 .fdHero h2 { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; }
 .fdHero h2 .fdDot { color: var(--mt); }
 .fdHero .fdEyebrow { display: block; margin: 2px 0 0; font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, 0.72); }
+
+/* ===== Feed that reads like a real feed: one continuous stream, posts in different layouts ===== */
+.fdStream { gap: 0; }
+.fdCard { border: 0; border-radius: 0; background: transparent; padding: 16px 2px 12px; gap: 9px; border-bottom: 1px solid var(--bd); }
+html[data-theme="dark"] .fdCard { border-bottom-color: rgba(255, 255, 255, 0.1); }
+.fdCard { --fdc: #5b6b86; }
+.fdCard[data-cat="places"] { --fdc: #8b5cf6; }
+.fdCard[data-cat="sessions"] { --fdc: #6d4aff; }
+.fdCard[data-cat="food"] { --fdc: #f59e0b; }
+.fdCard[data-cat="shops"] { --fdc: #b9894a; }
+.fdCard[data-cat="tickets"] { --fdc: #14b8a6; }
+.fdCard[data-cat="money"] { --fdc: #38bdf8; }
+.fdActions { border-top: 0; padding-top: 0; }
+.fdActBtn { border-color: transparent; background: rgba(18, 40, 75, 0.06); }
+html[data-theme="dark"] .fdActBtn { background: rgba(255, 255, 255, 0.08); border-color: transparent; }
+.fdVoteGroup { border-color: transparent; background: rgba(18, 40, 75, 0.06); }
+html[data-theme="dark"] .fdVoteGroup { background: rgba(255, 255, 255, 0.08); }
+.fdVoteGroup .fdActBtn { background: transparent; }
+.fdBodyRow { display: block; }
+.fdBody { display: grid; gap: 8px; min-width: 0; }
+.fdTitle { font-size: 20px; line-height: 1.2; }
+.fdTitle.long { font-size: 17px; line-height: 1.25; }
+.textOnly .fdSummary { -webkit-line-clamp: 5; }
+.withPhoto .fdSummary { -webkit-line-clamp: 2; }
+
+/* the photo is only an attachment under the writing; it comes in a few natural shapes */
+.fdMedia { border-radius: 14px; }
+.fdMedia img { width: 100%; display: block; object-fit: cover; }
+.fdMedia.wide img { aspect-ratio: 16 / 9; }
+.fdMedia.classic img { aspect-ratio: 3 / 2; }
+.fdMedia.tall img { aspect-ratio: 4 / 3; max-height: 300px; }
+
+/* deadline and freshness tags in the source row */
+.fdUrgent, .fdNew { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 850; white-space: nowrap; }
+.fdUrgent { background: #fff1e6; color: #b45309; }
+.fdUrgent i { width: 6px; height: 6px; border-radius: 50%; background: #f97316; animation: fdPulse 1.4s ease-in-out infinite; }
+html[data-theme="dark"] .fdUrgent { background: rgba(249, 115, 22, 0.18); color: #fdba74; }
+.fdNew { background: rgba(46, 230, 168, 0.2); color: #0B5E42; }
+html[data-theme="dark"] .fdNew { color: var(--mt); }
+@keyframes fdPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .fdUrgent i { animation: none; } }
+
+/* an invitation to post, now and then between posts: one plain line, not a box */
+.fdPromo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 2px; border-bottom: 1px solid var(--bd); font-size: 13px; color: var(--muted, #56647a); }
+.fdPromo b { color: var(--nv-ink); }
+.fdPromo button { flex: none; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--mt); color: var(--nv); font: inherit; font-size: 12.5px; font-weight: 850; cursor: pointer; }

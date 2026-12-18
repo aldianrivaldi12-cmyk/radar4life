@@ -1252,19 +1252,8 @@ html[data-theme] .nav.navGlass .navbtn span {
   white-space: nowrap !important;
 }
 /* Center Feed button when INACTIVE: subtle mint-ring circle (never looks active/selected!) */
-html[data-theme] .nav.navGlass .navbtn.navFeed {
-  min-width: 42px !important;
-  height: 42px !important;
-  padding: 0 10px !important;
-  border-radius: 999px !important;
-  background: rgba(46, 230, 168, 0.12) !important;
-  border: 1.5px solid rgba(46, 230, 168, 0.55) !important;
-  color: var(--mt) !important;
-  box-shadow: none !important;
-}
 /* ONLY the exact active route tab gets the solid mint pill + visible label */
-html[data-theme] .nav.navGlass .navbtn.on,
-html[data-theme] .nav.navGlass .navbtn.navFeed.on {
+html[data-theme] .nav.navGlass .navbtn.on {
   background: var(--mt) !important;
   border-color: var(--mt) !important;
   color: var(--nv) !important;

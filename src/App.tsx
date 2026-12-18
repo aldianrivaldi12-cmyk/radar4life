@@ -3,7 +3,7 @@ import { lookFor } from "./looks";
 import { LearnPage } from "./Learn";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { SOCIAL } from "./social";
-import { Compass, Radar, Globe, PiggyBank, Gamepad2, Map as MapIcon, Sun, Moon, ChevronLeft } from "lucide-react";
+import { Compass, Newspaper, Globe, PiggyBank, Gamepad2, Map as MapIcon, Sun, Moon, ChevronLeft } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
 import { CITIES, cityFor, cityTopic, TOPIC_TEXT } from "./cities";
 import { HomePage } from "./Home";
@@ -42,7 +42,7 @@ const loadMap = () => import("./MapPage").then(m => ({ default: m.MapPage }));
 if (typeof window !== "undefined") { const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 3000)); idle(() => { void loadMap(); fetch("https://tiles.openfreemap.org/styles/bright").then(r => r.json()).then(j => { const u = Object.values(j.sources ?? {}).map((x) => (x as { url?: string }).url).find(Boolean); if (u) void fetch(u); }).catch(() => { /* warm-up only */ }); }); }
 const MapPage = lazy(loadMap); //() => import("./MapPage").then(m => ({ default: m.MapPage })));
 
-const TABS = [["/radar", Compass, "Radar"], ["/map", MapIcon, "Map"], ["/feed", Radar, "Feed"], ["/online", Globe, "Online"], ["/savings", PiggyBank, "Savings"], ["/game", Gamepad2, "Catch"]] as const;
+const TABS = [["/radar", Compass, "Radar"], ["/map", MapIcon, "Map"], ["/feed", Newspaper, "Feed"], ["/online", Globe, "Online"], ["/savings", PiggyBank, "Savings"], ["/game", Gamepad2, "Catch"]] as const;
 
 export default function App() {
   const clean = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);

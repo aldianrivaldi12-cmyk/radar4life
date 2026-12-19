@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, BadgePercent, Baby, Bookmark, CalendarHeart, ChevronRight, Fuel, Globe, LayoutList, LocateFixed, PiggyBank, Search, SlidersHorizontal, Star, Store, Ticket, Utensils, MapPin, Gift } from "lucide-react";
+import { ArrowRight, BadgePercent, Baby, Bookmark, CalendarHeart, ChevronRight, Fuel, Globe, LayoutList, PiggyBank, Search, SlidersHorizontal, Star, Store, Ticket, Utensils, MapPin, Gift } from "lucide-react";
 import { Card, artIds } from "./Card";
 import { CITIES } from "./cities";
 import { CAT6_LIST, cat6Of, isFamilyItem, type Cat6 } from "./categories";
@@ -68,10 +68,8 @@ const ALL_PAGES: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string,
 ];
 
 export function HomePage({ geo }: { geo: Geo }) {
-  const { loc, busy, error, shareGps, lookupPostcode } = geo;
+  const { loc, shareGps } = geo;
   const now = useNow();
-  const [pc, setPc] = useState("");
-  const [pending, setPending] = useState(false);
   const [radius] = useRadius();
   const { items } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `home,${loc.lat},${loc.lng},${radius}`);
   const local = useMemo(() => (items ?? []).filter(i => !i.online), [items]);
@@ -147,18 +145,6 @@ export function HomePage({ geo }: { geo: Geo }) {
   }, [near, stats, season]);
   const savedCount = useSaved().ids.length;
 
-  const locKey = `${loc.lat},${loc.lng}`;
-  const first = useRef(locKey);
-  useEffect(() => { if (pending && locKey !== first.current) { setPending(false); navigate("/radar"); } }, [locKey, pending]);
-  useEffect(() => { if (error) setPending(false); }, [error]);
-  const scan = (e: React.FormEvent) => {
-    e.preventDefault();
-    const v = pc.trim(); if (!v) { navigate("/radar"); return; }
-    if (loc.label === v.toUpperCase()) { navigate("/radar"); return; }
-    first.current = locKey; setPending(true); lookupPostcode(v);
-  };
-  const gps = () => { first.current = locKey; setPending(true); shareGps(); };
-
   const auto = useRef(false);
   useEffect(() => {
     if (auto.current || loc.label !== DEFAULT_LOC.label || !navigator.permissions?.query) return;
@@ -190,19 +176,13 @@ export function HomePage({ geo }: { geo: Geo }) {
             <circle cx="32" cy="32" r="2.8" fill="#2EE6A8" />
           </svg>
         </div>
-        <h2 id="hTitle">{items === null || nearCount === 0 ? <>Free and cheap, <span>{fresh ? "checked today." : "checked often."}</span></> : <><span>{nearCount}</span> free &amp; cheap near you</>}</h2>
+        <h2 id="hTitle">{items === null || nearCount === 0 ? <>Free and cheap, <span>{fresh ? "checked today." : "checked often."}</span></> : <><span className="hv8Num">{nearCount}</span><em>free &amp; cheap near you</em></>}</h2>
         {oneFree && (
           <button type="button" className="hv8One" onClick={() => setDetail(oneFree)}>
             <Star size={16} aria-hidden="true" />
             <span><b>One free thing today</b> · {oneFree.title}{oneFree.distanceMiles != null ? ` · ${oneFree.distanceMiles.toFixed(1)} mi` : ""}</span>
           </button>
         )}
-        <form className="mSearch" onSubmit={scan}>
-          <input id="hPc" aria-label="Your postcode" autoComplete="postal-code" placeholder="Enter UK postcode" value={pc} onChange={e => setPc(e.target.value)} />
-          <button type="button" className="mLocBtn" onClick={gps} disabled={busy} aria-label="Use my location"><LocateFixed size={19} aria-hidden="true" /></button>
-          <button type="submit" className="mGoBtn" disabled={busy}>Find <ArrowRight size={16} aria-hidden="true" /></button>
-        </form>
-        {error && <p className="hErr" role="alert">{error}</p>}
       </section>
       <p className="hStats"><b>{stats ? stats.total.toLocaleString("en-GB") : "–"}</b> live · <b>{stats ? stats.local.toLocaleString("en-GB") : "–"}</b> to visit · <b>{stats ? stats.online.toLocaleString("en-GB") : "–"}</b> online · No cookies</p>
 

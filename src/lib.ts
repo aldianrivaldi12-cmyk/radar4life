@@ -44,7 +44,14 @@ export function deviceId() {
 
 function useStored<T>(key: string, init: T) {
   const [v, setV] = useState<T>(() => read(key, init));
-  const set = useCallback((n: T | ((p: T) => T)) => setV(p => { const x = typeof n === "function" ? (n as (p: T) => T)(p) : n; write(key, x); return x; }), [key]);
+  const set = useCallback((n: T | ((p: T) => T)) => setV(p => { const x = typeof n === "function" ? (n as (p: T) => T)(p) : n; write(key, x); queueMicrotask(() => window.dispatchEvent(new CustomEvent("r4l-store", { detail: key }))); return x; }), [key]);
+  // Other copies of the same hook (header, pages) pick up a change made elsewhere, so a new place or radius shows at once.
+  useEffect(() => {
+    const on = (e: Event) => { if ((e as CustomEvent).detail === key) { const n = read<T>(key, init); setV(p => (JSON.stringify(p) === JSON.stringify(n) ? p : n)); } };
+    window.addEventListener("r4l-store", on);
+    return () => window.removeEventListener("r4l-store", on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   return [v, set] as const;
 }
 export const useSaved = () => {
@@ -97,7 +104,8 @@ export function useLocation() {
     } catch (e) { setError(e instanceof Error ? e.message : "Postcode not found"); }
     setBusy(false);
   };
-  return { loc, busy, error, shareGps, lookupPostcode };
+  const setPlace = (lat: number, lng: number, label: string) => { setError(""); setLoc({ lat, lng, label }); };
+  return { loc, busy, error, shareGps, lookupPostcode, setPlace };
 }
 
 export function useNow() {

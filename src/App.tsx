@@ -7,6 +7,7 @@ import { Compass, Newspaper, Globe, PiggyBank, Gamepad2, Map as MapIcon, Sun, Mo
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
 import { CITIES, cityFor, cityTopic, TOPIC_TEXT } from "./cities";
 import { HomePage } from "./Home";
+import { LocationSheet } from "./LocationSheet";
 import { LogoMark } from "./LogoMark";
 import { FuelPage } from "./Fuel";
 import { Onboarding } from "./Onboarding";
@@ -119,9 +120,11 @@ export default function App() {
     return path === p;
   };
   const [radius] = useRadius();
-  const pickPlace = () => { const focus = () => { const el = document.getElementById("hPc") as HTMLInputElement | null; if (el) { el.scrollIntoView({ block: "center" }); el.focus(); } }; if (path === "/") focus(); else { go("/"); setTimeout(focus, 350); } };
+  const [locOpen, setLocOpen] = useState(false);
+  const pickPlace = () => setLocOpen(true);
   return (
     <div className="wrap">
+      {locOpen && <LocationSheet geo={real} onClose={() => { setLocOpen(false); if (spot) navigate("/"); }} />}
       <a className="skip" href="#main">Skip to content</a>
       <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, , label]) => <button key={p} type="button" className={isTabOn(p) ? "on" : ""} onClick={() => go(p)}>{label}</button>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label} · {radius} mi</span><b aria-hidden="true">›</b></button><button type="button" className="postTop" onClick={() => go("/post")}>+ Post</button><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}

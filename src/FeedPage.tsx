@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowBigDown, ArrowBigUp, BadgeCheck, Bookmark, ExternalLink, Flag, Globe, MapPin, MessageSquare, Navigation, PlusCircle, Share2, ShieldCheck, X } from "lucide-react";
 import { CAT6_LIST, CAT6_MAP, isCat6 } from "./categories";
+import { visualFor } from "./countdown";
 import { deviceId, formatAgo, formatCheckedDate, formatLeft, formatPostedDate, formatUpdatedDate, isOfficialFeedSource, navigate, shareLink, useLocation, useNow, useSaved } from "./lib";
 
 type FeedPost = {
@@ -83,7 +84,9 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
   const shape = SHAPES[hashKey(post.postKey) % SHAPES.length];
   const longTitle = post.title.length > 46;
   const leftSec = post.officialEndAt != null ? post.officialEndAt - now : null;
-  const urgent = leftSec != null && leftSec > 0 && leftSec <= 48 * 3600;
+  // At most one extra visual per post. The countdown replaces the small "left" chip and the "Ends in" fact, so the same deadline is never shown twice.
+  const visual = visualFor(post, now);
+  const urgent = visual == null && leftSec != null && leftSec > 0 && leftSec <= 48 * 3600;
   // One clock per kind of post, so the labels never disagree: a business post is dated by when it was posted;
   // anything we checked is dated by the day it was checked (a row created today for an offer checked on 6 Dec is not "new").
   const stampAt = post.kind === "business" ? post.postedAt : post.checkedAt;
@@ -94,11 +97,11 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
   const catLabel = isCat6(post.category) ? CAT6_MAP[post.category].short : post.category;
   const dateFact = post.kind === "business"
     ? [
-        post.officialEndAt != null ? formatLeft(post.officialEndAt, now) : null,
+        post.officialEndAt != null && !visual ? formatLeft(post.officialEndAt, now) : null,
         formatPostedDate(post.postedAt),
         post.humanVerified && post.checkedAt > 0 ? formatCheckedDate(post.checkedAt) : null,
       ].filter(Boolean).join(" · ")
-    : (post.officialEndAt != null ? formatLeft(post.officialEndAt, now) : (isOfficialFeedSource(post.source) ? formatUpdatedDate(post.checkedAt) : formatCheckedDate(post.checkedAt)));
+    : (post.officialEndAt != null && !visual ? formatLeft(post.officialEndAt, now) : visual ? formatCheckedDate(post.checkedAt) : (isOfficialFeedSource(post.source) ? formatUpdatedDate(post.checkedAt) : formatCheckedDate(post.checkedAt)));
 
   const loadComments = async () => {
     try {
@@ -208,6 +211,13 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
                 ? <span className="fdFactItem"><MapPin size={12} aria-hidden="true" /> {post.distanceMiles.toFixed(1)} mi</span>
                 : post.postcode && post.postcode !== "-" ? <span className="fdFactItem"><MapPin size={12} aria-hidden="true" /> {post.postcode}</span> : null}
           </div>
+          {visual?.kind === "countdown" && (
+            <div className={"fdCount" + (visual.countdown.soon ? " soon" : "")} role="group" aria-label={visual.countdown.label}>
+              <div className="fdCountTop"><b>{visual.countdown.text}</b><span>left</span></div>
+              <div className="fdCountBar" aria-hidden="true"><i style={{ width: `${Math.round(visual.countdown.frac * 100)}%` }} /></div>
+              <div className="fdCountDate">{visual.countdown.dateText}</div>
+            </div>
+          )}
         </div>
 
       </div>

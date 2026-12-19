@@ -2026,3 +2026,57 @@ html[data-theme="dark"] .fdCount.soon .fdCountBar { background: rgba(248, 113, 1
 html[data-theme="dark"] .fdCount.soon .fdCountBar i { background: #f87171; }
 /* mint is the lightest colour: its text needs more navy to reach 4.5:1 on the light theme */
 html:not([data-theme="dark"]) .fdCard[data-cat="places"], html:not([data-theme="dark"]) .fdCatPill[data-cat="places"] { --fdt: color-mix(in srgb, #19c39b 44%, #0b1b3a); }
+
+/* ===== Home redesign: real results first, clearer categories ===== */
+.mHero { padding: 14px 16px 12px; }
+.mHero h2 { font-size: clamp(24px, 6.6vw, 30px); margin-top: 10px; }
+.mHero .mRadarSvg { width: 52px; height: 52px; }
+.mHero .mLead { margin: 6px 0 12px; font-size: 14px; }
+.mHero .mStatsRow { margin-top: 10px; padding-top: 9px; }
+.mHero .mStat { display: flex; align-items: baseline; gap: 5px; }
+.mHero .mStat b { font-size: 14px; }
+.mHero .mStat span { font-size: 11.5px; }
+
+/* one palette for Home rail cards and category tiles (same colours as the Feed) */
+.hrCard, .hcTile { --fdc: #5b6b86; --fdt: color-mix(in srgb, var(--fdc) 58%, #0b1b3a); }
+html[data-theme="dark"] .hrCard, html[data-theme="dark"] .hcTile { --fdt: color-mix(in srgb, var(--fdc) 62%, #ffffff); }
+[data-cat="places"].hrCard, [data-cat="places"].hcTile { --fdc: #19c39b; --fdt: color-mix(in srgb, #19c39b 44%, #0b1b3a); }
+html[data-theme="dark"] [data-cat="places"].hrCard, html[data-theme="dark"] [data-cat="places"].hcTile { --fdt: color-mix(in srgb, #19c39b 62%, #ffffff); }
+[data-cat="sessions"].hrCard, [data-cat="sessions"].hcTile { --fdc: #2f7df6; }
+[data-cat="food"].hrCard, [data-cat="food"].hcTile { --fdc: #f97316; }
+[data-cat="shops"].hrCard, [data-cat="shops"].hcTile { --fdc: #ec4899; }
+[data-cat="tickets"].hrCard, [data-cat="tickets"].hcTile { --fdc: #8b5cf6; }
+[data-cat="money"].hrCard, [data-cat="money"].hcTile { --fdc: #22a24a; }
+
+.hrRail { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -2px; padding: 2px 2px 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.hrRail::-webkit-scrollbar { display: none; }
+.hrCard { flex: 0 0 min(72%, 262px); scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; font: inherit; cursor: pointer;
+  position: relative; min-height: 176px; padding: 12px 12px 12px 15px; border-radius: 18px; border: 1px solid var(--bd);
+  background: color-mix(in srgb, var(--fdc) 6%, var(--card, #fff)); color: var(--nv-ink); transition: transform 0.12s ease; }
+.hrCard:active { transform: scale(0.98); }
+.hrCard::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: color-mix(in srgb, var(--fdc) 80%, #0b1b3a); }
+html[data-theme="dark"] .hrCard { background: color-mix(in srgb, var(--fdc) 12%, #0f2038); border-color: rgba(255,255,255,.1); color: #f1f5f9; }
+html[data-theme="dark"] .hrCard::before { background: var(--fdc); }
+.hrCat { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; color: var(--fdt);
+  background: color-mix(in srgb, var(--fdc) 14%, transparent); border: 1px solid color-mix(in srgb, var(--fdc) 32%, transparent); }
+.hrTitle { font-size: 15.5px; line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hrVal { font-size: 17px; font-weight: 800; color: var(--fdt); line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrVal.big { font-size: 30px; letter-spacing: -0.03em; }
+.hrWhere { font-size: 12.5px; font-weight: 650; color: #56647a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+html[data-theme="dark"] .hrWhere { color: #aab6c8; }
+.hrCd, .hrNote { margin-top: auto; font-size: 12.5px; font-weight: 700; }
+.hrNote { color: #56647a; font-weight: 600; }
+html[data-theme="dark"] .hrNote { color: #aab6c8; }
+.hrCd { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 9px; border-radius: 10px; background: #eef2f8; color: #0b1b3a; }
+.hrCd i { font-style: normal; font-weight: 600; font-size: 11.5px; }
+.hrCd.soon { background: #fef0f0; color: #b91c1c; }
+html[data-theme="dark"] .hrCd { background: rgba(255,255,255,.08); color: #f1f5f9; }
+html[data-theme="dark"] .hrCd.soon { background: rgba(248,113,113,.14); color: #fca5a5; }
+.hrSkel i { flex: 0 0 min(72%, 262px); min-height: 176px; border-radius: 18px; background: var(--bd); opacity: .5; }
+
+.hcTile { align-items: center; background: color-mix(in srgb, var(--fdc) 7%, var(--card, #fff)); border-color: color-mix(in srgb, var(--fdc) 26%, var(--bd)); }
+html[data-theme="dark"] .hcTile { background: color-mix(in srgb, var(--fdc) 12%, #0f2038); border-color: color-mix(in srgb, var(--fdc) 34%, transparent); }
+.hcTile .mCatIco { width: 38px; height: 38px; border-radius: 12px; background: color-mix(in srgb, var(--fdc) 18%, transparent); color: var(--fdt); }
+html[data-theme="dark"] .hcTile .mCatIco { background: color-mix(in srgb, var(--fdc) 22%, transparent); color: var(--fdt); }
+.hcTile .mCatMeta b { font-size: 14.5px; color: var(--fdt); }
+.mHero h2 span { white-space: nowrap; }

@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Bookmark, Compass, Fuel, Gamepad2, Globe, LocateFixed, Map as MapIcon, PiggyBank, Receipt, ShoppingBasket, Shirt, Ticket, Users, Baby } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowRight, Bookmark, Fuel, Gamepad2, Globe, LocateFixed, Map as MapIcon, PiggyBank, Baby } from "lucide-react";
 import { Card, artIds } from "./Card";
 import { CITIES } from "./cities";
-import { CAT6_LIST, type Cat6 } from "./categories";
+import { CAT6_LIST } from "./categories";
 import { cleanTitle, daypart, getTaste, groupRepeats, score, spread } from "./smart";
 import { useOffers } from "./Pages";
 import { type Item, type useLocation, DEFAULT_LOC, effectiveType, isPastDated, leftOf, loadStats, navigate, peekStats, report, useNow, useRadius, useReported, useSaved } from "./lib";
 import { openState } from "./hours";
+import { HomeRail } from "./HomeRail";
+import { CAT_STYLE } from "./catStyle";
 
 type Geo = ReturnType<typeof useLocation>;
 type Stats = {
@@ -21,14 +22,6 @@ type Stats = {
   byCategory6?: Record<string, { local: number; online: number }>;
 };
 
-const CAT6_ICONS: Record<Cat6, LucideIcon> = {
-  places: Compass,
-  sessions: Users,
-  food: ShoppingBasket,
-  shops: Shirt,
-  tickets: Ticket,
-  money: Receipt,
-};
 
 // Book swap boxes and phone-box libraries stay findable on Radar/Map, but should not crowd out the front page.
 const SHELF = /book ?(swap|exchange|share)|little (free )?library|telephone box|phone box|book box/i;
@@ -50,7 +43,7 @@ function pickHomeCards(items: Item[], now: number, excludeId?: number): Item[] {
     if (pk) seenPlace.add(pk);
     unique.push(i);
   }
-  return spread(unique).slice(0, 6);
+  return spread(unique).slice(0, 11);
 }
 
 export function HomePage({ geo }: { geo: Geo }) {
@@ -81,7 +74,9 @@ export function HomePage({ geo }: { geo: Geo }) {
   }, [local, now]);
   const oneFree = freePicks.length ? freePicks[freeK % freePicks.length] : null;
   const today = useMemo(() => pickHomeCards(items ?? [], now, oneFree?.id), [items, now, oneFree?.id]);
-  const arts = useMemo(() => artIds(today), [today]);
+  const railItems = useMemo(() => today.slice(0, 5), [today]);
+  const more = useMemo(() => today.slice(5), [today]);
+  const arts = useMemo(() => artIds(more), [more]);
 
   // 6 categories ordered by real byCategory6 count (largest first); hide empty; route 0-local categories to online/savings.
   const cats = useMemo(() => {
@@ -137,7 +132,7 @@ export function HomePage({ geo }: { geo: Geo }) {
           </svg>
         </div>
         <h2 id="hTitle">Free and cheap, <span>checked today.</span></h2>
-        <p className="mLead">Real UK offers, free places, sessions and official money help. No account, no cookies.</p>
+        <p className="mLead">Real UK offers, checked. No account, no cookies.</p>
         <form className="mSearch" onSubmit={scan}>
           <input aria-label="Your postcode" autoComplete="postal-code" placeholder="Enter UK postcode" value={pc} onChange={e => setPc(e.target.value)} />
           <button type="button" className="mLocBtn" onClick={gps} disabled={busy} aria-label="Use my location"><LocateFixed size={19} aria-hidden="true" /></button>
@@ -145,10 +140,20 @@ export function HomePage({ geo }: { geo: Geo }) {
         </form>
         {error && <p className="hErr" role="alert">{error}</p>}
         <div className="mStatsRow">
-          <div className="mStat"><b>{stats ? stats.total.toLocaleString("en-GB") : "–"}</b><span>UK live now</span></div>
+          <div className="mStat"><b>{stats ? stats.total.toLocaleString("en-GB") : "–"}</b><span>UK live</span></div>
           <div className="mStat"><b>{stats ? stats.local.toLocaleString("en-GB") : "–"}</b><span>to visit</span></div>
           <div className="mStat"><b>{stats ? stats.online.toLocaleString("en-GB") : "–"}</b><span>online</span></div>
         </div>
+      </section>
+
+      <section className="mSec" aria-labelledby="hRail">
+        <div className="mSecHead">
+          <h3 id="hRail">Right now near {loc.label}</h3>
+          <button type="button" className="mMore" onClick={() => navigate("/radar")}>See all <ArrowRight size={14} aria-hidden="true" /></button>
+        </div>
+        {items === null && <div className="hrRail hrSkel" aria-hidden="true"><i /><i /><i /></div>}
+        {items !== null && railItems.length === 0 && <p className="mNote">Nothing live near {loc.label} right now. Check Online offers or widen your radar distance.</p>}
+        {railItems.length > 0 && <HomeRail items={railItems} now={now} />}
       </section>
 
       <section className="mSec" aria-labelledby="hCats">
@@ -164,12 +169,12 @@ export function HomePage({ geo }: { geo: Geo }) {
             </span>
           ))}
           {stats && cats.map(c => {
-            const Icon = CAT6_ICONS[c.id];
-            const sub = !stats ? "Loading…" : c.id === "money" ? `${c.total.toLocaleString("en-GB")} online · Savings` : c.local === 0 ? `${c.online.toLocaleString("en-GB")} online` : `${c.total.toLocaleString("en-GB")} live`;
+            const st = CAT_STYLE[c.id];
+            const sub = c.id === "money" ? `${c.total.toLocaleString("en-GB")} online · Savings` : c.local === 0 ? `${c.online.toLocaleString("en-GB")} online` : `${c.total.toLocaleString("en-GB")} live`;
             return (
-              <button key={c.id} type="button" className="mCatChip" onClick={() => navigate(c.to)}>
-                <span className="mCatIco"><Icon size={17} aria-hidden="true" /></span>
-                <span className="mCatMeta"><b>{c.label}</b><small>{sub}</small></span>
+              <button key={c.id} type="button" className="mCatChip hcTile" data-cat={c.id} onClick={() => navigate(c.to)}>
+                <span className="mCatIco"><st.Icon size={18} strokeWidth={2.3} aria-hidden="true" /></span>
+                <span className="mCatMeta"><b>{st.label}</b><small>{sub}</small></span>
               </button>
             );
           })}
@@ -188,20 +193,18 @@ export function HomePage({ geo }: { geo: Geo }) {
         </section>
       )}
 
-      <section className="mSec" aria-labelledby="hToday">
+      {more.length > 0 && <section className="mSec" aria-labelledby="hToday">
         <div className="mSecHead">
-          <h3 id="hToday">Best right now near {loc.label}</h3>
+          <h3 id="hToday">More near {loc.label}</h3>
           <button type="button" className="mMore" onClick={() => navigate("/radar")}>See all <ArrowRight size={14} aria-hidden="true" /></button>
         </div>
-        {items === null && <div className="hSkel" aria-hidden="true"><i /><i /><i /></div>}
-        {items !== null && today.length === 0 && <p className="mNote">Nothing live near {loc.label} right now. Check Online offers or widen your radar distance.</p>}
         <div className="cardGrid">
-          {today.map((i, k) => (
+          {more.map((i, k) => (
             <Card key={i.id} item={i} idx={k} now={now} art={arts.has(i.id)} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
               onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
           ))}
         </div>
-      </section>
+      </section>}
 
       <section className="mSec" aria-label="Quick links">
         <div className="mQuickRow">

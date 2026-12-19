@@ -580,7 +580,9 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             </div>
             {hereToo.length > 0 && <div className="hereToo"><b>Also here</b>{hereToo.map(i => <button key={i.id} type="button" onClick={e => { e.stopPropagation(); setPick(i); }}>{i.title}</button>)}</div>}
             {real && <div className="pnote">Photo of this place</div>}
-            {real && pick.imagePage && <div className="trust"><a href={pick.imagePage} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></div>}
+            {real && pick.imagePage && (pick.imageCredit
+              ? <div className="trust">Photo: <a href={pick.imagePage} target="_blank" rel="noopener noreferrer">{pick.imageCredit}</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a>, via Geograph</div>
+              : <div className="trust"><a href={pick.imagePage} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></div>)}
           </div>
         </div>
         );

@@ -99,7 +99,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
     ? (await env.DB.prepare(
         `SELECT i.id, i.type, i.category, i.title, i.place_name, i.postcode, i.lat, i.lng,
                 i.start_at, i.end_at, i.official_end_at, i.value_label, i.source, i.source_url,
-                i.website, i.image_url, i.og_image_url, i.og_checked_at, i.checked_at, i.created_at, i.sponsored, i.online
+                i.website, i.image_url, i.geo_img, i.og_image_url, i.og_checked_at, i.checked_at, i.created_at, i.sponsored, i.online
          FROM items i
          WHERE i.hidden=0 AND i.online=0 AND i.end_at>? AND i.start_at<=?
            AND (i.official_end_at IS NULL OR i.official_end_at>?)
@@ -114,7 +114,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
   const ukPool = (await env.DB.prepare(
     `SELECT i.id, i.type, i.category, i.title, i.place_name, i.postcode, i.lat, i.lng,
             i.start_at, i.end_at, i.official_end_at, i.value_label, i.source, i.source_url,
-            i.website, i.image_url, i.og_image_url, i.og_checked_at, i.checked_at, i.created_at, i.sponsored, i.online
+            i.website, i.image_url, i.geo_img, i.og_image_url, i.og_checked_at, i.checked_at, i.created_at, i.sponsored, i.online
      FROM items i
      WHERE i.hidden=0 AND i.end_at>? AND i.start_at<=?
        AND (i.official_end_at IS NULL OR i.official_end_at>?)
@@ -219,7 +219,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
       distanceMiles: dist != null ? Math.round(dist * 10) / 10 : null,
       websiteUrl: site,
       // og:image goes through our own image proxy (visitors never contact the business site). image_url is a photo from a host the CSP already allows.
-      coverImageUrl: r.og_image_url ? imgProxyPath("i", Number(r.id), String(r.og_image_url)) : decodeOgUrl(r.image_url ? String(r.image_url) : null),
+      coverImageUrl: r.og_image_url ? imgProxyPath("i", Number(r.id), String(r.og_image_url)) : decodeOgUrl(r.image_url ? String(r.image_url) : r.geo_img ? String(r.geo_img) : null),
       imageDomain: domainOf(site),
       sponsored: !!r.sponsored,
       affiliate: String(r.source) === "awin",

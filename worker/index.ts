@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/cloudflare";
 import { runCollectors, OSM_ADAPTERS } from "./collector";
 import { fixAreas } from "./osm";
+import { geographPhotos } from "./geograph";
 import { boxCity, boxPage, kitPage, pickForBox, posterPage } from "./box";
 import { OUTDOOR_SCHEMA, outdoorPlaces } from "./outdoors";
 import { OA_SCHEMA } from "./openactive";
@@ -25,7 +26,7 @@ export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TI
   SENTRY_DSN?: string;
   AWIN_TOKEN?: string;
   AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string; GOOGLE_CLIENT_ID?: string;
-  FUEL_CLIENT_ID?: string; FUEL_CLIENT_SECRET?: string; FUEL_API_BASE?: string; TURNSTILE_SECRET?: string }
+  GEOGRAPH_KEY?: string; FUEL_CLIENT_ID?: string; FUEL_CLIENT_SECRET?: string; FUEL_API_BASE?: string; TURNSTILE_SECRET?: string }
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS subscribers (email TEXT PRIMARY KEY, area TEXT NOT NULL DEFAULT 'brighton', created_at INTEGER NOT NULL, ip_hash TEXT NOT NULL, consent TEXT NOT NULL)`,
@@ -87,6 +88,10 @@ const MIGRATIONS = [
   "ALTER TABLE items ADD COLUMN image_url TEXT",
   "ALTER TABLE items ADD COLUMN image_page TEXT",
   "ALTER TABLE items ADD COLUMN hours TEXT",
+  "ALTER TABLE items ADD COLUMN geo_img TEXT",
+  "ALTER TABLE items ADD COLUMN geo_page TEXT",
+  "ALTER TABLE items ADD COLUMN geo_credit TEXT",
+  "ALTER TABLE items ADD COLUMN geo_checked_at INTEGER",
   "ALTER TABLE oa_series ADD COLUMN price REAL NOT NULL DEFAULT 0",
   "ALTER TABLE items ADD COLUMN official_end_at INTEGER",
   "ALTER TABLE items ADD COLUMN recheck_at INTEGER",
@@ -246,7 +251,7 @@ async function publishSubmission(env: Env, sub: Row, withLogo = true) {
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, officialEndAt: r.official_end_at ?? null, valueLabel: r.value_label, savingPence: r.saving_pence,
-  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url ?? null, ogImageUrl: r.og_image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: r.image_page ?? null, hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
+  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url || r.geo_img || null, ogImageUrl: r.og_image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: (r.image_url ? r.image_page : r.geo_page) ?? null, imageCredit: r.image_url ? null : (r.geo_img ? r.geo_credit ?? null : null), hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
   online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, hot: r.hot ?? 0, cold: r.cold ?? 0, confirmed: r.confirmed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
   sourceScore: score ? score[r.source] ?? null : null,
@@ -324,7 +329,7 @@ const handler = {
     if (event.cron === "15,45 * * * *") {
       ctx.waitUntil((async () => {
         await ensureSchema(env);
-        await guard(env, "mapper", async () => { await fixAreas(env).catch(bad); await runCollectors(env, OSM_ADAPTERS); await backfillOgImages(env, 20).catch(bad); }, bad);
+        await guard(env, "mapper", async () => { await fixAreas(env).catch(bad); await runCollectors(env, OSM_ADAPTERS); await backfillOgImages(env, 20).catch(bad); await geographPhotos(env, 10).catch(bad); }, bad);
       })());
       return;
     }

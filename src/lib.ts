@@ -6,7 +6,7 @@ import { openState } from "./hours";
 export type Item = {
   id: number; type: string; category: string; title: string; placeName: string; postcode: string;
   lat: number; lng: number; startAt: number; endAt: number; officialEndAt?: number | null; recheckAt?: number | null; valueLabel: string; savingPence: number;
-  source: string; sourceUrl: string | null; website: string | null; imageUrl: string | null; ogImageUrl?: string | null; logoUrl?: string | null; imagePage: string | null; hours?: string | null; checkedAt: number; postedAt?: number | null; humanVerified?: boolean; sponsored: boolean;
+  source: string; sourceUrl: string | null; website: string | null; imageUrl: string | null; ogImageUrl?: string | null; logoUrl?: string | null; imagePage: string | null; imageCredit?: string | null; hours?: string | null; checkedAt: number; postedAt?: number | null; humanVerified?: boolean; sponsored: boolean;
   distanceMiles: number | null; more?: number; sourceScore: number | null; online: boolean; affiliate: boolean; worked: number; failed: number; hot?: number; cold?: number; confirmed?: number;
 };
 export type Loc = { lat: number; lng: number; label: string };

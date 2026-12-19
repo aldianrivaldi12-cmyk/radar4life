@@ -2386,3 +2386,11 @@ html[data-theme="dark"] .oc.mz .mzChip { background: #0b1626; color: #3ee0a0; bo
 html[data-theme="dark"] .oc.mz .mzChip.ad { color: #ffd36b; box-shadow: inset 0 0 0 1px rgba(255,211,107,.35); }
 html[data-theme="dark"] .oc.mz .mzMain { background: #2EE6A8; color: #04281c; }
 html[data-theme="dark"] .oc.mz .mzSave { background: transparent; color: #f2f7fb; border-color: rgba(255,255,255,.25); }
+
+/* Home rail cards without a photo: deep navy panel with the category colour as a glow (same family as the hero), not a pastel block. */
+html body .muVis:not(.photo) { background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--fdc) 55%, transparent), transparent 62%), linear-gradient(150deg, #0b1d38, #07142a); }
+html body .muVis:not(.photo) .muPrice { color: #fff; text-shadow: 0 1px 12px rgba(0,0,0,.25); }
+html body .muVis:not(.photo) .hrCat { background: rgba(255,255,255,.14); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+html body .hrCard.mu .muVis .muLogo { left: auto; right: 12px; top: 10px; bottom: auto; width: 36px; height: 36px; }
+html body .hrCard.mu { box-shadow: 0 4px 10px -6px rgba(8,26,47,.35), 0 0 0 1px rgba(8,26,47,.07); }
+html[data-theme="dark"] .muVis:not(.photo) { background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--fdc) 45%, transparent), transparent 62%), linear-gradient(150deg, #0d2342, #081830); }

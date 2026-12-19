@@ -2296,3 +2296,14 @@ html body main .cityBanner > a { display: none; }
 html[data-theme] body main .cityBanner + .rTop, html[data-theme] main .cityBanner + .rTop { background: none !important; background-image: none !important; box-shadow: none; border: 0; padding: 0; min-height: 0; color: var(--ink); }
 html[data-theme] main .cityBanner + .rTop::before { display: none; }
 html[data-theme] main .cityBanner + .rTop .rHead :is(h2, .rLoc) { color: var(--ink); }
+
+/* ===== Back bar (Muse V8): "‹ Back" pill and a small breadcrumb on every page except Home. ===== */
+.backBar { display: flex; align-items: center; gap: 12px; margin: 10px 0 2px; min-height: 44px; }
+.backBtn { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 16px 0 10px; border-radius: 999px; border: 1px solid rgba(10, 33, 64, .12); background: #fff; color: #046C4E; font: inherit; font-family: var(--serif); font-weight: 800; font-size: 14px; cursor: pointer; box-shadow: 0 8px 20px -14px rgba(8, 26, 47, .5); }
+.backCrumb { font-size: 12.5px; font-weight: 700; color: #54687C; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backCrumb b { color: #081A2F; }
+html[data-theme="dark"] .backBtn { background: #0f2038; color: #2EE6A8; border-color: rgba(255,255,255,.12); }
+html[data-theme="dark"] .backCrumb { color: #aab6c8; } html[data-theme="dark"] .backCrumb b { color: #f1f5f9; }
+html body main .backBar .backBtn { flex: 0 0 auto; width: auto; min-width: 0; height: 44px; padding: 0 16px 0 8px; margin: 0; border-radius: 999px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; overflow: visible; }
+html body main .backBar .backBtn svg { flex: 0 0 auto; width: 18px; height: 18px; display: block; }
+html body main .backBar { margin: 8px 0 4px; }

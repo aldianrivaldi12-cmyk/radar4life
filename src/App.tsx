@@ -8,6 +8,7 @@ import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } fro
 import { CITIES, cityFor, cityTopic, TOPIC_TEXT } from "./cities";
 import { HomePage } from "./Home";
 import { LocationSheet } from "./LocationSheet";
+import { BackBar } from "./BackBar";
 import { LogoMark } from "./LogoMark";
 import { FuelPage } from "./Fuel";
 import { Onboarding } from "./Onboarding";
@@ -129,6 +130,7 @@ export default function App() {
       <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, , label]) => <button key={p} type="button" className={isTabOn(p) ? "on" : ""} onClick={() => go(p)}>{label}</button>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label} · {radius} mi</span><b aria-hidden="true">›</b></button><button type="button" className="postTop" onClick={() => go("/post")}>+ Post</button><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
+      {path !== "/" && <BackBar path={path} />}
       {path === "/" ? <HomePage geo={geo} />
         : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} />
         : path === "/fuel" ? <FuelPage geo={geo} />

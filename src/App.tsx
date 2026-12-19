@@ -13,7 +13,7 @@ import { Onboarding } from "./Onboarding";
 import { ExplorePage } from "./Explore";
 import { MoneyPage } from "./Money";
 import { IdeasPage } from "./Ideas";
-import { navigate, trackView, useLocation, writeListMapCtx } from "./lib";
+import { navigate, trackView, useLocation, useRadius, writeListMapCtx } from "./lib";
 import { AccountChip, AccountPage } from "./Account.tsx";
 import { GamePage } from "./Game";
 import { KidsPage } from "./Kids.tsx";
@@ -42,7 +42,9 @@ const loadMap = () => import("./MapPage").then(m => ({ default: m.MapPage }));
 if (typeof window !== "undefined") { const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 3000)); idle(() => { void loadMap(); fetch("https://tiles.openfreemap.org/styles/bright").then(r => r.json()).then(j => { const u = Object.values(j.sources ?? {}).map((x) => (x as { url?: string }).url).find(Boolean); if (u) void fetch(u); }).catch(() => { /* warm-up only */ }); }); }
 const MapPage = lazy(loadMap); //() => import("./MapPage").then(m => ({ default: m.MapPage })));
 
-const TABS = [["/radar", Compass, "Radar"], ["/map", MapIcon, "Map"], ["/feed", Newspaper, "Feed"], ["/online", Globe, "Online"], ["/savings", PiggyBank, "Savings"], ["/game", Gamepad2, "Catch"]] as const;
+const TABS = [["/", House, "Home"], ["/map", MapIcon, "Map"], ["/feed", Newspaper, "Feed"], ["/online", Globe, "Online"], ["/savings", PiggyBank, "Savings"], ["/game", Gamepad2, "Catch"]] as const;
+// Desktop top bar keeps Radar as its own link; on phones Radar opens from Home ("See all").
+const DESK = [["/", House, "Home"], ["/radar", Compass, "Radar"], ["/map", MapIcon, "Map"], ["/feed", Newspaper, "Feed"], ["/online", Globe, "Online"], ["/savings", PiggyBank, "Savings"], ["/game", Gamepad2, "Catch"]] as const;
 
 export default function App() {
   const clean = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
@@ -111,15 +113,17 @@ export default function App() {
     navigate(p);
   };
   const isTabOn = (p: string) => {
+    if (p === "/") return path === "/";
     if (p === "/radar") return path === "/radar" || city !== null;
     if (p === "/savings") return path === "/savings" || path === "/money";
     return path === p;
   };
-  const showHomeBtn = true;
+  const [radius] = useRadius();
+  const pickPlace = () => { const focus = () => { const el = document.getElementById("hPc") as HTMLInputElement | null; if (el) { el.scrollIntoView({ block: "center" }); el.focus(); } }; if (path === "/") focus(); else { go("/"); setTimeout(focus, 350); } };
   return (
     <div className="wrap">
       <a className="skip" href="#main">Skip to content</a>
-      <div className="brand">{showHomeBtn && <button type="button" className={"homeExitBtn" + (path === "/" ? " on" : "")} aria-label="Home" aria-current={path === "/" ? "page" : undefined} onClick={() => go("/")}><House size={17} aria-hidden="true" /><span>Home</span></button>}<span className="brandHome"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></span><nav className="brandTopNav" aria-label="Primary">{TABS.map(([p, , label]) => <button key={p} type="button" className={isTabOn(p) ? "on" : ""} onClick={() => go(p)}>{label}</button>)}</nav><span className="brandEnd"><ThemeButton /><AccountChip /></span></div>
+      <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, , label]) => <button key={p} type="button" className={isTabOn(p) ? "on" : ""} onClick={() => go(p)}>{label}</button>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label} · {radius} mi</span><b aria-hidden="true">›</b></button><button type="button" className="postTop" onClick={() => go("/post")}>+ Post</button><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
       {path === "/" ? <HomePage geo={geo} />

@@ -2160,3 +2160,43 @@ html[data-theme="dark"] .hsSheet { background: #0b1830; }
 .hv8Grp button b { display: block; font-size: 14px; } .hv8Grp button small { display: block; font-size: 12px; font-weight: 600; color: #56647a; }
 .hv8Grp button svg { color: #56647a; flex: 0 0 auto; }
 @media (min-width: 700px) { .hv8Short { grid-template-columns: repeat(8, 1fr); } .hv8AllPanel { grid-template-columns: 1fr 1fr; } }
+
+/* ===== Muse V8 frame: light header (logo, location pill, + Post) and a light labelled bottom bar. Light theme only; the optional dark toggle keeps the old frame. ===== */
+.locPill, .postTop { display: none; }
+@media (max-width: 759px) {
+  html[data-theme="light"] .locPill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; max-width: 150px; padding: 0 10px; border: 1px solid #dbe3ee; border-radius: 999px; background: #fff; color: #0b1b3a; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+  html[data-theme="light"] .locPill i { width: 8px; height: 8px; border-radius: 50%; background: #19c39b; flex: 0 0 auto; }
+  html[data-theme="light"] .locPill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-theme="light"] .locPill b { color: #56647a; }
+  html[data-theme="light"] .postTop { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: #2EE6A8; color: #08301f; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+}
+html[data-theme="light"] .brand { background: #f7f9fc; border-bottom: 1px solid #e3e9f2; box-shadow: none; }
+html[data-theme="light"] .brand h1 { color: #0b1b3a; }
+html[data-theme="light"] .brand .themeBtn { background: #fff; border: 1px solid #dbe3ee; color: #0b1b3a; }
+html[data-theme="light"] .brandEnd { gap: 6px; }
+@media (min-width: 760px) {
+  html[data-theme="light"] .brandTopNav button { color: #0b1b3a; }
+  html[data-theme="light"] .brandTopNav button.on { background: #2EE6A8; color: #08301f; }
+}
+html[data-theme="light"] .nav.navGlass { background: rgba(255, 255, 255, 0.96) !important; border: 1px solid #dbe3ee !important; box-shadow: 0 10px 28px rgba(11, 27, 58, 0.16) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; width: min(392px, calc(100vw - 12px)) !important; padding: 5px 6px !important; border-radius: 26px !important; }
+html[data-theme="light"] .nav.navGlass .navbtn { flex: 1 1 0 !important; flex-direction: column !important; gap: 2px !important; height: 50px !important; min-width: 0 !important; padding: 0 2px !important; border-radius: 20px !important; color: #3d4b63 !important; }
+html[data-theme="light"] .nav.navGlass .navbtn span { display: block !important; font-size: 10.5px !important; font-weight: 700 !important; color: inherit !important; }
+html[data-theme="light"] .nav.navGlass .navbtn.on { background: #2EE6A8 !important; color: #08301f !important; padding: 0 2px !important; box-shadow: 0 4px 14px rgba(46, 230, 168, 0.45) !important; }
+html[data-theme="light"] .nav.navGlass .navbtn.on span { color: #08301f !important; }
+html[data-theme="light"] .nav.navGlass .navbtn.navFeed:not(.on) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+@supports (-webkit-touch-callout: none) {
+  html[data-theme="light"] .nav, html[data-theme="light"] .nav.navGlass { background: #fff !important; }
+  html[data-theme="light"] .brand { background: #f7f9fc !important; }
+}
+@media (max-width: 759px) {
+  html[data-theme="light"] .postTop { white-space: nowrap; flex: 0 0 auto; }
+  html[data-theme="light"] .locPill { max-width: 138px; flex: 0 1 auto; min-width: 0; }
+  html[data-theme="light"] .brandHome { flex: 0 0 auto; gap: 6px; }
+  html[data-theme="light"] .brand h1 { font-size: 16px; }
+  html[data-theme="light"] .brand .themeBtn { display: none; }
+  html[data-theme="light"] .brandEnd { margin-left: auto; min-width: 0; }
+}
+@media (max-width: 759px) {
+  html[data-theme="light"] .locPill { max-width: 172px; }
+  html[data-theme="light"] .locPill b { display: none; }
+}

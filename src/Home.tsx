@@ -198,7 +198,7 @@ export function HomePage({ geo }: { geo: Geo }) {
           </button>
         )}
         <form className="mSearch" onSubmit={scan}>
-          <input aria-label="Your postcode" autoComplete="postal-code" placeholder="Enter UK postcode" value={pc} onChange={e => setPc(e.target.value)} />
+          <input id="hPc" aria-label="Your postcode" autoComplete="postal-code" placeholder="Enter UK postcode" value={pc} onChange={e => setPc(e.target.value)} />
           <button type="button" className="mLocBtn" onClick={gps} disabled={busy} aria-label="Use my location"><LocateFixed size={19} aria-hidden="true" /></button>
           <button type="submit" className="mGoBtn" disabled={busy}>Find <ArrowRight size={16} aria-hidden="true" /></button>
         </form>

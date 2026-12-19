@@ -50,8 +50,8 @@ const monogram = (n: string) => {
   return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? "?").slice(0, 2)).toUpperCase();
 };
 
-export function Card({ item, now, saved, reported, active, idx, art: _allowArt = true, reason, onSave: save0, onReport }: {
-  item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; art?: boolean; reason?: string; onSave: () => void; onReport: () => void;
+export function Card({ item, now, saved, reported, active, idx, art: _allowArt = true, reason, startOpen = false, onSave: save0, onReport }: {
+  item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; art?: boolean; reason?: string; startOpen?: boolean; onSave: () => void; onReport: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [shareNote, setShareNote] = useState("");
@@ -66,7 +66,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
   const [heat, setHeat] = useState({ hot: item.hot ?? 0, cold: item.cold ?? 0, mine: myHeat(item.id) as 0 | 1 | -1 });
   const rate = async (v: 1 | -1) => { const r = await heatVote(item.id, v); if (r) setHeat(r); };
   const [photoBad, setPhotoBad] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const mine = acct.votes[item.id];
   const votable = item.online || item.type === "coupons";
   const worked = counts?.worked ?? item.worked, failed = counts?.failed ?? item.failed;

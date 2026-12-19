@@ -2080,3 +2080,29 @@ html[data-theme="dark"] .hcTile { background: color-mix(in srgb, var(--fdc) 12%,
 html[data-theme="dark"] .hcTile .mCatIco { background: color-mix(in srgb, var(--fdc) 22%, transparent); color: var(--fdt); }
 .hcTile .mCatMeta b { font-size: 14.5px; color: var(--fdt); }
 .mHero h2 span { white-space: nowrap; }
+
+/* ===== Home V7 (Muse review): shorter hero, 88% peek rail, photo or function visual, detail sheet ===== */
+.mHero .mLead { display: none; }
+.mHero { padding: 12px 14px 14px; }
+.mHero h2 { margin-top: 8px; font-size: clamp(24px, 6.6vw, 29px); }
+.hStats { margin: -6px 2px 0; font-size: 12px; font-weight: 600; color: #56647a; line-height: 1.5; }
+.hStats b { color: var(--nv-ink); font-weight: 800; }
+html[data-theme="dark"] .hStats { color: #aab6c8; }
+html[data-theme="dark"] .hStats b { color: #f1f5f9; }
+.hrCard, .hrSkel i { flex: 0 0 min(88%, 320px); }
+.hrCard.hasPhoto { min-height: 0; }
+.hrPhoto { display: block; width: calc(100% + 15px); margin: -12px -12px 2px -15px; height: 96px; border-radius: 17px 17px 0 0; overflow: hidden; background: var(--bd); }
+.hrPhoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hrVal { font-size: 22px; }
+.hrVal.big { font-size: 32px; }
+.hrEmpty { display: grid; gap: 10px; justify-items: start; }
+.hcEx { font-style: normal; font-size: 11.5px; font-weight: 600; color: #56647a; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html[data-theme="dark"] .hcEx { color: #aab6c8; }
+.hcTile { align-items: flex-start; }
+.hsWrap { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; justify-content: flex-end; }
+.hsBack { position: absolute; inset: 0; border: 0; background: rgba(6, 14, 30, 0.55); cursor: pointer; }
+.hsSheet { position: relative; max-height: 86vh; overflow-y: auto; border-radius: 22px 22px 0 0; background: var(--fog, #f5f7fa); padding: 8px 12px max(18px, env(safe-area-inset-bottom)); box-shadow: 0 -18px 40px -20px rgba(0,0,0,.5); }
+html[data-theme="dark"] .hsSheet { background: #0b1830; }
+.hsBar { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 10px; font-weight: 800; position: sticky; top: 0; background: inherit; z-index: 1; }
+.hsClose { border: 1px solid var(--bd); background: transparent; color: inherit; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; min-height: 40px; }
+.hrCard.hasPhoto::before { top: 108px; }

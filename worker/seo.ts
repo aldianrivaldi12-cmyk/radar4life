@@ -4,7 +4,7 @@ import { CITIES, TOPICS, TOPIC_TEXT, cityTopic, type City } from "../src/cities"
 
 export const KIDS_ROUTES = ["/kids", ...CITIES.map(c => "/kids/" + c.slug)];
 export const SEO_ROUTES = ["/", ...CITIES.map(c => "/" + c.slug), ...CITIES.flatMap(c => TOPICS.map(t => `/${c.slug}/${t}`))];
-export type SeoItem = { id: number; type: string; category: string; title: string; place_name: string; postcode: string; start_at: number; end_at: number; value_label: string; source_url: string | null; online: number };
+export type SeoItem = { id: number; type: string; category: string; title: string; place_name: string; postcode: string; start_at: number; end_at: number; value_label: string; source_url: string | null; online: number; img?: string | null };
 
 export const seoCity = (path: string): City | null => CITIES.find(c => path === "/" + c.slug) ?? cityTopic(path)?.city ?? null;
 export const seoTopic = (path: string) => cityTopic(path)?.topic ?? null;
@@ -16,7 +16,7 @@ const WHEN = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekd
 const when = (sec: number) => WHEN.format(new Date(sec * 1000));
 const iso = (sec: number) => new Date(sec * 1000).toISOString();
 
-function structured(path: string, city: City | null, items: SeoItem[]) {
+export function structured(path: string, city: City | null, items: SeoItem[]) {
   const site = "https://radar4life.com";
   const blocks: unknown[] = [];
   if (path === "/") {
@@ -31,6 +31,9 @@ function structured(path: string, city: City | null, items: SeoItem[]) {
         "@type": "ListItem", position: n + 1,
         item: {
           "@type": "Event", name: i.title, startDate: iso(i.start_at), endDate: iso(i.end_at),
+          // Only facts we hold: the title, place and value line. No made-up organiser or performer; image only when the offer has a real one.
+          description: [i.title, i.place_name ? `at ${i.place_name}` : "", i.value_label ? `(${i.value_label})` : ""].filter(Boolean).join(" ").replace(/\s+/g, " ").trim() + ". Listed on Radar4Life with its source and last check.",
+          ...(i.img ? { image: [`${site}/api/img/i${i.id}`] } : {}),
           eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
           location: { "@type": "Place", name: i.place_name, address: { "@type": "PostalAddress", ...(i.postcode && i.postcode !== "-" ? { postalCode: i.postcode } : { streetAddress: i.place_name }), addressCountry: "GB" } },
           ...(i.type === "free" ? { isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "GBP", availability: "https://schema.org/InStock", url: i.source_url || site + path } } : {}),

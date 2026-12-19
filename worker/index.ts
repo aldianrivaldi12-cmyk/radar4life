@@ -261,7 +261,7 @@ async function seoItems(env: Env, path: string): Promise<SeoItem[]> {
   const t = now();
   const city = seoCity(path);
   const todayStart = t - (t % 86400);
-  const cols = "id,type,category,title,place_name,postcode,start_at,end_at,value_label,source_url,online";
+  const cols = "id,type,category,title,place_name,postcode,start_at,end_at,value_label,source_url,online,COALESCE(og_image_url,image_url) AS img";
   const live = `hidden=0 AND end_at>? AND (type!='events' OR start_at>=?) AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=items.id)<${AUTO_HIDE_REPORTS}`;
   const topic = seoTopic(path);
   if (city) {

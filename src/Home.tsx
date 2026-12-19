@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Bookmark, Fuel, Gamepad2, Globe, LocateFixed, Map as MapIcon, PiggyBank, Baby } from "lucide-react";
+import { ArrowRight, BadgePercent, Baby, Bookmark, CalendarHeart, ChevronRight, Fuel, Globe, LayoutList, LocateFixed, PiggyBank, Search, SlidersHorizontal, Star, Store, Ticket, Utensils, MapPin, Gift } from "lucide-react";
 import { Card, artIds } from "./Card";
 import { CITIES } from "./cities";
-import { CAT6_LIST, cat6Of, type Cat6 } from "./categories";
+import { CAT6_LIST, cat6Of, isFamilyItem, type Cat6 } from "./categories";
 import { cleanTitle, daypart, getTaste, groupRepeats, score, spread } from "./smart";
 import { useOffers } from "./Pages";
-import { type Item, type useLocation, DEFAULT_LOC, effectiveType, isPastDated, leftOf, loadStats, navigate, peekStats, report, useNow, useRadius, useReported, useSaved } from "./lib";
+import { type Item, type useLocation, DEFAULT_LOC, effectiveType, isPastDated, loadStats, navigate, peekStats, report, useNow, useRadius, useReported, useSaved } from "./lib";
 import { openState } from "./hours";
 import { HomeRail } from "./HomeRail";
 import { CAT_STYLE } from "./catStyle";
@@ -56,6 +56,17 @@ function examplePerCategory(items: Item[], now: number): Partial<Record<Cat6, It
   return out;
 }
 
+
+const XMAS = /christmas|xmas|festive|santa|carol|grotto|nativity|winter (market|wonderland|fair|lights)|light (trail|switch)|panto/i;
+
+// Footer pages, grouped the same way as the footer, so every page is one tap from Home.
+const ALL_PAGES: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string, string]>]> = [
+  ["Save money", [["/savings", "Money help", "Official help, checker first"], ["/money", "All money guides", "Plain-English guides"], ["/social-tariffs", "Social tariffs", "Cheaper bills, check first"], ["/free-help", "Free help", "Advice in person, free"], ["/january", "January Shield", "Beat the January squeeze"], ["/learn", "Learn and borrow", "Borrow, learn, repair"]]],
+  ["Out and about", [["/free-day", "Your £0 day", "A whole day for £0"], ["/kids", "Kids eat free", "Conditions shown up front"], ["/map?layer=walks", "Walks", "Free routes near you"], ["/map?layer=dogs", "Dog friendly", "Places dogs are welcome"], ["/map?layer=foodbanks", "Food banks", "Food support, with dignity"], ["/game", "Radar Catch", "The game, points just for fun"]]],
+  ["Stay in touch", [["/newsletter", "Weekly email", "One email, Fridays"], ["/alerts", "Alerts", "Only what you choose"], ["/ideas", "Ideas", "Tell us what to build"], ["/post", "Post a business offer", "Free to post, moderated"], ["/submit", "Add an offer", "Spotted something? Share it"]]],
+  ["About", [["/about", "About", "Why Radar4Life exists"], ["/how-we-are-paid", "How we are paid", "Plain and honest"], ["/venues", "For venues", "Free, featured and spotlight"], ["/contact", "Contact", "Talk to a human"], ["/privacy", "Privacy", "No account, no tracking profile"], ["/terms", "Terms", "The short, fair version"]]],
+];
+
 export function HomePage({ geo }: { geo: Geo }) {
   const { loc, busy, error, shareGps, lookupPostcode } = geo;
   const now = useNow();
@@ -76,7 +87,7 @@ export function HomePage({ geo }: { geo: Geo }) {
   const agoText = ago == null ? "" : ago < 60 ? `${ago}m` : ago < 48 * 60 ? `${Math.round(ago / 60)}h` : `${Math.round(ago / 1440)}d`;
 
   // "One free thing today": strict £0 free, not past-dated, never a closed venue, near the user.
-  const [freeK, setFreeK] = useState(0);
+  const freeK = 0;
   const freePicks = useMemo(() => {
     const taste = getTaste(), lift = daypart(now).lift, seen = new Set<string>();
     const free = local.filter(i => effectiveType(i) === "free" && !isPastDated(i, now) && i.endAt - now > 7200 && openState(i.hours, now)?.open !== false && !SHELF.test(`${i.title} ${i.placeName}`));
@@ -89,6 +100,9 @@ export function HomePage({ geo }: { geo: Geo }) {
   const today = useMemo(() => pickHomeCards(items ?? [], now, oneFree?.id), [items, now, oneFree?.id]);
   const examples = useMemo(() => examplePerCategory(items ?? [], now), [items, now]);
   const [detail, setDetail] = useState<Item | null>(null);
+  const [pure, setPure] = useState(false);
+  const [q, setQ] = useState("");
+  const [allOpen, setAllOpen] = useState(false);
   useEffect(() => {
     if (!detail) return;
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") setDetail(null); };
@@ -96,8 +110,9 @@ export function HomePage({ geo }: { geo: Geo }) {
     const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", key); document.body.style.overflow = prev; };
   }, [detail]);
-  const railItems = useMemo(() => today.slice(0, 5), [today]);
-  const more = useMemo(() => today.slice(5), [today]);
+  const isPure = (i: Item) => effectiveType(i) === "free";
+  const railItems = useMemo(() => (pure ? today.filter(isPure) : today).slice(0, 5), [today, pure]);
+  const more = useMemo(() => (pure ? [] : today.slice(5)), [today, pure]);
   const arts = useMemo(() => artIds(more), [more]);
 
   // 6 categories ordered by real byCategory6 count (largest first); hide empty; route 0-local categories to online/savings.
@@ -109,6 +124,28 @@ export function HomePage({ geo }: { geo: Geo }) {
       return { ...c, local: l, online: o, total, to };
     }).filter(c => !stats || c.total > 0).sort((a, b) => b.total - a.total);
   }, [stats]);
+
+  // Shortcut counts use the same list as the Radar: inside the radius, not past-dated, repeat stops combined. Nothing is filled in.
+  const near = useMemo(() => groupRepeats((items ?? []).filter(i => !i.online && (i.distanceMiles == null || i.distanceMiles <= radius) && !isPastDated(i, now))), [items, radius, now]);
+  const count = (f: (i: Item) => boolean) => near.filter(f).length;
+  const season = useMemo(() => { const d = new Date(now * 1000), m = d.getUTCMonth() + 1, day = d.getUTCDate(); return (m === 11 && day >= 15) || m === 12; }, [now]);
+  const shortcuts = useMemo(() => {
+    const n = (c: Cat6) => count(i => cat6Of(i) === c);
+    const mk = (id: string, label: string, Icon: typeof Star, to: string, nn: number | null, sub?: string) => ({ id, label, Icon, to, sub: sub ?? (nn == null ? "" : nn === 0 ? "none near you" : `${nn} near you`) });
+    const money = stats?.byCategory6?.money; const moneyN = money ? money.local + money.online : null;
+    return [
+      mk("deals", "Deals", BadgePercent, "/radar?type=deals", count(i => i.type === "deals")),
+      mk("family", "Family", Baby, "/radar?tag=family", count(isFamilyItem)),
+      ...(season ? [mk("seasonal", "Seasonal", CalendarHeart, "/radar?q=christmas", count(i => XMAS.test(i.title)))] : [mk("shops", "Shops", Store, "/online?cat=shops", null, stats?.byCategory6?.shops ? `${stats.byCategory6.shops.online + stats.byCategory6.shops.local} online` : "")]),
+      mk("tickets", "Tickets", Ticket, "/radar?cat=tickets", n("tickets")),
+      mk("petrol", "Petrol", Fuel, "/fuel", null, stats?.forecourts ? `${stats.forecourts.toLocaleString("en-GB")} stations` : "cheapest nearby"),
+      mk("places", "Places", MapPin, "/radar?cat=places", n("places")),
+      mk("food", "Food", Utensils, "/radar?cat=food", n("food")),
+      mk("money", "Money help", PiggyBank, "/savings", null, moneyN == null ? "" : `${moneyN.toLocaleString("en-GB")} online`),
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [near, stats, season]);
+  const savedCount = useSaved().ids.length;
 
   const locKey = `${loc.lat},${loc.lng}`;
   const first = useRef(locKey);
@@ -138,7 +175,7 @@ export function HomePage({ geo }: { geo: Geo }) {
         <div className="mHeroTop">
           <span className="mLive">
             <i className="mDot" aria-hidden="true" />
-            {items === null ? `Scanning ${loc.label}` : `${nearCount} near ${loc.label}${ago ? ` · ${fresh ? "checked" : "last checked"} ${agoText} ago` : ""}`}
+            {items === null ? `Scanning ${loc.label}` : `${loc.label}${ago ? ` · ${fresh ? "checked" : "last checked"} ${agoText} ago` : ""}`}
           </span>
           <svg className="mRadarSvg" viewBox="0 0 64 64" aria-hidden="true">
             <circle cx="32" cy="32" r="29" fill="none" stroke="rgba(46,230,168,0.22)" strokeWidth="1.2" />
@@ -153,7 +190,13 @@ export function HomePage({ geo }: { geo: Geo }) {
             <circle cx="32" cy="32" r="2.8" fill="#2EE6A8" />
           </svg>
         </div>
-        <h2 id="hTitle">Free and cheap, <span>{fresh ? "checked today." : "checked often."}</span></h2>
+        <h2 id="hTitle">{items === null || nearCount === 0 ? <>Free and cheap, <span>{fresh ? "checked today." : "checked often."}</span></> : <><span>{nearCount}</span> free &amp; cheap near you</>}</h2>
+        {oneFree && (
+          <button type="button" className="hv8One" onClick={() => setDetail(oneFree)}>
+            <Star size={16} aria-hidden="true" />
+            <span><b>One free thing today</b> · {oneFree.title}{oneFree.distanceMiles != null ? ` · ${oneFree.distanceMiles.toFixed(1)} mi` : ""}</span>
+          </button>
+        )}
         <form className="mSearch" onSubmit={scan}>
           <input aria-label="Your postcode" autoComplete="postal-code" placeholder="Enter UK postcode" value={pc} onChange={e => setPc(e.target.value)} />
           <button type="button" className="mLocBtn" onClick={gps} disabled={busy} aria-label="Use my location"><LocateFixed size={19} aria-hidden="true" /></button>
@@ -163,52 +206,56 @@ export function HomePage({ geo }: { geo: Geo }) {
       </section>
       <p className="hStats"><b>{stats ? stats.total.toLocaleString("en-GB") : "–"}</b> live · <b>{stats ? stats.local.toLocaleString("en-GB") : "–"}</b> to visit · <b>{stats ? stats.online.toLocaleString("en-GB") : "–"}</b> online · No cookies</p>
 
+      <form className="hv8Find" role="search" onSubmit={e => { e.preventDefault(); const sp = new URLSearchParams(); if (q.trim()) sp.set("q", q.trim()); if (pure) sp.set("free", "1"); const qs = sp.toString(); navigate(qs ? `/radar?${qs}` : "/radar"); }}>
+        <label className="hv8Q"><Search size={17} aria-hidden="true" /><input aria-label="Search offers" placeholder="Search “free yoga”…" value={q} onChange={e => setQ(e.target.value)} /></label>
+        <button type="submit" className="hv8FilterBtn"><SlidersHorizontal size={15} aria-hidden="true" /> Filter</button>
+        <label className="hv8Pure"><input type="checkbox" role="switch" checked={pure} onChange={e => setPure(e.target.checked)} /><span className="hv8Sw" aria-hidden="true" /> £0 Pure free</label>
+        <span className="hv8Chk">{fresh && ago ? `Checked ${agoText} ago` : "Checked often"} · no account needed</span>
+      </form>
+
+      <section className="mSec" aria-labelledby="hShort">
+        <div className="mSecHead"><h3 id="hShort">Today’s shortcuts</h3></div>
+        <div className="hv8Short">
+          {shortcuts.map(c => (
+            <button key={c.id} type="button" className="hv8Sc" data-sc={c.id} onClick={() => navigate(c.to)}>
+              <span className="hv8ScIc"><c.Icon size={20} strokeWidth={2.2} aria-hidden="true" /></span>
+              <b>{c.label}</b><small>{c.sub}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="mSec" aria-labelledby="hRail">
         <div className="mSecHead">
           <h3 id="hRail">Right now near {loc.label}</h3>
           <button type="button" className="mMore" onClick={() => navigate("/radar")}>See all <ArrowRight size={14} aria-hidden="true" /></button>
         </div>
         {items === null && <div className="hrRail hrSkel" aria-hidden="true"><i /><i /><i /></div>}
-        {items !== null && railItems.length === 0 && <div className="hrEmpty"><p className="mNote">Nothing live near {loc.label} right now. Browse the categories below, or see what is available online.</p><button type="button" className="mQuickBtn" onClick={() => navigate("/online")}><Globe size={15} aria-hidden="true" /> Online offers</button></div>}
+        {items !== null && railItems.length === 0 && <div className="hrEmpty"><p className="mNote">{pure ? `No £0 offers in the first picks near ${loc.label}. Switch off Pure free to see everything.` : `Nothing live near ${loc.label} right now. Browse the categories below, or see what is available online.`}</p><button type="button" className="mQuickBtn" onClick={() => navigate("/online")}><Globe size={15} aria-hidden="true" /> Online offers</button></div>}
         {railItems.length > 0 && <HomeRail items={railItems} now={now} onOpen={setDetail} />}
       </section>
 
       <section className="mSec" aria-labelledby="hCats">
         <div className="mSecHead">
-          <h3 id="hCats">Browse 6 categories</h3>
-          <button type="button" className="mMore" onClick={() => navigate("/explore")}>Explore <ArrowRight size={14} aria-hidden="true" /></button>
+          <h3 id="hCats">Browse all six categories</h3>
+          <span className="hv8Basis">{nearCount} within {radius} mi</span>
         </div>
-        <div className="mCatGrid">
-          {!stats && cats.map(c => (
-            <span key={c.id} className="mCatChip mCatSkel" aria-hidden="true">
-              <span className="mCatIco" />
-              <span className="mCatMeta"><b>&nbsp;</b><small>&nbsp;</small></span>
-            </span>
-          ))}
+        <div className="hv8List">
+          {!stats && CAT6_LIST.map(c => <span key={c.id} className="hv8Row hv8Skel" aria-hidden="true"><i /><b>&nbsp;</b></span>)}
           {stats && cats.map(c => {
             const st = CAT_STYLE[c.id];
-            const sub = c.id === "money" ? `${c.total.toLocaleString("en-GB")} online · Savings` : c.local === 0 ? `${c.online.toLocaleString("en-GB")} online` : `${c.total.toLocaleString("en-GB")} live`;
+            const sub = c.id === "money" ? `${c.total.toLocaleString("en-GB")} online` : c.local === 0 ? `${c.online.toLocaleString("en-GB")} online` : `${c.total.toLocaleString("en-GB")} live`;
+            const ex = examples[c.id];
             return (
-              <button key={c.id} type="button" className="mCatChip hcTile" data-cat={c.id} onClick={() => navigate(c.to)}>
+              <button key={c.id} type="button" className="hv8Row hcTile" data-cat={c.id} onClick={() => navigate(c.to)}>
                 <span className="mCatIco"><st.Icon size={18} strokeWidth={2.3} aria-hidden="true" /></span>
-                <span className="mCatMeta"><b>{st.label}</b><small>{sub}</small>{examples[c.id] && <em className="hcEx">{examples[c.id]!.title}{examples[c.id]!.online ? " · online" : examples[c.id]!.distanceMiles != null ? ` · ${examples[c.id]!.distanceMiles!.toFixed(1)} mi` : ""}</em>}</span>
+                <span className="hv8Txt"><b>{st.label}</b>{ex && <em className="hcEx">{ex.title}{ex.online ? " · online" : ex.distanceMiles != null ? ` · ${ex.distanceMiles.toFixed(1)} mi` : ""}</em>}</span>
+                <span className="hv8Count">{sub}</span><ChevronRight size={16} aria-hidden="true" />
               </button>
             );
           })}
         </div>
       </section>
-
-      {oneFree && (
-        <section className="mOneFree" aria-labelledby="hOneT">
-          <span className="mOneTag">One free thing today · £0</span>
-          <h3 id="hOneT">{oneFree.title}</h3>
-          <p>{oneFree.placeName}{oneFree.distanceMiles != null ? ` · ${oneFree.distanceMiles.toFixed(1)} mi` : ""} · {leftOf(oneFree, now)}</p>
-          <div className="mOneAct">
-            <a className="mOneBtn" href={`https://www.google.com/maps/dir/?api=1&destination=${oneFree.lat},${oneFree.lng}`} target="_blank" rel="noopener noreferrer">Directions <ArrowRight size={14} aria-hidden="true" /></a>
-            {freePicks.length > 1 && <button type="button" className="mOneGhost" onClick={() => setFreeK(x => x + 1)}>Another one</button>}
-          </div>
-        </section>
-      )}
 
       {more.length > 0 && <section className="mSec" aria-labelledby="hToday">
         <div className="mSecHead">
@@ -223,16 +270,28 @@ export function HomePage({ geo }: { geo: Geo }) {
         </div>
       </section>}
 
-      <section className="mSec" aria-label="Quick links">
-        <div className="mQuickRow">
-          <button type="button" className="mQuickBtn" onClick={() => navigate("/savings")}><PiggyBank size={15} aria-hidden="true" /> Money help</button>
-          <button type="button" className="mQuickBtn" onClick={() => navigate("/kids")}><Baby size={15} aria-hidden="true" /> Kids eat free</button>
-          <button type="button" className="mQuickBtn" onClick={() => navigate("/fuel")}><Fuel size={15} aria-hidden="true" /> Fuel prices</button>
-          <button type="button" className="mQuickBtn" onClick={() => navigate("/map")}><MapIcon size={15} aria-hidden="true" /> Map</button>
-          <button type="button" className="mQuickBtn" onClick={() => navigate("/saved")}><Bookmark size={15} aria-hidden="true" /> Saved</button>
-          <button type="button" className="mQuickBtn" onClick={() => navigate("/game")}><Gamepad2 size={15} aria-hidden="true" /> Radar Catch</button>
-          <button type="button" className="mQuickBtn" onClick={() => navigate("/online")}><Globe size={15} aria-hidden="true" /> Online</button>
-        </div>
+      <div className="hv8Duo">
+        <button type="button" className="hv8Card" onClick={() => navigate("/saved")}><span className="hv8CIc"><Bookmark size={18} aria-hidden="true" /></span><b>Saved</b><small>{savedCount === 0 ? "Nothing saved yet" : `${savedCount} saved offer${savedCount === 1 ? "" : "s"}`}</small></button>
+        <button type="button" className="hv8Card biz" onClick={() => navigate("/post")}><span className="hv8CIc"><Gift size={18} aria-hidden="true" /></span><b>For businesses</b><small>Post free, moderated</small></button>
+      </div>
+      <p className="hv8Trust"><b>Free means really free</b>: £0, no spend condition. Every card carries its checked date.</p>
+
+      <section className="mSec" aria-labelledby="hAll">
+        <div className="mSecHead"><h3 id="hAll">All pages</h3><span className="hv8Basis">Save money · Out and about · About</span></div>
+        <button type="button" className="hv8AllBtn" aria-expanded={allOpen} aria-controls="hAllPanel" onClick={() => setAllOpen(o => !o)}>
+          <span className="hv8CIc"><LayoutList size={18} aria-hidden="true" /></span>
+          <span><b>Every page on Radar4Life</b><small>Guides, £0 day, kids eat free, weekly email, venues, privacy, grouped like the footer</small></span>
+          <ChevronRight size={16} className={allOpen ? "hv8Open" : ""} aria-hidden="true" />
+        </button>
+        {allOpen && (
+          <div id="hAllPanel" className="hv8AllPanel">
+            {ALL_PAGES.map(([group, links]) => (
+              <div key={group} className="hv8Grp"><h4>{group}</h4>
+                {links.map(([to, name, sub]) => <button key={to} type="button" onClick={() => navigate(to)}><span><b>{name}</b><small>{sub}</small></span><ChevronRight size={15} aria-hidden="true" /></button>)}
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {detail && (

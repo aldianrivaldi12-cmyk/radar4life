@@ -2227,3 +2227,13 @@ html[data-theme="light"] { --fog: #EDF3F6; }
 .muBody .hrWhere b { color: #0A2140; font-weight: 800; }
 .muBody .hrCd, .muBody .hrNote { margin-top: 4px; justify-self: start; }
 .hrCard.hasPhoto::before { display: none; }
+
+/* Muse V8 exact sizes (copied from the mockup CSS). */
+.hrCard.mu { flex: 0 0 84%; border-radius: 22px; }
+.muPrice { font-size: 28px; }
+.muPrice.big { font-size: 28px; }
+.muBadge { font-size: 15px; padding: 6px 12px; bottom: 12px; box-shadow: 0 8px 18px rgba(0, 0, 0, .18); }
+.muBody { padding: 13px 15px 15px; }
+.muBody .hrTitle { font-weight: 700; line-height: 1.28; }
+.muBody .hrWhere { font-size: 12px; font-weight: 700; color: #54687C; margin-top: 2px; }
+.hv8Sc { border-radius: 18px; min-height: 88px; gap: 6px; padding: 11px 4px 9px; }

@@ -2376,3 +2376,13 @@ html body .oc.hasph:not(.mz) .ocMain { padding: 0 48px 0 0; gap: 0; align-items:
 html body .oc.hasph:not(.mz) .ocThumb { width: 124px; height: auto; min-height: 124px; align-self: stretch; border-radius: 0; }
 html body .oc.hasph:not(.mz) .ocBody { padding: 12px 0 12px 14px; }
 html body .mSec .hv8Sc, html body .hv8Card, html body .hv8Row { box-shadow: 0 6px 16px -9px rgba(8,26,47,.3), 0 0 0 1px rgba(8,26,47,.06); }
+
+/* Ticket card in the dark theme: light text on the dark card, mint button. */
+html[data-theme="dark"] .oc.mz .mzTitle, html[data-theme="dark"] .oc.mz .mzMeta strong { color: #f2f7fb; }
+html[data-theme="dark"] .oc.mz .mzBrand i { color: #9fb0c3; }
+html[data-theme="dark"] .oc.mz .mzMeta { color: #b4c2d1; }
+html[data-theme="dark"] .oc.mz .mzVal { color: #ff8fb4; }
+html[data-theme="dark"] .oc.mz .mzChip { background: #0b1626; color: #3ee0a0; box-shadow: inset 0 0 0 1px rgba(62,224,160,.35); }
+html[data-theme="dark"] .oc.mz .mzChip.ad { color: #ffd36b; box-shadow: inset 0 0 0 1px rgba(255,211,107,.35); }
+html[data-theme="dark"] .oc.mz .mzMain { background: #2EE6A8; color: #04281c; }
+html[data-theme="dark"] .oc.mz .mzSave { background: transparent; color: #f2f7fb; border-color: rgba(255,255,255,.25); }

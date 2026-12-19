@@ -120,8 +120,13 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
     onPointerCancel: () => { drag.current = null; setDx(0); },
     onClickCapture: (e: React.MouseEvent) => { if (moved.current) { e.stopPropagation(); e.preventDefault(); moved.current = false; } },
   };
+  const value = item.valueLabel ? <strong>{item.valueLabel}</strong> : null;
+  const metaEl = <span>{isStanding(item) ? "Always free to visit" : item.source === "business" ? (<>{end != null ? <LiveLeft end={end} now={now} /> : null}{item.postedAt ? ` · ${formatPostedDate(item.postedAt)}` : ""}{item.humanVerified && item.checkedAt > 0 ? ` · ${formatCheckedDate(item.checkedAt)}` : ""}</>) : end == null ? (isOfficialFeedSource(item.source) ? formatUpdatedDate(item.checkedAt) : formatCheckedDate(item.checkedAt)) : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={end} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>;
+  // Shop and coupon offers without a photo get a clean ticket face instead of an empty picture box.
+  const mz = item.online && !photo && !isEvent;
+  const mzVal = code ? null : item.valueLabel;
     return (
-    <article ref={box} className={"oc f-" + item.type + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} {...swipe} style={{ ...(dx ? { transform: `translateX(${dx}px) rotate(${dx / 60}deg)`, transition: "none" } : {}), "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
+    <article ref={box} className={"oc f-" + item.type + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (mz ? " mz" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} {...swipe} style={{ ...(dx ? { transform: `translateX(${dx}px) rotate(${dx / 60}deg)`, transition: "none" } : {}), "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
       {dx > 0 && <span className={"swipeHint" + (dx > 84 ? " go" : "")} aria-hidden="true"><Bookmark size={14} fill={dx > 84 ? "currentColor" : "none"} />{saved ? (dx > 84 ? "Release to remove" : "Remove") : dx > 84 ? "Release to save" : "Save"}</span>}
       <button type="button" className="ocMain" onClick={() => {
         if (!open) {
@@ -130,7 +135,20 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
         }
         setOpen(o => !o);
       }} aria-expanded={open}>
-        <span className={"ocThumb" + (!photo && !isEvent && item.online && hasMono ? " mono" : "")} style={{ ["--a" as string]: ART[item.type] ?? "#1fc98b", ["--h" as string]: hueOf(item.placeName) }}>
+        {mz && <>
+          <span className="mzHead">
+            <span className="mzBrand">{logo && <img className="mzLogo" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} />}<i>{item.placeName}</i></span>
+            {mzVal && <span className="mzVal">{mzVal}</span>}
+          </span>
+          <b className="mzTitle">{item.title}</b>
+          <span className="mzChips">
+            {code && <i className="mzChip code">Code {code}</i>}
+            {(item.sponsored || item.affiliate) && <i className="mzChip ad">{item.sponsored ? "Sponsored" : "Ad · affiliate link"}</i>}
+            {isFreeWithSpend(item) && <i className="mzChip">Free with spend</i>}
+          </span>
+          <span className="mzMeta">{metaEl}</span>
+        </>}
+        <span hidden={mz} className={"ocThumb" + (!photo && !isEvent && item.online && hasMono ? " mono" : "")} style={{ ["--a" as string]: ART[item.type] ?? "#1fc98b", ["--h" as string]: hueOf(item.placeName) }}>
           {photo ? <img src={realUrl!} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setPhotoBad(true)} />
             : logo && !isEvent ? <img className="ocLogo" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} />
             : isEvent ? null : !item.online ? <span className="ocPin" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinSvg(pinFor(kind, item)) }} /> : hasMono ? <span className="ocMono" aria-hidden="true">{monogram(item.placeName)}<Icon size={13} className="ocMi" /></span> : <Icon size={28} aria-hidden="true" />}
@@ -138,7 +156,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
           {photo && <span className="ocKi" aria-hidden="true"><Icon size={13} /></span>}
           {pct && <span className="ocPct" aria-hidden="true">-{pct}%</span>}
         </span>
-        <span className="ocBody">
+        <span className="ocBody" hidden={mz}>
           <span className="ocTop">
             <i className="ocKind">{isFreeWithSpend(item) ? "Free with spend" : (LABEL[item.type] ?? item.type)}</i>
             {(() => { const [t, I, k] = provOf(item.source); return <i className={"ocSrc s-" + k} title={t}><I size={11} aria-hidden="true" />{t}</i>; })()}
@@ -149,14 +167,19 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
           </span>
           <b className="ocTitle">{item.title}</b>
           <span className="ocMeta">
-            {item.valueLabel && <strong>{item.valueLabel}</strong>}
-            <span>{isStanding(item) ? "Always free to visit" : item.source === "business" ? (<>{end != null ? <LiveLeft end={end} now={now} /> : null}{item.postedAt ? ` · ${formatPostedDate(item.postedAt)}` : ""}{item.humanVerified && item.checkedAt > 0 ? ` · ${formatCheckedDate(item.checkedAt)}` : ""}</>) : end == null ? (isOfficialFeedSource(item.source) ? formatUpdatedDate(item.checkedAt) : formatCheckedDate(item.checkedAt)) : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={end} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>
+            {value}
+            {metaEl}
           </span>
           <span className="ocWhere">{item.online ? `${/\bin[- ]store\b/i.test(item.title) ? "In store" : "Online"} · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{hrs ? ` · ${hrs.open ? "Open" : "Closed"}` : ""}</span>
         </span>
       </button>
-      <button className={"bm" + (saved ? " on" : "")} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={18} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>
-      {code && <button type="button" className={"fCode" + (copied ? " ok" : "")} onClick={copy} aria-label={`Copy code ${code}`}><span>{code}</span><em>{copied ? "Copied" : "Copy code"}</em></button>}
+      {!mz && <button className={"bm" + (saved ? " on" : "")} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={18} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>}
+      {mz && <div className="mzAct">
+        {code ? <button type="button" className={"mzMain" + (copied ? " ok" : "")} onClick={copy} aria-label={`Copy code ${code}`}>{copied ? "Copied" : "Copy code"}</button>
+          : item.sourceUrl ? <a className="mzMain" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a> : <button type="button" className="mzMain" onClick={() => setOpen(o => !o)}>Details</button>}
+        <button type="button" className={"mzSave" + (saved ? " on" : "")} onClick={onSave} aria-pressed={saved}><Bookmark size={15} fill={saved ? "currentColor" : "none"} aria-hidden="true" /> {saved ? "Saved" : "Save"}</button>
+      </div>}
+      {!mz && code && <button type="button" className={"fCode" + (copied ? " ok" : "")} onClick={copy} aria-label={`Copy code ${code}`}><span>{code}</span><em>{copied ? "Copied" : "Copy code"}</em></button>}
       <div className="offerBody">
         {open && <>
         {(heat.hot > 0 || heat.cold > 0) && (

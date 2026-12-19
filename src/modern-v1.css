@@ -2340,3 +2340,25 @@ html[data-theme="dark"] .hv8Pure b, html[data-theme="dark"] .hv8Trust b { color:
 /* Shop logo from the shop's own home-screen icon, shown only where an offer has no photo. */
 html body .ocThumb .ocLogo { width: 72%; height: 72%; object-fit: contain; background: #fff; border-radius: 12px; padding: 4px; box-shadow: 0 1px 4px rgba(8,26,47,.18); }
 html body .hrCard.mu .muVis .muLogo { position: absolute; left: 12px; bottom: 12px; width: 40px; height: 40px; object-fit: contain; background: #fff; border-radius: 10px; padding: 3px; box-shadow: 0 1px 4px rgba(8,26,47,.25); z-index: 2; }
+
+/* Ticket face for shop and coupon offers without a photo (Muse card direction). */
+html body .oc.mz .ocMain { display: block; text-align: left; padding: 16px 16px 8px; }
+html body .oc.mz .mzHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+html body .oc.mz .mzBrand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+html body .oc.mz .mzBrand i { font-style: normal; font: 600 11px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .09em; text-transform: uppercase; color: #5b6b7d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .oc.mz .mzLogo { width: 28px; height: 28px; object-fit: contain; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px rgba(8,26,47,.1); flex: none; }
+html body .oc.mz .mzVal { font: 800 20px/1.1 inherit; color: #9c1c4b; white-space: nowrap; text-align: right; }
+html body .oc.mz .mzTitle { display: block; margin: 8px 0 10px; font-size: 19px; line-height: 1.2; font-weight: 800; color: #081a2f; }
+html body .oc.mz .mzChips { display: flex; flex-wrap: wrap; gap: 6px; }
+html body .oc.mz .mzChips:empty { display: none; }
+html body .oc.mz .mzChip { font-style: normal; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #081a2f; color: #3ee0a0; }
+html body .oc.mz .mzChip.ad { background: #081a2f; color: #ffd36b; }
+html body .oc.mz .mzMeta { display: block; margin-top: 10px; font-size: 13.5px; line-height: 1.4; color: #4a5a6c; }
+html body .oc.mz .mzMeta strong { color: #081a2f; }
+html body .oc.mz .mzAct { display: flex; gap: 10px; padding: 4px 16px 16px; }
+html body .oc.mz .mzMain, html body .oc.mz .mzSave { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; border-radius: 999px; font: 700 15px/1 inherit; text-decoration: none; cursor: pointer; }
+html body .oc.mz .mzMain { background: #081a2f; color: #fff; border: 0; }
+html body .oc.mz .mzMain.ok { background: #0f8f5f; }
+html body .oc.mz .mzSave { background: #fff; color: #081a2f; border: 1.5px solid rgba(8,26,47,.15); }
+html body .oc.mz .mzSave.on { border-color: #0f8f5f; color: #0f8f5f; }
+html body .oc.mz .ocThumb, html body .oc.mz .ocBody { display: none !important; }

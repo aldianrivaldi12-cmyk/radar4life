@@ -1,11 +1,13 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowBigDown, ArrowBigUp, BadgeCheck, Bookmark, ExternalLink, Flag, Globe, MapPin, MessageSquare, Navigation, PlusCircle, Share2, X } from "lucide-react";
+import { ArrowBigDown, ArrowBigUp, BadgeCheck, Bookmark, ExternalLink, Flag, Globe, MapPin, MessageSquare, Navigation, PlusCircle, Radar as RadarIcon, SearchX, Share2, X } from "lucide-react";
 import { CAT6_LIST, CAT6_MAP, isCat6 } from "./categories";
 import { CAT_STYLE } from "./catStyle";
 import { FeedRadar } from "./FeedRadar";
 import { FeedSessions } from "./FeedSessions";
 import { buildWeek, showStrip, type WeekSession } from "./sessionsWeek";
-import { isHighValue } from "./priceValue";
+import { feedPrice } from "./feedPrice";
+import { deadlineView } from "./feedDeadline";
+import { FAR_MILES, farIndex } from "./feedFar";
 import { planStream, visualFor, type VisualKind } from "./visuals";
 import { deviceId, formatAgo, formatCheckedDate, formatLeft, formatPostedDate, formatUpdatedDate, isOfficialFeedSource, navigate, shareLink, useLocation, useNow, useSaved } from "./lib";
 
@@ -59,13 +61,11 @@ const monogram = (s: string) => {
   return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? "R").slice(0, 2)).toUpperCase();
 };
 
-// One stream, Reddit style: words on top, the photo only as an attachment under the text. Sizes vary naturally: text-only posts are
-// compact, long titles run smaller, and attachments come in a few shapes picked from a fixed hash of the post key (so a post never
-// changes shape when the list re-renders).
+// One stream, Reddit style: words on top, the photo only as an attachment under the text. Text-only posts are compact and long titles run
+// smaller. Every photo has the same 16:9 frame (the frame is reserved before the picture loads), and every price is shown the same way
+// (src/feedPrice.ts), so the list reads as one system. A few short text-only posts are set larger, picked from a fixed hash of the post key
+// (so a post never changes when the list re-renders).
 const hashKey = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
-const SHAPES = ["wide", "classic", "tall"] as const;
-// The price is the headline number, so it is sized by how much text it has ("£1" is huge, "Water bill 25-99% off" is not).
-const priceSize = (t: string) => (t.length <= 8 ? "xl" : t.length <= 16 ? "lg" : "md");
 
 function FeedCard({ post, now, user, plan, saved, onSave, onVote }: {
   post: FeedPost;
@@ -90,14 +90,15 @@ function FeedCard({ post, now, user, plan, saved, onSave, onVote }: {
   const coverUrl = post.coverImageUrl;
 
   const hasImg = !!coverUrl && !imgErr;
-  const shape = SHAPES[hashKey(post.postKey) % SHAPES.length];
   const longTitle = post.title.length > 46;
   const leftSec = post.officialEndAt != null ? post.officialEndAt - now : null;
   // At most one extra visual per post. The countdown replaces the small "left" chip and the "Ends in" fact, so the same deadline is never shown twice.
   const visual = visualFor(post, now, { user, plan });
   // Now and then a short text-only post is set larger, so the Feed does not look like the same card repeated. Never when there is a photo or a visual.
   const bigText = !hasImg && !visual && !post.summary && post.title.length <= 40 && hashKey(post.postKey) % 5 === 0;
-  const urgent = visual == null && leftSec != null && leftSec > 0 && leftSec <= 48 * 3600;
+  // The deadline is shown once: in the countdown block, else in the header chip (under 48 h), else in the fact line (src/feedDeadline.ts).
+  const deadline = deadlineView(leftSec, visual?.kind === "countdown", post.officialEndAt != null ? formatLeft(post.officialEndAt, now) : null);
+  const urgent = deadline.chip != null;
   // One clock per kind of post, so the labels never disagree: a business post is dated by when it was posted;
   // anything we checked is dated by the day it was checked (a row created today for an offer checked on 6 Dec is not "new").
   const stampAt = post.kind === "business" ? post.postedAt : post.checkedAt;
@@ -105,14 +106,15 @@ function FeedCard({ post, now, user, plan, saved, onSave, onVote }: {
     ? now - post.postedAt < 24 * 3600
     : !isOfficialFeedSource(post.source) && post.checkedAt > 0 && now - post.checkedAt < 24 * 3600;
 
+  const price = feedPrice(post);
   const catStyle = isCat6(post.category) ? CAT_STYLE[post.category] : null;
   const dateFact = post.kind === "business"
     ? [
-        post.officialEndAt != null && !visual ? formatLeft(post.officialEndAt, now) : null,
+        deadline.fact,
         formatPostedDate(post.postedAt),
         post.humanVerified && post.checkedAt > 0 ? formatCheckedDate(post.checkedAt) : null,
       ].filter(Boolean).join(" · ")
-    : (post.officialEndAt != null && !visual ? formatLeft(post.officialEndAt, now) : visual ? formatCheckedDate(post.checkedAt) : (isOfficialFeedSource(post.source) ? formatUpdatedDate(post.checkedAt) : formatCheckedDate(post.checkedAt)));
+    : (deadline.fact ?? (visual || !isOfficialFeedSource(post.source) ? formatCheckedDate(post.checkedAt) : formatUpdatedDate(post.checkedAt)));
 
   const loadComments = async () => {
     try {
@@ -200,7 +202,7 @@ function FeedCard({ post, now, user, plan, saved, onSave, onVote }: {
             {post.family && <span className="fdFamTag">Family</span>}
           </div>
         </div>
-        {urgent && leftSec != null && <span className="fdUrgent"><i aria-hidden="true" />{formatLeft(post.officialEndAt!, now).replace("Ends in ", "")} left</span>}
+        {deadline.chip && <span className="fdUrgent"><i aria-hidden="true" />{deadline.chip}</span>}
         {!urgent && isNew && <span className="fdNew">New</span>}
       </header>
 
@@ -212,8 +214,8 @@ function FeedCard({ post, now, user, plan, saved, onSave, onVote }: {
 
           {/* Fact row: mint price, ends/posted/checked, distance */}
           <div className="fdFacts">
-            <span className={"fdPrice " + (isHighValue(post) ? priceSize(post.pureFree ? "£0" : post.valueLabel) : "sm") + (post.pureFree ? " free" : "")}>
-              {post.pureFree ? <><b>£0</b><i>Pure free</i></> : <b>{post.valueLabel}</b>}
+            <span className={"fdPrice" + (price.free ? " free" : "")}>
+              <b>{price.text}</b>{price.note && <i>{price.note}</i>}
             </span>
             <span className="fdFactItem">{dateFact}</span>
             {post.online
@@ -237,7 +239,7 @@ function FeedCard({ post, now, user, plan, saved, onSave, onVote }: {
 
       {/* Rounded og:image attachment BELOW the text, clean source domain only; no photo => no photo block */}
       {hasImg && (
-        <figure className={"fdMedia " + shape}>
+        <figure className="fdMedia">
           <img src={coverUrl!} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImgErr(true)} />
         </figure>
       )}
@@ -476,33 +478,41 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 
   const activeFilters = useMemo(() => (cat !== "all" ? 1 : 0) + (pureFree ? 1 : 0), [cat, pureFree]);
   const clearAll = () => { setCat("all"); setPureFree(false); };
+  // Rail order: Money help comes first among the categories (it is UK-wide and easy to miss); the rest keep the site's order.
+  const railCats = useMemo(() => {
+    const list = CAT6_LIST.filter(c => !counts || (counts.byCat[c.id] ?? 0) > 0 || cat === c.id);
+    return [...list.filter(c => c.id === "money"), ...list.filter(c => c.id !== "money")];
+  }, [counts, cat]);
+  const emptyLabel = cat !== "all" && isCat6(cat) ? CAT_STYLE[cat].label : pureFree ? "Pure free" : "this filter";
+  const otherCats = useMemo(() => (counts ? CAT6_LIST.filter(c => c.id !== cat && (counts.byCat[c.id] ?? 0) > 0).sort((a, b) => (counts.byCat[b.id] ?? 0) - (counts.byCat[a.id] ?? 0)).slice(0, 3) : []), [counts, cat]);
+  // "Further away": where the divider goes (src/feedFar.ts).
+  const farAt = useMemo(() => farIndex(shown), [shown]);
 
   return (
     <div className="fdWrap">
-      <section className="fdHero">
-        <div className="fdHeroTop">
-          <div>
-            <h2>Feed<span className="fdDot">.</span></h2>
-            <span className="fdEyebrow">{loc.label === "your location" ? "Near you" : loc.label} · nearest + newest first</span>
-          </div>
-          <button type="button" className="fdPostBtn" onClick={() => navigate("/post")}>
-            <PlusCircle size={15} aria-hidden="true" /> Post free
-          </button>
+      <header className="fdHero">
+        <div className="fdHeroTxt">
+          <h2>Feed<span className="fdDot">.</span></h2>
+          <span className="fdEyebrow">{loc.label === "your location" ? "Near you" : loc.label} · nearest first</span>
         </div>
-      </section>
+        <button type="button" className="fdPostBtn" onClick={() => navigate("/post")}>
+          <PlusCircle size={15} aria-hidden="true" /> Post free
+        </button>
+      </header>
 
       <div className="seg rTypes fdFilters" role="group" aria-label="Filter feed">
-        <button type="button" className={"pill" + (cat === "all" && !pureFree ? " on" : "")} aria-pressed={cat === "all" && !pureFree} onClick={clearAll}>
-          All{counts ? <small>{counts.total}</small> : null}
-        </button>
-        <button type="button" className={"pill" + (pureFree ? " on" : "")} aria-pressed={pureFree} onClick={() => setPureFree(v => !v)}>
-          Pure free{counts && counts.pureFree > 0 ? <small>{counts.pureFree}</small> : null}
-        </button>
-        {CAT6_LIST.filter(c => !counts || (counts.byCat[c.id] ?? 0) > 0 || cat === c.id).map(c => (
-          <button key={c.id} type="button" data-cat={c.id} className={"pill fdCatPill" + (cat === c.id ? " on" : "")} aria-pressed={cat === c.id} onClick={() => setCat(cat === c.id ? "all" : c.id)}>
-            {(() => { const I = CAT_STYLE[c.id].Icon; return <I size={14} strokeWidth={2.4} aria-hidden="true" />; })()}{CAT_STYLE[c.id].label}{counts?.byCat[c.id] ? <small>{counts.byCat[c.id]}</small> : null}
+          <button type="button" className={"pill fdAll" + (cat === "all" && !pureFree ? " on" : "")} aria-pressed={cat === "all" && !pureFree} onClick={clearAll}>
+            All{counts ? <small>{counts.total}</small> : null}
           </button>
-        ))}
+          <button type="button" className={"pill fdFreePill" + (pureFree ? " on" : "")} aria-pressed={pureFree} onClick={() => setPureFree(v => !v)}>
+            Pure free{counts && counts.pureFree > 0 ? <small>{counts.pureFree}</small> : null}
+          </button>
+          <span className="fdRailSep" aria-hidden="true" />
+          {railCats.map(c => (
+            <button key={c.id} type="button" data-cat={c.id} className={"pill fdCatPill" + (cat === c.id ? " on" : "")} aria-pressed={cat === c.id} onClick={() => setCat(cat === c.id ? "all" : c.id)}>
+              {(() => { const I = CAT_STYLE[c.id].Icon; return <I size={14} strokeWidth={2.4} aria-hidden="true" />; })()}{CAT_STYLE[c.id].label}{counts?.byCat[c.id] ? <small>{counts.byCat[c.id]}</small> : null}
+            </button>
+          ))}
       </div>
 
       {activeFilters > 0 && (
@@ -522,13 +532,26 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       )}
 
       {err && <div className="err" role="alert">{err}</div>}
-      {posts === null && !err && <p className="sub">Loading live feed…</p>}
+      {posts === null && !err && (
+        <div className="fdSkel" role="status" aria-label="Loading live feed">
+          {[0, 1, 2].map(i => <div key={i} className="fdSkelCard"><i /><i /><i /></div>)}
+        </div>
+      )}
       {posts !== null && posts.length === 0 && (
-        <div className="panel empty">
-          <b>No feed posts match this filter right now</b>
-          <p className="sub" style={{ margin: "4px 0 10px" }}>Clear the filter to see all live UK posts, or post a business offer.</p>
-          <div className="row">
-            {activeFilters > 0 && <button type="button" className="save" onClick={clearAll}>Clear filters</button>}
+        <div className="fdEmpty" role="status">
+          <span className="fdEmptyIcon" aria-hidden="true">{activeFilters > 0 ? <SearchX size={26} /> : <RadarIcon size={26} />}</span>
+          <b>{activeFilters > 0 ? `Nothing in ${emptyLabel} near ${loc.label === "your location" ? "you" : loc.label} right now` : "Nothing live near you right now"}</b>
+          <p>{activeFilters > 0 ? "Offers come and go every day. Widen the filter or look at what else is around." : "We check offers every 30 minutes. Try the Radar for places on the map, or post a free offer from your business."}</p>
+          {activeFilters > 0 && otherCats.length > 0 && (
+            <div className="fdEmptyTry" role="group" aria-label="Try another category">
+              {otherCats.map(c => {
+                const I = CAT_STYLE[c.id].Icon;
+                return <button key={c.id} type="button" className="pill" data-cat={c.id} onClick={() => { setPureFree(false); setCat(c.id); }}><I size={14} strokeWidth={2.4} aria-hidden="true" />{CAT_STYLE[c.id].label}<small>{counts?.byCat[c.id]}</small></button>;
+              })}
+            </div>
+          )}
+          <div className="fdEmptyActs">
+            {activeFilters > 0 ? <button type="button" className="save" onClick={clearAll}>Show everything{counts ? ` (${counts.total})` : ""}</button> : <button type="button" className="save" onClick={() => navigate("/radar")}>Open the Radar</button>}
             <button type="button" className="pill" onClick={() => navigate("/post")}>Post a business offer</button>
           </div>
         </div>
@@ -538,6 +561,11 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         {shown.map((p, i) => (
           <Fragment key={p.postKey}>
             {stripOn && plan.stripIndex === i && <FeedSessions sessions={weekSessions} now={now} />}
+            {farAt === i && (
+              <div className="fdFar" role="separator" aria-label={`Further away: more than ${FAR_MILES} miles from you`}>
+                <span><b>Further away</b><small>More than {FAR_MILES} mi from you</small></span>
+              </div>
+            )}
             {(i === 5 || (i > 5 && (i - 5) % 14 === 0)) && (
               <aside className="fdPromo">
                 <span><b>Run a local business?</b> Post your free offer here.</span>

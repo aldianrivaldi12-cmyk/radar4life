@@ -4,6 +4,7 @@ import { readJson } from "./auth";
 import { cat6Of, isCat6, isFamilyItem } from "../src/categories";
 import { domainOf, fetchOgImage, warmOgForItems } from "./og";
 import { imgProxyPath } from "./imgproxy";
+import { mixMoney } from "./feedMix";
 export { fetchOgImage };
 
 const json = (data: unknown, status = 200) =>
@@ -306,8 +307,9 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
     if (p.pureFree) pureFreeCount++;
   }
 
-  const allFiltered = posts
-    .filter(p => (catFilter === "all" || p.category === catFilter) && (!pureFreeOnly || p.pureFree));
+  // Money help is UK-wide, so distance ranking would bury it behind every local post: on the unfiltered Feed it gets early slots (worker/feedMix.ts).
+  const filteredList = posts.filter(p => (catFilter === "all" || p.category === catFilter) && (!pureFreeOnly || p.pureFree));
+  const allFiltered = catFilter === "all" && !pureFreeOnly ? mixMoney(filteredList) : filteredList;
   const totalFiltered = allFiltered.length;
   const filtered = allFiltered.slice(offset, offset + limit);
   const hasMore = offset + filtered.length < totalFiltered;

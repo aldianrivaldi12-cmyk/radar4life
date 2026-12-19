@@ -45,16 +45,20 @@ function RailCard({ item, now, onOpen }: { item: Item; now: number; onOpen: (i: 
   const [bad, setBad] = useState(false);
   const photo = f.photo && !bad ? f.photo : null;
   return (
-    <button type="button" role="listitem" className={"hrCard" + (photo ? " hasPhoto" : "")} data-cat={f.cat} onClick={() => onOpen(item)}
+    <button type="button" role="listitem" className={"hrCard mu" + (photo ? " hasPhoto" : "")} data-cat={f.cat} onClick={() => onOpen(item)}
       aria-label={`${st.label}: ${f.title}${f.value ? `, ${f.value}` : ""}${f.miles ? `, ${f.miles} away` : ""}${f.cd ? `. ${f.cd.label}` : ""}. Open details`}>
-      {photo && <span className="hrPhoto"><img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} /></span>}
-      <span className="hrCat"><st.Icon size={12} strokeWidth={2.4} aria-hidden="true" />{st.label}</span>
-      <b className="hrTitle">{f.title}</b>
-      {f.value && <span className={"hrVal" + (f.big ? " big" : "")}>{f.value}</span>}
-      <span className="hrWhere">{[f.where, f.miles].filter(Boolean).join(" · ")}</span>
-      {f.cd
-        ? <span className={"hrCd" + (f.cd.soon ? " soon" : "")}><i>Ends in</i> <b>{f.cd.text}</b></span>
-        : <span className="hrNote">{f.note}</span>}
+      <span className={"muVis" + (photo ? " photo" : "")}>
+        {photo && <img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} />}
+        <span className="hrCat"><st.Icon size={12} strokeWidth={2.4} aria-hidden="true" />{st.label}</span>
+        {photo ? (f.value && <span className="muBadge">{f.value}</span>) : <span className={"muPrice" + (f.big ? " big" : "")}>{f.value || st.label}</span>}
+      </span>
+      <span className="muBody">
+        <b className="hrTitle">{f.title}</b>
+        <span className="hrWhere">{f.miles && <b>{f.miles}</b>}{f.miles && f.where ? " · " : ""}{f.where}</span>
+        {f.cd
+          ? <span className={"hrCd" + (f.cd.soon ? " soon" : "")}><i>Ends in</i> <b>{f.cd.text}</b></span>
+          : <span className="hrNote">{f.note}</span>}
+      </span>
     </button>
   );
 }

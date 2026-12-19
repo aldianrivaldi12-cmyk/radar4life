@@ -4,6 +4,9 @@ window.addEventListener("vite:preloadError", () => { try { if (sessionStorage.ge
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/bricolage-grotesque/opsz.css'
 import '@fontsource-variable/plus-jakarta-sans'
+import '@fontsource-variable/sora'
+import '@fontsource-variable/manrope'
+import '@fontsource-variable/jetbrains-mono'
 import './index.css'
 import App from './App.tsx'
 // Error monitoring loads after the page is interactive so the first paint is not delayed; errors that happen before that are kept and sent once it is ready.

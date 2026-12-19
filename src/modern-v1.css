@@ -1958,3 +1958,71 @@ html[data-theme="dark"] .fdRadarTxt span { color: #c3cfe4; }
 html[data-theme="dark"] .fdRadarTxt small { color: #93a3c0; }
 html[data-theme="dark"] .fdPromo { color: #c3cfe4; }
 html[data-theme="dark"] .fdPromo b { color: #fff; }
+
+/* Weekly sessions strip (src/FeedSessions.tsx): one calm block between posts */
+.fdWeek { margin: 8px 0 4px; padding: 14px 14px 12px; border-radius: 18px; background: rgba(109, 74, 255, 0.07); border: 1px solid rgba(109, 74, 255, 0.18); }
+html[data-theme="dark"] .fdWeek { background: rgba(109, 74, 255, 0.14); border-color: rgba(167, 139, 250, 0.3); }
+.fdWeekHead { display: grid; gap: 2px; }
+.fdWeekHead b { font-size: 17px; font-weight: 900; letter-spacing: -0.015em; color: #0b1b3a; }
+.fdWeekHead span { font-size: 12px; font-weight: 650; color: #4a5a78; }
+html[data-theme="dark"] .fdWeekHead b { color: #fff; }
+html[data-theme="dark"] .fdWeekHead span { color: #b4c0d8; }
+.fdWeekDays { margin-top: 10px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.fdWeekDay { display: grid; justify-items: center; gap: 1px; padding: 6px 0 5px; border-radius: 12px; border: 1px solid transparent; background: rgba(11, 27, 58, 0.05); color: #0b1b3a; font: inherit; cursor: pointer; min-height: 56px; }
+.fdWeekDay i { font-style: normal; font-size: 10.5px; font-weight: 750; color: #4a5a78; }
+.fdWeekDay b { font-size: 16px; font-weight: 900; line-height: 1.1; }
+.fdWeekDay u { text-decoration: none; font-size: 11px; font-weight: 800; color: #5b3fd6; }
+.fdWeekDay:disabled { opacity: 0.45; cursor: default; }
+.fdWeekDay.on { background: #6d4aff; color: #fff; }
+.fdWeekDay.on i, .fdWeekDay.on u { color: #fff; }
+html[data-theme="dark"] .fdWeekDay { background: rgba(255, 255, 255, 0.07); color: #fff; }
+html[data-theme="dark"] .fdWeekDay i { color: #b4c0d8; }
+html[data-theme="dark"] .fdWeekDay u { color: #c4b5fd; }
+html[data-theme="dark"] .fdWeekDay.on { background: #8b6dff; color: #0b1b3a; }
+html[data-theme="dark"] .fdWeekDay.on i, html[data-theme="dark"] .fdWeekDay.on u { color: #0b1b3a; }
+.fdWeekList { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
+.fdWeekList a, .fdWeekList li > div { display: flex; align-items: center; gap: 12px; padding: 9px 2px; border-top: 1px solid rgba(11, 27, 58, 0.09); color: inherit; text-decoration: none; }
+.fdWeekList li:first-child a, .fdWeekList li:first-child > div { border-top: 0; }
+.fdWeekList time { flex: none; width: 64px; font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; color: #0b1b3a; }
+.fdWeekList span { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.fdWeekList span b { font-size: 14.5px; font-weight: 800; color: #0b1b3a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fdWeekList small { font-size: 12.5px; font-weight: 600; color: #4a5a78; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fdWeekList svg { flex: none; color: #5b3fd6; }
+html[data-theme="dark"] .fdWeekList a, html[data-theme="dark"] .fdWeekList li > div { border-top-color: rgba(255, 255, 255, 0.12); }
+html[data-theme="dark"] .fdWeekList time, html[data-theme="dark"] .fdWeekList span b { color: #fff; }
+html[data-theme="dark"] .fdWeekList small { color: #b4c0d8; }
+html[data-theme="dark"] .fdWeekList svg { color: #c4b5fd; }
+.fdWeekMore { margin-top: 6px; padding: 6px 0 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 800; color: #5b3fd6; cursor: pointer; text-align: left; }
+html[data-theme="dark"] .fdWeekMore { color: #c4b5fd; }
+/* ordinary (not high-value) offers keep a normal-size price */
+.fdPrice.sm { font-size: 17px; letter-spacing: -0.01em; font-weight: 850; line-height: 1.2; }
+
+/* Category identity: colour + icon + written label, the same in every place it appears.
+   Places mint, Sessions blue, Food orange, Shops pink, Tickets purple, Money help green.
+   --fdc is the base colour, --fdl the left line, --fdt readable text (checked for contrast in light and dark). */
+.fdCard[data-cat="places"], .fdCatPill[data-cat="places"] { --fdc: #19c39b; }
+.fdCard[data-cat="sessions"], .fdCatPill[data-cat="sessions"] { --fdc: #2f7df6; }
+.fdCard[data-cat="food"], .fdCatPill[data-cat="food"] { --fdc: #f97316; }
+.fdCard[data-cat="shops"], .fdCatPill[data-cat="shops"] { --fdc: #ec4899; }
+.fdCard[data-cat="tickets"], .fdCatPill[data-cat="tickets"] { --fdc: #8b5cf6; }
+.fdCard[data-cat="money"], .fdCatPill[data-cat="money"] { --fdc: #22a24a; }
+.fdCard, .fdCatPill { --fdt: color-mix(in srgb, var(--fdc) 58%, #0b1b3a); --fdl: color-mix(in srgb, var(--fdc) 80%, #0b1b3a); }
+html[data-theme="dark"] .fdCard, html[data-theme="dark"] .fdCatPill { --fdt: color-mix(in srgb, var(--fdc) 62%, #ffffff); --fdl: var(--fdc); }
+.fdCard::before { background: var(--fdl); }
+.fdCat { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 999px; font-size: 12px; font-weight: 800; line-height: 1.3; color: var(--fdt); background: color-mix(in srgb, var(--fdc) 15%, transparent); border: 1px solid color-mix(in srgb, var(--fdc) 38%, transparent); }
+.fdCat svg { flex: none; }
+.fdCatPill svg { flex: none; margin-right: 5px; color: var(--fdt); }
+.fdCatPill.on svg { color: currentColor; }
+/* urgent countdown is red, so it never looks like the orange of Food */
+.fdCount.soon { background: #fef0f0; border-color: #f5c2c2; }
+.fdCount.soon .fdCountTop b { color: #a01818; }
+.fdCount.soon .fdCountBar { background: rgba(220, 38, 38, 0.16); }
+.fdCount.soon .fdCountBar i { background: #dc2626; }
+.fdCount.soon .fdCountDate, .fdCount.soon .fdCountTop span { color: #8a2222; }
+html[data-theme="dark"] .fdCount.soon { background: rgba(248, 113, 113, 0.13); border-color: rgba(248, 113, 113, 0.42); }
+html[data-theme="dark"] .fdCount.soon .fdCountTop b { color: #fecaca; }
+html[data-theme="dark"] .fdCount.soon .fdCountDate, html[data-theme="dark"] .fdCount.soon .fdCountTop span { color: #fbc4c4; }
+html[data-theme="dark"] .fdCount.soon .fdCountBar { background: rgba(248, 113, 113, 0.25); }
+html[data-theme="dark"] .fdCount.soon .fdCountBar i { background: #f87171; }
+/* mint is the lightest colour: its text needs more navy to reach 4.5:1 on the light theme */
+html:not([data-theme="dark"]) .fdCard[data-cat="places"], html:not([data-theme="dark"]) .fdCatPill[data-cat="places"] { --fdt: color-mix(in srgb, #19c39b 44%, #0b1b3a); }

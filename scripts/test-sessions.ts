@@ -1,0 +1,53 @@
+// Run: node --experimental-sqlite scripts/test-sessions.ts   (bundles worker/sessions.ts, runs the real handler on in-memory SQLite)
+import { DatabaseSync } from "node:sqlite";
+import { build } from "esbuild";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = fileURLToPath(new URL("..", import.meta.url));
+const tmp = mkdtempSync(join(tmpdir(), "sess-"));
+await build({ entryPoints: [join(root, "worker/sessions.ts")], bundle: true, platform: "node", format: "esm", outfile: join(tmp, "s.mjs"), logLevel: "error" });
+const { getFeedSessions } = await import(join(tmp, "s.mjs"));
+const db = new DatabaseSync(":memory:");
+db.exec(`CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, place_name TEXT, lat REAL, lng REAL, start_at INTEGER, end_at INTEGER, value_label TEXT, source_url TEXT, source TEXT, hidden INTEGER DEFAULT 0, online INTEGER DEFAULT 0);
+CREATE TABLE reports (item_id INTEGER, device_id TEXT);`);
+const wrap = (sql: string) => { const st = db.prepare(sql); return { bind: (...a: any[]) => ({ all: async () => ({ results: st.all(...a) }) }) }; };
+const env: any = { DB: { prepare: wrap } };
+const t = Math.floor(Date.now() / 1000);
+const U = { lat: 50.8225, lng: -0.1372 };
+const MI = 1 / 69.05, MIL = 1 / (69.05 * Math.cos((U.lat * Math.PI) / 180));
+let k = 0;
+const add = (o: any = {}) => { const r = { title: "Lane Swim", place_name: "Pool", lat: U.lat, lng: U.lng, start_at: t + 3600, end_at: t + 7200, value_label: "£4.10", source_url: "https://example.org/s" + k++, source: "openactive", hidden: 0, online: 0, ...o }; const i = db.prepare("INSERT INTO items (title,place_name,lat,lng,start_at,end_at,value_label,source_url,source,hidden,online) VALUES (?,?,?,?,?,?,?,?,?,?,?)").run(r.title, r.place_name, r.lat, r.lng, r.start_at, r.end_at, r.value_label, r.source_url, r.source, r.hidden, r.online); return Number(i.lastInsertRowid); };
+const get = async (q: string) => { const r = await getFeedSessions(new Request("https://x/api/feed/sessions?" + q), env, t); return { status: r.status, body: await r.json() as any }; };
+let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
+const near = add({ title: "near", lat: U.lat + 3 * MI });                            // 3 mi
+const edge = add({ title: "edge", lat: U.lat + 14 * MI });                           // 14 mi: in
+const corner = add({ title: "corner", lat: U.lat + 12 * MI, lng: U.lng + 12 * MIL }); // 17 mi diagonal: inside the box, outside the circle
+add({ title: "far", lat: U.lat + 30 * MI });
+add({ title: "past", start_at: t - 600, end_at: t + 600 });
+add({ title: "later than a week", start_at: t + 8 * 86400, end_at: t + 8 * 86400 + 3600 });
+add({ title: "hidden", hidden: 1 });
+add({ title: "online", online: 1 });
+add({ title: "not open data", source: "curated" });
+const rep = add({ title: "reported" }); for (let i = 0; i < 3; i++) db.prepare("INSERT INTO reports VALUES (?,?)").run(rep, "d" + i);
+add({ title: "http link", source_url: "http://insecure.example/x" });
+add({ title: "soon", start_at: t + 600, end_at: t + 4200 });
+const r = await get(`lat=${U.lat}&lng=${U.lng}`);
+const titles = r.body.sessions.map((s: any) => s.title);
+ok(r.status === 200, "200");
+ok(titles.includes("near") && titles.includes("edge"), "sessions within 15 miles are in");
+ok(!titles.includes("corner"), "inside the bounding box but beyond 15 miles: out");
+ok(!titles.includes("far") && !titles.includes("past") && !titles.includes("later than a week") && !titles.includes("hidden") && !titles.includes("online") && !titles.includes("not open data") && !titles.includes("reported"), "far, past, over a week, hidden, online, not-open-data and reported are all out");
+ok(r.body.sessions.every((s: any, i: number, a: any[]) => i === 0 || a[i - 1].startAt <= s.startAt), "soonest first");
+ok(r.body.sessions[0].title === "soon", "the soonest is first");
+ok(r.body.sessions.find((s: any) => s.title === "http link").url === null, "a non-https link is dropped, the session stays");
+ok(r.body.sessions.find((s: any) => s.title === "near").miles === 3, "distance in miles, one decimal");
+ok(r.body.radiusMiles === 15 && r.body.windowDays === 7, "radius and window are stated");
+ok(Object.keys(r.body.sessions[0]).sort().join() === "endAt,id,miles,placeName,startAt,title,url,valueLabel", "only public fields leave the server");
+ok((await get("lat=abc&lng=1")).status === 400, "bad coordinates: 400");
+ok((await get("lat=10&lng=10")).status === 400, "outside the UK: 400");
+for (let i = 0; i < 80; i++) add({ title: "bulk" + i, start_at: t + 1000 + i });
+ok((await get(`lat=${U.lat}&lng=${U.lng}`)).body.sessions.length === 60, "capped at 60");
+console.log(fails ? fails + " FAILED" : "all sessions endpoint checks passed");
+process.exit(fails ? 1 : 0);

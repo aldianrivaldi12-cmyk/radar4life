@@ -14,6 +14,7 @@ import { notifyAll, pushReady } from "./push";
 import { KIDS_ROUTES, SEO_ROUTES, type SeoItem, seoCity, seoPath, seoTopic, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 import { BUSINESS_SCHEMA, expireBusinessPosts, listModerationQueue, manageBlocklist, reportBusinessPost, requestMagicLink, reviewBusinessPost, submitBusinessPost, verifyMagicLink } from "./business";
+import { getFeedSessions } from "./sessions";
 import { FEED_MIGRATIONS, FEED_SCHEMA, getFeed, listFeedCommentModeration, listFeedComments, postFeedComment, reportFeedComment, reviewFeedComment, voteFeed } from "./feed";
 import { OG_MIGRATIONS, OG_SCHEMA, backfillOgImages, resolveOgImageCached } from "./og";
 import { IMG_SCHEMA, manageImgBlock, serveImage } from "./imgproxy";
@@ -799,6 +800,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         return new Response(JSON.stringify({ place }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400" } });
       }
       if (p === "/api/feed" && req.method === "GET") return getFeed(req, env, ctx);
+      if (p === "/api/feed/sessions" && req.method === "GET") return getFeedSessions(req, env);
       if (p === "/api/feed/vote" && req.method === "POST") return voteFeed(req, env);
       if (p === "/api/feed/comments" && req.method === "GET") return listFeedComments(req, env);
       if (p === "/api/feed/comments" && req.method === "POST") return postFeedComment(req, env);

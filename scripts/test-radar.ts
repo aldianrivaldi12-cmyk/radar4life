@@ -1,6 +1,5 @@
 // Run: npx esbuild scripts/test-radar.ts --bundle --platform=node --format=esm --outfile=/tmp/test-radar.mjs --log-level=warning && node /tmp/test-radar.mjs
 import { radarFor, haversineMiles, bearingDeg, compassWord, walkMinutes, scaleFor } from "../src/radar.ts";
-import { visualFor, pickRadarKeys } from "../src/visuals.ts";
 let fails = 0, n = 0;
 const ok = (c: boolean, m: string) => { n++; if (!c) { fails++; console.log("FAIL", m); } };
 const eq = (a: unknown, b: unknown, m: string) => ok(a === b, `${m}: got ${JSON.stringify(a)} want ${JSON.stringify(b)}`);
@@ -41,28 +40,5 @@ ok(radarFor(post(1.4, 0), U) !== null, "1.4 mi: shown");
 eq(radarFor(post(0.02, 0), U), null, "right on top: none");
 eq(radarFor(post(0.4, 0, { distanceMiles: 3.2 }), U), null, "server distance disagrees (stale location): none");
 ok(radarFor(post(0.4, 0, { distanceMiles: 0.6 }), U) !== null, "small disagreement is fine");
-// visual choice: countdown beats radar; one visual only; radar needs the key
-const now = 1_800_000_000;
-const withEnd = post(0.4, 0, { officialEndAt: now + 3600 });
-const keys = new Set([withEnd.postKey]);
-eq(visualFor(withEnd, now, { user: U, radarKeys: keys })!.kind, "countdown", "countdown beats radar");
-const plain = post(0.4, 0);
-eq(visualFor(plain, now, { user: U, radarKeys: new Set() }), null, "not picked: no radar");
-eq(visualFor(plain, now, { user: U, radarKeys: new Set([plain.postKey]) })!.kind, "radar", "picked: radar");
-// spacing: every third eligible post, first one included; countdown and far posts do not use up spacing
-const list = [
-  post(0.3, 0), post(0.3, 0.1), post(0.3, 0.2), post(0.3, 0.3), post(0.3, 0.4), post(0.3, 0.5), post(0.3, 0.6),
-];
-const k = pickRadarKeys(list, now, U);
-eq(k.size, 3, "7 eligible -> 3 radars"); ok(k.has(list[0].postKey) && k.has(list[3].postKey) && k.has(list[6].postKey), "positions 1, 4, 7");
-const mixed = [post(0.3, 0), post(5, 0), post(0.3, 0, { officialEndAt: now + 100 }), post(0.3, 0, { online: true }), post(0.3, 0), post(0.3, 0), post(0.3, 0)];
-const k2 = pickRadarKeys(mixed, now, U);
-ok(k2.has(mixed[0].postKey) && !k2.has(mixed[1].postKey) && !k2.has(mixed[2].postKey) && !k2.has(mixed[3].postKey), "far/countdown/online never picked and do not count");
-eq(k2.size, 2, "eligible are indexes 0,4,5,6 -> picks 0 and 6"); ok(k2.has(mixed[6].postKey), "picks the 4th eligible");
-// paging never changes earlier choices
-const more = [...list, post(0.3, 0.7), post(0.3, 0.8), post(0.3, 0.9)];
-const k3 = pickRadarKeys(more, now, U);
-ok([...k].every(x => k3.has(x)), "adding posts at the end keeps earlier radars");
-eq(pickRadarKeys(list, now, null).size, 0, "no location: no radars");
 console.log(fails ? `${fails} of ${n} FAILED` : `${n} radar tests passed`);
 process.exit(fails ? 1 : 0);

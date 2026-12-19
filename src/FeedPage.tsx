@@ -1,8 +1,12 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowBigDown, ArrowBigUp, BadgeCheck, Bookmark, ExternalLink, Flag, Globe, MapPin, MessageSquare, Navigation, PlusCircle, Share2, X } from "lucide-react";
 import { CAT6_LIST, CAT6_MAP, isCat6 } from "./categories";
+import { CAT_STYLE } from "./catStyle";
 import { FeedRadar } from "./FeedRadar";
-import { pickRadarKeys, visualFor } from "./visuals";
+import { FeedSessions } from "./FeedSessions";
+import { buildWeek, showStrip, type WeekSession } from "./sessionsWeek";
+import { isHighValue } from "./priceValue";
+import { planStream, visualFor, type VisualKind } from "./visuals";
 import { deviceId, formatAgo, formatCheckedDate, formatLeft, formatPostedDate, formatUpdatedDate, isOfficialFeedSource, navigate, shareLink, useLocation, useNow, useSaved } from "./lib";
 
 type FeedPost = {
@@ -63,11 +67,11 @@ const SHAPES = ["wide", "classic", "tall"] as const;
 // The price is the headline number, so it is sized by how much text it has ("£1" is huge, "Water bill 25-99% off" is not).
 const priceSize = (t: string) => (t.length <= 8 ? "xl" : t.length <= 16 ? "lg" : "md");
 
-function FeedCard({ post, now, user, radarKeys, saved, onSave, onVote }: {
+function FeedCard({ post, now, user, plan, saved, onSave, onVote }: {
   post: FeedPost;
   now: number;
   user: { lat: number; lng: number };
-  radarKeys: ReadonlySet<string>;
+  plan: ReadonlyMap<string, VisualKind>;
   saved: boolean;
   onSave: () => void;
   onVote: (postKey: string, v: 1 | -1) => void;
@@ -90,7 +94,7 @@ function FeedCard({ post, now, user, radarKeys, saved, onSave, onVote }: {
   const longTitle = post.title.length > 46;
   const leftSec = post.officialEndAt != null ? post.officialEndAt - now : null;
   // At most one extra visual per post. The countdown replaces the small "left" chip and the "Ends in" fact, so the same deadline is never shown twice.
-  const visual = visualFor(post, now, { user, radarKeys });
+  const visual = visualFor(post, now, { user, plan });
   // Now and then a short text-only post is set larger, so the Feed does not look like the same card repeated. Never when there is a photo or a visual.
   const bigText = !hasImg && !visual && !post.summary && post.title.length <= 40 && hashKey(post.postKey) % 5 === 0;
   const urgent = visual == null && leftSec != null && leftSec > 0 && leftSec <= 48 * 3600;
@@ -101,7 +105,7 @@ function FeedCard({ post, now, user, radarKeys, saved, onSave, onVote }: {
     ? now - post.postedAt < 24 * 3600
     : !isOfficialFeedSource(post.source) && post.checkedAt > 0 && now - post.checkedAt < 24 * 3600;
 
-  const catLabel = isCat6(post.category) ? CAT6_MAP[post.category].short : post.category;
+  const catStyle = isCat6(post.category) ? CAT_STYLE[post.category] : null;
   const dateFact = post.kind === "business"
     ? [
         post.officialEndAt != null && !visual ? formatLeft(post.officialEndAt, now) : null,
@@ -191,7 +195,7 @@ function FeedCard({ post, now, user, radarKeys, saved, onSave, onVote }: {
           <div className="fdSubRow">
             <span>{formatAgo(stampAt, now)}</span>
             <span>·</span>
-            <span className="fdCatTag">{catLabel}</span>
+            {catStyle ? <span className="fdCat"><catStyle.Icon size={12} strokeWidth={2.4} aria-hidden="true" />{catStyle.label}</span> : <span className="fdCatTag">{post.category}</span>}
             {post.imageDomain && <><span>·</span><span className="fdDomain">{post.imageDomain}</span></>}
             {post.family && <span className="fdFamTag">Family</span>}
           </div>
@@ -208,7 +212,7 @@ function FeedCard({ post, now, user, radarKeys, saved, onSave, onVote }: {
 
           {/* Fact row: mint price, ends/posted/checked, distance */}
           <div className="fdFacts">
-            <span className={"fdPrice " + priceSize(post.pureFree ? "£0" : post.valueLabel) + (post.pureFree ? " free" : "")}>
+            <span className={"fdPrice " + (isHighValue(post) ? priceSize(post.pureFree ? "£0" : post.valueLabel) : "sm") + (post.pureFree ? " free" : "")}>
               {post.pureFree ? <><b>£0</b><i>Pure free</i></> : <b>{post.valueLabel}</b>}
             </span>
             <span className="fdFactItem">{dateFact}</span>
@@ -412,7 +416,20 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const allDrawn = !!posts && shownN >= posts.length;
   const shown = useMemo(() => apartTitles(posts ?? []).slice(0, shownN), [posts, shownN]);
   const userPos = useMemo(() => ({ lat: loc.lat, lng: loc.lng }), [loc.lat, loc.lng]);
-  const radarKeys = useMemo(() => pickRadarKeys(shown, now, userPos), [shown, now, userPos]);
+  // The weekly sessions strip has its own small request: the Feed list only holds offers that have already started.
+  const [weekSessions, setWeekSessions] = useState<WeekSession[]>([]);
+  useEffect(() => {
+    const ac = new AbortController();
+    setWeekSessions([]);
+    fetch(`/api/feed/sessions?lat=${loc.lat.toFixed(3)}&lng=${loc.lng.toFixed(3)}`, { signal: ac.signal })
+      .then(r => (r.ok ? r.json() : { sessions: [] }))
+      .then((d: { sessions?: WeekSession[] }) => setWeekSessions(Array.isArray(d.sessions) ? d.sessions : []))
+      .catch(() => { /* the strip is optional: stay quiet */ });
+    return () => ac.abort();
+  }, [loc.lat, loc.lng]);
+  const stripOn = !pureFree && (cat === "all" || cat === "sessions") && showStrip(buildWeek(weekSessions, now));
+  const total = posts?.length ?? 0;
+  const plan = useMemo(() => planStream(shown, now, userPos, { strip: stripOn, total }), [shown, now, userPos, stripOn, total]);
   useEffect(() => {
     const el = endRef.current;
     if (!el || !allDrawn || !hasMore || typeof IntersectionObserver === "undefined") return;
@@ -482,8 +499,8 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           Pure free{counts && counts.pureFree > 0 ? <small>{counts.pureFree}</small> : null}
         </button>
         {CAT6_LIST.filter(c => !counts || (counts.byCat[c.id] ?? 0) > 0 || cat === c.id).map(c => (
-          <button key={c.id} type="button" className={"pill" + (cat === c.id ? " on" : "")} aria-pressed={cat === c.id} onClick={() => setCat(cat === c.id ? "all" : c.id)}>
-            {c.short}{counts?.byCat[c.id] ? <small>{counts.byCat[c.id]}</small> : null}
+          <button key={c.id} type="button" data-cat={c.id} className={"pill fdCatPill" + (cat === c.id ? " on" : "")} aria-pressed={cat === c.id} onClick={() => setCat(cat === c.id ? "all" : c.id)}>
+            {(() => { const I = CAT_STYLE[c.id].Icon; return <I size={14} strokeWidth={2.4} aria-hidden="true" />; })()}{CAT_STYLE[c.id].label}{counts?.byCat[c.id] ? <small>{counts.byCat[c.id]}</small> : null}
           </button>
         ))}
       </div>
@@ -520,6 +537,7 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <div className="fdStream">
         {shown.map((p, i) => (
           <Fragment key={p.postKey}>
+            {stripOn && plan.stripIndex === i && <FeedSessions sessions={weekSessions} now={now} />}
             {(i === 5 || (i > 5 && (i - 5) % 14 === 0)) && (
               <aside className="fdPromo">
                 <span><b>Run a local business?</b> Post your free offer here.</span>
@@ -530,7 +548,7 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
               post={p}
               now={now}
               user={userPos}
-              radarKeys={radarKeys}
+              plan={plan.visuals}
               saved={p.itemId != null && saved.ids.includes(p.itemId)}
               onSave={() => { if (p.itemId != null) saved.toggle(p.itemId); }}
               onVote={onVote}

@@ -44,11 +44,14 @@ function RailCard({ item, now, onOpen }: { item: Item; now: number; onOpen: (i: 
   const st = CAT_STYLE[f.cat];
   const [bad, setBad] = useState(false);
   const photo = f.photo && !bad ? f.photo : null;
+  const [logoBad, setLogoBad] = useState(false);
+  const logo = !photo && item.brandDomain && !logoBad ? `/api/brand/${item.brandDomain}` : null;
   return (
     <button type="button" role="listitem" className={"hrCard mu" + (photo ? " hasPhoto" : "")} data-cat={f.cat} onClick={() => onOpen(item)}
       aria-label={`${st.label}: ${f.title}${f.value ? `, ${f.value}` : ""}${f.miles ? `, ${f.miles} away` : ""}${f.cd ? `. ${f.cd.label}` : ""}. Open details`}>
       <span className={"muVis" + (photo ? " photo" : "")}>
         {photo && <img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} />}
+        {logo && <img className="muLogo" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} />}
         <span className="hrCat"><st.Icon size={12} strokeWidth={2.4} aria-hidden="true" />{st.label}</span>
         {photo ? (f.value && <span className="muBadge">{f.value}</span>) : <span className={"muPrice" + (f.big ? " big" : "")}>{f.value || st.label}</span>}
       </span>

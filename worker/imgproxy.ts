@@ -154,6 +154,7 @@ export async function fetchImageSafely(
   start: string,
   isBlocked: (host: string) => boolean | Promise<boolean>,
   fetchFn: typeof fetch = fetch,
+  opts: { logo?: boolean } = {},
 ): Promise<FetchResult> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), IMG_TIMEOUT_MS);
@@ -191,7 +192,7 @@ export async function fetchImageSafely(
       if (!bytes) return { ok: false, why: "toobig" };
       const mime = sniffImage(bytes);
       if (!mime) return { ok: false, why: "badtype" };
-      if (notAPhoto(cur, bytes, mime)) return { ok: false, why: "notphoto" };
+      if (!opts.logo && notAPhoto(cur, bytes, mime)) return { ok: false, why: "notphoto" };
       return { ok: true, bytes, mime, host: cur.hostname.toLowerCase() };
     }
     return { ok: false, why: "error" };
@@ -205,7 +206,7 @@ export async function fetchImageSafely(
 /* ---------- Blocklist (domain removal on request) ---------- */
 let blockCache: { at: number; set: Set<string> } | null = null;
 
-async function loadBlocked(env: Env): Promise<Set<string>> {
+export async function loadBlocked(env: Env): Promise<Set<string>> {
   const t = Date.now();
   if (blockCache && t - blockCache.at < 60_000) return blockCache.set;
   const rows = (await env.DB.prepare("SELECT domain FROM img_blocklist").all<{ domain: string }>()).results ?? [];

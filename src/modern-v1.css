@@ -2336,3 +2336,7 @@ html[data-theme="dark"] .hv8Pure b, html[data-theme="dark"] .hv8Trust b { color:
   html[data-theme="dark"] .brandEnd { gap: 6px; }
 }
 .ocPct { background: #c2410c; }
+
+/* Shop logo from the shop's own home-screen icon, shown only where an offer has no photo. */
+html body .ocThumb .ocLogo { width: 72%; height: 72%; object-fit: contain; background: #fff; border-radius: 12px; padding: 4px; box-shadow: 0 1px 4px rgba(8,26,47,.18); }
+html body .hrCard.mu .muVis .muLogo { position: absolute; left: 12px; bottom: 12px; width: 40px; height: 40px; object-fit: contain; background: #fff; border-radius: 10px; padding: 3px; box-shadow: 0 1px 4px rgba(8,26,47,.25); z-index: 2; }

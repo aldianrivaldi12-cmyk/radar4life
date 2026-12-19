@@ -89,6 +89,8 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
   // The place's own website, or the official offer page; never the map data page it was found on.
   const site = item.website ?? (item.sourceUrl && !/openstreetmap\.org/.test(item.sourceUrl) ? item.sourceUrl : null);
   const photo = real;
+  const [logoBad, setLogoBad] = useState(false);
+  const logo = !photo && item.brandDomain && !logoBad ? `/api/brand/${item.brandDomain}` : null;
   const ogDomain = (() => {
     if (!item.ogImageUrl || !site) return null;
     try { return new URL(site).hostname.replace(/^www\./i, ""); } catch { return null; }
@@ -130,6 +132,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
       }} aria-expanded={open}>
         <span className={"ocThumb" + (!photo && !isEvent && item.online && hasMono ? " mono" : "")} style={{ ["--a" as string]: ART[item.type] ?? "#1fc98b", ["--h" as string]: hueOf(item.placeName) }}>
           {photo ? <img src={realUrl!} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setPhotoBad(true)} />
+            : logo && !isEvent ? <img className="ocLogo" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} />
             : isEvent ? null : !item.online ? <span className="ocPin" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinSvg(pinFor(kind, item)) }} /> : hasMono ? <span className="ocMono" aria-hidden="true">{monogram(item.placeName)}<Icon size={13} className="ocMi" /></span> : <Icon size={28} aria-hidden="true" />}
           {isEvent && <span className={"ocDate" + (photo ? "" : " big")} aria-hidden="true"><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small>{d.getDate()}</span>}
           {photo && <span className="ocKi" aria-hidden="true"><Icon size={13} /></span>}

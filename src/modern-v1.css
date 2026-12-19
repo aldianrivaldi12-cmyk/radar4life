@@ -1800,7 +1800,7 @@ html.r4l-nav .hApp,html.r4l-nav .hCopy>*{opacity:1}
   body::after {
     content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; pointer-events: none;
     height: calc(env(safe-area-inset-bottom, 0px) + 92px);
-    background: linear-gradient(to top, var(--fog) 0, var(--fog) calc(env(safe-area-inset-bottom, 0px) + 44px), transparent 100%);
+    background: linear-gradient(to top, #D5DFE9 0, #D5DFE9 calc(env(safe-area-inset-bottom, 0px) + 44px), transparent 100%);
   }
   .oc, .offer, .fdCard, .mSec, .mHero > * { animation: none !important; }
   .oc, .offer { opacity: 1 !important; transform: none !important; }
@@ -2362,3 +2362,13 @@ html body .oc.mz .mzMain.ok { background: #0f8f5f; }
 html body .oc.mz .mzSave { background: #fff; color: #081a2f; border: 1.5px solid rgba(8,26,47,.15); }
 html body .oc.mz .mzSave.on { border-color: #0f8f5f; color: #0f8f5f; }
 html body .oc.mz .ocThumb, html body .oc.mz .ocBody { display: none !important; }
+
+/* Depth (Muse): a slightly deeper page colour so white cards and buttons stand out, a card photo that runs to the card edge, and stronger text colours. */
+html[data-theme="light"] body { background: #D5DFE9; background-image: none; }
+html body { --muted: #455468; --line: #c7d2de; }
+html body .oc, html body .offer { box-shadow: 0 8px 22px -10px rgba(8,26,47,.32), 0 0 0 1px rgba(8,26,47,.07); }
+html body .oc.hasph:not(.mz) { overflow: hidden; }
+html body .oc.hasph:not(.mz) .ocMain { padding: 0 48px 0 0; gap: 0; align-items: stretch; }
+html body .oc.hasph:not(.mz) .ocThumb { width: 124px; height: auto; min-height: 124px; align-self: stretch; border-radius: 0; }
+html body .oc.hasph:not(.mz) .ocBody { padding: 12px 0 12px 14px; }
+html body .mSec .hv8Sc, html body .hv8Card, html body .hv8Row { box-shadow: 0 6px 16px -9px rgba(8,26,47,.3), 0 0 0 1px rgba(8,26,47,.06); }

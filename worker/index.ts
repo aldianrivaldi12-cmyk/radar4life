@@ -11,7 +11,7 @@ import { CITIES } from "../src/cities";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
 import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
-import { KIDS_ROUTES, SEO_ROUTES, type SeoItem, seoCity, seoPath, seoTopic, withSeo } from "./seo";
+import { KIDS_ROUTES, SEO_ROUTES, type SeoItem, dropFromSitemap, seoCity, seoPath, seoTopic, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 import { BUSINESS_SCHEMA, expireBusinessPosts, listModerationQueue, manageBlocklist, reportBusinessPost, requestMagicLink, reviewBusinessPost, submitBusinessPost, verifyMagicLink } from "./business";
 import { getFeedSessions } from "./sessions";
@@ -291,6 +291,17 @@ const handler = {
       }
     }
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/box" || path === "/poster" || path === "/box-kit")) return sharePages(path, u, req, env);
+    if (req.method === "GET" && path === "/sitemap.xml") {
+      const stat = await env.ASSETS.fetch(req);
+      if (stat.status !== 200) return stat;
+      try {
+        const xml = await stat.text();
+        const topicPaths = SEO_ROUTES.filter(r => seoTopic(r) !== null);
+        const counts = await Promise.all(topicPaths.map(async r => [r, (await seoItems(env, r)).length] as const));
+        const out = dropFromSitemap(xml, new Set(counts.filter(([, n]) => n === 0).map(([r]) => r)));
+        return new Response(out, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
+      } catch (e) { Sentry.captureException(e); return new Response(await stat.clone().text().catch(() => ""), { status: stat.status, headers: stat.headers }); }
+    }
     const seo = req.method === "GET" && SEO_ROUTES.includes(path);
     // Kids guide pages and /online are built as <path>/index.html: serve them cleanly without a 307 trailing-slash hop.
     if (req.method === "GET" && (KIDS_ROUTES.includes(path) || path === "/online")) return htmlFresh(await env.ASSETS.fetch(new Request(new URL(path + "/", u), req)));

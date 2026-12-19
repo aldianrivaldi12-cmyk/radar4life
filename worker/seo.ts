@@ -72,3 +72,9 @@ export function withSeo(res: Response, path: string, items: SeoItem[]): Response
   if (noindex) headers.set("x-robots-tag", "noindex, follow"); // an empty topic page is thin content, so keep it out of search until it has offers
   return new Response(out.body, { status: out.status, headers });
 }
+
+// The static sitemap lists every city topic page, but an empty one is served with noindex. Drop those entries so the sitemap
+// only lists pages Google is allowed to index; they come back by themselves as soon as the page has offers.
+export function dropFromSitemap(xml: string, emptyPaths: Set<string>): string {
+  return xml.replace(/<url><loc>https:\/\/radar4life\.com(\/[^<]*)<\/loc>[\s\S]*?<\/url>\s*/g, (m, p: string) => (emptyPaths.has(seoPath(p)) ? "" : m));
+}

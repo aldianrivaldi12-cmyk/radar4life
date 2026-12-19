@@ -8,7 +8,7 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application",
     "run_worker_first": [
-      "/api/*",
+      "/api/*", "/sitemap.xml",
       "/", "/kids*", "/box", "/box-kit", "/poster",
       "/radar*", "/map*", "/online*",
       "/brighton*", "/london*", "/manchester*", "/birmingham*", "/bristol*",

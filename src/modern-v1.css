@@ -2394,3 +2394,10 @@ html body .muVis:not(.photo) .hrCat { background: rgba(255,255,255,.14); color: 
 html body .hrCard.mu .muVis .muLogo { left: auto; right: 12px; top: 10px; bottom: auto; width: 36px; height: 36px; }
 html body .hrCard.mu { box-shadow: 0 4px 10px -6px rgba(8,26,47,.35), 0 0 0 1px rgba(8,26,47,.07); }
 html[data-theme="dark"] .muVis:not(.photo) { background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--fdc) 45%, transparent), transparent 62%), linear-gradient(150deg, #0d2342, #081830); }
+
+/* Feed posts as real cards: white box with depth, photo running edge to edge, like the offer cards. */
+html body .fdCard { background: #fff; border: 0; border-radius: 22px; padding: 16px 16px 12px; margin: 0 0 14px; overflow: hidden; box-shadow: 0 8px 22px -10px rgba(8,26,47,.32), 0 0 0 1px rgba(8,26,47,.07); }
+html body .fdCard::before { display: none; }
+html body .fdCard .fdMedia { margin-inline: -16px; border-radius: 0; }
+html body .fdCard .fdMedia img { border-radius: 0; }
+html[data-theme="dark"] .fdCard { background: #0f2038; box-shadow: 0 0 0 1px rgba(255,255,255,.1); border-bottom: 0; }

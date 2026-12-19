@@ -2362,3 +2362,7 @@ html body .oc.mz .mzMain.ok { background: #0f8f5f; }
 html body .oc.mz .mzSave { background: #fff; color: #081a2f; border: 1.5px solid rgba(8,26,47,.15); }
 html body .oc.mz .mzSave.on { border-color: #0f8f5f; color: #0f8f5f; }
 html body .oc.mz .ocThumb, html body .oc.mz .ocBody { display: none !important; }
+/* Muse hero: the number and the words read as one headline, with the number in the accent colour. */
+html body .mHero h2 .hv8Num { display: inline; font-size: inherit; line-height: inherit; color: #2EE6A8; letter-spacing: -.02em; margin-right: .22em; }
+html body .mHero h2 em { display: inline; font-size: inherit; line-height: inherit; margin-top: 0; }
+html body .mHero h2 { font-size: clamp(30px, 8.4vw, 38px); line-height: 1.1; max-width: 11em; }

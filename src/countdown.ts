@@ -62,11 +62,3 @@ export function countdownFor(post: Src, now: number): Countdown | null {
     label: `${text} left. ${dateText}.`,
   };
 }
-
-/** The Feed shows at most one extra visual per post. Later visuals (radar, calendar, tiles) are added here, in priority order. */
-export type PostVisual = { kind: "countdown"; countdown: Countdown };
-export function visualFor(post: Src, now: number): PostVisual | null {
-  const c = countdownFor(post, now);
-  if (c) return { kind: "countdown", countdown: c };
-  return null;
-}

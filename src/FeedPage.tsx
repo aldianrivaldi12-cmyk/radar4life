@@ -1,7 +1,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowBigDown, ArrowBigUp, BadgeCheck, Bookmark, ExternalLink, Flag, Globe, MapPin, MessageSquare, Navigation, PlusCircle, Share2, ShieldCheck, X } from "lucide-react";
+import { ArrowBigDown, ArrowBigUp, BadgeCheck, Bookmark, ExternalLink, Flag, Globe, MapPin, MessageSquare, Navigation, PlusCircle, Share2, X } from "lucide-react";
 import { CAT6_LIST, CAT6_MAP, isCat6 } from "./categories";
-import { visualFor } from "./countdown";
+import { FeedRadar } from "./FeedRadar";
+import { pickRadarKeys, visualFor } from "./visuals";
 import { deviceId, formatAgo, formatCheckedDate, formatLeft, formatPostedDate, formatUpdatedDate, isOfficialFeedSource, navigate, shareLink, useLocation, useNow, useSaved } from "./lib";
 
 type FeedPost = {
@@ -59,10 +60,14 @@ const monogram = (s: string) => {
 // changes shape when the list re-renders).
 const hashKey = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
 const SHAPES = ["wide", "classic", "tall"] as const;
+// The price is the headline number, so it is sized by how much text it has ("£1" is huge, "Water bill 25-99% off" is not).
+const priceSize = (t: string) => (t.length <= 8 ? "xl" : t.length <= 16 ? "lg" : "md");
 
-function FeedCard({ post, now, saved, onSave, onVote }: {
+function FeedCard({ post, now, user, radarKeys, saved, onSave, onVote }: {
   post: FeedPost;
   now: number;
+  user: { lat: number; lng: number };
+  radarKeys: ReadonlySet<string>;
   saved: boolean;
   onSave: () => void;
   onVote: (postKey: string, v: 1 | -1) => void;
@@ -85,7 +90,9 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
   const longTitle = post.title.length > 46;
   const leftSec = post.officialEndAt != null ? post.officialEndAt - now : null;
   // At most one extra visual per post. The countdown replaces the small "left" chip and the "Ends in" fact, so the same deadline is never shown twice.
-  const visual = visualFor(post, now);
+  const visual = visualFor(post, now, { user, radarKeys });
+  // Now and then a short text-only post is set larger, so the Feed does not look like the same card repeated. Never when there is a photo or a visual.
+  const bigText = !hasImg && !visual && !post.summary && post.title.length <= 40 && hashKey(post.postKey) % 5 === 0;
   const urgent = visual == null && leftSec != null && leftSec > 0 && leftSec <= 48 * 3600;
   // One clock per kind of post, so the labels never disagree: a business post is dated by when it was posted;
   // anything we checked is dated by the day it was checked (a row created today for an offer checked on 6 Dec is not "new").
@@ -170,7 +177,7 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
       {/* Top source row: mini avatar, author, source badge, time, category */}
       <header className="fdMeta">
         <span className={"fdAvatar" + (post.kind === "business" ? " biz" : " cur")} aria-hidden="true">
-          {post.kind === "business" ? monogram(post.author) : <ShieldCheck size={14} />}
+          {monogram(post.author)}
         </span>
         <div className="fdMetaTxt">
           <div className="fdAuthorRow">
@@ -196,13 +203,13 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
       <div className="fdBodyRow">
         <div className="fdBody">
           {/* Big bold title + 2-3 line summary (text ABOVE image) */}
-          <h3 className={"fdTitle" + (longTitle ? " long" : "")}>{post.title}</h3>
+          <h3 className={"fdTitle" + (longTitle ? " long" : bigText ? " big" : "")}>{post.title}</h3>
           {post.summary && <p className="fdSummary">{post.summary}</p>}
 
           {/* Fact row: mint price, ends/posted/checked, distance */}
           <div className="fdFacts">
-            <span className={"fdPrice" + (post.pureFree ? " free" : "")}>
-              {post.pureFree ? "£0 · Pure free" : post.valueLabel}
+            <span className={"fdPrice " + priceSize(post.pureFree ? "£0" : post.valueLabel) + (post.pureFree ? " free" : "")}>
+              {post.pureFree ? <><b>£0</b><i>Pure free</i></> : <b>{post.valueLabel}</b>}
             </span>
             <span className="fdFactItem">{dateFact}</span>
             {post.online
@@ -211,6 +218,7 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
                 ? <span className="fdFactItem"><MapPin size={12} aria-hidden="true" /> {post.distanceMiles.toFixed(1)} mi</span>
                 : post.postcode && post.postcode !== "-" ? <span className="fdFactItem"><MapPin size={12} aria-hidden="true" /> {post.postcode}</span> : null}
           </div>
+          {post.category === "money" && <span className="fdQualify">Check if you qualify</span>}
           {visual?.kind === "countdown" && (
             <div className={"fdCount" + (visual.countdown.soon ? " soon" : "")} role="group" aria-label={visual.countdown.label}>
               <div className="fdCountTop"><b>{visual.countdown.text}</b><span>left</span></div>
@@ -218,6 +226,7 @@ function FeedCard({ post, now, saved, onSave, onVote }: {
               <div className="fdCountDate">{visual.countdown.dateText}</div>
             </div>
           )}
+          {visual?.kind === "radar" && <FeedRadar radar={visual.radar} />}
         </div>
 
       </div>
@@ -401,6 +410,9 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const loadMoreRef = useRef(loadMore);
   loadMoreRef.current = loadMore;
   const allDrawn = !!posts && shownN >= posts.length;
+  const shown = useMemo(() => apartTitles(posts ?? []).slice(0, shownN), [posts, shownN]);
+  const userPos = useMemo(() => ({ lat: loc.lat, lng: loc.lng }), [loc.lat, loc.lng]);
+  const radarKeys = useMemo(() => pickRadarKeys(shown, now, userPos), [shown, now, userPos]);
   useEffect(() => {
     const el = endRef.current;
     if (!el || !allDrawn || !hasMore || typeof IntersectionObserver === "undefined") return;
@@ -506,7 +518,7 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       )}
 
       <div className="fdStream">
-        {apartTitles(posts ?? []).slice(0, shownN).map((p, i) => (
+        {shown.map((p, i) => (
           <Fragment key={p.postKey}>
             {(i === 5 || (i > 5 && (i - 5) % 14 === 0)) && (
               <aside className="fdPromo">
@@ -517,6 +529,8 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             <FeedCard
               post={p}
               now={now}
+              user={userPos}
+              radarKeys={radarKeys}
               saved={p.itemId != null && saved.ids.includes(p.itemId)}
               onSave={() => { if (p.itemId != null) saved.toggle(p.itemId); }}
               onVote={onVote}

@@ -1,5 +1,5 @@
 // node scripts/test-countdown.ts   (also run with TZ=America/Los_Angeles to prove London time does not depend on the machine)
-import { countdownFor, visualFor, endsText, leftText, londonClock } from "../src/countdown.ts";
+import { countdownFor, endsText, leftText, londonClock } from "../src/countdown.ts";
 let fails = 0, n = 0;
 const ok = (c: boolean, m: string) => { n++; if (!c) { fails++; console.log("FAIL", m); } };
 const eq = (a: unknown, b: unknown, m: string) => ok(a === b, `${m}: got ${JSON.stringify(a)} want ${JSON.stringify(b)}`);
@@ -49,10 +49,6 @@ const bef = at("2026-03-28T20:00:00Z");
 eq(endsText(at("2026-03-29T12:00:00Z"), bef), "Ends tomorrow, 1:00 pm", "across spring forward");
 // "left" is real elapsed time, not calendar days
 eq(countdownFor({ source: "curated", officialEndAt: at("2026-03-29T12:00:00Z") }, bef)!.text, "16h", "elapsed across spring forward");
-// 9. One visual per post
-const v = visualFor({ source: "curated", officialEndAt: now + 3 * H }, now);
-ok(v !== null && v.kind === "countdown", "one visual: countdown");
-eq(visualFor({ source: "openactive", officialEndAt: now + 3 * H }, now), null, "session posts: no countdown visual yet");
 ok(/left/.test(c48.label) && /Ends/.test(c48.label), "screen-reader label");
 console.log(fails ? `${fails} of ${n} FAILED` : `${n} countdown tests passed`);
 process.exit(fails ? 1 : 0);

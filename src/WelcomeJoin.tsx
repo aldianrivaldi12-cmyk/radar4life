@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Mail, X } from "lucide-react";
 import "./welcome.css";
 
-// A slim card that slides up after a while, once per page load. It never covers the page on arrival (Google dislikes that on phones).
+// A slim card for the Feed only. It slides up once someone has been browsing for a few seconds and has scrolled past a few cards,
+// so it never covers the page on arrival (Google dislikes that on phones) and only meets people who are already reading.
 let dismissed = false;
-const SKIP = ["/privacy", "/terms", "/newsletter", "/admin", "/me", "/post", "/moderation", "/game", "/contact", "/submit", "/office"];
+const CARDS_PASSED = 4, MIN_SECONDS = 6;
 const flag = (k: string) => { try { return localStorage.getItem(k) === "1"; } catch { return true; } };
 
 export function WelcomeJoin({ path }: { path: string }) {
@@ -12,9 +13,18 @@ export function WelcomeJoin({ path }: { path: string }) {
   const [email, setEmail] = useState(""), [agree, setAgree] = useState(false), [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false), [done, setDone] = useState(false), [err, setErr] = useState("");
   useEffect(() => {
-    if (dismissed || SKIP.includes(path)) { setShow(false); return; }
-    const t = setTimeout(() => { if (!dismissed && flag("r4l_onboarded") && !flag("r4l_joined")) setShow(true); }, 25000);
-    return () => clearTimeout(t);
+    if (path !== "/feed" || dismissed) { setShow(false); return; }
+    const t0 = Date.now(); let tick = 0;
+    const check = () => {
+      tick = 0;
+      if (dismissed || !flag("r4l_onboarded") || flag("r4l_joined")) return;
+      if (Date.now() - t0 < MIN_SECONDS * 1000) { tick = window.setTimeout(check, 1000); return; }
+      const passed = [...document.querySelectorAll(".fdCard")].filter(c => c.getBoundingClientRect().bottom < 0).length;
+      if (passed >= CARDS_PASSED) setShow(true);
+    };
+    const onScroll = () => { if (!tick) tick = window.setTimeout(check, 400); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); window.clearTimeout(tick); };
   }, [path]);
   if (!show) return null;
   const close = () => { dismissed = true; setShow(false); };

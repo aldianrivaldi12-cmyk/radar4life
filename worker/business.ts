@@ -1,5 +1,5 @@
 // Business Feed Panel v1: structured text-only posts, passwordless magic-link email, strict eligibility gate,
-// manual moderation queue (Aldian + Claude, 1 working day SLA, no auto-publish), 3-reports/24h auto-hide, blocklist, cron expiry.
+// manual moderation queue (team review, 1 working day SLA, no auto-publish), 3-reports/24h auto-hide, blocklist, cron expiry.
 import { isCat6 } from "../src/categories";
 import { fetchOgImage } from "./feed";
 import { geocode, now, type Env } from "./index";
@@ -292,7 +292,7 @@ export async function submitBusinessPost(req: Request, env: Env): Promise<Respon
     status: "pending",
     effectiveType,
     valueLabel,
-    sla: "Reviewed by Aldian + Claude within 1 working day. No auto-publish.",
+    sla: "Reviewed by our team within 1 working day. No auto-publish.",
   }, 201);
 }
 

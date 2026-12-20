@@ -1,6 +1,7 @@
 import type { Env } from "./index";
 import type { Candidate } from "./collector";
 import { saveSport } from "./sport";
+import { OA_LEGEND, legendFeedUrl } from "../src/oaPublishers";
 
 /*
   OpenActive: free community sessions published as open data (CC BY 4.0).
@@ -21,7 +22,12 @@ export const OA_FEEDS = [
   { id: "pl-series", url: "https://opendata.leisurecloud.live/api/feeds/PlacesLeisure-live-session-series", maxPrice: 5 },
   // Better (GLL), CC BY 4.0, attribution "Better"; robots.txt allows everything. Checked 5 Dec 2026.
   { id: "bt-series", url: "https://better-admin.org.uk/api/openactive/better/session-series", maxPrice: 5 },
+  // Legend-platform operators and councils across the UK (CC BY 4.0, list and credits in src/oaPublishers.ts). Only free and up to £5 are kept.
+  ...OA_LEGEND.map(p => ({ id: `lg-${p.sub}`, url: legendFeedUrl(p.sub), maxPrice: 5 })),
 ] as { id: string; url: string; maxPrice?: number }[];
+
+// One cron run cannot follow every feed (about 8 D1 queries per page, about 1000 per invocation), so the feeds are taken in rotating groups.
+const OA_PER_RUN = 6;
 
 const OA_PAGES = 5;       // pages followed per run (resumes from the saved cursor next run); kept low: every page costs about 8 D1 queries and one invocation may make about 1000
 const OA_WRITE_BUDGET = 500; // max rows upserted per cron run across all feeds: keeps a big first sync inside D1's free write limit (100k rows/day)
@@ -237,8 +243,11 @@ export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candida
   const budget = { left: OA_WRITE_BUDGET };
   // Every feed gets an equal slice of the write budget, so one big first sync (e.g. Places Leisure) cannot starve the others.
   // A slice a feed does not use (it is caught up) is left for the feeds after it.
-  const slice = Math.floor(OA_WRITE_BUDGET / OA_FEEDS.length);
-  for (const f of OA_FEEDS) {
+  const groups = Math.ceil(OA_FEEDS.length / OA_PER_RUN);
+  const g = Math.floor(nowSec / 1800) % groups;
+  const todo = OA_FEEDS.filter((_, i) => i % groups === g);
+  const slice = Math.floor(OA_WRITE_BUDGET / todo.length);
+  for (const f of todo) {
     const mine = { left: Math.min(budget.left, slice) };
     const before = mine.left;
     try { await syncFeed(env, f, nowSec, mine); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }

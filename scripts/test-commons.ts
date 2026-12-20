@@ -5,7 +5,7 @@ import { licenceRank, licenceUrl, pickCommons, type CommonsPage } from "../worke
 let n = 0;
 const t = (name: string, f: () => void) => { f(); n++; console.log("ok  " + name); };
 const pg = (title: string, over: Record<string, unknown> = {}, lic = "CC BY-SA 4.0", artist = "<a href=\"//x\">Jane Doe</a>"): CommonsPage => ({
-  title, imageinfo: [{ thumburl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/" + encodeURIComponent(title.replace("File:", "")) + "/640px-x.jpg",
+  title, imageinfo: [{
     descriptionurl: "https://commons.wikimedia.org/wiki/" + encodeURIComponent(title).replace(/%3A/, ":"), width: 3000, height: 2000, mime: "image/jpeg",
     extmetadata: { LicenseShortName: { value: lic }, Artist: { value: artist } }, ...over }] });
 
@@ -14,6 +14,12 @@ t("licence links", () => { assert.equal(licenceUrl("CC BY-SA 4.0"), "https://cre
 t("photo whose title holds the name is picked with credit and licence", () => {
   const p = pickCommons("Royal Pavilion", [pg("File:Royal Pavilion, Brighton 2019.jpg")]);
   assert.equal(p?.credit, "Jane Doe"); assert.equal(p?.licence, "CC BY-SA 4.0"); assert.match(p!.page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+});
+t("a place that is a museum needs a photo that names a museum", () => {
+  assert.equal(pickCommons("Midhurst Museum", [pg("File:Midhurst library in snow.jpg")]), null);
+  assert.equal(pickCommons("Gosport Museum", [pg("File:Gosport High Street.jpg")]), null);
+  assert.equal(pickCommons("Hassocks Library", [pg("File:Keymer Road, Hassocks.jpg")]), null);
+  assert.equal(pickCommons("Shipwreck Museum", [pg("File:Shipwreck Museum - geograph.org.uk - 6015971.jpg")])?.licence, "CC BY-SA 4.0");
 });
 t("a title missing one name word is skipped", () => assert.equal(pickCommons("Royal Pavilion", [pg("File:Royal Crescent Brighton.jpg")]), null));
 t("generic-only place names never match", () => assert.equal(pickCommons("Public Library", [pg("File:Public Library Hove.jpg")]), null));
@@ -24,8 +30,9 @@ t("png, portrait and small files are skipped", () => {
   assert.equal(pickCommons("Royal Pavilion", [pg("File:Royal Pavilion.jpg", { width: 500, height: 400 })]), null);
 });
 t("plans, maps, logos and aerial shots are skipped", () => { for (const w of ["map", "logo", "plan", "aerial", "poster"]) assert.equal(pickCommons("Royal Pavilion", [pg(`File:Royal Pavilion ${w}.jpg`)]), null); });
-t("odd hosts are skipped", () => {
-  assert.equal(pickCommons("Royal Pavilion", [pg("File:Royal Pavilion.jpg", { thumburl: "https://evil.example/x.jpg" })]), null);
+t("image link is built on our allowed Commons host", () => assert.equal(pickCommons("Royal Pavilion", [pg("File:Royal Pavilion, Brighton.jpg")])?.img, "https://commons.wikimedia.org/wiki/Special:FilePath/Royal_Pavilion%2C_Brighton.jpg?width=640"));
+t("odd hosts and odd file names are skipped", () => {
+  assert.equal(pickCommons("Royal Pavilion", [pg("File:Royal Pavilion/../x.jpg")]), null);
   assert.equal(pickCommons("Royal Pavilion", [pg("File:Royal Pavilion.jpg", { descriptionurl: "https://evil.example/wiki/File:x.jpg" })]), null);
 });
 t("public domain beats CC BY-SA when both match", () => {

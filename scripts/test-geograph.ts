@@ -26,4 +26,10 @@ t("odd links and thumbs are skipped", () => {
   assert.equal(pickPhoto("Royal Pavilion", [ph("Royal Pavilion", 9, { thumb: "https://evil.example/x_120x120.jpg" })]), null);
 });
 t("empty author is skipped", () => assert.equal(pickPhoto("Royal Pavilion", [ph("Royal Pavilion", 10, { author: " " })]), null));
+t("a library needs a photo that names a library", () => {
+  assert.equal(pickPhoto("Whitehawk Library", [ph("TQ3304 : Whitehawk Primary school", 11)]), null);
+  assert.equal(pickPhoto("Shoreham Library", [ph("TQ2105 : St Mary de Haura, New Shoreham, Sussex", 12)]), null);
+  assert.equal(pickPhoto("Coldean Library", [ph("TQ3308 : Coldean Library, Beatty Avenue, Coldean", 13)])?.page, "https://www.geograph.org.uk/photo/13");
+});
+t("a place name with no kind word keeps the old rule", () => assert.equal(pickPhoto("Waitrose Western Road", [ph("TQ2904 : Waitrose, Western Road", 14)])?.page, "https://www.geograph.org.uk/photo/14"));
 console.log(n + " passed");

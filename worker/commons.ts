@@ -2,14 +2,14 @@
 // Runs a few places per cron tick. A photo is used only when its file title holds every distinctive word of the place name,
 // it is a landscape JPEG with a free licence, and it was taken within a few hundred metres. Otherwise the place keeps its illustration.
 import { now, type Env } from "./index";
-import { nameWords, words } from "./geograph";
+import { kindWord, nameWords, words } from "./geograph";
 
 const UA = "Radar4Life/1.0 (+https://radar4life.com; radar4life.team@gmail.com)";
 const RADIUS_M = 400;
 
 export type CommonsPage = {
   title?: string;
-  imageinfo?: { thumburl?: string; descriptionurl?: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value?: string }> }[];
+  imageinfo?: { descriptionurl?: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value?: string }> }[];
 };
 export type CommonsPick = { img: string; page: string; credit: string; licence: string };
 
@@ -37,22 +37,25 @@ const clean = (s: string, n: number) => s.replace(/<[^>]*>/g, " ").replace(/&amp
 export function pickCommons(placeName: string, pages: CommonsPage[]): CommonsPick | null {
   const need = nameWords(placeName).slice(0, 3);
   if (!need.length) return null;
+  const kind = kindWord(placeName);
   let best: CommonsPick | null = null, bestRank = 9;
   for (const pg of pages) {
     const ii = pg?.imageinfo?.[0];
     if (!ii || typeof pg.title !== "string") continue;
     if (ii.mime !== "image/jpeg" || !(ii.width >= 800) || !(ii.width >= ii.height * 0.9)) continue;
-    if (typeof ii.thumburl !== "string" || !/^https:\/\/upload\.wikimedia\.org\/[\w%/.,()'~!*:@-]+$/.test(ii.thumburl)) continue;
     if (typeof ii.descriptionurl !== "string" || !/^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s"<>]+$/.test(ii.descriptionurl)) continue;
-    const title = pg.title.replace(/^File:/i, "").replace(/\.(jpe?g)$/i, "");
+    const file = pg.title.replace(/^File:/i, "");
+    if (!/^[^\/\\?#%<>"]{3,200}\.jpe?g$/i.test(file)) continue;
+    const title = file.replace(/\.(jpe?g)$/i, "");
     if (BAD_TITLE.test(title.toLowerCase())) continue;
     const have = new Set(words(title));
     if (!need.every(w => have.has(w))) continue;
+    if (kind && !have.has(kind)) continue;
     const licence = clean(ii.extmetadata?.LicenseShortName?.value ?? "", 30);
     const rank = licenceRank(licence);
     if (rank >= 9 || rank >= bestRank) continue;
     const credit = clean(ii.extmetadata?.Artist?.value ?? "", 80) || "Wikimedia Commons user";
-    best = { img: ii.thumburl, page: ii.descriptionurl, credit, licence };
+    best = { img: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/ /g, "_"))}?width=640`, page: ii.descriptionurl, credit, licence };
     bestRank = rank;
   }
   return best;
@@ -77,7 +80,7 @@ export async function commonsPhotos(env: Env, limit = 6): Promise<number> {
     if (looked > 0) await new Promise(res => setTimeout(res, 1200));
     looked++;
     try {
-      const api = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=geosearch&ggsnamespace=6&ggslimit=30&ggsradius=${RADIUS_M}&ggscoord=${r.lat}%7C${r.lng}&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=640`;
+      const api = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=geosearch&ggsnamespace=6&ggslimit=30&ggsradius=${RADIUS_M}&ggscoord=${r.lat}%7C${r.lng}&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata`;
       const res = await fetch(api, { headers: { "user-agent": UA } });
       if (!res.ok) { if (res.status === 429 || res.status >= 500) break; continue; } // busy: try again on a later run
       const d = (await res.json()) as { query?: { pages?: Record<string, CommonsPage> } };

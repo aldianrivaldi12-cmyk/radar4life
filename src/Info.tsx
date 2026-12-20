@@ -139,32 +139,55 @@ export function NewsletterPage() {
     catch (er) { setErr(er instanceof Error ? er.message : "Something went wrong"); setState("idle"); }
   };
   const leave = async () => {
-    if (!email) { setErr("Type your email above, then press this button"); return; }
+    if (!email) { setErr("Type your email in the box above, then press Remove my email"); document.getElementById("nlEmail")?.focus(); return; }
     try { await post("/api/newsletter/leave", { email }); setState("left"); } catch { setErr("Something went wrong"); }
   };
-  if (state === "done") return <div className="doc"><h2>You are on the list</h2><p>Thank you. We have not started sending yet. We will email you once, when the weekly email starts, and only about free and cheap things. Every email will have an unsubscribe link.</p></div>;
-  if (state === "left") return <div className="doc"><h2>Removed</h2><p>Your email address has been deleted from the list.</p></div>;
+  if (state === "done") return (
+    <div className="nlDone"><span className="nlTick" aria-hidden="true"><CheckCircle2 size={34} /></span><h2>Almost there</h2>
+      <p>We sent a message to <b>{email}</b>. Open it and tap the confirm link, then you are on the Friday list. If you cannot see it, look in your spam or promotions folder.</p>
+      <p className="nlFine">We only email about free and cheap things. We never sell your address.</p></div>);
+  if (state === "left") return <div className="nlDone"><h2>Removed</h2><p>Your email address has been deleted from the list.</p></div>;
+  const shot = (i: (typeof picks.list)[number]) => (stockFor(kindOf(i), i.category, i.id, i.title) ?? "");
   return (
-    <div>
-      <PageHome tone="email" icon={Mail} eyebrow="Radar4Life · Weekly email" title="Free things near you," accent="every week."
-        sub="The first one has not gone out yet."
+    <div className="nl">
+      <PageHome tone="email" icon={Mail} eyebrow="Radar4Life · Friday list" title="Free and cheap things," accent="in your inbox."
+        sub="One short email every Friday. Checked and dated."
         stats={[["1", "email a week"], ["£0", "always free"]]}>
         <button type="button" className="main" onClick={() => document.getElementById("nlEmail")?.focus()}>Join the list</button>
       </PageHome>
-      {picks.list.length > 0 && <>
-        <h3 className="phHead">The kind of thing you would get</h3>
-        <Tiles wide tiles={picks.list.map(i => ({ to: "/radar", name: i.title, line: i.placeName, photo: (stockFor(kindOf(i), i.category, i.id, i.title) ?? "").replace("/photos/", "").replace(".jpg", "") }))} />
-        <p className="phNote">Pictures are illustrations, not these places.</p>
-      </>}
-      <form className="panel form" onSubmit={join}>
-        <label><span>Your email</span><input id="nlEmail" type="email" required maxLength={254} placeholder="you@example.com" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-        <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /> <span>Yes, email me the weekly Radar4Life list. I can unsubscribe at any time.</span></label>
+
+      <section className="nlIssue" aria-label="What the email looks like">
+        <div className="nlIssueTop"><span className="nlKick">Friday list</span><span>Example layout</span></div>
+        <h3 className="nlIssueH">This week near you</h3>
+        {picks.list.length > 0 ? (
+          <ul className="nlRows">{picks.list.map((i, n) => (
+            <li key={i.id} className="nlRow">
+              <span className="nlPhoto" style={{ backgroundImage: bg(shot(i).replace("/photos/", "").replace(".jpg", ""), 320) }} aria-hidden="true" />
+              <span className="nlTxt"><em>{["Free", "Cheap", "Family"][n % 3]}</em><b>{i.title}</b><small>{i.placeName}</small></span>
+            </li>))}</ul>
+        ) : <p className="nlFine">Loading a sample…</p>}
+        <p className="nlFine">Pictures are illustrations, not these places. Real items, with the date we checked them, come every Friday.</p>
+      </section>
+
+      <section className="nlWhy" aria-label="Why join">
+        <div><span><Gift size={20} aria-hidden="true" /></span><b>Free first</b><small>The best free and cheap things near you, in one list.</small></div>
+        <div><span><BadgeCheck size={20} aria-hidden="true" /></span><b>Checked and dated</b><small>Every item shows when we last checked it.</small></div>
+        <div><span><ShieldCheck size={20} aria-hidden="true" /></span><b>Your choice</b><small>Confirm by email. Leave with one tap, any time.</small></div>
+      </section>
+
+      <form className="nlJoin" onSubmit={join}>
+        <span className="nlKick">Join the Friday list</span>
+        <h3>Never miss a free thing.</h3>
+        <div className="nlField">
+          <input id="nlEmail" type="email" required maxLength={254} placeholder="you@example.com" aria-label="Your email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+          <button className="nlGo" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Join"}</button>
+        </div>
+        <label className="nlCheck"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /> <span>Yes, email me the Friday Radar4Life list. I can unsubscribe at any time.</span></label>
         <input aria-hidden="true" tabIndex={-1} autoComplete="off" name="website" value={trap} onChange={e => setTrap(e.target.value)} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
-        <button className="save wide" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Join the list"}</button>
         {err && <div className="err" role="alert">{err}</div>}
+        <ul className="nlChips"><li>Free</li><li>No spam</li><li>Confirm by email</li></ul>
       </form>
-      <p className="sub" style={{ marginTop: 12 }}>We use your email only for this weekly list. We never sell it. See the <a href="/privacy">Privacy Policy</a>.</p>
-      <button className="ghost" onClick={leave}>Delete my email from the list</button>
+      <p className="nlFine nlLegal">We use your email only for this list and never sell it. See the <a href="/privacy">Privacy Policy</a>. Sent with beehiiv. <button type="button" className="nlLeave" onClick={leave}>Remove my email</button></p>
     </div>
   );
 }

@@ -1,0 +1,21 @@
+/* Photos sit inside the card with a small gap and rounded corners (not edge to edge), like the Muse mockup. Loaded last so it wins. */
+/* Radar and Feed cards */
+html body .oc.hasph:not(.mz) .ocMain{padding:8px 48px 8px 8px;gap:0;align-items:stretch}
+html body .oc.hasph:not(.mz) .ocThumb{width:118px;height:auto;min-height:118px;align-self:stretch;border-radius:16px}
+html body .oc.hasph:not(.mz) .ocBody{padding:6px 0 6px 12px}
+/* Home rail cards */
+html body .hrCard.mu{padding:8px}
+html body .hrCard.mu .muVis{border-radius:16px;height:112px}
+html body .hrCard.mu .muBody{padding:12px 8px 8px}
+/* Picture tiles: white card, photo inset on top, words below */
+html body .tiles .tile{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:0;padding:8px;border-radius:24px;background:#fff;color:#0b1626;box-shadow:0 10px 26px -14px rgba(8,26,47,.32),0 0 0 1px rgba(8,26,47,.07);isolation:auto}
+html body .tiles .tile::before{display:none}
+html body .tiles .tile .tileImg{position:relative;inset:auto;z-index:0;display:block;width:100%;height:118px;border-radius:17px;background-size:cover;background-position:center;animation:none;transform:none}
+html body .tiles.lead .tile:first-child .tileImg,html body .tiles.lead .tile:nth-child(even):last-child .tileImg{height:170px}
+html body .tiles .tile::after{top:16px;right:16px}
+html body .tiles .tile>span{width:auto;padding:10px 6px 6px;border-radius:0;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;color:#0b1626;text-align:left}
+html body .tiles .tile b{color:#0b1626;font-size:15px}
+html body .tiles .tile small{color:var(--muted)}
+html[data-theme="dark"] body .tiles .tile,html[data-theme="dark"] .tiles .tile{background:#12233b;color:#f1f5f9;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+html[data-theme="dark"] .tiles .tile>span,html[data-theme="dark"] .tiles .tile b{color:#f1f5f9}
+html[data-theme="dark"] .tiles .tile small{color:rgba(255,255,255,.7)}

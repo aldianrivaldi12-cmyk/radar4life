@@ -2401,3 +2401,16 @@ html body .fdCard::before { display: none; }
 html body .fdCard .fdMedia { margin-inline: -16px; border-radius: 0; }
 html body .fdCard .fdMedia img { border-radius: 0; }
 html[data-theme="dark"] .fdCard { background: #0f2038; box-shadow: 0 0 0 1px rgba(255,255,255,.1); border-bottom: 0; }
+
+/* Online and coupon tickets: a coloured band with the shop logo (or its initials) so the card never looks empty. */
+html body .oc.mz { overflow: hidden; }
+html body .oc.mz .ocMain { padding: 0 0 8px; }
+html body .oc.mz .mzBand { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 84px; padding: 0 16px; background: radial-gradient(120% 160% at 100% 0%, hsl(var(--h) 70% 42% / .75), transparent 60%), linear-gradient(150deg, hsl(var(--h) 55% 20%), hsl(calc(var(--h) + 25) 60% 12%)); }
+html body .oc.mz .mzTile { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.28); overflow: hidden; flex: none; }
+html body .oc.mz .mzTile b { font: 800 22px/1 var(--serif); letter-spacing: -.03em; color: hsl(var(--h) 60% 26%); }
+html body .oc.mz .mzBand .mzLogo { width: 100%; height: 100%; padding: 6px; border-radius: 0; box-shadow: none; object-fit: contain; }
+html body .oc.mz .mzBand .mzVal { color: #fff; font: 800 26px/1 var(--serif); letter-spacing: -.02em; text-shadow: 0 1px 10px rgba(0,0,0,.3); }
+html body .oc.mz .mzHead, html body .oc.mz .mzTitle, html body .oc.mz .mzChips, html body .oc.mz .mzMeta { margin-left: 16px; margin-right: 16px; }
+html body .oc.mz .mzHead { display: block; margin-top: 14px; }
+html body .oc.mz .mzTitle { margin-top: 6px; }
+html[data-theme="dark"] .oc.mz .mzVal { color: #fff; }

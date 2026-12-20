@@ -124,7 +124,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
   const metaEl = <span>{isStanding(item) ? "Always free to visit" : item.source === "business" ? (<>{end != null ? <LiveLeft end={end} now={now} /> : null}{item.postedAt ? ` · ${formatPostedDate(item.postedAt)}` : ""}{item.humanVerified && item.checkedAt > 0 ? ` · ${formatCheckedDate(item.checkedAt)}` : ""}</>) : end == null ? (isOfficialFeedSource(item.source) ? formatUpdatedDate(item.checkedAt) : formatCheckedDate(item.checkedAt)) : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={end} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>;
   // Shop and coupon offers without a photo get a clean ticket face instead of an empty picture box.
   const mz = item.online && !photo && !isEvent;
-  const mzVal = code ? null : item.valueLabel;
+  const mzVal = code ? (/(?:£\d+(?:\.\d+)?|\d{1,3}\s?%)(?:\s?off)?/i.exec(item.title)?.[0] ?? null) : item.valueLabel;
     return (
     <article ref={box} className={"oc f-" + item.type + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (mz ? " mz" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} {...swipe} style={{ ...(dx ? { transform: `translateX(${dx}px) rotate(${dx / 60}deg)`, transition: "none" } : {}), "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
       {dx > 0 && <span className={"swipeHint" + (dx > 84 ? " go" : "")} aria-hidden="true"><Bookmark size={14} fill={dx > 84 ? "currentColor" : "none"} />{saved ? (dx > 84 ? "Release to remove" : "Remove") : dx > 84 ? "Release to save" : "Save"}</span>}
@@ -136,10 +136,11 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
         setOpen(o => !o);
       }} aria-expanded={open}>
         {mz && <>
-          <span className="mzHead">
-            <span className="mzBrand">{logo && <img className="mzLogo" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} />}<i>{item.placeName}</i></span>
+          <span className="mzBand" style={{ ["--h" as string]: hueOf(item.placeName) }} aria-hidden="true">
+            <span className="mzTile">{logo ? <img className="mzLogo" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} /> : <b>{monogram(item.placeName)}</b>}</span>
             {mzVal && <span className="mzVal">{mzVal}</span>}
           </span>
+          <span className="mzHead"><span className="mzBrand"><i>{item.placeName}</i></span></span>
           <b className="mzTitle">{item.title}</b>
           <span className="mzChips">
             {code && <i className="mzChip code">Code {code}</i>}

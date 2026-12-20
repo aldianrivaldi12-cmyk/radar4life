@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Mail, ShieldCheck, Store } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ShieldCheck, Store } from "lucide-react";
 import { CAT6_LIST, type Cat6 } from "./categories";
 
 type PriceType = "free" | "fixed" | "discount" | "from";
@@ -17,6 +17,14 @@ const REJECT_REASONS = [
 const SPEND_RE = /\b(spend|minimum|min\.?\s*£|£\s*\d+|purchase|buy\s|when you buy|adult main|full[- ]price|with an? order|with any order|per adult|booking fee|delivery fee)\b/i;
 const BANNED_RE = /\b(gambl(e|ing)|casino|betting|bookmaker|slots|payday loan|credit card|bnpl|klarna|crypto|bitcoin|nft|forex|mlm|pyramid scheme|escort|adult entertainment|onlyfans)\b/i;
 const ALCOHOL_RE = /\b(beer|lager|ale|ipa|cider|wine|prosecco|champagne|cocktail|gin|vodka|whisky|whiskey|rum|tequila|shots?|pint|bottomless brunch|booze|spirits?)\b/i;
+
+
+const PRESETS: { label: string; cat: Cat6; type: PriceType; title: string; cond: string; fam?: boolean }[] = [
+  { label: "Free sample", cat: "food", type: "free", title: "Free sample for new customers", cond: "One per person while stocks last. No purchase needed." },
+  { label: "Kids free", cat: "food", type: "free", title: "Kids eat free with an adult", cond: "One child per adult, see our website for days and times.", fam: true },
+  { label: "Free entry", cat: "tickets", type: "free", title: "Free entry this month", cond: "Free entry, no booking fee. Check our website for times." },
+  { label: "Discount", cat: "shops", type: "discount", title: "Special offer this month", cond: "While stocks last. See our website for details." },
+];
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const addDaysIso = (days: number) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
@@ -38,28 +46,9 @@ export function BusinessPostPage() {
   const [postcode, setPostcode] = useState("");
   const [url, setUrl] = useState("");
 
-  const [magicMsg, setMagicMsg] = useState("");
-  const [magicBusy, setMagicBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<{ id: number; effectiveType: string; valueLabel: string; sla: string } | null>(null);
-
-  // Auto-verify magic link token if user opened /post?token=...
-  useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get("token");
-    if (!token) return;
-    fetch("/api/business/verify", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token }),
-    }).then(r => r.json()).then((d: { ok?: boolean; email?: string; businessName?: string; error?: string }) => {
-      if (d.ok) {
-        if (d.email) setEmail(d.email);
-        if (d.businessName) setBusinessName(d.businessName);
-        setMagicMsg("Email verified via magic link.");
-      } else if (d.error) setMagicMsg(d.error);
-    }).catch(() => {});
-  }, []);
 
   const daySpan = useMemo(() => {
     const a = Date.parse(startDate + "T00:00:00Z"), b = Date.parse(endDate + "T00:00:00Z");
@@ -78,21 +67,6 @@ export function BusinessPostPage() {
     if (priceType === "free") return { ok: true, note: "Eligible as Pure free · £0 (no spend required). Labelled Posted by the business." };
     return { ok: true, note: "Eligible as a Deal. Labelled Posted by the business with Ends + Posted dates." };
   }, [title, conditions, businessName, priceType, spendRequired]);
-
-  const sendMagic = async () => {
-    setMagicBusy(true); setMagicMsg(""); setErr("");
-    try {
-      const r = await fetch("/api/business/magic", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, businessName }),
-      });
-      const d = (await r.json()) as { ok?: boolean; message?: string; error?: string };
-      if (!r.ok) throw new Error(d.error || "Could not verify email");
-      setMagicMsg(d.message || "Magic link request recorded.");
-    } catch (e) { setMagicMsg(e instanceof Error ? e.message : "Could not send magic link"); }
-    finally { setMagicBusy(false); }
-  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,7 +95,7 @@ export function BusinessPostPage() {
       <section className="mExpHero" aria-labelledby="bpTitle">
         <span className="mLive"><Store size={13} aria-hidden="true" /> Free business feed · £0 to post</span>
         <h2 id="bpTitle">Post a free or cheap offer</h2>
-        <p className="mExpSub">Text only in v1 (no photos). Every post is manually reviewed by Aldian + Claude within 1 working day. No auto-publish.</p>
+        <p className="mExpSub">Takes about a minute. Our team checks every post within 1 working day before it goes live.</p>
       </section>
 
       {done ? (
@@ -135,17 +109,24 @@ export function BusinessPostPage() {
       ) : (
         <form className="bpForm" onSubmit={submit}>
           <div className="bpField">
+            <label>Quick start (optional)</label>
+            <div className="bpSeg" role="group" aria-label="Quick start">
+              {PRESETS.map(q => (
+                <button key={q.label} type="button" onClick={() => { setCategory(q.cat); setPriceType(q.type); if (q.type === "free") setPricePounds("0"); setTitle(q.title); setConditions(q.cond); setFamilyTag(!!q.fam); }}>{q.label}</button>
+              ))}
+            </div>
+            <small className="bpHint">Tap one to fill the form, then change anything you like.</small>
+          </div>
+
+          <div className="bpField">
             <label htmlFor="bpBiz">Business name</label>
             <input id="bpBiz" required minLength={2} maxLength={80} placeholder="North Laine Bakery" value={businessName} onChange={e => setBusinessName(e.target.value)} />
           </div>
 
           <div className="bpField">
-            <label htmlFor="bpEmail">Business email (passwordless magic link)</label>
-            <div className="bpInline">
+            <label htmlFor="bpEmail">Business email (we only use it to contact you about this post)</label>
               <input id="bpEmail" type="email" required placeholder="hello@yourbusiness.co.uk" value={email} onChange={e => setEmail(e.target.value)} />
-              <button type="button" className="bpMagicBtn" disabled={magicBusy || !email || !businessName} onClick={sendMagic}><Mail size={14} aria-hidden="true" /> Verify</button>
-            </div>
-            {magicMsg && <small className="bpHint">{magicMsg}</small>}
+
           </div>
 
           <div className="bpField">
@@ -251,7 +232,7 @@ export function BusinessPostPage() {
 
           <ol className="bpSteps">
             <li><b>Automatic checks</b> — £0 strict Free gate, 30-day cap, link &amp; blocklist rules.</li>
-            <li><b>Manual moderation</b> — Aldian + Claude review within 1 working day (no auto-publish).</li>
+            <li><b>Manual check</b> — our team reviews every post within 1 working day (no auto-publish).</li>
             <li><b>Live card</b> — always labelled <i>Posted by the business</i> with Ends + Posted date.</li>
             <li><b>Public safety</b> — 3 separate reports in 24h automatically hide a post.</li>
           </ol>
@@ -373,7 +354,7 @@ export function ModerationQueuePage() {
       <section className="mExpHero">
         <span className="mLive"><ShieldCheck size={13} aria-hidden="true" /> Manual moderation · SLA 1 working day</span>
         <h2>Business feed queue</h2>
-        <p className="mExpSub">Aldian + Claude review queue. No auto-publish. Only human-verified posts show a Checked date.</p>
+        <p className="mExpSub">Review queue. No auto-publish. Only human-verified posts show a Checked date.</p>
       </section>
 
       <form className="modBar" onSubmit={e => { e.preventDefault(); void load(status); }}>
@@ -390,7 +371,7 @@ export function ModerationQueuePage() {
 
       {!authed ? (
         <section className="modCard">
-          <p className="mNote">Moderators only (Aldian + Claude). Enter your admin token to open the review queue and blocklist.</p>
+          <p className="mNote">Moderators only. Enter your admin token to open the review queue and blocklist.</p>
         </section>
       ) : (
         <>

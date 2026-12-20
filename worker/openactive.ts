@@ -277,6 +277,12 @@ export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candida
       });
     }
   }
+  // The same session can come twice: from two feeds (an operator and an aggregator), or twice inside one feed. The pipeline only matches ids per source,
+  // so here the SAME title, venue and start time (ignoring case, spaces and punctuation) is kept once. The first feed in OA_FEEDS wins.
+  const sq = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const seen = new Set<string>();
+  const uniq = out.filter(c => { const k = `${sq(c.title)}|${sq(c.placeName)}|${c.startAt}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  out.length = 0; out.push(...uniq);
   if (errors.length && out.length === 0) throw new Error(errors.join("; "));
   try { await saveSport(env, out, nowSec); } catch { /* the map layer is extra: never stop the collector for it */ }
   // UK-wide: spread over the whole country instead of favouring one city.

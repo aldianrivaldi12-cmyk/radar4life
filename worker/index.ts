@@ -567,7 +567,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           method: "POST",
           headers: { authorization: `Bearer ${env.BEEHIIV_API_KEY}`, "content-type": "application/json" },
           body: JSON.stringify({ email, reactivate_existing: false, send_welcome_email: true, utm_source: "radar4life.com", utm_medium: "site-form" }),
-        }).then(r => { if (!r.ok) console.warn("beehiiv", r.status); }).catch(() => {}));
+        }).then(async r => { console.log("beehiiv", r.status, r.ok ? "" : (await r.text()).slice(0, 300)); }).catch(e => console.warn("beehiiv failed", String(e))));
         return json({ ok: true });
       }
       if (p === "/api/newsletter/leave" && req.method === "POST") {

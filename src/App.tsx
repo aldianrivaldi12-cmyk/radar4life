@@ -12,6 +12,7 @@ import { BackBar } from "./BackBar";
 import { LogoMark } from "./LogoMark";
 import { FuelPage } from "./Fuel";
 import { Onboarding } from "./Onboarding";
+import { WelcomeJoin } from "./WelcomeJoin";
 import { ExplorePage } from "./Explore";
 import { MoneyPage } from "./Money";
 import { IdeasPage } from "./Ideas";
@@ -177,6 +178,7 @@ export default function App() {
       </main>
       <NextDoors path={path} />
       {path !== "/" && <Onboarding />}
+      <WelcomeJoin path={path} />
       <footer className="foot">
         <nav aria-label="Save money"><b>Save money</b>
           <button onClick={() => go("/savings")}>Money help</button>

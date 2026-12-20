@@ -1,0 +1,20 @@
+.wj{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 74px);width:min(420px,calc(100% - 24px));box-sizing:border-box;padding:16px 16px 16px;border-radius:24px;background:rgba(255,255,255,.96);color:var(--ink);border:1px solid var(--line);box-shadow:0 24px 48px -18px rgba(11,22,38,.45),0 2px 6px rgba(11,22,38,.06);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:wjIn .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wjIn{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translate(-50%,0)}}
+.wjX{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.wjHead{display:flex;gap:12px;align-items:flex-start;padding-right:28px}
+.wjIcon{flex:none;width:42px;height:42px;border-radius:14px;background:var(--signal-soft);color:var(--signal-ink);display:grid;place-items:center}
+.wjHead b{display:block;font-size:16.5px;letter-spacing:-.01em;line-height:1.2}
+.wjHead small{display:block;font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.35}
+.wj form{display:grid;gap:10px;margin-top:12px}
+.wj input[type=email]{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;font-size:16px}
+.wjCheck{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted)}
+.wjCheck input{margin-top:2px}
+.wjGo{width:100%;margin-top:12px;padding:12px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.wj form .wjGo{margin-top:0}
+.wjGo:disabled{opacity:.6}
+.wjSr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.wjTrap{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.wjErr{margin:0;font-size:13px;color:#b3261e}
+.wjDone{margin:0;padding-right:28px;font-size:14.5px}
+@media (min-width:900px){.wj{left:auto;right:24px;transform:none;bottom:24px;animation-name:wjInD}@keyframes wjInD{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}}
+@media (prefers-reduced-motion:reduce){.wj{animation:none}}

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { type Item, formatAgo, formatCheckedDate, formatPostedDate, formatUpdatedDate, isFreeWithSpend, isOfficialFeedSource, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
+import { type Item, formatAgo, formatCheckedDate, formatPostedDate, formatUpdatedDate, isFreeWithSpend, isOfficialFeedSource, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, licenceLink, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
 import { useAccount, vote } from "./account";
 import { Flame, Snowflake, Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2, Globe, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -229,7 +229,9 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
           <button className="ghost" disabled={iConfirmed || reported} onClick={sayValid}>{iConfirmed ? "Thanks" : "Still valid?"}</button>
           <button className="ghost" disabled={reported} onClick={onReport}>{reported ? "Reported, thanks" : "Not valid?"}</button>
         </div>
-        {real && !item.ogImageUrl && item.imagePage && (item.imageCredit
+        {real && !item.ogImageUrl && item.imagePage && (item.imageCredit && item.imageLicence
+          ? <div className="trust">Photo: <a href={item.imagePage} target="_blank" rel="noopener noreferrer">{item.imageCredit}</a>, {licenceLink(item.imageLicence) ? <a href={licenceLink(item.imageLicence)!} target="_blank" rel="noopener noreferrer">{item.imageLicence}</a> : item.imageLicence}, via Wikimedia Commons</div>
+          : item.imageCredit
           ? <div className="trust">Photo: <a href={item.imagePage} target="_blank" rel="noopener noreferrer">{item.imageCredit}</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a>, via Geograph</div>
           : <div className="trust"><a href={item.imagePage} target="_blank" rel="noopener noreferrer">{item.imagePage.endsWith("#nearby") ? "Nearby photo" : "Photo"}: Wikimedia Commons</a></div>)}
         </>}

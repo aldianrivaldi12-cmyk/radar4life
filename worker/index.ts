@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/cloudflare";
 import { runCollectors, OSM_ADAPTERS } from "./collector";
 import { fixAreas } from "./osm";
 import { geographPhotos } from "./geograph";
+import { commonsPhotos } from "./commons";
 import { BRAND_SCHEMA, backfillBrandLogos, brandDomain, serveBrand } from "./brand";
 import { boxCity, boxPage, kitPage, pickForBox, posterPage } from "./box";
 import { OUTDOOR_SCHEMA, outdoorPlaces } from "./outdoors";
@@ -94,6 +95,8 @@ const MIGRATIONS = [
   "ALTER TABLE items ADD COLUMN geo_page TEXT",
   "ALTER TABLE items ADD COLUMN geo_credit TEXT",
   "ALTER TABLE items ADD COLUMN geo_checked_at INTEGER",
+  "ALTER TABLE items ADD COLUMN geo_lic TEXT",
+  "ALTER TABLE items ADD COLUMN cm_checked_at INTEGER",
   "ALTER TABLE oa_series ADD COLUMN price REAL NOT NULL DEFAULT 0",
   "ALTER TABLE items ADD COLUMN official_end_at INTEGER",
   "ALTER TABLE items ADD COLUMN recheck_at INTEGER",
@@ -253,7 +256,7 @@ async function publishSubmission(env: Env, sub: Row, withLogo = true) {
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, officialEndAt: r.official_end_at ?? null, valueLabel: r.value_label, savingPence: r.saving_pence,
-  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url || r.geo_img || null, ogImageUrl: r.og_image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: (r.image_url ? r.image_page : r.geo_page) ?? null, brandDomain: !r.image_url && !r.og_image_url && !r.geo_img && ["curated", "manual", "awin"].includes(r.source) ? brandDomain(r.source_url, r.website) : null, imageCredit: r.image_url ? null : (r.geo_img ? r.geo_credit ?? null : null), hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
+  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url || r.geo_img || null, ogImageUrl: r.og_image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: (r.image_url ? r.image_page : r.geo_page) ?? null, brandDomain: !r.image_url && !r.og_image_url && !r.geo_img && ["curated", "manual", "awin"].includes(r.source) ? brandDomain(r.source_url, r.website) : null, imageCredit: r.image_url ? null : (r.geo_img ? r.geo_credit ?? null : null), imageLicence: r.image_url ? null : (r.geo_img ? r.geo_lic ?? null : null), hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
   online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, hot: r.hot ?? 0, cold: r.cold ?? 0, confirmed: r.confirmed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
   sourceScore: score ? score[r.source] ?? null : null,
@@ -331,7 +334,7 @@ const handler = {
     if (event.cron === "15,45 * * * *") {
       ctx.waitUntil((async () => {
         await ensureSchema(env);
-        await guard(env, "mapper", async () => { await fixAreas(env).catch(bad); await runCollectors(env, OSM_ADAPTERS); await backfillOgImages(env, 20).catch(bad); await geographPhotos(env, 10).catch(bad); await backfillBrandLogos(env, 4).catch(bad); }, bad);
+        await guard(env, "mapper", async () => { await fixAreas(env).catch(bad); await runCollectors(env, OSM_ADAPTERS); await backfillOgImages(env, 20).catch(bad); await geographPhotos(env, 10).catch(bad); await commonsPhotos(env, 6).catch(bad); await backfillBrandLogos(env, 4).catch(bad); }, bad);
       })());
       return;
     }

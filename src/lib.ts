@@ -6,7 +6,7 @@ import { openState } from "./hours";
 export type Item = {
   id: number; type: string; category: string; title: string; placeName: string; postcode: string;
   lat: number; lng: number; startAt: number; endAt: number; officialEndAt?: number | null; recheckAt?: number | null; valueLabel: string; savingPence: number;
-  source: string; sourceUrl: string | null; website: string | null; imageUrl: string | null; ogImageUrl?: string | null; logoUrl?: string | null; imagePage: string | null; imageCredit?: string | null; brandDomain?: string | null; hours?: string | null; checkedAt: number; postedAt?: number | null; humanVerified?: boolean; sponsored: boolean;
+  source: string; sourceUrl: string | null; website: string | null; imageUrl: string | null; ogImageUrl?: string | null; logoUrl?: string | null; imagePage: string | null; imageCredit?: string | null; imageLicence?: string | null; brandDomain?: string | null; hours?: string | null; checkedAt: number; postedAt?: number | null; humanVerified?: boolean; sponsored: boolean;
   distanceMiles: number | null; more?: number; sourceScore: number | null; online: boolean; affiliate: boolean; worked: number; failed: number; hot?: number; cold?: number; confirmed?: number;
 };
 export type Loc = { lat: number; lng: number; label: string };
@@ -338,4 +338,12 @@ export function readListMapCtx(explicitOnly = true): ListMapCtx {
 }
 export function writeListMapCtx(ctx: ListMapCtx) {
   try { sessionStorage.setItem(CTX_KEY, JSON.stringify(ctx)); } catch { /* ignore */ }
+}
+
+/** Link to the text of a Creative Commons licence by its short name, or null (public domain). Mirrors worker/commons.ts. */
+export function licenceLink(lic: string): string | null {
+  const m = /^CC BY(-SA)? ([234])\.0$/i.exec(lic.trim());
+  if (m) return `https://creativecommons.org/licenses/by${m[1] ? "-sa" : ""}/${m[2]}.0/`;
+  if (/^CC0/i.test(lic)) return "https://creativecommons.org/publicdomain/zero/1.0/";
+  return null;
 }

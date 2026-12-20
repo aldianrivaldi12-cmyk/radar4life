@@ -30,6 +30,8 @@ import { FeedPage, prefetchFeed } from "./FeedPage";
 import { getTheme, setTheme, type Theme } from "./theme";
 import "./index.css";
 import "./modern-v1.css";
+import "./newsletter.css";
+import "./inset.css";
 
 function ThemeButton() {
   const [t, setT] = useState<Theme>(getTheme);

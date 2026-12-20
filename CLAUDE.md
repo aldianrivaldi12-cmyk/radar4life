@@ -23,7 +23,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Keep the Search Console verification file.
 
 ## Data sources
-- OpenActive (RPDE) feeds in worker/openactive.ts: Open Sessions, GoodGym. Only free, UK items. Keep the credits in the footer (CC BY 4.0).
+- OpenActive (RPDE) feeds in worker/openactive.ts: Open Sessions, GoodGym, Everyone Active, Places Leisure, Better, plus 25 Legend-platform operators (list and credits in src/oaPublishers.ts, fetched in rotating groups). Only free or up to £5, UK items. Same title + venue + start time is kept once. Keep every credit in the footer and About page (CC BY 4.0).
 - Food banks: Give Food open data (CC BY 4.0, credit with a link) as static tiles in public/layers/foodbanks, refreshed with scripts/foodbanks.py from github.com/givefood/data. No emails or phone numbers.
 - Not allowed or not usable: Upshot (robots), Ents24 and Skiddle (non-commercial), Culture24 (terms unconfirmed).
 
@@ -35,3 +35,20 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - `npx vite build && python3 scripts/preview.py / /radar /fuel` renders iPhone, iPad and desktop side by side into /tmp/preview/*-sheet.png (add `--dark` for dark theme). Local mode uses demo data and blocks outside images.
 - `--live` shoots the real radar4life.com, but only once radar4life.com (and images.unsplash.com, upload.wikimedia.org, commons.wikimedia.org: real venue photos come through commons Special:FilePath) are allowed for the session in claude.ai Settings > Capabilities.
 - It is Chromium with iPhone/iPad size, density, touch and user agent: close to Safari, not identical. WebKit cannot be downloaded here.
+
+## Before adding or changing any data source (learned 20 Dec 2026: duplicates went in because this check was skipped)
+1. Read what is already in D1 for that kind of data (SELECT counts per source, per category, per city) and read how `save()` in worker/collector.ts matches rows. It only matches by (source, extId), so the same real-world item from two sources is NOT merged.
+2. Find out if the new source is the same publisher or a mirror of one we use (e.g. GLL = Better; Open Sessions lists operator sessions). If so, keep one.
+3. Run `scripts/dupes.sql` (read-only) before and after the change and report both numbers to the owner.
+4. Say plainly what was NOT verified (feeds cannot be fetched from the sandbox shell; check D1 after deploy).
+5. When the owner points out a repeated mistake: fix it, then add the rule here so it cannot repeat.
+
+## Design rules the owner has set (check these before any visual change)
+- Card photos sit INSIDE the card with a small gap and rounded corners, never full-bleed (owner reversed the 19 Dec edge-to-edge rule on 20 Dec; styles in src/inset.css). The Muse V8 mockup is the reference.
+- Light, premium, calm, not busy. Page background slightly darker than the cards so white cards stand out. Site text English only. No food as a showcase.
+- Look at the real render (preview.py on iPhone, iPad, desktop, and dark) before saying a design is done, and send the images.
+
+## How to work with the owner (from his own corrections)
+- Do not re-explain what is already built or decided. Check this file, D1 and the repo first, then answer in a few short Indonesian lines.
+- Radar4Life is UK-wide ("1 UK"): think national coverage, not one city, and keep it professional.
+- A mistake he points out is fixed and turned into a rule in this file in the same turn.

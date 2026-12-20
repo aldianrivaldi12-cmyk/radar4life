@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { SOCIAL } from "./social";
 import { deviceId, navigate } from "./lib";
 import { RIGHTS } from "./rights";
+import { OA_LEGEND, legendPage } from "./oaPublishers";
 import { CRISIS, NATIONAL } from "./crisis";
 import { PlusCircle, BadgeCheck, Building2, CheckCircle2, Clock, Database, Gift, HandCoins, Handshake, Lock, Mail, MessageCircle, Radar, ScrollText, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
 
@@ -324,7 +325,8 @@ export function AboutPage() {
       </ul>
       </Sec>
       <Sec icon={Database} tone="sky" title="Where the data comes from">
-      <p>Free sessions come from open data published under a Creative Commons licence by Open Sessions (London Sport), GoodGym, Everyone Active, Places Leisure and Better. Free places, walks and dog friendly spots come from OpenStreetMap, public toilets from the Toilet Map, and food banks from Give Food. Other offers we add ourselves or get from people who send them in. Credits are at the bottom of every page.</p>
+      <p>Free sessions come from open data published under a Creative Commons licence by Open Sessions (London Sport), GoodGym, Everyone Active, Places Leisure, Better and the UK leisure operators listed below (CC BY 4.0). Free places, walks and dog friendly spots come from OpenStreetMap, public toilets from the Toilet Map, and food banks from Give Food. Other offers we add ourselves or get from people who send them in. Credits are at the bottom of every page.</p>
+      <p className="nlFine">Session publishers: {OA_LEGEND.map((o, n) => <span key={o.sub}>{n ? ", " : ""}<a href={legendPage(o.sub)} target="_blank" rel="noopener noreferrer">{o.name}</a></span>)}.</p>
       </Sec>
       <Sec icon={Mail} tone="violet" title="Get in touch">
       <p><button className="linkBtn" onClick={() => navigate("/contact")}>Contact us</button> to list a venue, report a problem or ask a question.</p>

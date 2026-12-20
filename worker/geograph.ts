@@ -12,6 +12,12 @@ const GENERIC = new Set(["the", "and", "of", "at", "in", "on", "for", "a", "an",
   "library", "libraries", "museum", "gallery", "park", "gardens", "garden", "church", "cafe", "cafes", "shop", "store", "market", "pub", "school", "club", "pool",
   "leisure", "sports", "sport", "fridge", "swap", "box", "book", "books", "toilets", "toilet", "memorial", "green", "road", "street", "lane", "north", "south", "east", "west", "new", "old"]);
 
+// What kind of building the place is. When the place name says it, the photo title must say it too:
+// "Whitehawk Library" must not get a photo called "Whitehawk Primary school", nor "Shoreham Library" one of a church.
+export const KIND = new Set(["museum", "library", "gallery", "church", "chapel", "cathedral", "abbey", "priory", "castle", "pier", "theatre", "cinema", "hall", "pub", "cafe", "school", "pool", "market", "station", "mill", "farm", "garden", "gardens", "park"]);
+/** The kind word of a place name ("library", "museum", ...), or undefined when the name does not say one. */
+export function kindWord(placeName: string): string | undefined { return words(placeName).find(w => KIND.has(w)); }
+
 export function words(s: string): string[] {
   return s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/['’]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
 }
@@ -27,6 +33,7 @@ export type GeoPick = { img: string; page: string; credit: string };
 export function pickPhoto(placeName: string, photos: GeoPhoto[]): GeoPick | null {
   const need = nameWords(placeName).slice(0, 3);
   if (!need.length) return null;
+  const kind = kindWord(placeName);
   for (const p of photos) {
     if (!p || typeof p.title !== "string" || typeof p.link !== "string" || typeof p.thumb !== "string" || typeof p.author !== "string") continue;
     if (!/^https:\/\/www\.geograph\.org\.uk\/photo\/\d+$/.test(p.link)) continue;
@@ -34,6 +41,7 @@ export function pickPhoto(placeName: string, photos: GeoPhoto[]): GeoPick | null
     if (p.licence && !/creativecommons\.org\/licenses\/by-sa\//.test(p.licence)) continue;
     const title = new Set(words(p.title.replace(/^[A-Z]{1,2}\d{4,10}\s*:\s*/, "")));
     if (!need.every(w => title.has(w))) continue;
+    if (kind && !title.has(kind)) continue;
     const author = p.author.replace(/[<>]/g, "").trim().slice(0, 80);
     if (!author) continue;
     return { img: p.thumb.replace("_120x120.jpg", ".jpg"), page: p.link, credit: author };

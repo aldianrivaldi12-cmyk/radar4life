@@ -3,7 +3,7 @@ import "./freeday.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { effectiveType, endsToday, fetchItems, heatOf, isFreeWithSpend, isOpenNow, leftOf, navigate, readListMapCtx, shareLink, useLocation, useNow, useSaved, writeListMapCtx, type Item } from "./lib";
+import { effectiveType, endsToday, fetchItems, heatOf, isFreeWithSpend, isOpenNow, leftOf, licenceLink, navigate, readListMapCtx, shareLink, useLocation, useNow, useSaved, writeListMapCtx, type Item } from "./lib";
 import { openState as itemOpenState } from "./hours";
 import { daypart, getTaste, score, why } from "./smart";
 import { ACCESSIBLE, BABY, BALL, BIT_ICON, FREE, GYM, LAYER_COLOR, PLAY, SWIM, fuelAt, sportIn, when, facts, milesBetween, openState, playgroundsAt, toiletIndex, toiletsIn, foodbanksIn, outdoorsAt, type Layer, type Spot } from "./mapLayers";
@@ -580,7 +580,9 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             </div>
             {hereToo.length > 0 && <div className="hereToo"><b>Also here</b>{hereToo.map(i => <button key={i.id} type="button" onClick={e => { e.stopPropagation(); setPick(i); }}>{i.title}</button>)}</div>}
             {real && <div className="pnote">Photo of this place</div>}
-            {real && pick.imagePage && (pick.imageCredit
+            {real && pick.imagePage && (pick.imageCredit && pick.imageLicence
+              ? <div className="trust">Photo: <a href={pick.imagePage} target="_blank" rel="noopener noreferrer">{pick.imageCredit}</a>, {licenceLink(pick.imageLicence) ? <a href={licenceLink(pick.imageLicence)!} target="_blank" rel="noopener noreferrer">{pick.imageLicence}</a> : pick.imageLicence}, via Wikimedia Commons</div>
+              : pick.imageCredit
               ? <div className="trust">Photo: <a href={pick.imagePage} target="_blank" rel="noopener noreferrer">{pick.imageCredit}</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a>, via Geograph</div>
               : <div className="trust"><a href={pick.imagePage} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></div>)}
           </div>

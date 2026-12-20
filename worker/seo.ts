@@ -20,7 +20,7 @@ export function structured(path: string, city: City | null, items: SeoItem[]) {
   const site = "https://radar4life.com";
   const blocks: unknown[] = [];
   if (path === "/") {
-    blocks.push({ "@context": "https://schema.org", "@type": "Organization", name: "Radar4Life", url: site + "/", logo: site + "/icon-512.png" });
+    blocks.push({ "@context": "https://schema.org", "@type": "Organization", name: "Radar4Life", url: site + "/", logo: site + "/icon-512.png", sameAs: ["https://www.instagram.com/radar4life.team/", "https://www.tiktok.com/@radar4life"] });
     blocks.push({ "@context": "https://schema.org", "@type": "WebSite", name: "Radar4Life", url: site + "/" });
   }
   const events = items.filter(i => !i.online && (i.type === "events" || i.type === "free") && i.start_at > 0 && i.end_at > i.start_at);
@@ -77,4 +77,41 @@ export function withSeo(res: Response, path: string, items: SeoItem[]): Response
 // only lists pages Google is allowed to index; they come back by themselves as soon as the page has offers.
 export function dropFromSitemap(xml: string, emptyPaths: Set<string>): string {
   return xml.replace(/<url><loc>https:\/\/radar4life\.com(\/[^<]*)<\/loc>[\s\S]*?<\/url>\s*/g, (m, p: string) => (emptyPaths.has(seoPath(p)) ? "" : m));
+}
+
+
+// Plain pages (not city or kids pages) are single-page-app routes, so crawlers that do not run JavaScript only saw the home title.
+// This gives each public page its own title, description, canonical and share tags in the HTML itself.
+export const PAGE_SEO: Record<string, [string, string]> = {
+  "/savings": ["Savings Finder: money you could claim in the UK | Radar4Life", "Check what you could claim in the UK: benefits, discounts and help with bills. A guide with official links, free to use."],
+  "/money": ["Money help: bills, social tariffs and free support | Radar4Life", "Plain guides to cutting bills and finding free official help in the UK."],
+  "/free-day": ["Plan your £0 day out in the UK | Radar4Life", "Build a free day out near you from real free places, sessions and offers."],
+  "/fuel": ["Cheapest petrol and diesel near you | Radar4Life", "Find cheaper fuel stations near you across the UK, updated from official price data."],
+  "/social-tariffs": ["Social tariffs: cheaper broadband and mobile in the UK | Radar4Life", "Social tariffs are low-price broadband and mobile plans for people on certain benefits. See who offers them and how to ask."],
+  "/free-help": ["Free official help in the UK | Radar4Life", "Support you may be able to claim from official UK sources, with links."],
+  "/newsletter": ["Free and cheap things in your inbox, weekly | Radar4Life", "One short email on Fridays with free and cheap things near you. No spam, leave any time."],
+  "/venues": ["For venues: list your free events and offers | Radar4Life", "Venues and local businesses can list free events and offers on Radar4Life at no cost."],
+  "/post": ["Post a free or cheap offer for your business | Radar4Life", "Add a free or low-cost offer in about a minute. Free to post, checked by our team within one working day."],
+  "/about": ["About Radar4Life: a free UK radar for free and cheap | Radar4Life", "Who we are, where our data comes from and how we credit our sources."],
+  "/how-we-are-paid": ["How Radar4Life is paid | Radar4Life", "Plain answer on how the site earns money and what we never do."],
+  "/feed": ["Community feed of free and cheap offers | Radar4Life", "Offers and events posted by local businesses and the community across the UK."],
+  "/best": ["Best free and cheap things near you this week | Radar4Life", "The best free and cheap offers near you right now."],
+};
+
+export function withPageMeta(res: Response, path: string): Response {
+  const m = PAGE_SEO[path];
+  if (!m) return res;
+  const [title, desc] = m;
+  const url = "https://radar4life.com" + path;
+  const out = new HTMLRewriter()
+    .on("title", { element(e) { e.setInnerContent(title); } })
+    .on('meta[name="description"]', { element(e) { e.setAttribute("content", desc); } })
+    .on('link[rel="canonical"]', { element(e) { e.setAttribute("href", url); } })
+    .on('meta[property="og:title"]', { element(e) { e.setAttribute("content", title); } })
+    .on('meta[property="og:description"]', { element(e) { e.setAttribute("content", desc); } })
+    .on('meta[property="og:url"]', { element(e) { e.setAttribute("content", url); } })
+    .transform(res);
+  const headers = new Headers(out.headers);
+  headers.delete("etag");
+  return new Response(out.body, { status: out.status, headers });
 }

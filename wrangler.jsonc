@@ -12,6 +12,7 @@
       "/api/*", "/sitemap.xml",
       "/", "/kids*", "/box", "/box-kit", "/poster",
       "/radar*", "/map*", "/online*",
+      "/savings", "/money", "/free-day", "/fuel", "/social-tariffs", "/free-help", "/newsletter", "/venues", "/post", "/about", "/how-we-are-paid", "/feed", "/best",
       "/brighton*", "/london*", "/manchester*", "/birmingham*", "/bristol*",
       "/leeds*", "/liverpool*", "/glasgow*", "/edinburgh*", "/cardiff*"
     ]

@@ -28,7 +28,7 @@ export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TI
   SENTRY_DSN?: string;
   AWIN_TOKEN?: string;
   AWIN_PUBLISHER_ID?: string; VAPID_PUBLIC?: string; VAPID_PRIVATE?: string; VAPID_SUBJECT?: string; GOOGLE_CLIENT_ID?: string;
-  GEOGRAPH_KEY?: string; FUEL_CLIENT_ID?: string; FUEL_CLIENT_SECRET?: string; FUEL_API_BASE?: string; TURNSTILE_SECRET?: string }
+  GEOGRAPH_KEY?: string; FUEL_CLIENT_ID?: string; FUEL_CLIENT_SECRET?: string; FUEL_API_BASE?: string; TURNSTILE_SECRET?: string; BEEHIIV_API_KEY?: string }
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS subscribers (email TEXT PRIMARY KEY, area TEXT NOT NULL DEFAULT 'brighton', created_at INTEGER NOT NULL, ip_hash TEXT NOT NULL, consent TEXT NOT NULL)`,
@@ -562,6 +562,12 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         if ((recent?.n ?? 0) >= 5) return json({ error: "Thanks! Please try again tomorrow." }, 429);
         await env.DB.prepare("INSERT OR IGNORE INTO subscribers (email,area,created_at,ip_hash,consent) VALUES (?,?,?,?,?)")
           .bind(email, (b.list === "family" || b.list === "weekly") && (b.area === "uk" || CITIES.some(c => c.slug === b.area)) ? String(b.area) : "brighton", now(), ipHash, b.list === "family" ? "weekly-family-v1" : "weekly-free-things-v1").run();
+        // Also hand the address to our email service (beehiiv), which sends the confirmation email (double opt-in). Only when the key is set; a failure never blocks the sign-up.
+        if (env.BEEHIIV_API_KEY) ctx.waitUntil(fetch("https://api.beehiiv.com/v2/publications/pub_0b520a78-d6ef-4f67-afe7-da90e4684714/subscriptions", {
+          method: "POST",
+          headers: { authorization: `Bearer ${env.BEEHIIV_API_KEY}`, "content-type": "application/json" },
+          body: JSON.stringify({ email, reactivate_existing: false, send_welcome_email: true, utm_source: "radar4life.com", utm_medium: "site-form" }),
+        }).then(r => { if (!r.ok) console.warn("beehiiv", r.status); }).catch(() => {}));
         return json({ ok: true });
       }
       if (p === "/api/newsletter/leave" && req.method === "POST") {

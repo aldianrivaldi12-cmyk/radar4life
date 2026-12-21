@@ -48,6 +48,21 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Light, premium, calm, not busy. Page background slightly darker than the cards so white cards stand out. Site text English only. No food as a showcase.
 - Look at the real render (preview.py on iPhone, iPad, desktop, and dark) before saying a design is done, and send the images.
 
+## Promises to users and business rules (never break; from the first long chat, 11-13 Dec 2026)
+- Every item needs place, time, source and a checked date. Expired items disappear by themselves. "Free" must be true and exist that day. Travel times are never estimated.
+- Ranking is never for sale. Affiliate and sponsored links are always labelled ("Ad"). No fake data, no dark patterns.
+- No cookies, IP or device id. Affiliate scripts (Skimlinks, Sovrn) stay off until a consent banner exists.
+- Points are for fun: no cash or prizes. No marketplace or ticket sales for now.
+- Money paths: venue listings (Featured 29, Spotlight 79 pounds), affiliate after approval (Awin rejected the site on 1 Dec; do not re-apply before about 30 Jan 2027; Webgains and Impact are for him to register), newsletter sponsor later.
+- Provider-side copy says "our team", never the owner's name or "chef".
+
+## Muse (two meanings, check which one)
+- Muse the assistant is Meta's Muse AI agent on his laptop (free plan, weekly token limit). It does bulk research and data gathering and reports in Indonesian. Claude reaches it only by typing into its Chrome tab. Muse never pushes to main, never gets keys or the admin token, and does not write data into the engine: Claude verifies and imports. Muse has its own Monday 09:20 feed check.
+- Muse V8 is the design mockup Muse made (branch `home-v8`). When he says "cek muse", find out which one he means.
+
+## Start of every session
+- Read memory (Project index, areas/radar4life.md, topics/lessons.md) and the Project doc `claude/radar4life-status-2026-12-21.md` before answering.
+
 ## How to work with the owner (from his own corrections)
 - Do not re-explain what is already built or decided. Check this file, D1 and the repo first, then answer in a few short Indonesian lines.
 - Radar4Life is UK-wide ("1 UK"): think national coverage, not one city, and keep it professional.

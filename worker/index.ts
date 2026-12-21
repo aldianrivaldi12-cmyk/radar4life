@@ -7,6 +7,7 @@ import { BRAND_SCHEMA, backfillBrandLogos, brandDomain, serveBrand } from "./bra
 import { boxCity, boxPage, kitPage, pickForBox, posterPage } from "./box";
 import { OUTDOOR_SCHEMA, outdoorPlaces } from "./outdoors";
 import { OA_SCHEMA } from "./openactive";
+import { dropRepeats } from "./repeats";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
 import { SPORT_SCHEMA, sportTile } from "./sport";
@@ -210,7 +211,7 @@ async function liveItems(env: Env, box?: Box, ids?: number[], online = false, ty
   if (dbCats.length) { sql += ` AND i.category IN (${dbCats.map(() => "?").join(",")})`; args.push(...dbCats); }
   sql += ` ORDER BY i.end_at ASC LIMIT ${online ? 300 : 500}`;
   const rows = (await env.DB.prepare(sql).bind(...args).all<Row>()).results;
-  const live = rows.filter(r => r.report_count < AUTO_HIDE_REPORTS);
+  const live = dropRepeats(rows.filter(r => r.report_count < AUTO_HIDE_REPORTS));
   return { live, score: await sourceScores(env) };
 }
 

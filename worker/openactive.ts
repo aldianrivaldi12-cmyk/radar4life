@@ -95,7 +95,7 @@ export function parseItem(feed: string, id: string, data: any, maxPrice?: number
   const sched: Sched[] = [];
   for (const e of [].concat(data.eventSchedule ?? base.eventSchedule ?? []) as any[]) {
     const freq = str(e?.repeatFrequency);
-    if (freq && freq !== "P1W") continue; // only weekly patterns are mapped, never guessed
+    if (freq && freq !== "P1W" && freq !== "P7D") continue; // only weekly patterns are mapped, never guessed (P7D is the same as P1W: Better writes it this way)
     const d = ([].concat(e?.byDay ?? []) as unknown[]).map(dayNo).filter(n => n >= 0);
     const s = hhmm(e?.startTime), en = hhmm(e?.endTime);
     if (!d.length || !s || !en) continue;

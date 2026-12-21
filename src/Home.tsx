@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, BadgePercent, Baby, Bookmark, CalendarHeart, ChevronRight, Fuel, Globe, LayoutList, PiggyBank, Search, SlidersHorizontal, Star, Store, Ticket, Utensils, MapPin, Gift } from "lucide-react";
+import { ArrowRight, BadgePercent, Baby, Bookmark, CalendarHeart, ChevronRight, Fuel, Globe, LayoutList, PiggyBank, Search, Star, Store, Ticket, Utensils, MapPin, Gift } from "lucide-react";
 import { Card, artIds } from "./Card";
 import { CITIES } from "./cities";
 import { CAT6_LIST, cat6Of, isFamilyItem, type Cat6 } from "./categories";
@@ -71,7 +71,7 @@ export function HomePage({ geo }: { geo: Geo }) {
   const { loc, shareGps } = geo;
   const now = useNow();
   const [radius] = useRadius();
-  const { items } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `home,${loc.lat},${loc.lng},${radius}`);
+  const { items, err, retry } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `home,${loc.lat},${loc.lng},${radius}`);
   const local = useMemo(() => (items ?? []).filter(i => !i.online), [items]);
   // The same count the Radar page shows: inside the radius, not past-dated, repeat stops combined.
   const nearCount = useMemo(() => groupRepeats(local.filter(i => (i.distanceMiles == null || i.distanceMiles <= radius) && !isPastDated(i, now))).length, [local, radius, now]);
@@ -125,7 +125,8 @@ export function HomePage({ geo }: { geo: Geo }) {
 
   // Shortcut counts use the same list as the Radar: inside the radius, not past-dated, repeat stops combined. Nothing is filled in.
   const near = useMemo(() => groupRepeats((items ?? []).filter(i => !i.online && (i.distanceMiles == null || i.distanceMiles <= radius) && !isPastDated(i, now))), [items, radius, now]);
-  const count = (f: (i: Item) => boolean) => near.filter(f).length;
+  // Until the list is here there is no number to give, so none is shown ("none near you" would be untrue).
+  const count = (f: (i: Item) => boolean) => (items === null ? null : near.filter(f).length);
   const season = useMemo(() => { const d = new Date(now * 1000), m = d.getUTCMonth() + 1, day = d.getUTCDate(); return (m === 11 && day >= 15) || m === 12; }, [now]);
   const shortcuts = useMemo(() => {
     const n = (c: Cat6) => count(i => cat6Of(i) === c);
@@ -142,7 +143,7 @@ export function HomePage({ geo }: { geo: Geo }) {
       mk("money", "Money help", PiggyBank, "/savings", null, moneyN == null ? "" : `${moneyN.toLocaleString("en-GB")} online`),
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [near, stats, season]);
+  }, [near, items, stats, season]);
   const savedCount = useSaved().ids.length;
 
   const auto = useRef(false);
@@ -161,7 +162,7 @@ export function HomePage({ geo }: { geo: Geo }) {
         <div className="mHeroTop">
           <span className="mLive">
             <i className="mDot" aria-hidden="true" />
-            {items === null ? `Scanning ${loc.label}` : `${loc.label}${ago ? ` · ${fresh ? "checked" : "last checked"} ${agoText} ago` : ""}`}
+            {items === null ? (err ? loc.label : `Scanning ${loc.label}`) : `${loc.label}${ago ? ` · ${fresh ? "checked" : "last checked"} ${agoText} ago` : ""}`}
           </span>
           <svg className="mRadarSvg" viewBox="0 0 64 64" aria-hidden="true">
             <circle cx="32" cy="32" r="29" fill="none" stroke="rgba(46,230,168,0.22)" strokeWidth="1.2" />
@@ -188,7 +189,7 @@ export function HomePage({ geo }: { geo: Geo }) {
 
       <form className="hv8Find" role="search" onSubmit={e => { e.preventDefault(); const sp = new URLSearchParams(); if (q.trim()) sp.set("q", q.trim()); if (pure) sp.set("free", "1"); const qs = sp.toString(); navigate(qs ? `/radar?${qs}` : "/radar"); }}>
         <label className="hv8Q"><Search size={17} aria-hidden="true" /><input aria-label="Search offers" placeholder="Search “free yoga”…" value={q} onChange={e => setQ(e.target.value)} /></label>
-        <button type="submit" className="hv8FilterBtn"><SlidersHorizontal size={15} aria-hidden="true" /> Filter</button>
+        <button type="submit" className="hv8FilterBtn"><Search size={15} aria-hidden="true" /> Search</button>
         <label className="hv8Pure"><input type="checkbox" role="switch" checked={pure} onChange={e => setPure(e.target.checked)} /><span className="hv8Sw" aria-hidden="true" /> £0 Pure free</label>
         <span className="hv8Chk">{fresh && ago ? `Checked ${agoText} ago` : "Checked often"} · no account needed</span>
       </form>
@@ -210,7 +211,8 @@ export function HomePage({ geo }: { geo: Geo }) {
           <h3 id="hRail">Right now near {loc.label}</h3>
           <button type="button" className="mMore" onClick={() => navigate("/radar")}>See all <ArrowRight size={14} aria-hidden="true" /></button>
         </div>
-        {items === null && <div className="hrRail hrSkel" aria-hidden="true"><i /><i /><i /></div>}
+        {items === null && err && <div className="hrEmpty" role="alert"><p className="mNote">The offers did not load. Check your connection and try again.</p><button type="button" className="mQuickBtn" onClick={retry}>Try again</button></div>}
+        {items === null && !err && <div className="hrRail hrSkel" aria-hidden="true"><i /><i /><i /></div>}
         {items !== null && railItems.length === 0 && <div className="hrEmpty"><p className="mNote">{pure ? `No £0 offers in the first picks near ${loc.label}. Switch off Pure free to see everything.` : `Nothing live near ${loc.label} right now. Browse the categories below, or see what is available online.`}</p><button type="button" className="mQuickBtn" onClick={() => navigate("/online")}><Globe size={15} aria-hidden="true" /> Online offers</button></div>}
         {railItems.length > 0 && <HomeRail items={railItems} now={now} onOpen={setDetail} />}
       </section>
@@ -218,7 +220,7 @@ export function HomePage({ geo }: { geo: Geo }) {
       <section className="mSec" aria-labelledby="hCats">
         <div className="mSecHead">
           <h3 id="hCats">Browse all six categories</h3>
-          <span className="hv8Basis">{nearCount} within {radius} mi</span>
+          <span className="hv8Basis">{items === null ? "" : `${nearCount} within ${radius} mi`}</span>
         </div>
         <div className="hv8List">
           {!stats && CAT6_LIST.map(c => <span key={c.id} className="hv8Row hv8Skel" aria-hidden="true"><i /><b>&nbsp;</b></span>)}

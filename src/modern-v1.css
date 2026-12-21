@@ -73,7 +73,7 @@ html[data-theme] .brandTopNav {
     gap: 4px;
     margin-left: 16px;
   }
-  html[data-theme] .brandTopNav button {
+  html[data-theme] .brandTopNav .goL {
     border: 0;
     background: transparent;
     color: rgba(255, 255, 255, 0.8);
@@ -84,11 +84,11 @@ html[data-theme] .brandTopNav {
     border-radius: 999px;
     cursor: pointer;
   }
-  html[data-theme] .brandTopNav button:hover {
+  html[data-theme] .brandTopNav .goL:hover {
     color: #fff;
     background: rgba(255, 255, 255, 0.08);
   }
-  html[data-theme] .brandTopNav button.on {
+  html[data-theme] .brandTopNav .goL.on {
     background: var(--mt);
     color: var(--nv);
     font-weight: 800;
@@ -2175,8 +2175,8 @@ html[data-theme="light"] .brand h1 { color: #0b1b3a; }
 html[data-theme="light"] .brand .themeBtn { background: #fff; border: 1px solid #dbe3ee; color: #0b1b3a; }
 html[data-theme="light"] .brandEnd { gap: 6px; }
 @media (min-width: 760px) {
-  html[data-theme="light"] .brandTopNav button { color: #0b1b3a; }
-  html[data-theme="light"] .brandTopNav button.on { background: #2EE6A8; color: #08301f; }
+  html[data-theme="light"] .brandTopNav .goL { color: #0b1b3a; }
+  html[data-theme="light"] .brandTopNav .goL.on { background: #2EE6A8; color: #08301f; }
 }
 html[data-theme="light"] .nav.navGlass { background: rgba(255, 255, 255, 0.96) !important; border: 1px solid #dbe3ee !important; box-shadow: 0 10px 28px rgba(11, 27, 58, 0.16) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; width: min(392px, calc(100vw - 12px)) !important; padding: 5px 6px !important; border-radius: 26px !important; }
 html[data-theme="light"] .nav.navGlass .navbtn { flex: 1 1 0 !important; flex-direction: column !important; gap: 2px !important; height: 50px !important; min-width: 0 !important; padding: 0 2px !important; border-radius: 20px !important; color: #3d4b63 !important; }

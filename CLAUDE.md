@@ -43,6 +43,14 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 4. Say plainly what was NOT verified (feeds cannot be fetched from the sandbox shell; check D1 after deploy).
 5. When the owner points out a repeated mistake: fix it, then add the rule here so it cannot repeat.
 
+## Reliability and speed rules (learned 21 Dec 2026)
+- Never share a promise between requests in the Worker (module-level `??= somePromise`): a visitor's finished request leaves it dead and every later call fails with 500. Keep plain values only. `ensureSchema` reads one version row; tables are only rebuilt when the definitions change.
+- The map library (over 1 MB) and secondary pages load on demand through `src/lazyPages.ts`. Do not import a page directly in App.tsx and do not warm the map on other pages.
+- Menu entries are real links (`src/Go.tsx`), not buttons, so search engines can follow them.
+- While data is loading show nothing or a skeleton, never "none near you" or 0. On failure show a message with "Try again".
+- After a deploy, call `/api/items` 20 times in a row and expect 20 x 200.
+- Card photos: only real venue photos with terms checked. No stock or lookalike photos (owner's rule, 21 Dec 2026).
+
 ## Design rules the owner has set (check these before any visual change)
 - Card photos sit INSIDE the card with a small gap and rounded corners, never full-bleed (owner reversed the 19 Dec edge-to-edge rule on 20 Dec; styles in src/inset.css). The Muse V8 mockup is the reference.
 - Light, premium, calm, not busy. Page background slightly darker than the cards so white cards stand out. Site text English only. No food as a showcase.

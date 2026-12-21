@@ -1,7 +1,6 @@
 import { NextDoors } from "./PageHome";
 import { lookFor } from "./looks";
-import { LearnPage } from "./Learn";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { SOCIAL } from "./social";
 import { Compass, Newspaper, Globe, PiggyBank, Gamepad2, Map as MapIcon, Sun, Moon, House } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
@@ -10,28 +9,20 @@ import { HomePage } from "./Home";
 import { LocationSheet } from "./LocationSheet";
 import { BackBar } from "./BackBar";
 import { LogoMark } from "./LogoMark";
-import { FuelPage } from "./Fuel";
 import { Onboarding } from "./Onboarding";
 import { WelcomeJoin } from "./WelcomeJoin";
-import { ExplorePage } from "./Explore";
-import { MoneyPage } from "./Money";
-import { IdeasPage } from "./Ideas";
 import { navigate, trackView, useLocation, useRadius, writeListMapCtx } from "./lib";
 import { AccountChip, AccountPage } from "./Account.tsx";
-import { GamePage } from "./Game";
-import { KidsPage } from "./Kids.tsx";
-import { SaverPage } from "./Saver.tsx";
-import { TariffsPage } from "./Tariffs.tsx";
-import { JanuaryPage } from "./January";
-import { FreeDayPage } from "./FreeDay";
-import { AboutPage, ContactPage, HowPaidPage, InsightsPage, NewsletterPage, PrivacyPage, RightsPage, SubmitPage, TermsPage, VenuesPage } from "./Info";
-import { BusinessPostPage, ModerationQueuePage } from "./BusinessPost";
-import { FeedPage, prefetchFeed } from "./FeedPage";
 import { getTheme, setTheme, type Theme } from "./theme";
+import "./kids.css";
+import "./freeday.css";
 import "./index.css";
 import "./modern-v1.css";
 import "./newsletter.css";
 import "./inset.css";
+import "./tidy.css";
+import { Go } from "./Go";
+import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, prefetchFeed, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
 
 function ThemeButton() {
   const [t, setT] = useState<Theme>(getTheme);
@@ -42,10 +33,6 @@ function ThemeButton() {
     </button>
   );
 }
-
-const loadMap = () => import("./MapPage").then(m => ({ default: m.MapPage }));
-if (typeof window !== "undefined") { const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 3000)); idle(() => { void loadMap(); fetch("https://tiles.openfreemap.org/styles/bright").then(r => r.json()).then(j => { const u = Object.values(j.sources ?? {}).map((x) => (x as { url?: string }).url).find(Boolean); if (u) void fetch(u); }).catch(() => { /* warm-up only */ }); }); }
-const MapPage = lazy(loadMap); //() => import("./MapPage").then(m => ({ default: m.MapPage })));
 
 const TABS = [["/", House, "Home"], ["/map", MapIcon, "Map"], ["/feed", Newspaper, "Feed"], ["/online", Globe, "Online"], ["/savings", PiggyBank, "Savings"], ["/game", Gamepad2, "Catch"]] as const;
 // Desktop top bar keeps Radar as its own link; on phones Radar opens from Home ("See all").
@@ -130,11 +117,11 @@ export default function App() {
     <div className="wrap">
       {locOpen && <LocationSheet geo={real} onClose={() => { setLocOpen(false); if (spot) navigate("/"); }} />}
       <a className="skip" href="#main">Skip to content</a>
-      <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, , label]) => <button key={p} type="button" className={isTabOn(p) ? "on" : ""} onClick={() => go(p)}>{label}</button>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label} · {radius} mi</span><b aria-hidden="true">›</b></button><button type="button" className="postTop" onClick={() => go("/post")}>+ Post</button><ThemeButton /><AccountChip /></span></div>
+      <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, , label]) => <Go key={p} to={p} go={go} className={isTabOn(p) ? "on" : ""} aria-current={isTabOn(p) ? "page" : undefined}>{label}</Go>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label} · {radius} mi</span><b aria-hidden="true">›</b></button><button type="button" className="postTop" onClick={() => go("/post")}>+ Post</button><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
       {path !== "/" && <BackBar path={path} />}
-      {path === "/" ? <HomePage geo={geo} />
+      <Suspense fallback={<div className="pgWait" role="status" aria-label="Loading"><i /><i /><i /></div>}>{path === "/" ? <HomePage geo={geo} />
         : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} />
         : path === "/fuel" ? <FuelPage geo={geo} />
         : path === "/savings" ? <SaverPage />
@@ -148,7 +135,7 @@ export default function App() {
         : path === "/money" ? <MoneyPage />
         : path === "/best" ? <BestPage geo={geo} />
         : path === "/ideas" ? <IdeasPage />
-        : path === "/map" ? <Suspense fallback={<p className="sub">Loading map…</p>}><MapPage key={path} geo={geo} /></Suspense>
+        : path === "/map" ? <MapPage key={path} geo={geo} />
         : path === "/feed" ? <FeedPage key={path} geo={geo} />
         : path === "/online" ? <OnlinePage key={path} />
         : path === "/saved" ? <SavedPage geo={geo} />
@@ -176,43 +163,43 @@ export default function App() {
               <button type="button" className="pill" onClick={() => go("/radar")}>Open Radar</button>
             </div>
           </section>
-        )}
+        )}</Suspense>
       </main>
       <NextDoors path={path} />
       {path !== "/" && <Onboarding />}
       <WelcomeJoin path={path} />
       <footer className="foot">
         <nav aria-label="Save money"><b>Save money</b>
-          <button onClick={() => go("/savings")}>Money help</button>
-          <button onClick={() => go("/money")}>All money guides</button>
-          <button onClick={() => go("/social-tariffs")}>Social tariffs</button>
-          <button onClick={() => go("/free-help")}>Free help</button>
-          <button onClick={() => go("/january")}>January Shield</button>
-          <button onClick={() => go("/learn")}>Learn and borrow</button>
+          <Go to="/savings" go={go}>Money help</Go>
+          <Go to="/money" go={go}>All money guides</Go>
+          <Go to="/social-tariffs" go={go}>Social tariffs</Go>
+          <Go to="/free-help" go={go}>Free help</Go>
+          <Go to="/january" go={go}>January Shield</Go>
+          <Go to="/learn" go={go}>Learn and borrow</Go>
         </nav>
         <nav aria-label="Out and about"><b>Out and about</b>
-          <button onClick={() => go("/free-day")}>Your £0 day</button>
-          <button onClick={() => go("/kids")}>Kids eat free</button>
-          <button onClick={() => go("/map?layer=walks")}>Walks</button>
-          <button onClick={() => go("/map?layer=dogs")}>Dog friendly</button>
-          <button onClick={() => go("/map?layer=foodbanks")}>Food banks</button>
-          <button onClick={() => go("/game")}>Radar Catch</button>
+          <Go to="/free-day" go={go}>Your £0 day</Go>
+          <Go to="/kids" go={go}>Kids eat free</Go>
+          <Go to="/map?layer=walks" go={go}>Walks</Go>
+          <Go to="/map?layer=dogs" go={go}>Dog friendly</Go>
+          <Go to="/map?layer=foodbanks" go={go}>Food banks</Go>
+          <Go to="/game" go={go}>Radar Catch</Go>
         </nav>
         <nav aria-label="Stay in touch"><b>Stay in touch</b>
-          <button onClick={() => go("/newsletter")}>Weekly email</button>
-          <button onClick={() => go("/alerts")}>Alerts</button>
-          <button onClick={() => go("/ideas")}>Ideas</button>
-          <button onClick={() => go("/post")}>Post a business offer</button>
-          <button onClick={() => go("/submit")}>Add an offer</button>
-          <button onClick={() => window.location.assign("/box-kit")}>Free box for websites</button>
+          <Go to="/newsletter" go={go}>Weekly email</Go>
+          <Go to="/alerts" go={go}>Alerts</Go>
+          <Go to="/ideas" go={go}>Ideas</Go>
+          <Go to="/post" go={go}>Post a business offer</Go>
+          <Go to="/submit" go={go}>Add an offer</Go>
+          <a className="goL" href="/box-kit">Free box for websites</a>
         </nav>
         <nav aria-label="About"><b>About</b>
-          <button onClick={() => go("/about")}>About</button>
-          <button onClick={() => go("/how-we-are-paid")}>How we are paid</button>
-          <button onClick={() => go("/venues")}>For venues</button>
-          <button onClick={() => go("/contact")}>Contact</button>
-          <button onClick={() => go("/privacy")}>Privacy</button>
-          <button onClick={() => go("/terms")}>Terms</button>
+          <Go to="/about" go={go}>About</Go>
+          <Go to="/how-we-are-paid" go={go}>How we are paid</Go>
+          <Go to="/venues" go={go}>For venues</Go>
+          <Go to="/contact" go={go}>Contact</Go>
+          <Go to="/privacy" go={go}>Privacy</Go>
+          <Go to="/terms" go={go}>Terms</Go>
         </nav>
         <div className="follow"><b>Follow Radar4Life</b>
           {SOCIAL.map(([name, url]) => <a key={name} href={url} target="_blank" rel="me noopener noreferrer">{name}</a>)}
@@ -221,7 +208,7 @@ export default function App() {
       <p className="credit">Free and cheap session data: <a href="https://openactive.opensessions.io/" target="_blank" rel="noopener noreferrer">Open Sessions</a> (London Sport), <a href="https://www.goodgym.org/api/openactive/" target="_blank" rel="noopener noreferrer">GoodGym</a>, <a href="https://data.everyoneactive.com/OpenActive/" target="_blank" rel="noopener noreferrer">Everyone Active</a>, <a href="https://placesleisure.gs-signature.cloud/OpenActive/" target="_blank" rel="noopener noreferrer">Places Leisure</a>, <a href="https://better-admin.org.uk/api/openactive/better" target="_blank" rel="noopener noreferrer">Better</a>, <button type="button" className="linkBtn" onClick={() => navigate("/about")}>and 25 more UK leisure operators</button>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Free places: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL). Public toilets: <a href="https://www.toiletmap.org.uk" target="_blank" rel="noopener noreferrer">Toilet Map</a> (CC BY 4.0). Food banks: <a href="https://www.givefood.org.uk" target="_blank" rel="noopener noreferrer">Give Food</a> (CC BY 4.0). Hero photo: <a href="https://unsplash.com/@tanyabarrow" target="_blank" rel="noopener noreferrer">@tanyabarrow</a> on <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></p>
       <nav className="nav nav6 navGlass" aria-label="Main">
         {TABS.map(([p, Icon, label]) => (
-          <button key={p} type="button" className={"navbtn" + (p === "/feed" ? " navFeed" : "") + (isTabOn(p) ? " on" : "")} aria-label={label} aria-current={isTabOn(p) ? "page" : undefined} onPointerDown={p === "/feed" ? () => prefetchFeed(geo.loc.lat, geo.loc.lng) : undefined} onClick={() => go(p)}><Icon size={19} strokeWidth={2} aria-hidden="true" /><span>{label}</span></button>
+          <Go key={p} to={p} go={go} className={"navbtn" + (p === "/feed" ? " navFeed" : "") + (isTabOn(p) ? " on" : "")} aria-label={label} aria-current={isTabOn(p) ? "page" : undefined} onPointerDown={p === "/feed" ? () => prefetchFeed(geo.loc.lat, geo.loc.lng) : undefined} ><Icon size={19} strokeWidth={2} aria-hidden="true" /><span>{label}</span></Go>
         ))}
       </nav>
     </div>

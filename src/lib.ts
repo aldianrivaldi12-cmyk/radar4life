@@ -259,13 +259,21 @@ export function wantTrip(id: number) {
 
 // Last answers are kept in memory so a page that opens again shows them straight away (no empty screen, no counts back to a dash)
 // and then refreshes in the background. Offers are never shown as fresh from this copy: the live answer always replaces it.
+// A read that hits a brief server or network hiccup is tried twice more before anyone sees an error.
+export async function fetchAgain(url: string): Promise<Response> {
+  for (let k = 0; ; k++) {
+    const r = await fetch(url).catch(e => { if (k >= 2) throw e; return null; });
+    if (r && (r.status < 500 || k >= 2)) return r;
+    await new Promise(ok => setTimeout(ok, 400 * (k + 1)));
+  }
+}
 const itemsHold = new Map<string, Item[]>();
 const holdItems = (k: string, v: Item[]) => { itemsHold.delete(k); itemsHold.set(k, v); if (itemsHold.size > 24) itemsHold.delete(itemsHold.keys().next().value as string); };
 export const cachedItems = (params: Record<string, string>): Item[] | null => itemsHold.get(new URLSearchParams(params).toString()) ?? null;
 export async function fetchItems(params: Record<string, string>): Promise<Item[]> {
   if (params.lat && params.lng && Number.isFinite(+params.lat) && Number.isFinite(+params.lng)) origin = { lat: +params.lat, lng: +params.lng };
   const k = new URLSearchParams(params).toString();
-  const r = await fetch(`/api/items?${k}`);
+  const r = await fetchAgain(`/api/items?${k}`);
   if (!r.ok) throw new Error("Could not load offers");
   const out = tidyItems((await r.json()).items);
   holdItems(k, out);
@@ -279,7 +287,7 @@ let statsFlight: Promise<SiteStats | null> | null = null;
 export const peekStats = (): SiteStats | null => statsHold?.data ?? null;
 export function loadStats(): Promise<SiteStats | null> {
   if (statsHold && Date.now() - statsHold.at < 60_000) return Promise.resolve(statsHold.data);
-  statsFlight ??= fetch("/api/stats").then(r => (r.ok ? r.json() : null)).then(d => { if (d && typeof d.total === "number") statsHold = { at: Date.now(), data: d as SiteStats }; return statsHold?.data ?? null; })
+  statsFlight ??= fetchAgain("/api/stats").then(r => (r.ok ? r.json() : null)).then(d => { if (d && typeof d.total === "number") statsHold = { at: Date.now(), data: d as SiteStats }; return statsHold?.data ?? null; })
     .catch(() => statsHold?.data ?? null).finally(() => { statsFlight = null; });
   return statsFlight;
 }
@@ -320,7 +328,7 @@ export function navigate(p: string) {
 let onlineHold: Item[] | null = null;
 export const cachedOnline = (): Item[] | null => onlineHold;
 export async function fetchOnline(): Promise<Item[]> {
-  const r = await fetch("/api/items?online=1");
+  const r = await fetchAgain("/api/items?online=1");
   if (!r.ok) throw new Error("Could not load offers");
   onlineHold = (await r.json()).items;
   return onlineHold as Item[];

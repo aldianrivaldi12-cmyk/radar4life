@@ -23,7 +23,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Keep the Search Console verification file.
 
 ## Data sources
-- OpenActive (RPDE) feeds in worker/openactive.ts: Open Sessions, GoodGym, Everyone Active, Places Leisure, Better, plus 25 Legend-platform operators (list and credits in src/oaPublishers.ts, fetched in rotating groups). Only free or up to £5, UK items. Same title + venue + start time is kept once. Keep every credit in the footer and About page (CC BY 4.0).
+- OpenActive (RPDE) feeds in worker/openactive.ts: Open Sessions, GoodGym, Everyone Active, Places Leisure, Better, plus 25 Legend-platform operators (list and credits in src/oaPublishers.ts, fetched in rotating groups). Only free or up to £5, UK items. Same title + venue + start time is kept once. Keep every credit in the footer and About page (CC BY 4.0). Weekly means repeatFrequency P1W or P7D (Better writes P7D; 21 Dec 2026: this was why Better stored 0 rows). After adding or changing a feed, check D1 that its rows are above 0.
 - Food banks: Give Food open data (CC BY 4.0, credit with a link) as static tiles in public/layers/foodbanks, refreshed with scripts/foodbanks.py from github.com/givefood/data. No emails or phone numbers.
 - Not allowed or not usable: Upshot (robots), Ents24 and Skiddle (non-commercial), Culture24 (terms unconfirmed).
 

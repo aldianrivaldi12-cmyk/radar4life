@@ -21,19 +21,22 @@ export const OA_FEEDS = [
   // Places Leisure (Gladstone platform), CC BY 4.0, attribution "Places Leisure". Checked 5 Dec 2026 on the dataset page.
   { id: "pl-series", url: "https://opendata.leisurecloud.live/api/feeds/PlacesLeisure-live-session-series", maxPrice: 5 },
   // Better (GLL), CC BY 4.0, attribution "Better"; robots.txt allows everything. Checked 5 Dec 2026.
-  { id: "bt-series", url: "https://better-admin.org.uk/api/openactive/better/session-series", maxPrice: 5 },
+  { id: "bt-series", url: "https://better-admin.org.uk/api/openactive/better/session-series", maxPrice: 5, cursor: "bt-series@2" },
   // Legend-platform operators and councils across the UK (CC BY 4.0, list and credits in src/oaPublishers.ts). Only free and up to £5 are kept.
   ...OA_LEGEND.map(p => ({ id: `lg-${p.sub}`, url: legendFeedUrl(p.sub), maxPrice: 5 })),
-] as { id: string; url: string; maxPrice?: number }[];
+] as Feed[];
+// `cursor`: a feed only sends changes, so after the parser learns to read something it used to skip, give the feed a new cursor name to read it from the start again
+// (Better, 21 Dec 2026: the P7D fix alone changed nothing because the old bookmark was already past every item).
+export type Feed = { id: string; url: string; maxPrice?: number; cursor?: string };
 
 // One cron run cannot follow every feed (about 8 D1 queries per page, about 1000 per invocation), so the feeds are taken in rotating groups.
 const OA_PER_RUN = 6;
 
 const OA_PAGES = 5;       // pages followed per run (resumes from the saved cursor next run); kept low: every page costs about 8 D1 queries and one invocation may make about 1000
-const OA_WRITE_BUDGET = 500; // max rows upserted per cron run across all feeds: keeps a big first sync inside D1's free write limit (100k rows/day)
+const OA_WRITE_BUDGET = 1500; // max rows upserted per cron run across all feeds (Workers Paid: 50 million rows written a month are included)
 const OA_WINDOW_DAYS = 5; // show sessions starting within this many days
-const OA_MAX_FREE = 100;  // free sessions handed to the pipeline per run, spread across the UK
-const OA_MAX_CHEAP = 100; // cheap (up to £5) sessions per run, spread across the UK
+const OA_PER_VENUE = 3;    // different activities shown per venue (its full timetable is in the map's Sport layer)
+const OA_MAX = 2500;       // safety cap for the whole UK
 const UA = "Radar4Life/1.0 (hello@radar4life.com)";
 const UK = { minLat: 49.8, maxLat: 61, minLng: -8.7, maxLng: 1.8 };
 
@@ -160,26 +163,27 @@ function isOver(r: SeriesRow, nowSec: number): boolean {
   return r.sched.every(s => !!s.to && s.to < today);
 }
 
-/** Picks up to `n` sessions spread across the UK (1-degree grid, round-robin), soonest first inside each cell. */
-function spreadUk(list: Candidate[], n: number): Candidate[] {
-  const cells = new Map<string, Candidate[]>();
+const activity = (t: string) => t.toLowerCase().replace(/\s+(mon|tue|wed|thu|fri|sat|sun)\w*\b.*$/, "").replace(/\s+(slow|med|medium|fast)\b.*$/, "").trim();
+/** Up to `n` different activities per venue, each as its next session. Free ones first, then the soonest; a session already under way counts as later than one still to come. */
+export function perVenue(list: Candidate[], nowSec: number, n: number): Candidate[] {
+  const venues = new Map<string, Candidate[]>();
   for (const c of list) {
-    const k = c.lat == null || c.lng == null ? "?" : `${Math.round(c.lat)},${Math.round(c.lng)}`;
-    (cells.get(k) ?? cells.set(k, []).get(k)!).push(c);
+    const k = c.lat == null || c.lng == null ? `${c.placeName}|${c.postcode ?? ""}`.toLowerCase() : `${c.lat.toFixed(4)},${c.lng.toFixed(4)}`;
+    (venues.get(k) ?? venues.set(k, []).get(k)!).push(c);
   }
-  const queues = [...cells.values()].map(q => q.sort((a, b) => (a.startAt ?? 0) - (b.startAt ?? 0)));
+  const rank = (c: Candidate) => (c.valueLabel === "Free" ? 0 : 1e10) + ((c.startAt ?? 0) < nowSec ? 1e9 : 0) + ((c.startAt ?? 0) - nowSec);
+  const queues = [...venues.values()].map(v => {
+    const seen = new Set<string>();
+    return v.sort((a, b) => rank(a) - rank(b)).filter(c => { const a = activity(c.title); if (seen.has(a) || seen.size >= n) return false; seen.add(a); return true; });
+  });
   const out: Candidate[] = [];
-  for (let i = 0; out.length < n; i++) {
-    let any = false;
-    for (const q of queues) if (i < q.length && out.length < n) { out.push(q[i]); any = true; }
-    if (!any) break;
-  }
+  for (let i = 0; i < n; i++) for (const q of queues) if (i < q.length) out.push(q[i]); // one per venue first, so a cap never drops a whole venue
   return out;
 }
 
 /* ---------- RPDE walker ---------- */
-async function syncFeed(env: Env, feed: { id: string; url: string; maxPrice?: number }, t: number, budget: { left: number }) {
-  const saved = await env.DB.prepare("SELECT next FROM oa_cursor WHERE feed=?").bind(feed.id).first<{ next: string }>();
+async function syncFeed(env: Env, feed: Feed, t: number, budget: { left: number }) {
+  const saved = await env.DB.prepare("SELECT next FROM oa_cursor WHERE feed=?").bind(feed.cursor ?? feed.id).first<{ next: string }>();
   let url = saved?.next ?? feed.url;
   const origin = new URL(feed.url).origin;
   for (let page = 0; page < OA_PAGES && budget.left > 0; page++) {
@@ -216,22 +220,25 @@ async function syncFeed(env: Env, feed: { id: string; url: string; maxPrice?: nu
     // Never write more than the run's budget: if a page has more changes, write what fits and stay on this page (the rest is picked up next run).
     const cut = rows.length + dels.length > budget.left;
     const take = Math.max(0, budget.left - dels.length);
-    const ups = rows.slice(0, take).map(row => env.DB.prepare(
-      "INSERT OR REPLACE INTO oa_series (key,title,place,postcode,lat,lng,url,sched,start_at,end_at,family,updated,price) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
-    ).bind(row.key, row.title, row.place, row.postcode, row.lat, row.lng, row.url, row.sched ? JSON.stringify(row.sched) : null, row.start_at, row.end_at, row.family, t, row.price));
+    const fit = rows.slice(0, take), ups: D1PreparedStatement[] = [];
+    for (let i = 0; i < fit.length; i += 7) { // 13 values a row, D1 allows 100 per statement
+      const part = fit.slice(i, i + 7);
+      ups.push(env.DB.prepare(`INSERT OR REPLACE INTO oa_series (key,title,place,postcode,lat,lng,url,sched,start_at,end_at,family,updated,price) VALUES ${part.map(() => "(?,?,?,?,?,?,?,?,?,?,?,?,?)").join(",")}`)
+        .bind(...part.flatMap(row => [row.key, row.title, row.place, row.postcode, row.lat, row.lng, row.url, row.sched ? JSON.stringify(row.sched) : null, row.start_at, row.end_at, row.family, t, row.price])));
+    }
     const stmts: D1PreparedStatement[] = [];
     for (let i = 0; i < dels.length; i += 90) {
       const part = dels.slice(i, i + 90);
       stmts.push(env.DB.prepare(`DELETE FROM oa_series WHERE key IN (${part.map(() => "?").join(",")})`).bind(...part));
     }
     stmts.push(...ups);
-    budget.left -= ups.length + dels.length;
+    budget.left -= fit.length + dels.length;
     for (let i = 0; i < stmts.length; i += 100) await env.DB.batch(stmts.slice(i, i + 100));
     if (cut) break; // cursor stays: this page is finished next run (rows already written now count as unchanged)
     let next = "";
     try { const n = new URL(String(d?.next ?? ""), url); if (n.origin === origin) next = n.toString(); } catch { /* bad next */ }
     if (!next) break; // never follow a link to another site
-    await env.DB.prepare("INSERT OR REPLACE INTO oa_cursor (feed,next,updated) VALUES (?,?,?)").bind(feed.id, next, t).run();
+    await env.DB.prepare("INSERT OR REPLACE INTO oa_cursor (feed,next,updated) VALUES (?,?,?)").bind(feed.cursor ?? feed.id, next, t).run();
     if (items.length === 0 && next === url) break; // last page reached
     url = next;
   }
@@ -246,9 +253,8 @@ export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candida
   const groups = Math.ceil(OA_FEEDS.length / OA_PER_RUN);
   const g = Math.floor(nowSec / 1800) % groups;
   const todo = OA_FEEDS.filter((_, i) => i % groups === g);
-  const slice = Math.floor(OA_WRITE_BUDGET / todo.length);
-  for (const f of todo) {
-    const mine = { left: Math.min(budget.left, slice) };
+  for (const [k, f] of todo.entries()) {
+    const mine = { left: Math.floor(budget.left / (todo.length - k)) };
     const before = mine.left;
     try { await syncFeed(env, f, nowSec, mine); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
     budget.left -= before - mine.left;
@@ -285,9 +291,6 @@ export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candida
   out.length = 0; out.push(...uniq);
   if (errors.length && out.length === 0) throw new Error(errors.join("; "));
   try { await saveSport(env, out, nowSec); } catch { /* the map layer is extra: never stop the collector for it */ }
-  // UK-wide: spread over the whole country instead of favouring one city.
-  return [
-    ...spreadUk(out.filter(c => c.valueLabel === "Free"), OA_MAX_FREE),
-    ...spreadUk(out.filter(c => c.valueLabel !== "Free"), OA_MAX_CHEAP),
-  ];
+  // Every venue in the UK gets a few different activities (its next session of each), so no city is favoured and no venue fills the list.
+  return perVenue(out, nowSec, OA_PER_VENUE).slice(0, OA_MAX);
 }

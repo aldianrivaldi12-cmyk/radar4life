@@ -221,10 +221,15 @@ async function liveItems(env: Env, box?: Box, ids?: number[], online = false, ty
   if (type) { sql += ` AND i.type=?`; args.push(type); }
   const dbCats = expandCatsForDb(cats);
   if (dbCats.length) { sql += ` AND i.category IN (${dbCats.map(() => "?").join(",")})`; args.push(...dbCats); }
+  // Sessions are many and end soon, so they get their own room (the nearest ones) and never push offers and places out of the list.
+  const near = box && !ids?.length && !online;
+  const mid = near ? [(box.minLat + box.maxLat) / 2, (box.minLng + box.maxLng) / 2] : [];
+  const sessions = near ? env.DB.prepare(`${sql} AND i.source='openactive' ORDER BY (i.lat-?)*(i.lat-?)+(i.lng-?)*(i.lng-?)*0.36, i.start_at LIMIT 250`).bind(...args, mid[0], mid[0], mid[1], mid[1]).all<Row>() : null;
+  if (near) sql += ` AND i.source!='openactive'`;
   sql += ` ORDER BY i.end_at ASC LIMIT ${online ? 300 : 500}`;
-  const [found, score] = await Promise.all([env.DB.prepare(sql).bind(...args).all<Row>(), sourceScores(env)]);
-  const rows = found.results;
-  const live = dropRepeats(rows.filter(r => r.report_count < AUTO_HIDE_REPORTS));
+  const [found, timed, score] = await Promise.all([env.DB.prepare(sql).bind(...args).all<Row>(), sessions, sourceScores(env)]);
+  const rows = timed ? [...found.results, ...timed.results] : found.results;
+  const live = dropRepeats(rows.filter(r => r.report_count < AUTO_HIDE_REPORTS) as (Row & Parameters<typeof dropRepeats>[0][number])[]);
   return { live, score };
 }
 
@@ -559,7 +564,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           await env.DB.prepare("INSERT INTO hits (day,path,n) VALUES (?,?,1) ON CONFLICT(day,path) DO UPDATE SET n=n+1").bind(day, known.includes(raw) ? raw : "other").run();
           // Which poster, box or post brought the visit (?s=qr-brighton). A daily total only.
           const from = String(b.s ?? "");
-          if (/^(qr|box|post|email|partner)-[a-z-]{1,24}$/.test(from)) await countFrom(env, from);
+          if (/^(qr|box|post|email|partner|social)-[a-z-]{1,24}$/.test(from)) await countFrom(env, from);
         } else {
           const src = /^[a-z0-9_-]{1,30}$/.test(String(b.source ?? "")) ? String(b.source) : "other";
           await env.DB.prepare("INSERT INTO outs (day,source,n) VALUES (?,?,1) ON CONFLICT(day,source) DO UPDATE SET n=n+1").bind(day, src).run();

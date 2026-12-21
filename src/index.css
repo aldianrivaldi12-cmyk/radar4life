@@ -111,7 +111,7 @@ a{color:var(--signal-ink)}
 @media (prefers-reduced-motion:reduce){.pick{transition:none}}
 .tags{color:var(--muted);font-size:13px;margin-top:2px}
 .foot{display:flex;gap:8px;justify-content:center;align-items:center;margin:22px 0 0;color:var(--muted);font-size:14px}
-.foot button{background:none;border:0;padding:6px 4px;color:var(--muted);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.foot .goL{background:none;border:0;padding:6px 4px;color:var(--muted);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .doc h3{font-size:17px;margin:18px 0 4px;letter-spacing:-.01em}
 .doc p,.doc li{color:#2b3a50;font-size:15px;line-height:1.55;margin:4px 0}
 .doc ul{padding-left:20px;margin:4px 0}
@@ -2046,8 +2046,8 @@ html[data-theme="dark"] .jnTick{color:var(--signal)}
 .foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px;align-items:start;justify-items:start;text-align:left;padding:0 6px}
 .foot nav{display:flex;flex-direction:column;align-items:flex-start}
 .foot b{color:var(--text,inherit);font-size:14px;margin-bottom:4px}
-.foot button{text-decoration:none;text-align:left;padding:7px 0;min-height:34px}
-.foot button:hover{text-decoration:underline}
+.foot .goL{text-decoration:none;text-align:left;padding:7px 0;min-height:34px}
+.foot .goL:hover{text-decoration:underline}
 @media(min-width:700px){.foot{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:800px){.foot{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* Explore: the two doors (their look is in doors.css) */

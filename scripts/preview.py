@@ -104,10 +104,10 @@ def main():
                     except Exception:
                         if tries == 4: raise
                         time.sleep(1)
-                pg.wait_for_timeout(2600)  # let entrance animations finish
+                pg.wait_for_timeout(max(2600, 7000 if prod else 0))  # let entrance animations finish
                 try: pg.evaluate("Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 6000); })))")  # wait for photos
                 except Exception: pass
-                pg.wait_for_timeout(300)
+                pg.wait_for_timeout(max(300, 7000 if prod else 0))
                 f = OUT / f"{page.strip('/').replace('/', '_') or 'home'}-{name}{'-dark' if dark else ''}.png"
                 pg.screenshot(path=str(f), full_page=full)
                 shots.append((name, f)); pg.unroute_all(behavior="ignoreErrors"); c.close()

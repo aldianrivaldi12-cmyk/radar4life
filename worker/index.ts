@@ -72,7 +72,7 @@ const SCHEMA = [
   ...BRAND_SCHEMA,
   ...IMG_SCHEMA,
 ];
-let schemaReady: Promise<unknown> | null = null;
+let schemaReady = false;
 let lastRouteCall = 0; // time of the last call to the routing server from this Worker instance
 // Columns added after launch. SQLite has no "ADD COLUMN IF NOT EXISTS", so a repeat run is allowed to fail quietly.
 const ITEMS_DEF = `id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, place_name TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, official_end_at INTEGER, recheck_at INTEGER, value_label TEXT NOT NULL DEFAULT '', saving_pence INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', source_url TEXT, checked_at INTEGER NOT NULL, sponsored INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, online INTEGER NOT NULL DEFAULT 0, website TEXT, image_url TEXT, image_page TEXT, hours TEXT`;
@@ -121,7 +121,19 @@ async function migrate(env: Env) {
   }
   await env.DB.batch(INDEXES.map(q => env.DB.prepare(q)));
 }
-export const ensureSchema = (env: Env) => (schemaReady ??= migrate(env).catch(e => { schemaReady = null; throw e; }));
+// The tables are only set up when their definition changed; otherwise one quick read is enough.
+// Never share a promise between requests here: a Worker cannot wait for work that another visitor's finished request started,
+// and doing so made about half of the /api calls fail when several came close together (21 Dec 2026).
+const SCHEMA_V = (() => { let h = 5381; for (const c of [...SCHEMA, ...AUTH_SCHEMA, ...MIGRATIONS, ...AUTH_MIGRATIONS, ...INDEXES].join(";")) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); })();
+export async function ensureSchema(env: Env): Promise<void> {
+  if (schemaReady) return;
+  const seen = await env.DB.prepare("SELECT v FROM office_state WHERE k='schema'").first<{ v: string }>().catch(e => { if (/no such table/i.test(String(e))) return null; throw e; });
+  if (seen?.v !== SCHEMA_V) {
+    await migrate(env);
+    await env.DB.prepare("INSERT INTO office_state (k,v) VALUES ('schema',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(SCHEMA_V).run();
+  }
+  schemaReady = true;
+}
 
 const TYPES = ["free", "coupons", "deals", "clearance", "events"];
 const CATS = ["food", "supermarket", "shopping", "fashion", "beauty", "home", "tech", "travel", "entertainment", "tickets", "family", "fuel", "services", "bills", "community", "freebies"];
@@ -210,9 +222,10 @@ async function liveItems(env: Env, box?: Box, ids?: number[], online = false, ty
   const dbCats = expandCatsForDb(cats);
   if (dbCats.length) { sql += ` AND i.category IN (${dbCats.map(() => "?").join(",")})`; args.push(...dbCats); }
   sql += ` ORDER BY i.end_at ASC LIMIT ${online ? 300 : 500}`;
-  const rows = (await env.DB.prepare(sql).bind(...args).all<Row>()).results;
+  const [found, score] = await Promise.all([env.DB.prepare(sql).bind(...args).all<Row>(), sourceScores(env)]);
+  const rows = found.results;
   const live = dropRepeats(rows.filter(r => r.report_count < AUTO_HIDE_REPORTS));
-  return { live, score: await sourceScores(env) };
+  return { live, score };
 }
 
 async function sha(text: string) {

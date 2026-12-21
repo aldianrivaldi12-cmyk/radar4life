@@ -33,7 +33,7 @@ export function useOffers(params: Record<string, string>, key: string) {
     return () => document.removeEventListener("visibilitychange", on);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return { items, err };
+  return { items, err, retry: () => { setErr(""); void load(); } };
 }
 
 const SORTS: [string, string][] = [["best", "Best right now"], ["near", "Nearest"], ["soon", "Ending soon"], ["hot", "Hottest"], ["save", "Biggest saving"], ["new", "Recently checked"]];
@@ -207,7 +207,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [pcPending, setPcPending] = useState(false);
   const [activeId, setActiveId] = useState<number | null>(null);
   const saved = useSaved(), reported = useReported(), now = useNow();
-  const { items, err } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
+  const { items, err, retry } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
   const f = useFilter(items, false);
   // Reset all active filters cleanly when user taps the Radar tab or clicks "Clear all".
   const clearAllFilters = () => {
@@ -315,7 +315,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       </div>}
       <div className="rTop">
         <div className="rHead">
-          <h2>{items === null ? "Scanning…" : `${list.length} ${when === "live" ? "live now" : when === "always" ? "always free" : when === "other" ? "scheduled" : "nearby"}`}</h2>
+          <h2>{items === null ? (err ? "Not loaded" : "Scanning…") : `${list.length} ${when === "live" ? "live now" : when === "always" ? "always free" : when === "other" ? "scheduled" : "nearby"}`}</h2>
           <button type="button" className="rLoc" onClick={() => setSheet(true)}><MapPin size={14} aria-hidden="true" />{loc.label} · {radius} mi</button>
         </div>
         <button type="button" className={"rIcon" + (showScope ? " on" : "")} onClick={flipScope} aria-pressed={showScope} aria-label={showScope ? "Hide radar" : "Show radar"}><RadarDisc n={list.length} on={showScope} /></button>
@@ -425,7 +425,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         </div>
       )}
       {items !== null && f.q.trim() !== "" && <div className="fcount">{list.length} {list.length === 1 ? "result" : "results"}<button type="button" onClick={() => f.setQ("")}>Clear search</button></div>}
-      {err && <p className="err">{err}</p>}
+      {err && items === null && <div className="hrEmpty" role="alert"><p className="mNote">The offers did not load. Check your connection and try again.</p><button type="button" className="mQuickBtn" onClick={retry}>Try again</button></div>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (() => {
         const onSp = new URLSearchParams();

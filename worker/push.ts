@@ -21,6 +21,7 @@ export async function notifyAll(env: Env, send: Sender = (u, i) => fetch(u, i)) 
     const rows: R[] = (await env.DB.prepare(
       `SELECT i.id,i.type,i.category,i.title,i.place_name,i.value_label,i.lat,i.lng FROM items i
        WHERE i.hidden=0 AND i.created_at>? AND i.end_at>? AND i.start_at<=?
+         AND (i.source!='openactive' OR i.value_label='Free')
          AND i.lat BETWEEN ? AND ? AND i.lng BETWEEN ? AND ?
          AND NOT EXISTS (SELECT 1 FROM push_sent p WHERE p.endpoint=? AND p.item_id=i.id)
          AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id)<3

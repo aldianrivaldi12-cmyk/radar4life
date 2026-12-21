@@ -16,6 +16,7 @@ export const FUEL_SCHEMA = [
 ];
 
 const DEFAULT_BASE = "https://www.fuel-finder.service.gov.uk";
+const FULL_BATCH = 500;        // the service sends 500 per batch: a shorter one is the last, and asking for the next counts as a "failed attempt" that gets us locked out
 const MAX_CALLS = 10;          // external requests per cron run; a full load simply continues on the next run
 const FULL_EVERY = 14 * 86400; // full reload every two weeks as a safety net next to the incremental updates
 
@@ -167,6 +168,7 @@ async function syncFuelInner(env: Bag): Promise<{ calls: number; stations: numbe
         if (!rows) break;
         const stmts = kind === "info" ? rows.map(r => stationStmt(env, r)).filter((x): x is D1PreparedStatement => !!x) : rows.flatMap(r => priceStmts(env, r));
         await chunked(env, stmts); written += stmts.length;
+        if (rows.length < FULL_BATCH) break;
       }
     }
     await setState(env, "last_inc", String(t0));

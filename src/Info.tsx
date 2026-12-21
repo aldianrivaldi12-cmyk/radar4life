@@ -296,7 +296,7 @@ export function VenuesPage() {
       <button className="save wide" style={{ marginTop: 14 }} onClick={() => navigate("/submit")}>Add your offer</button>
       </Sec>
       <Sec icon={BadgeCheck} tone="violet" title="Featured listing (founding venues)">
-      <p>We are opening a paid Featured listing for local venues in Brighton: a larger card with your photo, opening hours and link. It is always marked "Sponsored", and it never changes the order of offers or hides anyone else. Founding venues get the first months at a reduced price. No payment is taken on this site: we agree the price with you by email first.</p>
+      <p>We are opening a paid Featured listing for venues across the UK: a larger card with your photo, opening hours and link. It is always marked "Sponsored", and it never changes the order of offers or hides anyone else. Founding venues get the first months at a reduced price. No payment is taken on this site: we agree the price with you by email first.</p>
       <a className="save wide" style={{ marginTop: 8, textAlign: "center", display: "block" }} href="mailto:hello@radar4life.com?subject=Featured%20listing%20on%20Radar4Life&body=Venue%20name%3A%0AAddress%3A%0AWebsite%20or%20social%20link%3A%0AYour%20name%3A">Join the founding venues list</a>
       </Sec>
       <Sec icon={Building2} tone="mint" title="Claim your shop">

@@ -48,6 +48,9 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - The map library (over 1 MB) and secondary pages load on demand through `src/lazyPages.ts`. Do not import a page directly in App.tsx and do not warm the map on other pages.
 - Menu entries are real links (`src/Go.tsx`), not buttons, so search engines can follow them.
 - While data is loading show nothing or a skeleton, never "none near you" or 0. On failure show a message with "Try again".
+- Sessions: every venue shows up to 3 different activities (`perVenue`), saved in groups by `saveSessions` (D1 allows 1000 queries per run). A feed only sends changes: after teaching the parser something new, give the feed a new `cursor` name or the old items never come back.
+- Fuel service: a batch shorter than 500 is the last one; asking further counts as a failed attempt and locks us out.
+- Links in social bios use `?s=social-instagram`, `social-tiktok`, `social-facebook`, so `visits_from` shows which channel brings people (daily totals only).
 - After a deploy, call `/api/items` 20 times in a row and expect 20 x 200.
 - Card photos: only real venue photos with terms checked. No stock or lookalike photos (owner's rule, 21 Dec 2026).
 

@@ -284,6 +284,38 @@ export async function save(env: Env, source: string, c: Candidate, ogBudget: { r
   return "saved";
 }
 
+// OpenActive brings well over a thousand sessions at a time. Saving them one by one would pass D1's limit of 1000 queries per run, so they are compared and written in groups.
+const NEW_PER_RUN = 220; // two statements each; the rest is picked up by the next run, 30 minutes later
+export async function saveSessions(env: Env, list: Candidate[]): Promise<{ saved: number; skipped: number }> {
+  const t = now(), ready = list.filter(c => c.title && c.endAt > t && c.lat != null && c.lng != null && inUk(c.lat, c.lng));
+  const have = new Map<string, any>();
+  for (let i = 0; i < ready.length; i += 90) {
+    const part = ready.slice(i, i + 90);
+    const { results } = await env.DB.prepare(`SELECT m.ext_id, m.item_id, i.title, i.place_name, i.end_at, i.value_label, i.source_url, i.checked_at FROM ext_map m JOIN items i ON i.id=m.item_id WHERE m.source='openactive' AND m.ext_id IN (${part.map(() => "?").join(",")})`).bind(...part.map(c => c.extId)).all<any>();
+    for (const r of results ?? []) have.set(r.ext_id, r);
+  }
+  const fresh: number[] = [], stmts: D1PreparedStatement[] = [], edits: D1PreparedStatement[] = [];
+  let saved = 0, skipped = list.length - ready.length, added = 0, changed = 0;
+  for (const c of ready) {
+    const title = c.title.slice(0, 140), place = c.placeName.slice(0, 100), value = c.valueLabel.slice(0, 30), url = c.sourceUrl ?? null, k = have.get(c.extId);
+    if (k) {
+      if (k.title === title && k.place_name === place && k.end_at === c.endAt && k.value_label === value && (k.source_url ?? null) === url) { if (t - k.checked_at >= 3 * 3600) fresh.push(k.item_id); }
+      else if (changed++ < 150) edits.push(env.DB.prepare("UPDATE items SET type=?, title=?, place_name=?, end_at=?, official_end_at=?, value_label=?, source_url=?, checked_at=? WHERE id=?").bind(c.type, title, place, c.endAt, c.endAt, value, url, t, k.item_id));
+      saved++;
+    } else if (added < NEW_PER_RUN) {
+      added++; saved++;
+      stmts.push(
+        env.DB.prepare(`INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,official_end_at,recheck_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online,og_checked_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?,NULL,?,0,'openactive',?,?,0,0,?,0,?)`).bind(c.type, c.category, title, place, (c.postcode ?? "").toUpperCase().trim() || "-", c.lat, c.lng, c.startAt ?? t, c.endAt, c.endAt, value, url, t, t, value === "Free" ? null : t), // paid timetable pages have no useful picture, so none is looked for
+        env.DB.prepare("INSERT OR REPLACE INTO ext_map (source, ext_id, item_id) VALUES ('openactive', ?, last_insert_rowid())").bind(c.extId),
+      );
+    } else skipped++;
+  }
+  for (const g of [stmts, edits]) for (let i = 0; i < g.length; i += 100) await env.DB.batch(g.slice(i, i + 100)); // an even number per item keeps each pair inside one batch
+  for (let i = 0; i < fresh.length; i += 90) { const part = fresh.slice(i, i + 90); await env.DB.prepare(`UPDATE items SET checked_at=? WHERE id IN (${part.map(() => "?").join(",")})`).bind(t, ...part).run(); }
+  return { saved, skipped };
+}
+
 async function cleanup(env: Env) {
   const cutoff = now() - 7 * 86400;
   for (const id of RETIRED) {
@@ -312,7 +344,13 @@ export async function runCollectors(env: Env, adapters: Adapter[] = ADAPTERS) {
       const list = await a.fetch(env);
       fetched = list.length;
       const ogBudget = { rem: 20 };
-      for (const c of list) (await save(env, a.name, c, ogBudget)) === "saved" ? saved++ : skipped++;
+      let one = list;
+      if (a.name === "openactive") {
+        const many = await saveSessions(env, list.filter(c => c.lat != null && c.lng != null));
+        saved = many.saved; skipped = many.skipped;
+        one = list.filter(c => c.lat == null || c.lng == null).slice(0, 40); // only a postcode is known: looked up one at a time
+      }
+      for (const c of one) (await save(env, a.name, c, ogBudget)) === "saved" ? saved++ : skipped++;
     } catch (e) {
       error = e instanceof Error ? e.message : String(e); // one broken source never stops the others
     }

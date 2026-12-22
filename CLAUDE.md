@@ -53,6 +53,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Sessions: every venue shows up to 3 different activities (`perVenue`), saved in groups by `saveSessions` (D1 allows 1000 queries per run). A feed only sends changes: after teaching the parser something new, give the feed a new `cursor` name or the old items never come back.
 - Fuel service: a batch shorter than 500 is the last one; asking further counts as a failed attempt and locks us out.
 - Links in social bios use `?s=social-instagram`, `social-tiktok`, `social-facebook`, so `visits_from` shows which channel brings people (daily totals only).
+- During a deploy a page can ask for a replaced file and stay empty (seen live 22 Dec 2026: 1 of 8 shots). `public/theme.js` reloads it, up to three times. Wait until the live page names the same `/assets/main-*` files as `dist/index.html` before taking pictures.
 - After a deploy, call `/api/items` 20 times in a row and expect 20 x 200.
 - Card photos: only real venue photos with terms checked. No stock or lookalike photos (owner's rule, 21 Dec 2026).
 

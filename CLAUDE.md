@@ -111,3 +111,9 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Outside photos are blocked in the sandbox, so also render once with stand-in photos before calling a card design done, and never send those as real.
 - Every search word we suggest must find something: "swimming" found nothing until `stem()` was added in `src/smart.ts`.
 - Costco pumps are for members only: say so on the fuel card and never use them as "cheapest" on Home.
+
+## Already set up (checked in his Chrome, 22 Dec 2026; look before listing these as open jobs)
+- Search Console: property `https://radar4life.com/` in the Radar4life.team account, address `search.google.com/u/1/...` (u/0 is his other account). Sitemap sent 19 Dec and again 22 Dec. 10 pages indexed, 55 "discovered, not indexed".
+- Email Routing: hello@radar4life.com goes to the team Gmail, active. Bio links carry `?s=social-...`; the first 7 visits from Instagram came on 22 Dec.
+- What people search when Google shows us: "kids eat free" (+ near me, weekday, city). 1 to 20 Dec: 7 clicks, 66 impressions. Kids pages come first in any search work.
+

@@ -172,3 +172,10 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Photo when the shop gave one, otherwise a deep colour with the figure large: terracotta money off, gold price, forest free, ink code, bronze food.
 - Late in the evening the radar turns itself once to the next hour with something on, instead of opening on an empty dial. A bookcase named after its street is called "Book swap, ..." and never leads (`isShelf`).
 - hotukdeals does the same: bold colour for discounts and freebies, and the time left only when a deal is about to end.
+
+## The checker (22 Dec 2026, owner: "what other machines do we need?")
+- `worker/checker.ts` (every 30 minutes, six shops a run, a page once a day at most) opens the official page of every hand-checked offer. `worker/sweep.ts` judges the page, `worker/decide.ts` says what follows. Seen: `checked_at` becomes today. Gone, or missing on a page we could read before: twice, 20 hours apart, then `hidden = 4`; it comes back by itself. Unreadable is never "gone".
+- A figure counts only with a word of our own title near it, so write titles with the thing in them ("20% off candles", not "20% off"). 208 of 260 online offers have a figure or code a machine can look for; the rest needs a person.
+- It never opens a page that robots.txt closes, and it says who it is (Radar4LifeBot). Results stand in the Office on floor 1. After a deploy read `SELECT verdict, note, COUNT(*) FROM offer_check GROUP BY 1,2`.
+- `save()` keeps the later of our own date and the checker's date, as long as title, label and address are the same.
+- Tests: first line of `scripts/test-checker.ts` (whole machine, real SQLite, pretend shops) and `node scripts/test-offer-check.ts`.

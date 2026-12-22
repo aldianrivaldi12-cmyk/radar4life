@@ -11,6 +11,7 @@ import { dropRepeats } from "./repeats";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
 import { SKY_SCHEMA, skyFor } from "./sky";
+import { CHECK_SCHEMA, checkOffers } from "./checker";
 import { readBranchItemId } from "./chains";
 import { BRANCH_SCHEMA, branchItemsById, nearBranches, nearestBranches, syncBranches } from "./branches";
 import { SPORT_SCHEMA, sportTile } from "./sport";
@@ -69,7 +70,7 @@ const SCHEMA = [
   ...OA_SCHEMA,
   ...FUEL_SCHEMA,
   ...KIDS_SCHEMA,
-  ...SKY_SCHEMA,
+  ...SKY_SCHEMA, ...CHECK_SCHEMA,
   ...BRANCH_SCHEMA,
   ...SPORT_SCHEMA,
   ...OFFICE_SCHEMA,
@@ -397,6 +398,7 @@ const handler = {
       await guard(env, "collector", () => runCollectors(env), bad);
       await guard(env, "watch", () => watchSources(env), bad);
       await guard(env, "alerts", () => notifyAll(env), bad);
+      await guard(env, "checker", () => checkOffers(env), bad);
     })());
   },
 };
@@ -959,6 +961,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
                 else if (id === "janitor") await cleanup(env);
                 else if (id === "alerts") await notifyAll(env);
                 else if (id === "watch") await watchSources(env);
+                else if (id === "checker") await checkOffers(env);
                 else if (id === "brain") { await officeTick(env); return; }
                 await stamp(env, id);
               } catch (e) { Sentry.captureException(e); }

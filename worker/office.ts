@@ -22,6 +22,7 @@ export const MACHINES: Machine[] = [
   { id: "pump", name: "Fuel Pump", job: "Pulls petrol and diesel prices from Fuel Finder", every: 15, minutes: [7, 22, 37, 52], dept: "Data Sources" },
   { id: "janitor", name: "Janitor", job: "Removes expired and reported offers", every: 30, minutes: [0, 30], dept: "Quality" },
   { id: "alerts", name: "Alert Sender", job: "Sends nearby alerts to people who asked for them", every: 30, minutes: [0, 30], dept: "Growth and SEO" },
+  { id: "checker", name: "Checker", job: "Opens the shops' own pages and looks whether our offers still stand", every: 30, minutes: [0, 30], dept: "Research and Verification" },
   { id: "watch", name: "Watchtower", job: "Warns the team when a source goes quiet", every: 30, minutes: [0, 30], dept: "Security" },
   { id: "brain", name: "Office Brain", job: "Checks everything, writes the log, picks priorities", every: 15, minutes: [7, 22, 37, 52], dept: "CEO Office" },
 ];
@@ -103,12 +104,12 @@ type Ev = { key: string; dept: string; level: "ok" | "warn" | "bad" | "info"; te
 // The heavy numbers (scans of the offers table, the run log, the fuel table) are measured once in a while and stored as one small row.
 // Everything the Office page asks for between measurements is a handful of tiny reads, so an open page can never use up the database's daily allowance.
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-type Snap = { at: number; health: Awaited<ReturnType<typeof sourceHealth>>; runs: { source: string; ran_at: number; error: string | null }[]; history: Record<string, Row[]>; curated: { n: number; soon: number }; hidden: number; stations: number; withE10: number; withB7: number; ends?: Row[] };
+type Snap = { at: number; health: Awaited<ReturnType<typeof sourceHealth>>; runs: { source: string; ran_at: number; error: string | null }[]; history: Record<string, Row[]>; curated: { n: number; soon: number }; hidden: number; stations: number; withE10: number; withB7: number; ends?: Row[]; checks?: Row; look?: Row[] };
 async function snapshot(env: Env, max = 1500): Promise<Snap> {
   const t = now();
   const cached = await getState(env, "snap");
   if (cached) { const c = JSON.parse(cached) as Snap; if (t - c.at < max) return c; }
-  const [health, runs, curated, hist, hidden, fuelMax, counts, ends] = await Promise.all([
+  const [health, runs, curated, hist, hidden, fuelMax, counts, ends, checks, look] = await Promise.all([
     sourceHealth(env),
     env.DB.prepare("SELECT source, ran_at, error FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY source)").all<{ source: string; ran_at: number; error: string | null }>(),
     env.DB.prepare("SELECT COUNT(*) n, SUM(end_at < ?) soon FROM items WHERE hidden=0 AND end_at>? AND source='curated'").bind(t + 3 * 86400, t).first<{ n: number; soon: number | null }>(),
@@ -117,11 +118,13 @@ async function snapshot(env: Env, max = 1500): Promise<Snap> {
     env.DB.prepare("SELECT MAX(rowid) n FROM fuel_station").first<{ n: number | null }>().catch(() => null),
     env.DB.prepare("SELECT v FROM fuel_state WHERE k='counts'").first<{ v: string }>().catch(() => null),
     env.DB.prepare("SELECT id, title, place_name place, end_at \"end\" FROM items WHERE source='curated' AND hidden=0 AND end_at>? AND end_at<? ORDER BY end_at LIMIT 20").bind(t, t + 3 * 86400).all<Row>(),
+    env.DB.prepare("SELECT COUNT(*) n, SUM(verdict='seen') seen, SUM(verdict='unreadable') blind, SUM(verdict IN ('missing','gone')) other, MAX(at) at FROM offer_check c JOIN items i ON i.id=c.item_id WHERE i.hidden IN (0,4) AND i.end_at>?").bind(t).first<Row>().catch(() => null),
+    env.DB.prepare("SELECT i.id, i.title, i.place_name place, i.source_url url, i.hidden, c.verdict, c.note FROM offer_check c JOIN items i ON i.id=c.item_id WHERE c.verdict IN ('missing','gone') AND i.hidden IN (0,4) AND i.end_at>? ORDER BY i.hidden DESC, c.bad DESC, c.at DESC LIMIT 15").bind(t).all<Row>().catch(() => ({ results: [] as Row[] })),
   ]);
   const history: Record<string, Row[]> = {};
   for (const r of hist.results ?? []) { const id = MACHINE_OF(String(r.source)); const a = (history[id] ??= []); if (a.length < 5) a.push({ source: r.source, ranAt: r.ran_at, fetched: r.fetched, saved: r.saved, error: r.error ? String(r.error).slice(0, 70) : null }); }
   const c = counts ? (JSON.parse(counts.v) as { e10: number; b7: number }) : { e10: 0, b7: 0 };
-  const snap: Snap = { at: t, health, runs: runs.results ?? [], history, curated: { n: curated?.n ?? 0, soon: curated?.soon ?? 0 }, hidden: hidden?.n ?? 0, stations: fuelMax?.n ?? 0, withE10: c.e10, withB7: c.b7, ends: ends.results ?? [] };
+  const snap: Snap = { at: t, health, runs: runs.results ?? [], history, curated: { n: curated?.n ?? 0, soon: curated?.soon ?? 0 }, hidden: hidden?.n ?? 0, stations: fuelMax?.n ?? 0, withE10: c.e10, withB7: c.b7, ends: ends.results ?? [], checks: checks ?? undefined, look: look.results ?? [] };
   await setState(env, "snap", JSON.stringify(snap));
   return snap;
 }
@@ -258,6 +261,7 @@ export async function officeFeed(env: Env, admin: boolean) {
     out.from = from.results ?? [];
     out.feed = { waiting: Number(talk.wait ?? 0), shown: Number(talk.shown ?? 0), likes: Number(likes.up ?? 0), question: askOf(week), answers: answersOf(week).map((a, k) => ({ a, n: Number((poll.results ?? []).find(r => Number(r.v) === k + 1)?.n ?? 0) })) };
     out.shopsWaiting = Number(shops.n ?? 0);
+    out.checks = snap.checks; out.look = snap.look ?? [];
     out.expiring = (snap.ends ?? []).filter(r => r.end > t);
     out.misses = misses.results ?? [];
     out.confirmsLast7Days = confirmsN.n ?? 0;

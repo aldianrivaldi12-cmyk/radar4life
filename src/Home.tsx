@@ -6,7 +6,8 @@ import { daypart, getTaste, groupRepeats, matches, score, spread } from "./smart
 import { SHELF, type Hit, type SkyHour, answer, dayText, isWet, momentText, moments, nextGood, perHour, readAsk, scan, skyAt, skyText } from "./engine";
 import { holidayNote } from "./today";
 import { ComingUp } from "./ComingUp";
-import { lightAt, lightsFor } from "./season";
+import { dayLine, lightAt, vibeFor } from "./season";
+import { Horizon } from "./Horizon";
 import { TimeDial } from "./TimeDial";
 import { kindOf } from "./topics";
 import { useOffers } from "./Pages";
@@ -140,7 +141,7 @@ export function HomePage({ geo }: { geo: Geo }) {
   useEffect(() => { if (slowQ === lastQ.current) return; lastQ.current = slowQ; const a = readAsk(slowQ, ms, local, kindOf); if (a?.step != null) setTurned(a.step); }, [slowQ, ms, local]);
   const counts = useMemo(() => (items ? perHour(local, ms, ask?.parsed, kindOf) : null), [items, local, ms, ask]);
   const light = lightAt(m.at, loc.lat, loc.lng), hour = skyAt(sky, live.at);
-  const scene: Scene = { light: lightAt(live.at, loc.lat, loc.lng), fall: isWet(hour) ? (hour!.s ? "snow" : "rain") : null, lights: lightsFor(live.at) };
+  const scene: Scene = { light: lightAt(live.at, loc.lat, loc.lng), fall: isWet(hour) ? (hour!.s ? "snow" : "rain") : null, lights: vibeFor(live.at) };
   const found0 = useMemo(() => answer(local.filter(i => (i.distanceMiles ?? 0) <= Math.max(radius, 10)), { at: m.at, now: tick, sky, taste: getTaste(), ask: ask?.parsed, kindText: kindOf, light }), [local, m, tick, sky, ask, radius, light]);
   const { hits, dropped } = found0, why = useMemo(() => new Map(hits.map(h => [h.item.id, h.why])), [hits]), unsure = useMemo(() => new Set(hits.filter(h => !h.sure).map(h => h.item.id)), [hits]);
   const looking = !!ask || !m.now, soon = !looking && counts ? nextGood(counts) : null;
@@ -184,8 +185,10 @@ export function HomePage({ geo }: { geo: Geo }) {
   return (
     <div className="ho">
       <section className="hoTop">
+        <Horizon vibe={scene.lights} fall={scene.fall} />
         <div className="hoAsk">
           <h1>{chosen ? <>Free and cheap {here} {ms[step].day === 0 ? "today" : ms[step].day === 1 ? "tomorrow" : `on ${dayText(ms[step])}`}</> : <>Find what’s free and cheap near you</>}</h1>
+          {chosen && <p className="hoDay">{dayLine(tick, loc.lat, loc.lng)}</p>}
           {chosen ? (
 <>
             <form className="hoFind" role="search" onSubmit={e => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); disc.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}>

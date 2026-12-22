@@ -112,7 +112,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Home opens with the place. Without a saved place it asks for one and says which city is shown meanwhile.
 - "Today" on Home shows only what can be used today; an empty day says so. Food never leads (`takeTurns`).
 - Page headers are light: the page's name with its picture beside it, no dark block. Styles live in `src/easy.css`, loaded last.
-- Before creating a file or a class, check the name is free (`ls src`, grep the CSS). On 22 Dec three clashes happened (`picks.ts`, `Spotlight.tsx`, class `ph`); the last one turned photo cards dark.
+- Before creating a file or a class, check the name is free (`ls src`, grep the CSS), helper words such as "foot" too. On 22 Dec four clashes happened (`picks.ts`, `Spotlight.tsx`, classes `foot` and `ph`); the last one turned photo cards dark.
 - Outside photos are blocked in the sandbox, so also render once with stand-in photos before calling a card design done, and never send those as real.
 - Every search word we suggest must find something: "swimming" found nothing until `stem()` was added in `src/smart.ts`.
 - Costco pumps are for members only: say so on the fuel card and never use them as "cheapest" on Home.
@@ -128,7 +128,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Test: first line of `scripts/test-engine.ts`; give it saved `/api/items` answers to see real picks.
 
 ## Season and coming days (22 Dec 2026, owner asked for a seasonal mood with everything working together)
-- The mood lives on the scope only: daylight from the real sun times for that place and hour, rain or snow only when the forecast says so, and small lights on the rim for the season (`src/season.ts`, `SceneLayer`). The page itself stays calm; no snow on the page, no red and green theme.
+- The whole site has the mood (22 Dec 2026, he asked for it on the page too, not only on the radar): `vibeFor` picks the look of the day (seasons plus Christmas, New Year, Valentine's, Easter, Halloween, Bonfire Night). It drives the drawn horizon under the radar and at the foot of every page (`src/Horizon.tsx`, our own shapes), a soft tint at the top of the page (`--wash`) and the lights on the rim. Daylight, rain and snow stay TRUE: real sun times, real forecast, never decoration. Cards, buttons and text keep the calm look, so it stays expensive. New look: add it to `Vibe`, `vibeFor`, `scene()` and the colours for light AND dark, then render all looks on phone and desktop.
 - `MOMENTS` in `src/season.ts` is the one calendar. Add a day only after checking its date; a date set by the moon is "(expected)". It feeds the "Coming up" row, the lift in the engine, and the reason "For Christmas". Next to add: summer 2027 onwards.
 - "N near you" on a day counts real items only (volunteer chores left out). No items: the plain line, and no arrow unless there is a page behind it.
 - `NOTICE` in `src/today.ts` keeps out announcements that something does not run ("Festive break for group sessions" once led the Christmas answer), and sessions whose feed says cancelled or postponed.

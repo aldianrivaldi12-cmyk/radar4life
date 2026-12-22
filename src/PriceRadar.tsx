@@ -6,7 +6,7 @@ import { compassWord } from "./radar";
 import { planRadar } from "./radarMap";
 import { shortTitle } from "./priceTag";
 import { timeLine } from "./timeLine";
-import type { Light, Lights } from "./season";
+import type { Light, Vibe } from "./season";
 
 const STAY = 4600;
 const calm = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -25,7 +25,7 @@ export function Dial({ rings }: { rings: { mi: number; r: number }[] }) {
 
 /** The radar itself: real prices at their true direction and distance. The beam turns to one after another and the strip below says what it is. */
 /** The sky over the scope at the chosen hour: real daylight for this place, and rain or snow when the forecast says so. The rim carries the season. */
-export type Scene = { light: Light; fall: "rain" | "snow" | null; lights: Lights };
+export type Scene = { light: Light; fall: "rain" | "snow" | null; lights: Vibe };
 export function SceneLayer({ s }: { s: Scene }) {
   return <>
     {s.light === "night" && <i className="rxStars" />}

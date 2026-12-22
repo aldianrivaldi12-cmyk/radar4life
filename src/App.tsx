@@ -1,3 +1,5 @@
+import { Horizon } from "./Horizon";
+import { vibeFor } from "./season";
 import { NextDoors } from "./PageHome";
 import { lookFor } from "./looks";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -128,6 +130,8 @@ export default function App() {
     if (p === "/savings") return path === "/savings" || path === "/money";
     return path === p;
   };
+  const vibe = vibeFor(Date.now() / 1000);
+  useEffect(() => { document.documentElement.dataset.vibe = vibe; }, [vibe]);
   const [radius] = useRadius();
   const [locOpen, setLocOpen] = useState(false);
   const [more, setMore] = useState(false);
@@ -189,6 +193,7 @@ export default function App() {
       </main>
       <NextDoors path={path} />
       <WelcomeJoin path={path} />
+      <Horizon vibe={vibe} foot />
       <footer className="foot">
         <nav aria-label="Save money"><b>Save money</b>
           <Go to="/savings" go={go}>Money help</Go>

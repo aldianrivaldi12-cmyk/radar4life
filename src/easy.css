@@ -435,3 +435,40 @@ html body .cu li>*{position:relative;display:flex;flex-direction:column;width:10
 .cu small{font-size:13px;line-height:1.35;color:var(--muted);margin-top:2px}
 .cu svg{position:absolute;right:11px;top:14px;color:var(--muted)}
 @media(min-width:760px){.cu ul{margin:0;padding:0;overflow:visible}}
+
+/* The horizon: hills under the radar and at the foot of every page, dressed for the time of year */
+html{overflow-x:clip}
+.hoTop{position:relative;isolation:isolate}
+.hz{position:absolute;z-index:-1;left:50%;width:100vw;margin-left:-50vw;height:230px;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.hz svg{display:block;width:100%;height:100%}
+.hz.hzFoot{position:relative;height:190px;margin-top:26px;margin-bottom:-14px;z-index:0}
+.hz .rxFall{border-radius:0;height:100%}
+.hoDay{margin:-8px 0 14px;font-size:16px;color:var(--muted);font-weight:550}
+.hz{--h1:#c3d1dd;--h2:#d0dce6;--h3:#eef4f8;--pb:#8eaaa6;--pf:#2e6353;--sn:#fff;--hs:#8a6a58;--rf:#8f5a45;--wn:#ffd36b;--dr:#5d4437;--l1:#e0a92f;--l2:#d9583f;--tr:#7a6352;--bk:#a9c0b6;--a1:#e7a9bb;--a2:#f3cdd8;--a3:#7fae86;--bd:#7d90a3}
+.hz.v-newyear{--h3:#dfe9f1;--l1:#bd8b26;--l2:#4f7fb0}
+.hz.v-valentine{--a1:#cf6b80;--a2:#e59aa9}
+.hz.v-spring,.hz.v-easter{--h1:#c4d9cf;--h2:#b3d2bf;--h3:#a2c9ab;--bk:#93bba2}
+.hz.v-easter{--a1:#f2c744;--a2:#e28f2c;--a3:#6fa67a}
+.hz.v-summer{--h1:#cbdcc6;--h2:#b8d2a6;--h3:#a3c487;--bk:#8fb383;--a2:#5f9a66;--a3:#73a868}
+.hz.v-autumn,.hz.v-bonfire{--h1:#d6cfc6;--h2:#d2c0a6;--h3:#c6ab82;--bk:#bfa07c;--a1:#c87a35;--a2:#dba63f;--a3:#a4552d}
+.hz.v-bonfire{--l1:#bd8b26;--l2:#c4502f}
+.hz.v-halloween{--h1:#cbc8d6;--h2:#b7b2c8;--h3:#9c95b3;--bk:#a59fbb;--a1:#d9792b;--a2:#ea9440;--a3:#6d6587;--bd:#4a4463}
+html[data-theme="dark"] .hz{--h1:#12253b;--h2:#17304a;--h3:#213f5c;--pb:#1d4550;--pf:#0f4a40;--sn:#c9d9e8;--hs:#3a3346;--rf:#2c2536;--dr:#1b1724;--l1:#e2bd6c;--l2:#ff9a83;--tr:#2f2a35;--bk:#1f4148;--a1:#8a4d63;--a2:#a8687d;--a3:#285a48;--bd:#6f86a0}
+html[data-theme="dark"] .hz.v-newyear{--l2:#8fc4ff}
+html[data-theme="dark"] .hz.v-spring,html[data-theme="dark"] .hz.v-easter,html[data-theme="dark"] .hz.v-summer{--h1:#11302f;--h2:#164039;--h3:#1c5044;--bk:#1b4a40}
+html[data-theme="dark"] .hz.v-easter{--a1:#e2bd6c;--a2:#c8842f}
+html[data-theme="dark"] .hz.v-summer{--a2:#2d6b4e;--a3:#33765a}
+html[data-theme="dark"] .hz.v-autumn,html[data-theme="dark"] .hz.v-bonfire{--h1:#231f2c;--h2:#33291f;--h3:#46351f;--bk:#4b3828;--a1:#9a5a26;--a2:#ab7f2e;--a3:#7a3f22}
+html[data-theme="dark"] .hz.v-halloween{--h1:#1a1b34;--h2:#231f3f;--h3:#2e274b;--bk:#2a2547;--a1:#d9792b;--a2:#ea9440;--a3:#191430;--bd:#7a6fa0}
+.hz .h1{fill:var(--h1)}.hz .h2{fill:var(--h2)}.hz .h3{fill:var(--h3)}.hz .pb{fill:var(--pb)}.hz .pf{fill:var(--pf)}.hz .sn{fill:var(--sn)}.hz .hs{fill:var(--hs)}.hz .rf{fill:var(--rf)}.hz .wn{fill:var(--wn)}.hz .dr{fill:var(--dr)}.hz .l1{fill:var(--l1)}.hz .l2{fill:var(--l2)}.hz .tr{fill:var(--tr)}.hz .bk{fill:var(--bk)}.hz .a1{fill:var(--a1)}.hz .a2{fill:var(--a2)}.hz .a3{fill:var(--a3)}.hz .bt{fill:var(--bd)}
+.hz .bd,.hz .st,.hz .eb{fill:none;stroke:var(--bd);stroke-width:2;stroke-linecap:round}.hz .st{stroke:var(--a3);stroke-width:2.5}.hz .eb{stroke:#fff;stroke-width:2.5}
+.hz .e1{fill:#d98a9d}.hz .e2{fill:#7fb3c9}.hz .e3{fill:#e5bd55}.hz .sun{fill:#f0cf74;opacity:.85}
+.hz .fw{fill:none;stroke-width:3;stroke-linecap:round;animation:hzFw 4.6s ease-in-out infinite}.hz .fw.l1{stroke:var(--l1)}.hz .fw.l2{stroke:var(--l2)}
+@keyframes hzFw{0%,100%{opacity:.25}35%,60%{opacity:1}}
+/* a breath of the season at the top of every page */
+html[data-theme="light"][data-vibe]{background:linear-gradient(var(--wash,#dce4ea),#dce4ea 460px) no-repeat #dce4ea}html[data-theme="light"][data-vibe] body{background:none}
+html[data-vibe="christmas"]{--wash:#cfe0dc}html[data-vibe="newyear"]{--wash:#d3dcf0}html[data-vibe="winter"]{--wash:#d2e1ef}html[data-vibe="valentine"]{--wash:#efdbe1}html[data-vibe="spring"]{--wash:#d9ebdd}html[data-vibe="easter"]{--wash:#eeebce}html[data-vibe="summer"]{--wash:#f2ebcf}html[data-vibe="autumn"]{--wash:#ecdfcd}html[data-vibe="halloween"]{--wash:#ddd7ea}html[data-vibe="bonfire"]{--wash:#e8dccf}
+.rxLights.l-valentine circle{fill:#f09db0}.rxLights.l-valentine circle:nth-child(2n){fill:#fff}.rxLights.l-easter circle{fill:#f1cf73}.rxLights.l-easter circle:nth-child(2n){fill:#f0b9c9}.rxLights.l-halloween circle{fill:#ea9440}.rxLights.l-halloween circle:nth-child(2n){fill:#a99cd0}.rxLights.l-bonfire circle{fill:#e2bd6c}.rxLights.l-bonfire circle:nth-child(2n){fill:#ea7a50}
+@media(max-width:759px){.hoTop{grid-template-columns:minmax(0,1fr)}.hoTop>*,.hoTop .rxDisc,.hoTop .td,.hoTop .hoSoon,.hoTop .rxSay{grid-column:1}.hoTop .hoAsk{grid-row:1}.hoTop .rxDisc{grid-row:2}.hoTop>.hz{grid-row:2;align-self:end;position:relative;left:0;margin:0 0 -64px calc(50% - 50vw);height:250px}.hoTop .td{grid-row:3}.hoTop .hoSoon{grid-row:4}.hoTop .rxSay{grid-row:5}}
+@media(min-width:760px){.hoTop>.hz{bottom:-34px;height:330px}}
+@media(prefers-reduced-motion:reduce){.hz .fw{animation:none}}

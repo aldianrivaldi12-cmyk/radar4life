@@ -14,7 +14,7 @@ export function useClock(ms: number) {
 export function SaleStrip() {
   const now = useClock(60000);
   if (now > STRIP_OVER) return null;
-  const { live, next } = split(now), f = next[0];
+  const { live, next } = split(now), f = next.find(s => !s.dayOnly);
   const left = f ? gap(startOf(f) - now) : [];
   return (
     <a className="slStrip" href="/sales" onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); navigate("/sales"); }}>

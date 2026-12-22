@@ -8,6 +8,7 @@ import "./sales.css";
 
 const dm = (iso: string | number) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" }).format(new Date(typeof iso === "number" ? iso * 1000 : iso));
 const SHARE = "Which winter sales are on, and when the next one starts: https://radar4life.com/sales";
+const at = (s: Sale) => { const d = new Date(startOf(s) * 1000), f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", ...o }).format(d); const day = f({ weekday: "long", day: "numeric", month: "long" }); return s.dayOnly ? day : `${day}, ${f({ hour: "numeric", hour12: true }).replace(/\s/g, "").toLowerCase()} online`; };
 function remind(s: Sale) {
   const a = document.createElement("a"), u = URL.createObjectURL(new Blob([saleIcs(s)], { type: "text/calendar;charset=utf-8" }));
   a.href = u; a.download = "radar4life-sale.ics"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000);
@@ -32,7 +33,7 @@ export function SalesPage() {
   const now = useClock(1000);
   const [kind, setKind] = useState<Kind | "all">("all");
   const fits = (k: Kind[]) => kind === "all" || k.includes(kind);
-  const { live, next } = split(now), first = next[0];
+  const { live, next } = split(now), first = next.find(s => !s.dayOnly), soon = next.filter(s => s !== first && fits(s.kinds));
   const shown = live.filter(s => fits(s.kinds)).sort((a, b) => Number(b.proof === "shop") - Number(a.proof === "shop")), wait = WAITING.filter(w => fits(w.kinds)).sort((a, b) => a.day.localeCompare(b.day));
   const boxing = now < Date.UTC(2026, 11, 27) / 1000;
   if (now > SALES_OVER) return <div className="sl"><h2>The winter sales are over</h2><p className="slNote">See what is cheap today instead.</p><button type="button" className="slBtn" onClick={() => navigate("/online")}>Online offers</button></div>;
@@ -45,7 +46,7 @@ export function SalesPage() {
         <h2>{first ? <>{first.shop} starts in</> : <>{live.length} sales on now</>}</h2>
         {first && <>
           <div className="slClock" role="timer" aria-label={`Starts ${dm(startOf(first))}`}>{gap(startOf(first) - now).map(([n, l]) => <span key={l}><b>{String(n).padStart(2, "0")}</b><small>{l}</small></span>)}</div>
-          <p className="slWhen">Thursday 24 December, 5pm online</p>
+          <p className="slWhen">{at(first)}</p>
           <p className="slHeroNote">{first.note}</p>
           <div className="slActs">
             <button type="button" className="slBtn" onClick={() => remind(first)}><BellPlus size={18} aria-hidden="true" />Remind me</button>
@@ -68,6 +69,11 @@ export function SalesPage() {
           </li>))}</ul>
         {!shown.length && <p className="slNote">None that we have checked. Try another type.</p>}
       </section>
+
+      {soon.length > 0 && <section aria-labelledby="slSoon">
+        <div className="slHead"><h3 id="slSoon">Starting next</h3></div>
+        <ul className="slRows">{soon.map(s => <li key={s.id}><a href={s.src} target="_blank" rel="noopener noreferrer"><Pic shop={s.shop} small /><span className="slWho"><b>{s.shop}</b><span>{at(s)}. {s.proof === "shop" ? "Shop's own page" : "Reported"}, {dm(s.read)}</span></span><ExternalLink size={15} aria-hidden="true" /></a></li>)}</ul>
+      </section>}
 
       {wait.length > 0 && now < STRIP_OVER && <section aria-labelledby="slWait">
         <div className="slHead"><h3 id="slWait">No date yet</h3></div>

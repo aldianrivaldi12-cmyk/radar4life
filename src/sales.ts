@@ -3,9 +3,10 @@
 // Read 22 Dec 2026 unless a row says otherwise.
 export type Proof = "shop" | "reported";
 export type Kind = "fashion" | "home" | "tech" | "beauty";
-export type Sale = { id: string; shop: string; what: string; kinds: Kind[]; url: string; proof: Proof; src: string; read: string; start?: string; end?: string; note?: string };
+export type Sale = { id: string; shop: string; what: string; kinds: Kind[]; url: string; proof: Proof; src: string; read: string; start?: string; end?: string; note?: string; dayOnly?: boolean };
 
 const YAHOO = "https://uk.style.yahoo.com/boxing-day-sales-2026-date-111625114.html";
+const AOL = "https://www.aol.co.uk/articles/boxing-day-fashion-sales-2026-153210000.html";
 const HOURS = "https://boxingdaydeals.co.uk/guides/boxing-day-opening-hours/";
 const JL = "https://www.johnlewis.com/content/lifestyle/guide-to-winter-sale";
 const own = (id: string, shop: string, what: string, kinds: Kind[], url: string, read: string): Sale => ({ id, shop, what, kinds, url, proof: "shop", src: url, read });
@@ -17,6 +18,9 @@ export const SALES: Sale[] = [
   { id: "mk", shop: "Michael Kors", what: "Winter sale on selected bags, shoes and clothes", kinds: ["fashion"], url: "https://www.michaelkors.co.uk", proof: "reported", src: YAHOO, read: "2026-12-17", end: "2027-02-02T23:59:59Z" },
   { id: "google", shop: "Google Store", what: "Up to £350 off Pixel 10", kinds: ["tech"], url: "https://store.google.com/gb/", proof: "reported", src: YAHOO, read: "2026-12-17", end: "2027-01-05T23:59:59Z", note: "Pixel 11 offers end earlier, on 31 December." },
   { id: "dyson", shop: "Dyson", what: "Up to £240 off selected products", kinds: ["home", "tech", "beauty"], url: "https://www.dyson.co.uk/en", proof: "reported", src: YAHOO, read: "2026-12-17" },
+  { id: "asos", shop: "ASOS", what: "Up to 80% off selected items", kinds: ["fashion"], url: "https://www.asos.com", proof: "reported", src: AOL, read: "2026-12-22", note: "Its Boxing Day sale had not started when we looked." },
+  // Only the day is known, so it is never shown as a countdown.
+  { id: "massimo", shop: "Massimo Dutti", what: "Boxing Day sale", kinds: ["fashion"], url: "https://www.massimodutti.com/gb/", proof: "reported", src: AOL, read: "2026-12-22", start: "2026-12-26T00:00:00Z", dayOnly: true },
   own("dunelm", "Dunelm", "Sale up to 50% off", ["home"], "https://www.dunelm.com/category/sale/all-sale", "2026-12-15"),
   own("allsaints", "AllSaints", "Winter Sale up to 50% off", ["fashion"], "https://www.allsaints.com/women/sale/", "2026-12-10"),
   own("mountain", "Mountain Warehouse", "Winter Sale up to 60% off", ["fashion"], "https://www.mountainwarehouse.com/clearance/", "2026-12-10"),
@@ -32,7 +36,6 @@ export const SALES: Sale[] = [
 export const WAITING: { shop: string; last: string; day: string; kinds: Kind[]; url: string }[] = [
   { shop: "IKEA", last: "22 December, online", day: "12-22T00", kinds: ["home"], url: "https://www.ikea.com/gb/en/" },
   { shop: "Dr. Martens", last: "22 December, 9am online", day: "12-22T09", kinds: ["fashion"], url: "https://www.drmartens.com/uk/en_gb" },
-  { shop: "ASOS", last: "22 December", day: "12-22T01", kinds: ["fashion"], url: "https://www.asos.com" },
   { shop: "M&S", last: "Christmas Eve, online", day: "12-24T08", kinds: ["fashion", "home", "beauty"], url: "https://www.marksandspencer.com" },
   { shop: "Boots", last: "Christmas Eve online, shops 26 December", day: "12-24T09", kinds: ["beauty"], url: "https://www.boots.com" },
   { shop: "Next", last: "Christmas Eve, 4pm online. For shops this year, reports disagree: 27 or 28 December", day: "12-24T16", kinds: ["fashion", "home"], url: "https://www.next.co.uk" },

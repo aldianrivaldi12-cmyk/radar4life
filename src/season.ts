@@ -14,15 +14,15 @@ export const MOMENTS: Moment[] = [
   { id: "burns", name: "Burns Night", start: "2027-01-25", end: "2027-01-25", from: "2027-01-05", words: /burns (night|supper)|ceilidh/i, ask: "burns night", line: "Suppers and ceilidhs" },
   { id: "birds", name: "Big Garden Birdwatch", start: "2027-01-29", end: "2027-01-31", from: "2027-01-08", words: /birdwatch|bird walk/i, ask: "birdwatch", line: "Count birds for an hour, free" },
   { id: "lunar", name: "Lunar New Year", start: "2027-02-06", end: "2027-02-06", from: "2027-01-20", words: /lunar new year|chinese new year|lion dance/i, ask: "lunar new year", line: "Year of the Goat" },
-  { id: "pancake", name: "Pancake Day", start: "2027-02-09", end: "2027-02-09", from: "2027-01-25", words: /pancake/i, ask: "pancake", line: "Shrove Tuesday" },
+  { id: "pancake", name: "Pancake Day", start: "2027-02-09", end: "2027-02-09", from: "2027-01-25", words: /pancake/i, ask: "pancake", line: "Flour, eggs, milk: a cheap treat" },
   { id: "valentine", name: "Valentine’s Day", start: "2027-02-14", end: "2027-02-14", from: "2027-01-30", words: /valentine'?s (day|dinner|menu|special|night)|galentine/i, ask: "valentine's", line: "Ideas that cost little" },
   { id: "halfterm", name: "Half term", start: "2027-02-15", end: "2027-02-19", from: "2027-01-30", words: /half[- ]term/i, ask: "half term", to: "/kids", line: "Most of England; Wales is a week earlier" },
-  { id: "mothers", name: "Mother’s Day", start: "2027-03-07", end: "2027-03-07", from: "2027-02-18", words: /mother'?s day|mothering/i, ask: "mother's day", line: "Sunday 7 March" },
+  { id: "mothers", name: "Mother’s Day", start: "2027-03-07", end: "2027-03-07", from: "2027-02-18", words: /mother'?s day|mothering/i, ask: "mother's day", line: "Plan a free day out together" },
   { id: "eid", name: "Eid al-Fitr (expected)", start: "2027-03-09", end: "2027-03-10", from: "2027-02-24", words: /\beid\b/i, ask: "eid", line: "The date follows the moon" },
   { id: "patrick", name: "St Patrick’s Day", start: "2027-03-17", end: "2027-03-17", from: "2027-03-05", words: /st\.? patrick/i, ask: "st patrick", line: "Bank holiday in Northern Ireland" },
   { id: "easter", name: "Easter Sunday", start: "2027-03-28", end: "2027-03-28", from: "2027-03-08", words: /easter|egg hunt/i, ask: "easter", line: "Four-day weekend for most of the UK" },
-  { id: "may1", name: "Early May bank holiday", start: "2027-05-03", end: "2027-05-03", from: "2027-04-18", line: "Monday 3 May" },
-  { id: "may2", name: "Spring bank holiday", start: "2027-05-31", end: "2027-05-31", from: "2027-05-14", line: "Monday 31 May" },
+  { id: "may1", name: "Early May bank holiday", start: "2027-05-03", end: "2027-05-03", from: "2027-04-18", line: "The first long weekend of May" },
+  { id: "may2", name: "Spring bank holiday", start: "2027-05-31", end: "2027-05-31", from: "2027-05-14", line: "The second long weekend of May" },
 ];
 const DAY = 86400;
 const dayNo = (iso: string) => Date.parse(iso + "T00:00:00Z") / 1000 / DAY;
@@ -50,6 +50,13 @@ export function dayLine(now: number, lat: number, lng: number): string {
   const clock = (t: number) => { const x = ukClock(t).min; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
   const sun = !s || !next ? "" : now < s.rise ? `Sunrise around ${clock(s.rise)}.` : now < s.set ? `Sunset around ${clock(s.set)}.` : `Sunrise around ${clock(next.rise)}.`;
   return [m ? (n <= 0 ? `It is ${name}.` : n === 1 ? `${name} is tomorrow.` : `${n} days to ${name}.`) : "", sun].filter(Boolean).join(" ");
+}
+
+/** One all-day entry for the phone's calendar, with a nudge the morning before. */
+export function momentIcs(m: Moment): string {
+  const d = (iso: string, add = 0) => new Date(Date.parse(iso + "T00:00:00Z") + add * 864e5).toISOString().slice(0, 10).replace(/-/g, ""), esc = (t: string) => t.replace(/([\\;,])/g, "\\$1");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Radar4Life//Season//EN", "BEGIN:VEVENT", `UID:r4l-day-${m.id}-${d(m.start)}@radar4life.com`, `DTSTAMP:${d(m.from)}T080000Z`, `DTSTART;VALUE=DATE:${d(m.start)}`, `DTEND;VALUE=DATE:${d(m.end, 1)}`,
+    `SUMMARY:${esc(m.name)}`, `DESCRIPTION:${esc(`${m.line}. Free and cheap ideas: https://radar4life.com/season`)}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(m.name)}`, "TRIGGER:-PT15H", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n") + "\r\n";
 }
 
 const CHORE = /leaflet|volunteer|food ?bank|appeal|litter/i;

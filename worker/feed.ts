@@ -4,12 +4,15 @@ import { readJson } from "./auth";
 import { cat6Of, isCat6, isFamilyItem } from "../src/categories";
 import { domainOf, fetchOgImage, warmOgForItems } from "./og";
 import { imgProxyPath } from "./imgproxy";
+import { pushAdmin } from "./office";
 export { fetchOgImage };
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 const DAY = 86400;
+/** What people can comment on: an offer, a business post, or our own weekly question. All of it is published by us; visitors comment and vote, they do not start posts. */
+const KEY = /^(?:(?:biz|item):\d{1,16}|talk:20\d\dw[0-5]\d)$/;
 
 export const FEED_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS feed_votes (post_key TEXT NOT NULL, device_id TEXT NOT NULL, v INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (post_key, device_id))`,
@@ -377,11 +380,17 @@ export async function voteFeed(req: Request, env: Env): Promise<Response> {
   return json({ ok: true, up: Number(c?.up ?? 0), down: Number(c?.down ?? 0), mine: had?.v === v ? 0 : v });
 }
 
+/* ---------- GET /api/feed/talk: how many approved comments each post has ---------- */
+export async function feedTalk(env: Env): Promise<Response> {
+  const rows = (await env.DB.prepare("SELECT post_key AS k, COUNT(*) AS n FROM feed_comments WHERE status='approved' AND hidden=0 GROUP BY post_key ORDER BY MAX(created_at) DESC LIMIT 500").all<{ k: string; n: number }>()).results ?? [];
+  return new Response(JSON.stringify({ talk: Object.fromEntries(rows.map(r => [r.k, r.n])) }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=30" } });
+}
+
 /* ---------- GET /api/feed/comments ---------- */
 export async function listFeedComments(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   const postKey = String(url.searchParams.get("postKey") ?? "").trim();
-  if (!/^(biz|item):\d+$/.test(postKey)) return json({ comments: [] });
+  if (!KEY.test(postKey)) return json({ comments: [] });
   const rows = (await env.DB.prepare(
     "SELECT id, post_key AS postKey, body, nick, created_at AS createdAt FROM feed_comments WHERE post_key=? AND status='approved' AND hidden=0 ORDER BY created_at DESC LIMIT 50"
   ).bind(postKey).all()).results;
@@ -389,14 +398,14 @@ export async function listFeedComments(req: Request, env: Env): Promise<Response
 }
 
 /* ---------- POST /api/feed/comments (anonymous, moderated) ---------- */
-export async function postFeedComment(req: Request, env: Env): Promise<Response> {
+export async function postFeedComment(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const b = await readJson(req);
   if (!b) return json({ error: "Invalid JSON." }, 400);
   const postKey = String(b.postKey ?? "").trim();
   const deviceId = String(b.deviceId ?? "").trim().slice(0, 64);
   const body = String(b.body ?? "").replace(/\s+/g, " ").trim();
   const nick = String(b.nick ?? "").replace(/\s+/g, " ").trim().slice(0, 24);
-  if (!/^(biz|item):\d+$/.test(postKey) || deviceId.length < 4) return json({ error: "Invalid request." }, 400);
+  if (!KEY.test(postKey) || deviceId.length < 4) return json({ error: "Invalid request." }, 400);
   if (body.length < 3 || body.length > 400) return json({ error: "Comment must be 3 to 400 characters." }, 400);
   if (/https?:|www\.|\w\.(com|co\.uk|net|org|io)\b|@\w|\+?\d[\d ]{8,}\d/i.test(`${body} ${nick}`)) {
     return json({ error: "No links, emails, or phone numbers in comments." }, 400);
@@ -411,7 +420,9 @@ export async function postFeedComment(req: Request, env: Env): Promise<Response>
   const res = await env.DB.prepare(
     "INSERT INTO feed_comments (post_key, body, nick, device_id, status, hidden, created_at) VALUES (?,?,?,?,'pending',0,?)"
   ).bind(postKey, body, nick, deviceId, t).run();
-  return json({ ok: true, id: res.meta.last_row_id, status: "pending", note: "Submitted for moderation (reviewed within 1 working day)." }, 201);
+  // A waiting comment is told to the office phone, so an answer does not sit for a day. No text of the comment is sent.
+  ctx?.waitUntil(pushAdmin(env, "New comment to check", "Someone wrote in the Feed. Open Moderation to approve it.").catch(() => { /* the list still shows it */ }));
+  return json({ ok: true, id: res.meta.last_row_id, status: "pending", note: "Thank you. We read every comment before it shows, usually within a day." }, 201);
 }
 
 /* ---------- POST /api/feed/comment/report (3 reports/24h => auto-hide) ---------- */

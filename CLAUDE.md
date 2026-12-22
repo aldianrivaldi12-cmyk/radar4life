@@ -105,7 +105,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 ## The easy design (22 Dec 2026, owner: "still confusing, not easy, not lively"; check before changing Home or the list)
 - One way to choose: the row in `src/choices.ts` (Everything, Free, Deals, Kids...) is the same on Home and on "Near you", one choice at a time. Do not add a second row of filters or another category menu; extra filters go in the sheet.
 - One number: the count on Home equals the count on the list page (same function, same radius).
-- Four tabs plus "More" (`src/MoreSheet.tsx`). A new page goes in More and the footer, not in the tab bar.
+- Four tabs plus "More": Home, Near you, Feed, Map (Feed is there for good, owner 22 Dec 2026; Online moved to More). A new page goes in More (`src/MoreSheet.tsx`) and the footer, not in the tab bar.
 - The price is the picture: `src/priceTag.ts` splits the offer's own label into a sticker (bronze money off, green free, terracotta clearance, violet dated event: deep lettering on a pale ground). It never adds or works out a figure; "from £24" keeps "From". Test: `node scripts/test-price-tag.ts`.
 - The radar is the hero (`src/PriceRadar.tsx`, `src/radarMap.ts`): real prices at their true compass direction and true distance, at most 8, none covering another, never moved to make room. It is the one bold thing on the page; keep everything around it quiet. Test: see the first line of `scripts/test-radar-map.ts`.
 - Expensive means restraint (22 Dec 2026, owner asked "does it feel expensive, professional, like a giant?"): colours only from the logo (ink #0b1626, forest #006c4d, mint, gold #c69a3f), no bright blocks, no glow, one soft shadow (`--lift`), fine detail such as the watch-dial radar. Ink is the only button colour in light, gold in dark.
@@ -134,6 +134,15 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - "N near you" on a day counts real items only (volunteer chores left out). No items: the plain line, and no arrow unless there is a page behind it.
 - `NOTICE` in `src/today.ts` keeps out announcements that something does not run ("Festive break for group sessions" once led the Christmas answer), and sessions whose feed says cancelled or postponed.
 - Test: first line of `scripts/test-season.ts`. Look at a future date with Playwright `clock.install`.
+
+## The Feed (22 Dec 2026, owner: "like Reddit, one of our main features, as strong as other feed apps")
+- Files: `src/feed.ts` (what may stand there, order), `src/talk.ts` (weekly question, addresses; shared with the Worker), `src/Feed.tsx` (Feed and one post), `src/SeasonPage.tsx` (`/season`), `src/feed.css`. The old server list sorted by distance only: in Leeds the fifth post was a swim 26 miles away. Test: first line of `scripts/test-feed.ts`; give it saved lists to read the real order.
+- Order: the radar's judgement plus news, votes on a log scale, season; kinds take turns, timetables thinly spread, food and age tickets never first, a new order each day, the same order on Back. Never for sale.
+- Every post has its own address `/feed/item-<id>` with a share card and comments (noindex). Share always shares OUR address, never the shop's.
+- Votes in the Feed are the same Hot/Cold votes as on the cards (`heat`). A post without votes says "Like", never 0. "Most liked" appears only when somebody has voted. No invented votes, comments or people, ever.
+- LAW: visitors comment and vote on posts WE publish, they do not start posts. That is the exemption in Schedule 1, paragraph 4 of the Online Safety Act 2023. Open posting (photos, own threads, private messages) needs an illegal content risk assessment first: ask the owner before building it. "Add a find" goes to /submit, where we check and publish it.
+- Every comment waits for a yes in the Office review desk (`/office`), which rings his phone. Until 22 Dec 2026 no page could approve a comment. When you add something that waits for approval, build the approving screen in the same change.
+- Season on other sites (Time Out, Visit London, Fever, Londonist): the brand stays the same, one scene on top, a page of its own for the season, day filters, and the end date on the picture. `/season` follows that; a new day goes into `MOMENTS`.
 
 ## Already set up (checked in his Chrome, 22 Dec 2026; look before listing these as open jobs)
 - Search Console: property `https://radar4life.com/` in the Radar4life.team account, address `search.google.com/u/1/...` (u/0 is his other account). Sitemap sent 19 Dec and again 22 Dec. 10 pages indexed, 55 "discovered, not indexed".

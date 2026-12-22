@@ -9,7 +9,7 @@ export function ComingUp({ items, now, onAsk }: { items: Item[]; now: number; on
   if (!list.length) return null;
   return (
     <section className="cu" aria-labelledby="cuTitle">
-      <h2 id="cuTitle">Coming up</h2>
+      <div className="cuHead"><h2 id="cuTitle">Coming up</h2><Go to="/season" go={navigate}>All dates</Go></div>
       <ul>{list.map(m => {
         const n = countFor(m, items, now), d = daysTo(m, now);
         const line = n ? `${n} near you` : m.line;

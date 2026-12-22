@@ -11,6 +11,7 @@ import { dropRepeats } from "./repeats";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
 import { SKY_SCHEMA, skyFor } from "./sky";
+import { readBranchItemId } from "./chains";
 import { BRANCH_SCHEMA, branchItemsById, nearBranches, nearestBranches, syncBranches } from "./branches";
 import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
@@ -18,11 +19,12 @@ import { KID_CHAINS, ukDate } from "../src/kids.ts";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
 import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
-import { FOLDER_PAGES, KIDS_ROUTES, SEO_ROUTES, type SeoItem, PAGE_SEO, dropFromSitemap, seoCity, seoPath, seoTopic, withKids, withPageMeta, withSeo } from "./seo";
+import { FOLDER_PAGES, KIDS_ROUTES, SEO_ROUTES, type SeoItem, PAGE_SEO, dropFromSitemap, seoCity, seoPath, seoTopic, withKids, withPageMeta, withThreadMeta, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 import { BUSINESS_SCHEMA, expireBusinessPosts, listModerationQueue, manageBlocklist, reportBusinessPost, requestMagicLink, reviewBusinessPost, submitBusinessPost, verifyMagicLink } from "./business";
 import { getFeedSessions } from "./sessions";
-import { FEED_MIGRATIONS, FEED_SCHEMA, getFeed, listFeedCommentModeration, listFeedComments, postFeedComment, reportFeedComment, reviewFeedComment, voteFeed } from "./feed";
+import { askOf, threadKey } from "../src/talk.ts";
+import { FEED_MIGRATIONS, FEED_SCHEMA, feedTalk, getFeed, listFeedCommentModeration, listFeedComments, postFeedComment, reportFeedComment, reviewFeedComment, voteFeed } from "./feed";
 import { OG_MIGRATIONS, OG_SCHEMA, backfillOgImages, resolveOgImageCached } from "./og";
 import { IMG_SCHEMA, imgProxyPath, manageImgBlock, serveImage } from "./imgproxy";
 
@@ -284,7 +286,7 @@ async function publishSubmission(env: Env, sub: Row, withLogo = true) {
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, officialEndAt: r.official_end_at ?? null, valueLabel: r.value_label, savingPence: r.saving_pence,
-  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url || r.geo_img || null, ogImageUrl: r.og_image_url ? imgProxyPath("i", r.id, r.og_image_url) : null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: (r.image_url ? r.image_page : r.geo_page) ?? null, brandDomain: !r.image_url && !r.og_image_url && !r.geo_img && ["curated", "manual", "awin"].includes(r.source) ? brandDomain(r.source_url, r.website) : null, imageCredit: r.image_url ? null : (r.geo_img ? r.geo_credit ?? null : null), imageLicence: r.image_url ? null : (r.geo_img ? r.geo_lic ?? null : null), hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
+  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url || r.geo_img || null, ogImageUrl: r.og_image_url ? imgProxyPath("i", r.id, r.og_image_url) : null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: (r.image_url ? r.image_page : r.geo_page) ?? null, brandDomain: !r.image_url && !r.og_image_url && !r.geo_img && ["curated", "manual", "awin"].includes(r.source) ? brandDomain(r.source_url, r.website) : null, imageCredit: r.image_url ? null : (r.geo_img ? r.geo_credit ?? null : null), imageLicence: r.image_url ? null : (r.geo_img ? r.geo_lic ?? null : null), hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, addedAt: r.created_at ?? null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
   online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, hot: r.hot ?? 0, cold: r.cold ?? 0, confirmed: r.confirmed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
   sourceScore: score ? score[r.source] ?? null : null, branch: r.chain ? true : undefined,
@@ -341,6 +343,18 @@ const handler = {
         const out = dropFromSitemap(xml, new Set(counts.filter(([, n]) => n === 0).map(([r]) => r)));
         return new Response(out, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
       } catch (e) { Sentry.captureException(e); return new Response(await stat.clone().text().catch(() => ""), { status: stat.status, headers: stat.headers }); }
+    }
+    // One post of the Feed: its own title for the share card, and out of search because an offer comes and goes.
+    if (req.method === "GET" && path.startsWith("/feed/")) {
+      const page = await env.ASSETS.fetch(new Request(new URL("/", u), req)), key = threadKey(path);
+      if (!key || page.status !== 200) return htmlFresh(page);
+      try {
+        await ensureSchema(env);
+        const id = Number(key.slice(5)), row = key.startsWith("talk:") ? null
+          : readBranchItemId(id) ? (await branchItemsById(env, [id], AUTO_HIDE_REPORTS))[0] : await env.DB.prepare("SELECT title, place_name, value_label FROM items WHERE id=? AND hidden=0 AND end_at>?").bind(id, now()).first<Row>();
+        const title = key.startsWith("talk:") ? askOf(key.slice(5)) : row ? String(row.title) : "This one has ended";
+        return htmlFresh(withThreadMeta(page, path, title, row ? `${String(row.value_label || "Free")} at ${String(row.place_name).split(",")[0]}. Checked by Radar4Life.` : "Free and cheap finds across the UK, checked by Radar4Life."));
+      } catch (e) { Sentry.captureException(e); return htmlFresh(page); }
     }
     const seo = req.method === "GET" && SEO_ROUTES.includes(path);
     // Kids guide pages and /online are built as <path>/index.html: serve them cleanly without a 307 trailing-slash hop.
@@ -876,7 +890,8 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       if (p === "/api/feed/sessions" && req.method === "GET") return getFeedSessions(req, env);
       if (p === "/api/feed/vote" && req.method === "POST") return voteFeed(req, env);
       if (p === "/api/feed/comments" && req.method === "GET") return listFeedComments(req, env);
-      if (p === "/api/feed/comments" && req.method === "POST") return postFeedComment(req, env);
+      if (p === "/api/feed/comments" && req.method === "POST") return postFeedComment(req, env, ctx);
+      if (p === "/api/feed/talk" && req.method === "GET") return feedTalk(env);
       if (p === "/api/feed/comment/report" && req.method === "POST") return reportFeedComment(req, env);
       if (p === "/api/moderation/feed-comments" && req.method === "GET") { if (!(await isAdmin(req, env))) return json({ error: "Unauthorized" }, 401); return listFeedCommentModeration(req, env); }
       if (p === "/api/moderation/feed-comments/review" && req.method === "POST") { if (!(await isAdmin(req, env))) return json({ error: "Unauthorized" }, 401); return reviewFeedComment(req, env); }

@@ -234,6 +234,7 @@ export function OfficePage() {
   const [mach, setMach] = useState<string | null>(null);
   const [subs, setSubs] = useState<Row[]>([]);
   const [bad, setBad] = useState<Row[]>([]);
+  const [says, setSays] = useState<Row[]>([]); // comments in the Feed waiting for a yes
   const [armed, setArmed] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const [pushOn, setPushOn] = useState<boolean | null>(null);
@@ -246,7 +247,7 @@ export function OfficePage() {
     headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body),
   }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); return d; }), [token]);
   const load = useCallback(() => fetch("/api/office", { headers: token ? { authorization: `Bearer ${token}` } : {}, cache: "no-store" })
-    .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); setData(d); setErr(""); setLoadedAt(Math.floor(Date.now() / 1000)); if (d.admin) { setDone(d.jobsDone ?? []); api("/api/admin/submissions").then(x => setSubs(x.submissions ?? [])).catch(() => {}); api("/api/admin/items").then(x => setBad((x.items ?? []).filter((i: Row) => i.reportCount > 0))).catch(() => {}); } })
+    .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); setData(d); setErr(""); setLoadedAt(Math.floor(Date.now() / 1000)); if (d.admin) { setDone(d.jobsDone ?? []); api("/api/admin/submissions").then(x => setSubs(x.submissions ?? [])).catch(() => {}); api("/api/moderation/feed-comments").then(x => setSays(x.comments ?? [])).catch(() => {}); api("/api/admin/items").then(x => setBad((x.items ?? []).filter((i: Row) => i.reportCount > 0))).catch(() => {}); } })
     .catch(e => setErr(e.message)), [token, api]);
   // The office refreshes itself every minute while the page is open, and again when you come back to it.
   useEffect(() => {
@@ -271,6 +272,7 @@ export function OfficePage() {
   const jump = (id: string) => { setOpen(null); setMach(null); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
   const act = async (path: string, body: unknown, msg: string, wait = 0) => { try { await api(path, body); setNote(msg); setTimeout(() => load(), wait); } catch (e) { setNote((e as Error).message); } };
   const review = async (id: number, action: string) => { await act("/api/admin/submission", { id, action }, action === "approve" ? "Published." : "Rejected."); setSubs(subs.filter(x => x.id !== id)); };
+  const say = async (id: number, action: string) => { await act("/api/moderation/feed-comments/review", { id, action }, action === "approve" ? "Comment is live." : "Comment rejected."); setSays(x => x.filter(c => c.id !== id)); };
   const fixItem = async (id: number, action: string) => { if (action === "delete" && armed !== id) { setArmed(id); return; } setArmed(null); await act("/api/admin/action", { id, action }, action === "delete" ? "Deleted." : "Rechecked."); setBad(bad.filter(x => x.id !== id)); };
   const pushToggle = async () => {
     try {
@@ -332,8 +334,9 @@ export function OfficePage() {
       {data?.admin && (<>
         <h2 className="ofFloor" id="ofReview">Review desk</h2>
         <div className="ofDesk">
-          {subs.length === 0 && bad.length === 0 && <div className="ofLine">Nothing waiting. No submissions and no reported offers.</div>}
+          {subs.length === 0 && bad.length === 0 && says.length === 0 && <div className="ofLine">Nothing waiting. No submissions and no reported offers.</div>}
           {subs.map(x => <div key={x.id} className="ofItem"><div>{x.logo && <img src={String(x.logo)} alt="Logo sent" width={48} height={48} style={{ borderRadius: 10, background: "#fff", objectFit: "contain", float: "left", marginRight: 10 }} />}<b>{x.title}</b><small>{x.place_name}, {x.postcode} - {x.category}{x.source_url ? " - " : ""}{x.source_url && <a href={x.source_url} target="_blank" rel="noreferrer">source</a>}</small></div><span><button className="ofOk" onClick={() => review(x.id, "approve")}>Publish</button>{x.logo && <button className="ofNo" onClick={() => review(x.id, "approve_nologo")}>No logo</button>}<button className="ofNo" onClick={() => review(x.id, "reject")}>Reject</button></span></div>)}
+          {says.map(x => <div key={"s" + x.id} className="ofItem"><div><b>{x.body}</b><small>{x.nick || "No name"} - comment on <a href={"/feed/" + String(x.postKey).replace(":", "-")} target="_blank" rel="noreferrer">this post</a></small></div><span><button className="ofOk" onClick={() => say(x.id, "approve")}>Show it</button><button className="ofNo" onClick={() => say(x.id, "reject")}>Reject</button></span></div>)}
           {bad.map(x => <div key={"b" + x.id} className="ofItem"><div><b>{x.title}</b><small>{x.placeName ?? x.place_name} - reported {x.reportCount} times{x.live ? "" : " (hidden)"}</small></div><span><button className="ofOk" onClick={() => fixItem(x.id, "recheck")}>Still valid</button><button className="ofNo" onClick={() => fixItem(x.id, "delete")}>{armed === x.id ? "Tap again" : "Delete"}</button></span></div>)}
         </div>
         <h2 className="ofFloor">Phone alerts</h2>

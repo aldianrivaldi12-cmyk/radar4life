@@ -334,3 +334,63 @@ html body .kdDaily{margin:0 2px 12px;font-size:14.5px;line-height:1.5}
 html body .kdDaily b{margin-right:4px}
 html body .kdWeek button[aria-pressed="true"]{background:color-mix(in srgb,var(--f-j) 8%,transparent)}
 html body .kdWeek button:focus-visible{outline:2px solid var(--f-j);outline-offset:-3px}
+
+/* The scope: a deep instrument on a pale page. It turns to any hour and answers a question. */
+.rxFace{background:radial-gradient(circle at 50% 36%,#1b3350 0,#12243a 52%,#0b1626 100%);box-shadow:inset 0 0 0 1px rgba(226,189,108,.5),inset 0 0 0 7px #0b1626,inset 0 0 0 8px rgba(255,255,255,.12),0 1px 2px rgba(11,22,38,.2),0 34px 54px -26px rgba(11,22,38,.6)}
+.rxDial{stroke:#fff}.rxDial text{fill:#eef3f9}.rxDial .n{fill:#e2bd6c}.rxDial .g{stroke:#74e6bd;opacity:.4}
+.rxMi{background:#12243a;color:#c3cfdd}
+.rxMe{color:#f1f5f9}
+html body .rxTag.on>span{background:#e2bd6c;color:#0b1626}html body .rxTag.on i{color:#2c2410}html body .rxTag.on{--dot:#0b1626}
+.rxTag.soft:not(.on)>span{background:#dfe7ee}
+.rxSweep{position:absolute;inset:8px;border-radius:50%;background:conic-gradient(from 0deg,rgba(116,230,189,0) 0 70%,rgba(116,230,189,.42) 100%);opacity:0;animation:rxScan 1.05s cubic-bezier(.45,.1,.3,1) both}
+@keyframes rxScan{0%{opacity:1;transform:rotate(-40deg)}80%{opacity:.8}100%{opacity:0;transform:rotate(330deg)}}
+.rxStop{color:#5b6a7e}
+.rxTxt .rxWhy{display:flex;flex-wrap:nowrap;gap:6px;overflow:hidden}
+.rxWhy i{flex:none;font-style:normal;font-size:13px;font-weight:650;line-height:1;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--forest) 10%,var(--nice));color:#07593f}
+html[data-theme="dark"] .rxWhy i{background:rgba(46,230,168,.13);color:#7df0c6}
+.rxTxt small{color:var(--muted)}
+.hoScope,.hoScope>.rx{display:contents}
+.hoTop .rxDisc{order:1;margin-top:2px}.hoTop .td{order:2}.hoTop .hoSoon{order:3}.hoTop .rxSay{order:4}
+@media(max-width:759px){.hoTop{gap:14px!important}.rxDisc{width:min(86vw,344px)}}
+@media(min-width:760px){.hoTop{row-gap:16px!important;column-gap:48px!important;align-items:start!important}
+.hoTop>*,.hoTop .rxSay,.hoTop .td,.hoTop .hoSoon{grid-column:1}.hoTop .rxDisc{grid-column:2;grid-row:1/6;align-self:center;justify-self:end;width:min(100%,480px)}}
+.rxWait{padding-bottom:0}.rxNone p{position:absolute;left:18%;right:18%;top:50%;transform:translateY(-50%);margin:0;text-align:center;font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:-.03em;line-height:1.25;color:#fff}
+
+.td{padding:13px 16px 8px;border-radius:20px;background:var(--nice);border:1px solid var(--edge);box-shadow:var(--lift)}
+.tdTop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+.tdTop label{display:flex;align-items:baseline;gap:9px;color:var(--ink)}
+.tdTop b{font-family:var(--serif);font-size:19px;font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.tdTop span{font-size:14px;color:var(--muted);font-weight:600}
+.tdTop button{min-height:40px;margin:-4px -6px -4px 0;padding:0 10px;border:0;background:none;color:#07593f;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+html[data-theme="dark"] .tdTop button{color:#7df0c6}
+.tdTrack{position:relative;height:56px;margin-top:4px}
+.tdBars{position:absolute;inset:0 10px 8px;display:flex;align-items:flex-end;gap:2px}
+.tdBars i{flex:1;min-width:0;border-radius:2px;background:color-mix(in srgb,var(--forest) 34%,var(--nice));transition:height .35s cubic-bezier(.2,.8,.3,1),background .15s}
+.tdBars i.wet{background:color-mix(in srgb,#2f6fb0 42%,var(--nice))}
+.tdBars i.on{background:var(--gold)}
+html[data-theme="dark"] .tdBars i{background:rgba(116,230,189,.36)}html[data-theme="dark"] .tdBars i.wet{background:rgba(120,180,240,.5)}html[data-theme="dark"] .tdBars i.on{background:#e2bd6c}
+html body .tdTrack input{position:absolute;inset:0;width:100%;height:56px;margin:0;padding:0;border:0;background:none;box-shadow:none;appearance:none;-webkit-appearance:none;cursor:grab;touch-action:pan-y}
+.tdTrack input::-webkit-slider-runnable-track{height:56px;background:none}
+.tdTrack input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:56px;border:0;background:linear-gradient(#0b1626,#0b1626) center/2px 100% no-repeat,radial-gradient(circle at 50% 47px,#0b1626 0 7px,#fff 7.5px 9px,transparent 9.5px)}
+.tdTrack input::-moz-range-thumb{width:18px;height:18px;border:2px solid #fff;border-radius:50%;background:#0b1626}
+html[data-theme="dark"] .tdTrack input::-webkit-slider-thumb{background:linear-gradient(#e2bd6c,#e2bd6c) center/2px 100% no-repeat,radial-gradient(circle at 50% 47px,#e2bd6c 0 7px,#0b1626 7.5px 9px,transparent 9.5px)}
+.tdTrack input:focus-visible{outline:2px solid var(--forest);outline-offset:4px;border-radius:8px}
+.tdDays{position:relative;height:40px}
+.tdDays button{position:absolute;top:0;min-width:40px;height:40px;padding:0 4px 0 0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:650;text-align:left;cursor:pointer}
+.tdDays button[aria-pressed="true"]{color:var(--ink);font-weight:750}
+.hoSoon{display:block;position:relative;width:100%;min-height:52px;padding:13px 40px 13px 16px;border:1px solid color-mix(in srgb,var(--gold) 55%,var(--edge));border-radius:16px;background:var(--nice);color:var(--ink);font:inherit;font-size:14.5px;line-height:1.4;text-align:left;cursor:pointer}
+.hoSoon svg{position:absolute;right:13px;top:50%;margin-top:-9px;color:var(--muted)}
+.hoRead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0;font-size:14.5px;color:var(--muted);min-height:40px}
+.hoRead span{display:inline-flex;flex-wrap:wrap;gap:6px}
+.hoRead i{font-style:normal;font-weight:700;font-size:13.5px;line-height:1;padding:7px 10px;border-radius:9px;background:var(--st-ink);color:#fff}
+html[data-theme="dark"] .hoRead i{background:#e2bd6c;color:#0b1626}
+.hoIdeas{display:flex;gap:18px;margin:4px 0 0;overflow-x:auto;scrollbar-width:none}
+.hoIdeas button{flex:none;min-height:44px;padding:0;border:0;background:none;color:#07593f;font:inherit;font-size:14.5px;font-weight:650;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer}
+html[data-theme="dark"] .hoIdeas button{color:#7df0c6}
+@media(prefers-reduced-motion:reduce){.rxSweep{animation:none}.tdBars i{transition:none}}
+.rxIn{height:104px}
+.rxTxt b{-webkit-line-clamp:1}
+.rxTxt .rxWhy{align-items:center;gap:8px;margin-top:3px}
+.rxTxt .rxWhy small{flex:none;display:block}
+@media(max-width:360px){.rxWhy i+i{display:none}}
+@media(max-width:360px){.hoIdeas button:nth-child(3){display:none}}

@@ -17,7 +17,7 @@ const t = Date.parse("2026-12-22T12:00:00Z") / 1000, tgi = liveOffers(t).find(o 
 assert.equal(tgi.officialEndAt, null); assert.ok(!liveOffers(t + 14 * 86400).some(o => o.chain === "tgi")); // no end date of its own, still quiet after 3 January
 // Nearest: the left-out branch is skipped, far ones are not near
 const rows = [{ chain: "bella", area: "Shaftesbury Avenue", postcode: "W1D 6LQ", lat: 51.5121, lng: -0.1321 }, { chain: "bella", area: "Greenhithe", postcode: "", lat: 51.4378, lng: 0.2 }, { chain: "asda", area: "Old Kent Road", postcode: "", lat: 51.485, lng: -0.07 }];
-const env = { DB: { prepare: (q: string) => ({ bind: () => ({ all: async () => ({ results: q.includes("branch_sync") ? [{ chain: "bella" }, { chain: "asda" }, { chain: "turtlebay" }] : rows }) }) }) } } as any;
+const env = { DB: { prepare: (q: string) => ({ bind: () => ({ all: async () => ({ results: q.startsWith("SELECT chain FROM branch_sync") ? [{ chain: "bella" }, { chain: "asda" }, { chain: "turtlebay" }] : rows }) }) }) } } as any;
 const n = await nearestBranches(env, KID_CHAINS, 51.5074, -0.1278);
 assert.equal(n.near.bella.area, "Greenhithe"); assert.equal(n.near.turtlebay, undefined); assert.ok(n.near.asda.miles > 2 && n.near.asda.miles < 4);
 const html = kidsHtml(CITIES.find(c => c.slug === "london")!, "2026-12-22", n);

@@ -8,14 +8,17 @@ export const BRANCH_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS branch_sync (chain TEXT PRIMARY KEY, at INTEGER NOT NULL, tried INTEGER NOT NULL, n INTEGER NOT NULL, error TEXT)`,
 ];
 const UA = "Radar4Life/1.0 (hello@radar4life.com)";
-const ENDPOINTS = ["https://overpass.atownsend.org.uk/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
-const MONTH = 30 * 86400, RETRY = 3 * 3600;
+// The Britain and Ireland server first (small and quick), then the main one, which is often full. private.coffee answers with an error page since the autumn of 2026.
+const ENDPOINTS = ["https://overpass.atownsend.org.uk/api/interpreter", "https://overpass-api.de/api/interpreter"];
+const MONTH = 30 * 86400, RETRY = 50 * 60;
 const clean = (v: unknown, n = 80) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
 
+/** A rough outline is enough: Great Britain, and Northern Ireland without Donegal and the counties south of the border. */
+export const inUk = (lat: number, lng: number) => lat > 49.8 && lat < 60.95 && lng < 1.85 && (lng > -5.35 || (lat > 55.3 && lng > -8.7) || (lat < 52.2 && lng > -6.5 && lat < 50.4) || (lat > 54.03 && lng > -8.2 && !(lat > 54.7 && lng < -7.45) && !(lat < 54.12 && lng < -6.4)));
 export type BranchRow = { osm: string; name: string; area: string; postcode: string; lat: number; lng: number; hours: string | null };
 export function toBranch(el: any, c: Chain): BranchRow | null {
   const t = el?.tags ?? {}, lat = Number(el?.lat ?? el?.center?.lat), lng = Number(el?.lon ?? el?.center?.lon);
-  if (!(lat > 49.8 && lat < 60.95 && lng > -8.7 && lng < 1.85)) return null;
+  if (!inUk(lat, lng) || (t["addr:country"] && !/^(GB|UK)$/i.test(t["addr:country"]))) return null;
   if (Object.keys(t).some(k => /^(disused|abandoned|was|demolished|closed)(:|$)/.test(k)) || /closed|former/i.test(clean(t.name))) return null;
   const street = clean(t["addr:street"]) || clean(t["addr:place"]) || clean(t.branch), town = clean(t["addr:city"]) || clean(t["addr:town"]) || clean(t["addr:suburb"]);
   // A pub keeps its own name ("The Mill, Hungry Horse"); a shop is known by the chain and the street.
@@ -35,23 +38,26 @@ export function oneEach(rows: BranchRow[]): BranchRow[] {
 }
 
 async function askMap(env: Env, c: Chain): Promise<any[]> {
-  const q = `[out:json][timeout:90];area["ISO3166-1"="GB"][admin_level=2]->.uk;(${c.osm.map(f => `${f}(area.uk);`).join("")});out center tags;`;
-  let last = "no server answered";
-  for (const url of env.OVERPASS_URL ? [env.OVERPASS_URL] : ENDPOINTS) {
+  const q = `[out:json][timeout:60][bbox:49.8,-8.7,60.95,1.85];(${c.osm.map(f => `${f};`).join("")});out center tags;`;
+  const why: string[] = [];
+  for (const url of env.OVERPASS_URL ? env.OVERPASS_URL.split(",") : ENDPOINTS) {
+    const who = url.split("/")[2].replace(/^overpass[.-]/, "").slice(0, 14), no = (x: string) => { why.push(`${who}: ${x}`); };
     try {
-      const r = await fetch(url, { method: "POST", headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
-      if (!r.ok) { last = `HTTP ${r.status}`; continue; }
-      const d = (await r.json()) as any;
-      if (!Array.isArray(d?.elements) || d.remark) { last = `unreadable answer ${String(d?.remark ?? "").slice(0, 80)}`; continue; }
+      const r = await fetch(url, { method: "POST", headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), signal: AbortSignal.timeout(75_000) });
+      if (!r.ok) { no(`HTTP ${r.status}`); continue; }
+      const text = await r.text();
+      if (!text.trimStart().startsWith("{")) { no("error page: " + text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(-60)); continue; } // some servers say 200 and send an error page
+      const d = JSON.parse(text) as any;
+      if (!Array.isArray(d?.elements) || d.remark) { no(String(d?.remark ?? "unreadable").slice(0, 60)); continue; }
       if (d.elements.length) return d.elements;
-      last = "0 branches found";
-    } catch (e) { last = e instanceof Error ? e.message : String(e); }
+      no("0 found");
+    } catch (e) { no((e instanceof Error ? e.message : String(e)).slice(0, 60)); }
   }
-  throw new Error(last);
+  throw new Error(why.join(" | "));
 }
 
 /** Reads the branches of the chains that are due, `n` at a time. */
-export async function syncBranches(env: Env, n = 2): Promise<{ chain: string; n: number; error?: string }[]> {
+export async function syncBranches(env: Env, n = 3): Promise<{ chain: string; n: number; error?: string }[]> {
   const t = now(), out: { chain: string; n: number; error?: string }[] = [];
   const done = new Map(((await env.DB.prepare("SELECT chain, at, tried, n FROM branch_sync").all<{ chain: string; at: number; tried: number; n: number }>()).results ?? []).map(r => [r.chain, r]));
   const due = CHAINS.filter(c => { const s = done.get(c.key); return !s || (s.at < t - MONTH && s.tried < t - RETRY); }).sort((a, b) => (done.get(a.key)?.tried ?? 0) - (done.get(b.key)?.tried ?? 0)).slice(0, n);
@@ -70,13 +76,16 @@ export async function syncBranches(env: Env, n = 2): Promise<{ chain: string; n:
       await env.DB.prepare("INSERT OR REPLACE INTO branch_sync (chain,at,tried,n,error) VALUES (?,?,?,?,NULL)").bind(c.key, t, t, rows.length).run();
       out.push({ chain: c.key, n: rows.length });
     } catch (e) {
-      const error = (e instanceof Error ? e.message : String(e)).slice(0, 160);
+      const error = (e instanceof Error ? e.message : String(e)).slice(0, 260);
       await env.DB.prepare("INSERT OR REPLACE INTO branch_sync (chain,at,tried,n,error) VALUES (?,?,?,?,?)").bind(c.key, was?.at ?? 0, t, was?.n ?? 0, error).run();
       out.push({ chain: c.key, n: 0, error });
     }
   }
   return out;
 }
+
+/** Branches the company itself leaves out of the offer (Showcase Derby has its own prices). */
+const leftOut = (o: LiveOffer, b: { lat: number; lng: number }) => (o.notNear ?? []).some(([la, ln, km]) => Math.hypot((b.lat - la) * 111.3, (b.lng - ln) * 111.3 * Math.cos((la * Math.PI) / 180)) <= km);
 
 type Stored = BranchRow & { id: number; chain: string };
 type Box = { minLat: number; maxLat: number; minLng: number; maxLng: number };
@@ -99,7 +108,7 @@ export async function nearBranches(env: Env, box: Box, taken: string[], maxRepor
     .bind(lat, lng, k, box.minLat, box.maxLat, box.minLng, box.maxLng).all<Stored>()).results ?? [];
   const held = taken.map(x => x.toLowerCase());
   const items = rows.filter(b => { const n = CHAINS.find(c => c.key === b.chain)?.name.toLowerCase(); return n && !held.some(h => h.startsWith(n)); })
-    .flatMap(b => offers.filter(o => o.chain === b.chain).map(o => asItem(b, o)));
+    .flatMap(b => offers.filter(o => o.chain === b.chain && !leftOut(o, b)).map(o => asItem(b, o)));
   return dropReported(env, items, maxReports);
 }
 /** Saved cards: the same offer at the same branch, while it still runs. */
@@ -107,7 +116,7 @@ export async function branchItemsById(env: Env, ids: number[], maxReports: numbe
   const want = ids.map(readBranchItemId).filter((x): x is { no: number; branch: number } => !!x).slice(0, 80);
   if (!want.length) return [];
   const offers = liveOffers(now()), rows = (await env.DB.prepare(`SELECT id, osm, chain, name, area, postcode, lat, lng, hours FROM branches WHERE id IN (${want.map(() => "?").join(",")})`).bind(...want.map(w => w.branch)).all<Stored>()).results ?? [];
-  return dropReported(env, want.flatMap(w => { const b = rows.find(r => r.id === w.branch), o = offers.find(x => x.no === w.no); return b && o && o.chain === b.chain ? [asItem(b, o)] : []; }), maxReports);
+  return dropReported(env, want.flatMap(w => { const b = rows.find(r => r.id === w.branch), o = offers.find(x => x.no === w.no); return b && o && o.chain === b.chain && !leftOut(o, b) ? [asItem(b, o)] : []; }), maxReports);
 }
 async function dropReported(env: Env, items: BranchItem[], max: number) {
   const bad = new Set<number>();

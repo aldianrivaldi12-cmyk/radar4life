@@ -8,7 +8,7 @@ export type OutKind = "walks" | "dogs";
 export type OutPlace = { name: string; lat: number; lng: number; what: string; note: string };
 
 const UA = "Radar4Life/1.0 (hello@radar4life.com)";
-const ENDPOINTS = ["https://overpass.atownsend.org.uk/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+const ENDPOINTS = ["https://overpass.atownsend.org.uk/api/interpreter", "https://overpass-api.de/api/interpreter"];
 const FRESH = 14 * 86400;
 const OPEN = `["access"!~"private|customers|no|permit"]`;
 

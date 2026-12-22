@@ -16,11 +16,10 @@ import type { Candidate } from "./collector";
 
 const UA = "Radar4Life/1.0 (hello@radar4life.com)";
 // Public Overpass servers, tried in order (the main one is often overloaded): a Britain and Ireland instance first,
-// then the main instance, then private.coffee. See wiki.openstreetmap.org/wiki/Overpass_API for each one's rules.
+// then the main instance (private.coffee stopped answering in autumn 2026). See wiki.openstreetmap.org/wiki/Overpass_API for each one's rules.
 const ENDPOINTS = [
   "https://overpass.atownsend.org.uk/api/interpreter",
-  "https://overpass-api.de/api/interpreter",
-  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass-api.de/api/interpreter"
 ];
 const KEEP_DAYS = 45;
 const BATCH = 100;           // candidates handed to the pipeline per run (D1 call budget)

@@ -56,6 +56,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 
 ## Design rules the owner has set (check these before any visual change)
 - Card photos sit INSIDE the card with a small gap and rounded corners, never full-bleed (owner reversed the 19 Dec edge-to-edge rule on 20 Dec; styles in src/inset.css). The Muse V8 mockup is the reference.
+- Every new page that names shops or places uses the photo rule from the start (22 Dec 2026, a sales page was shown without photos): real photo with free licence and credit, then the shop's own icon, then initials. Use `src/shopPhotos.ts` and `/api/photo?f=`; check there before searching for photos.
 - Light, premium, calm, not busy. Page background slightly darker than the cards so white cards stand out. Site text English only. No food as a showcase.
 - Look at the real render (preview.py on iPhone, iPad, desktop, and dark) before saying a design is done, and send the images.
 

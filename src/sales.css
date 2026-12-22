@@ -25,11 +25,12 @@
 .slHead>span{font-weight:700;color:var(--muted)}
 .slGrid,.slRows,.slTwo ul{list-style:none;margin:0;padding:0}
 .slGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
-.slCard{display:flex;flex-direction:column;padding:16px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
-.slCard>b{font-size:17px;letter-spacing:-.015em}
+.slCard{display:flex;flex-direction:column;padding:12px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.slTop{display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:center}
+.slTop b{font-size:17px;letter-spacing:-.015em}
 .slCard p{margin:3px 0 0;font-size:15px;line-height:1.4}
-.slCard small{margin-top:4px;font-size:13px;line-height:1.4;color:var(--muted)}
-.slCard>div{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:10px}
+.slCard small{display:block;margin-top:4px;font-size:13px;line-height:1.4;color:var(--muted)}
+.slCard .slFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:10px}
 .slProof{display:inline-flex;align-items:center;gap:5px;min-height:32px;font-size:13px;font-weight:600;color:var(--muted);text-decoration:none}
 .slProof.shop{color:var(--signal-ink)}html[data-theme="dark"] .slProof.shop{color:var(--signal)}
 .slGo{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--card);font-size:14.5px;font-weight:650;text-decoration:none}
@@ -37,15 +38,15 @@
 .slHead+.slNote{margin-top:0}
 .slRows{border-radius:20px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
 .slRows li+li{border-top:1px solid var(--line)}
-.slRows a{display:grid;grid-template-columns:104px 1fr auto;gap:12px;align-items:center;min-height:54px;padding:9px 16px;color:var(--ink);text-decoration:none;font-size:15px}
-.slRows span{font-size:14px;line-height:1.35;color:var(--muted)}.slRows svg{color:var(--muted)}
+.slRows a{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;min-height:54px;padding:9px 16px;color:var(--ink);text-decoration:none;font-size:15px}
+.slWho b{display:block}.slWho span{font-size:14px;line-height:1.35;color:var(--muted)}.slRows svg{color:var(--muted)}
 .slTwo{display:grid;gap:10px}
 .slTwo>div{padding:16px 16px 6px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
 .slTwo h4{margin:0 0 4px;font-size:16px}
 .slTwo .yes h4{color:var(--signal-ink)}html[data-theme="dark"] .slTwo .yes h4{color:var(--signal)}.slTwo .no h4{color:var(--muted)}
-.slTwo li{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
-.slTwo li span{grid-column:1;font-size:14px;line-height:1.35;color:var(--muted)}
-.slTwo li .slProof{grid-column:2;grid-row:1/3}
+.slTwo li{display:grid;grid-template-columns:48px 1fr auto;gap:0 12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.slTwo li>b{grid-column:2}.slTwo li>span:not(.slPic){grid-column:2;font-size:14px;line-height:1.35;color:var(--muted)}
+.slTwo li .slProof{grid-column:3;grid-row:1/3}
 .slTips{padding:18px;border-radius:20px;background:color-mix(in srgb,var(--signal) 10%,var(--card))}
 .slTips p{margin:10px 0 0;font-size:15px;line-height:1.5}.slTips a{color:inherit;font-weight:650}
 .slStrip{display:grid;grid-template-columns:auto 1fr auto;gap:13px;align-items:center;margin:14px 0;padding:13px 16px;border-radius:20px;background:#0d1b2c;color:#fff;text-decoration:none}
@@ -57,3 +58,20 @@ html[data-theme="dark"] .slStrip,html[data-theme="dark"] .slHero{box-shadow:inse
 /* Dark theme: --card is see-through there and --muted is too dim, so these pieces set their own readable colours. */
 html[data-theme="dark"] .sl{--muted:#a9b8c9;--line:rgba(255,255,255,.13)}
 html[data-theme="dark"] .slGo,html[data-theme="dark"] .slChips button.on{background:#eef2f7;border-color:#eef2f7;color:#0d1b2c}
+
+.slPic{display:grid;place-items:center;overflow:hidden;width:92px;height:92px;border-radius:16px;background:#e8eef4;color:#0d1b2c;box-shadow:inset 0 0 0 1px rgba(13,27,44,.06)}
+.slPic img{width:100%;height:100%;object-fit:cover}
+.slPic.slLg{background:#fff}.slPic.slLg img{width:62%;height:62%;object-fit:contain}
+.slPic b{font-size:26px!important;letter-spacing:-.02em}
+.slPic.slSm{width:48px;height:48px;border-radius:12px}.slPic.slSm b{font-size:15px!important}
+.slTwo li .slPic{grid-column:1;grid-row:1/3}
+.slHero.pic{padding:10px}
+.slHero figure{position:relative;margin:0;border-radius:18px;overflow:hidden}
+.slHero figure img{display:block;width:100%;height:190px;object-fit:cover;object-position:50% 45%}
+.slHero figcaption{position:absolute;right:8px;bottom:8px}
+.slHero figcaption a{display:block;padding:5px 9px;border-radius:999px;background:rgba(9,18,30,.72);color:#fff;font-size:12px;text-decoration:none}
+.slHeroText>p:first-child{color:#5fe8b4;font-weight:650}
+.slHero.pic .slHeroText{padding:18px 12px 12px}
+.slCredits{margin:6px 2px 0;font-size:13px;color:var(--muted)}.slCredits summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.slCredits ul{margin:0;padding-left:18px;line-height:1.7}.slCredits a{color:inherit}
+@media (min-width:760px){.slHero.pic{display:grid;grid-template-columns:1fr 1.05fr;padding:12px}.slHero.pic figure{order:2}.slHero.pic figure img{height:100%;min-height:340px;position:absolute;inset:0}.slHero.pic .slHeroText{padding:24px}}

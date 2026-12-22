@@ -68,7 +68,7 @@ export function PriceRadar({ scene, items, why, unsure, asked, lat, lng, me, now
         {plan.rings.filter(g => !blips.some(b => Math.abs(Math.sin(2.72) * g.r - b.x) * size / 2 < b.w / 2 + 22 && Math.abs(-Math.cos(2.72) * g.r - b.y) * size / 2 < 28)).map(g => <small key={g.mi} className="rxMi" aria-hidden="true" style={{ left: `${50 + Math.sin(2.72) * g.r * 50}%`, top: `${50 - Math.cos(2.72) * g.r * 50}%` }}>{g.mi === 0.1 ? "0.1" : g.mi === 0.25 ? "¼" : g.mi === 0.5 ? "½" : g.mi} mi</small>)}
         <span className="rxMe"><i aria-hidden="true" />{me}</span>
         {blips.map((b, j) => (
-          <button key={b.item.id} type="button" className={"rxTag k-" + effectiveType(b.item) + (j === k ? " on" : "") + (unsure.has(b.item.id) ? " soft" : "")} style={{ left: `${50 + b.x * 50}%`, top: `${50 + b.y * 50}%`, animationDelay: `${Math.round(b.r * 620)}ms` }}
+          <button key={b.item.id} type="button" className={"rxTag k-" + effectiveType(b.item) + (j === k ? " on" : "") + (unsure.has(b.item.id) ? " soft" : "")} style={{ left: `${50 + b.x * 50}%`, top: `${50 + b.y * 50}%`, animationDelay: `${Math.round(b.r * 380)}ms` }}
             aria-label={`${b.item.valueLabel}: ${b.item.title}, ${b.item.distanceMiles?.toFixed(1)} miles ${compassWord(b.deg)}`} onClick={() => { setAt(j); onOpen(b.item); }}>
             <span>{b.small && <i>{b.small}</i>}{b.big}{b.after && <i>{b.after}</i>}</span>
           </button>

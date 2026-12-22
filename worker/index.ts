@@ -10,6 +10,7 @@ import { OA_SCHEMA } from "./openactive";
 import { dropRepeats } from "./repeats";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
+import { BRANCH_SCHEMA, branchItemsById, nearBranches, syncBranches } from "./branches";
 import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
@@ -64,6 +65,7 @@ const SCHEMA = [
   ...OA_SCHEMA,
   ...FUEL_SCHEMA,
   ...KIDS_SCHEMA,
+  ...BRANCH_SCHEMA,
   ...SPORT_SCHEMA,
   ...OFFICE_SCHEMA,
   ...BUSINESS_SCHEMA,
@@ -230,6 +232,10 @@ async function liveItems(env: Env, box?: Box, ids?: number[], online = false, ty
   const [found, timed, score] = await Promise.all([env.DB.prepare(sql).bind(...args).all<Row>(), sessions, sourceScores(env)]);
   const rows = timed ? [...found.results, ...timed.results] : found.results;
   const live = dropRepeats(rows.filter(r => r.report_count < AUTO_HIDE_REPORTS) as (Row & Parameters<typeof dropRepeats>[0][number])[]);
+  // National chains at their nearest branch. If this part fails, the rest of the list still answers.
+  const extra = online ? [] : ids?.length ? await branchItemsById(env, ids, AUTO_HIDE_REPORTS).catch(e => { Sentry.captureException(e); return []; })
+    : box ? await nearBranches(env, box, live.filter(r => r.source === "curated").map(r => String(r.place_name)), AUTO_HIDE_REPORTS).catch(e => { Sentry.captureException(e); return []; }) : [];
+  live.push(...(extra.filter(x => (!type || x.type === type) && (!dbCats.length || dbCats.includes(x.category))) as unknown as typeof live));
   return { live, score };
 }
 
@@ -278,7 +284,7 @@ const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number |
   source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url || r.geo_img || null, ogImageUrl: r.og_image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: (r.image_url ? r.image_page : r.geo_page) ?? null, brandDomain: !r.image_url && !r.og_image_url && !r.geo_img && ["curated", "manual", "awin"].includes(r.source) ? brandDomain(r.source_url, r.website) : null, imageCredit: r.image_url ? null : (r.geo_img ? r.geo_credit ?? null : null), imageLicence: r.image_url ? null : (r.geo_img ? r.geo_lic ?? null : null), hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
   online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, hot: r.hot ?? 0, cold: r.cold ?? 0, confirmed: r.confirmed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
-  sourceScore: score ? score[r.source] ?? null : null,
+  sourceScore: score ? score[r.source] ?? null : null, branch: r.chain ? true : undefined,
 });
 
 const API_HEADERS = { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "x-frame-options": "DENY", "cross-origin-resource-policy": "same-origin" };
@@ -295,8 +301,10 @@ async function seoItems(env: Env, path: string): Promise<SeoItem[]> {
   const topic = seoTopic(path);
   if (city) {
     const r = 15, dLng = r / (69 * Math.max(Math.cos((city.lat * Math.PI) / 180), 0.2));
-    return (await env.DB.prepare(`SELECT ${cols} FROM items WHERE ${live} AND online=0${topic ? " AND type=?" : ""} AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? ORDER BY start_at ASC LIMIT 15`)
+    const own = (await env.DB.prepare(`SELECT ${cols} FROM items WHERE ${live} AND online=0${topic ? " AND type=?" : ""} AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? ORDER BY start_at ASC LIMIT 15`)
       .bind(t, todayStart, ...(topic ? [topic] : []), city.lat - r / 69, city.lat + r / 69, city.lng - dLng, city.lng + dLng).all<SeoItem>()).results;
+    const near = await nearBranches(env, { minLat: city.lat - r / 69, maxLat: city.lat + r / 69, minLng: city.lng - dLng, maxLng: city.lng + dLng }, own.map(i => i.place_name), AUTO_HIDE_REPORTS).catch(() => []);
+    return [...own, ...near.filter(i => !topic || i.type === topic)].slice(0, 25);
   }
   return (await env.DB.prepare(`SELECT ${cols} FROM items WHERE ${live} ORDER BY start_at ASC LIMIT 12`).bind(t, todayStart).all<SeoItem>()).results;
 }
@@ -354,7 +362,7 @@ const handler = {
     if (event.cron === "15,45 * * * *") {
       ctx.waitUntil((async () => {
         await ensureSchema(env);
-        await guard(env, "mapper", async () => { await fixAreas(env).catch(bad); await runCollectors(env, OSM_ADAPTERS); await backfillOgImages(env, 20).catch(bad); await geographPhotos(env, 10).catch(bad); await commonsPhotos(env, 6).catch(bad); await backfillBrandLogos(env, 4).catch(bad); }, bad);
+        await guard(env, "mapper", async () => { await fixAreas(env).catch(bad); await runCollectors(env, OSM_ADAPTERS); await syncBranches(env).catch(bad); await backfillOgImages(env, 20).catch(bad); await geographPhotos(env, 10).catch(bad); await commonsPhotos(env, 6).catch(bad); await backfillBrandLogos(env, 4).catch(bad); }, bad);
       })());
       return;
     }

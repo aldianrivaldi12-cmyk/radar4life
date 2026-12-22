@@ -1,6 +1,7 @@
 // Shop logos for offers that have no photo. The icon is the one the shop itself publishes for home screens (apple-touch-icon),
 // found once per shop domain, cached, and shown from our own address (visitors never contact the shop). Shown only to say
 // whose offer it is. A domain on the image blocklist is never shown.
+import { CHAINS } from "./chains";
 import type { Env } from "./index";
 import { fetchImageSafely, hostIsBlocked, loadBlocked } from "./imgproxy";
 
@@ -61,7 +62,7 @@ export async function backfillBrandLogos(env: Env, limit = 4): Promise<number> {
      WHERE hidden=0 AND end_at>? AND source IN ('curated','manual','awin') AND COALESCE(NULLIF(website,''), source_url) IS NOT NULL
        AND NULLIF(og_image_url,'') IS NULL AND NULLIF(image_url,'') IS NULL`
   ).bind(t).all<{ u: string }>()).results ?? [];
-  const domains = [...new Set(rows.map(r => brandDomain(r.u)).filter((d): d is string => !!d))];
+  const domains = [...new Set([...CHAINS.map(c => brandDomain(c.site)), ...rows.map(r => brandDomain(r.u))].filter((d): d is string => !!d))];
   if (!domains.length) return 0;
   const seen = new Map((await env.DB.prepare("SELECT domain, icon_url, checked_at FROM brand_logo").all<{ domain: string; icon_url: string | null; checked_at: number }>()).results?.map(r => [r.domain, r]) ?? []);
   const todo = domains.filter(d => { const c = seen.get(d); return !c || t - c.checked_at > (c.icon_url ? HIT_TTL : MISS_TTL); }).slice(0, limit);

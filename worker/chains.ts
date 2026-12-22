@@ -1,0 +1,78 @@
+// National chains whose offer runs in their branches, so it can be shown at the NEAREST branch in any UK town, not only in one city.
+// Rules: (1) only offers read on the company's own page, with that page as the link and the day we read it; (2) never a stock-dependent or one-branch offer;
+// (3) an offer with no end date goes quiet 21 days after its last check. To renew one: read the page again, then change `checked`.
+// Branch locations come from OpenStreetMap (ODbL, credited in the footer).
+export type Chain = { key: string; name: string; site: string; category: "food" | "supermarket" | "family" | "tickets" | "home"; osm: string[] };
+export type ChainOffer = { chain: string; title: string; kind: "free" | "deals"; label: string; url: string; checked: string; from?: string; until?: string };
+
+const shop = (re: string) => `nwr["shop"~"^(supermarket|convenience)$"]["brand"~"${re}"]`;
+const eat = (re: string) => `nwr["amenity"~"^(restaurant|cafe|fast_food|pub|bar)$"]["name"~"${re}",i]`;
+const pub = (brand: string) => [`nwr["brand"="${brand}"]`, `nwr["operator"="${brand}"]["amenity"~"^(pub|restaurant|bar)$"]`];
+
+export const CHAINS: Chain[] = [
+  { key: "aldi", name: "Aldi", site: "https://www.aldi.co.uk/", category: "supermarket", osm: [shop("^Aldi$")] },
+  { key: "lidl", name: "Lidl", site: "https://www.lidl.co.uk/", category: "supermarket", osm: [shop("^Lidl$")] },
+  { key: "tesco", name: "Tesco", site: "https://www.tesco.com/", category: "supermarket", osm: [shop("^Tesco( Extra| Express| Superstore)?$")] },
+  { key: "morrisons", name: "Morrisons", site: "https://www.morrisons.com/", category: "supermarket", osm: [`nwr["shop"="supermarket"]["brand"="Morrisons"]`] },
+  { key: "asda", name: "Asda", site: "https://www.asda.com/", category: "supermarket", osm: [`nwr["shop"="supermarket"]["brand"~"^(Asda|ASDA)$"]`] },
+  { key: "sainsburys", name: "Sainsbury's", site: "https://www.sainsburys.co.uk/", category: "supermarket", osm: [`nwr["shop"="supermarket"]["brand"="Sainsbury's"]`] },
+  { key: "pret", name: "Pret A Manger", site: "https://www.pret.co.uk/", category: "food", osm: [eat("^pret( a manger)?$")] },
+  { key: "pizzaexpress", name: "PizzaExpress", site: "https://www.pizzaexpress.com/", category: "food", osm: [eat("^pizza ?express")] },
+  { key: "bella", name: "Bella Italia", site: "https://www.bellaitalia.co.uk/", category: "family", osm: [eat("^bella italia")] },
+  { key: "iguanas", name: "Las Iguanas", site: "https://www.iguanas.co.uk/", category: "food", osm: [eat("^las iguanas")] },
+  { key: "odeon", name: "ODEON", site: "https://www.odeon.co.uk/", category: "tickets", osm: [`nwr["amenity"="cinema"]["name"~"^odeon",i]`, `nwr["amenity"="cinema"]["brand"~"^odeon",i]`] },
+  { key: "showcase", name: "Showcase", site: "https://www.showcasecinemas.co.uk/", category: "tickets", osm: [`nwr["amenity"="cinema"]["name"~"showcase",i]`, `nwr["amenity"="cinema"]["brand"~"^showcase",i]`] },
+  { key: "tgi", name: "TGI Fridays", site: "https://www.tgifridays.co.uk/", category: "family", osm: [eat("^(t\\\\.?g\\\\.?i\\\\.? )?friday'?s$")] },
+  { key: "turtlebay", name: "Turtle Bay", site: "https://turtlebay.co.uk/", category: "family", osm: [eat("^turtle bay")] },
+  { key: "ask", name: "ASK Italian", site: "https://www.askitalian.co.uk/", category: "family", osm: [eat("^ask( italian)?$")] },
+  { key: "hungryhorse", name: "Hungry Horse", site: "https://www.hungryhorse.co.uk/", category: "family", osm: pub("Hungry Horse") },
+  { key: "sizzling", name: "Sizzling Pubs", site: "https://www.sizzlingpubs.co.uk/", category: "family", osm: pub("Sizzling Pubs") },
+  { key: "harvester", name: "Harvester", site: "https://www.harvester.co.uk/", category: "family", osm: [...pub("Harvester"), eat("harvester$")] },
+  { key: "ikea", name: "IKEA", site: "https://www.ikea.com/gb/en/", category: "family", osm: [`nwr["shop"="furniture"]["brand"="IKEA"]`] },
+  { key: "pizzahut", name: "Pizza Hut", site: "https://www.pizzahut.co.uk/", category: "food", osm: [`nwr["amenity"="restaurant"]["name"~"^pizza hut",i]`] },
+  { key: "yo", name: "YO! Sushi", site: "https://yosushi.com/", category: "food", osm: [`nwr["amenity"="restaurant"]["name"~"^yo!? ?(sushi)?$",i]`] },
+  { key: "gails", name: "GAIL's", site: "https://gails.com/", category: "food", osm: [`nwr["name"~"^gail'?s",i]["amenity"]`, `nwr["name"~"^gail'?s",i]["shop"="bakery"]`] },
+];
+
+const VEG = "https://www.aldipresscentre.co.uk/product-news/aldi-announces-festive-super-six-deal-and-christmas-dinner-for-just-1-36-per-person-cheaper-than-any-other-supermarket/";
+export const OFFERS: ChainOffer[] = [
+  { chain: "aldi", title: "Christmas veg 1p: carrots 1kg, parsnips and sprouts 500g (max 4 each)", kind: "deals", label: "Veg 1p each", url: VEG, until: "2026-12-24", checked: "2026-12-21" },
+  { chain: "lidl", title: "Christmas veg 1p: carrots 1kg, parsnips and sprouts 500g, swede (max 4 each)", kind: "deals", label: "Veg 1p each", url: "https://www.lidl.co.uk/c/store/pick-of-the-week/a10089839", until: "2026-12-23", checked: "2026-12-21" },
+  { chain: "morrisons", title: "Christmas veg 1p with More Card: carrots 1kg, parsnips and sprouts 500g, swede (max 6 each)", kind: "deals", label: "Veg 1p, More Card", url: "https://www.morrisons-corporate.com/media-centre/corporate-news/christmas-dinner-just-got-cheaper-morrisons-slashes-prices-on-four-british-festive-veg-favourites-to-just-1p/", until: "2026-12-27", checked: "2026-12-21" },
+  { chain: "asda", title: "Christmas veg 7p: potatoes 2kg, carrots 1kg, parsnips and sprouts 500g, broccoli 360g", kind: "deals", label: "Veg 7p each", url: "https://corporate.asda.com/newsroom/2026/10/12/asda-to-offer-uks-lowest-priced-christmas-veg-at-just-7p-per-pack", until: "2026-12-24", checked: "2026-12-21" },
+  { chain: "asda", title: "7 for £10 frozen party food", kind: "deals", label: "7 for £10", url: "https://corporate.asda.com/newsroom/2026/10/16/asdas-viral-7-for-10-party-food-deal-is-back", until: "2026-12-31", checked: "2026-12-10" },
+  { chain: "sainsburys", title: "Festive vegetables 8p each with Nectar", kind: "deals", label: "Veg 8p, Nectar", url: "https://corporate.sainsburys.co.uk/news/press-releases/sainsbury-s-unwraps-great-christmas-value-with-13-off-british-turkey-and-festive-veg-for-8p-with-nectar/", until: "2026-12-24", checked: "2026-12-10" },
+  { chain: "sainsburys", title: "Own-brand party food 3 for 2 with Nectar", kind: "deals", label: "3 for 2, Nectar", url: "https://corporate.sainsburys.co.uk/news/press-releases/sainsbury-s-launches-3-for-2-on-own-brand-party-food-with-nectar-prices/", until: "2026-12-31", checked: "2026-12-10" },
+  { chain: "tesco", title: "Lunch Meal Deal £3.85 with Clubcard (£4.25 without)", kind: "deals", label: "£3.85 Clubcard", url: "https://www.tesco.com/shop/en-GB/browse/groceries-and-essentials/fresh-food/chilled-soup-sandwiches-and-salad-pots/lunch-meal-deals", until: "2027-05-09", checked: "2026-12-10" },
+  { chain: "pret", title: "50p off a hot drink with your own reusable cup", kind: "deals", label: "50p off", url: "https://www.pret.co.uk/en-GB/sustainability", checked: "2026-12-22" },
+  { chain: "gails", title: "20p off a drink with your own reusable cup", kind: "deals", label: "20p off", url: "https://gails.com/pages/faqs", checked: "2026-12-06" },
+  { chain: "pizzaexpress", title: "25% off the bill for students, Sunday to Friday, dine in", kind: "deals", label: "25% off students", url: "https://www.pizzaexpress.com/student", checked: "2026-12-15" },
+  { chain: "pizzahut", title: "25% off food for students, Sunday to Thursday, dine in", kind: "deals", label: "25% off students", url: "https://www.pizzahut.co.uk/restaurants/offers", checked: "2026-12-07" },
+  { chain: "yo", title: "25% off the bill for students, minimum spend £15", kind: "deals", label: "25% off students", url: "https://yosushi.com/restaurants/offers/student-discount", checked: "2026-12-15" },
+  { chain: "iguanas", title: "2 for £13 classic cocktails, all day (18+)", kind: "deals", label: "2 for £13", url: "https://www.iguanas.co.uk/restaurants/brighton/book-now/", checked: "2026-12-22" },
+  { chain: "iguanas", title: "Kids eat free with an adult main (claim in the app)", kind: "free", label: "Free kids meal", url: "https://www.iguanas.co.uk/kids", checked: "2026-12-10" },
+  { chain: "bella", title: "Kids eat free Sunday to Thursday with an adult main", kind: "free", label: "Free kids meal", url: "https://www.bellaitalia.co.uk/kids", checked: "2026-12-22" },
+  { chain: "ask", title: "Kids eat free until Christmas Eve (ASK Perks app)", kind: "free", label: "Free kids meal", url: "https://www.askitalian.co.uk/offers/kids-eat-free", until: "2026-12-24", checked: "2026-12-14" },
+  { chain: "tgi", title: "Free kids main with a full-price adult main (Stripes Rewards, age 12 and under)", kind: "free", label: "Free kids main", url: "https://www.tgifridays.co.uk/promotions/kids-eat-free", until: "2027-01-03", checked: "2026-12-14" },
+  { chain: "turtlebay", title: "Free kids main and pudding when an adult spends £15 (code in the app)", kind: "free", label: "Free kids meal", url: "https://turtlebay.co.uk/bay-club-terms", checked: "2026-12-14" },
+  { chain: "hungryhorse", title: "Kids eat for £1 every Monday, with a paying adult", kind: "deals", label: "Kids £1 Mondays", url: "https://www.hungryhorse.co.uk/deals/family-meal-deal", checked: "2026-12-14" },
+  { chain: "sizzling", title: "Kids meal £1 with an adult main, Monday to Friday", kind: "deals", label: "Kids £1", url: "https://www.sizzlingpubs.co.uk/offers/kids-eat-for-1pound", checked: "2026-12-14" },
+  { chain: "harvester", title: "Kids eat for £1 with a full-price adult main (voucher in the app)", kind: "deals", label: "Kids £1", url: "https://www.harvester.co.uk/offers/kidspound", from: "2026-12-27", until: "2027-01-03", checked: "2026-12-14" },
+  { chain: "ikea", title: "Kids meals from 95p in the IKEA restaurant", kind: "deals", label: "Kids from 95p", url: "https://www.ikea.com/gb/en/food/", checked: "2026-12-10" },
+  { chain: "odeon", title: "Monday tickets from £4.50 (free ODEON Extras sign-up)", kind: "deals", label: "From £4.50 Mondays", url: "https://www.odeon.co.uk/memberships/odeon-extras/", checked: "2026-12-05" },
+  { chain: "showcase", title: "Any film £4.99 on Mondays with free Insider sign-up", kind: "deals", label: "£4.99 Mondays", url: "https://www.showcasecinemas.co.uk/saver-mondays", checked: "2026-12-10" },
+];
+
+const DAY = 86400, QUIET_AFTER = 21 * DAY;
+const at = (d: string, end = false) => Date.parse(d + (end ? "T23:59:59Z" : "T00:00:00Z")) / 1000;
+export type LiveOffer = ChainOffer & { no: number; startAt: number; endAt: number; officialEndAt: number | null; checkedAt: number };
+/** A steady number for each offer, so a saved card still finds it after the list changes. */
+export const offerNo = (o: ChainOffer) => { let h = 7; for (const ch of `${o.chain}:${o.title}`) h = (h * 31 + ch.charCodeAt(0)) % 8999; return h + 1; };
+export function liveOffers(now: number): LiveOffer[] {
+  return OFFERS.map(o => { const checkedAt = at(o.checked), officialEndAt = o.until ? at(o.until, true) : null; return { ...o, no: offerNo(o), checkedAt, officialEndAt, startAt: o.from ? at(o.from) : checkedAt, endAt: officialEndAt ?? checkedAt + QUIET_AFTER }; })
+    .filter(o => o.startAt <= now && o.endAt > now);
+}
+// One number holds both the offer and the branch: 7 000 000 000 000 + offer * 100 000 000 + branch.
+const BASE = 7e12, STEP = 1e8;
+export const branchItemId = (no: number, branch: number) => BASE + no * STEP + branch;
+export const readBranchItemId = (id: number) => (id > BASE && id < BASE + 1e12 ? { no: Math.floor((id - BASE) / STEP), branch: (id - BASE) % STEP } : null);

@@ -27,6 +27,8 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Food banks: Give Food open data (CC BY 4.0, credit with a link) as static tiles in public/layers/foodbanks, refreshed with scripts/foodbanks.py from github.com/givefood/data. No emails or phone numbers.
 - Not allowed or not usable: Upshot (robots), Ents24 and Skiddle (non-commercial), Culture24 (terms unconfirmed).
 
+- National chains at their nearest branch (22 Dec 2026): `worker/chains.ts` holds the chains and their offers, `worker/branches.ts` reads branch locations from OpenStreetMap (two chains per run, once a month) and adds the nearest branch to `/api/items` and the city pages. Add an offer only after reading the company's own page; without an end date it goes quiet 21 days after `checked`. Never type a chain offer per city. Check `SELECT chain,n,error FROM branch_sync` after a deploy. Test: `node scripts/test-branches.ts`.
+
 ## Privacy
 - Analytics are anonymous counters in D1. No cookies, IP or device id.
 - Google OAuth app stays in Testing for now.

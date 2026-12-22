@@ -208,6 +208,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
               : <>Posted by the business{item.postedAt ? ` · ${formatPostedDate(item.postedAt)}` : ""}</>)
             : <>{isOfficialFeedSource(item.source) ? "Updated" : "Checked"} {formatAgo(item.checkedAt, now)}{SOURCE_WORDS[item.source] ? ` ${SOURCE_WORDS[item.source]}` : ""}{item.sourceUrl && <>. <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">See the source</a></>}</>}
         </div>
+        {item.branch && <div className="trust">This is the nearest branch we know of (OpenStreetMap). A few branches do not take part, so check before you travel.</div>}
         {item.hours && !item.online && <div className="trust">Opening hours (OpenStreetMap): {item.hours}. Holidays may differ.</div>}
         {votable && (worked > 0 || failed > 0) && <div className="trust">{worked} said it worked{failed > 0 ? `, ${failed} said it did not` : ""}</div>}
         {item.affiliate && <div className="trust">Ad, affiliate link: we may earn a commission if you buy. It never changes your price.</div>}

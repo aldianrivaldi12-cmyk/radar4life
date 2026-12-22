@@ -10,6 +10,7 @@ export type Item = {
   lat: number; lng: number; startAt: number; endAt: number; officialEndAt?: number | null; recheckAt?: number | null; valueLabel: string; savingPence: number;
   source: string; sourceUrl: string | null; website: string | null; imageUrl: string | null; ogImageUrl?: string | null; logoUrl?: string | null; imagePage: string | null; imageCredit?: string | null; imageLicence?: string | null; brandDomain?: string | null; hours?: string | null; checkedAt: number; postedAt?: number | null; humanVerified?: boolean; sponsored: boolean;
   distanceMiles: number | null; more?: number; sourceScore: number | null; online: boolean; affiliate: boolean; worked: number; failed: number; hot?: number; cold?: number; confirmed?: number;
+  branch?: boolean; // a national offer shown at the nearest branch
 };
 export type Loc = { lat: number; lng: number; label: string };
 export const DEFAULT_LOC: Loc = { lat: 50.8225, lng: -0.1372, label: "Brighton" };

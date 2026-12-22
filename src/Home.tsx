@@ -123,10 +123,15 @@ export function HomePage({ geo }: { geo: Geo }) {
   const tick = Math.floor(now / 300) * 300; // a fresh look every five minutes
   const sky = useSky(loc.lat, loc.lng);
   const ms = useMemo(() => moments(tick), [tick]);
-  const slowQ = useDeferredValue(q), ask = useMemo(() => readAsk(slowQ, ms), [slowQ, ms]);
+  // Half a word is not a question yet: the radar answers when the typing pauses.
+  const [slowQ, setSlowQ] = useState("");
+  useEffect(() => { if (!q.trim()) { setSlowQ(""); return; } const t = setTimeout(() => setSlowQ(q), 380); return () => clearTimeout(t); }, [q]);
+  const ask = useMemo(() => readAsk(slowQ, ms), [slowQ, ms]);
   const step = Math.min(turned, ms.length - 1), slowStep = useDeferredValue(step), m = ms[Math.min(slowStep, ms.length - 1)];
   const local = useMemo(() => (items ?? []).filter(i => !i.online), [items]);
-  const typed = (v: string) => { setQ(v); const a = readAsk(v, ms, local, kindOf); if (a?.step != null) setTurned(a.step); else if (!v.trim()) setTurned(0); };
+  const typed = (v: string) => { setQ(v); if (!v.trim()) setTurned(0); };
+  const lastQ = useRef("");
+  useEffect(() => { if (slowQ === lastQ.current) return; lastQ.current = slowQ; const a = readAsk(slowQ, ms, local, kindOf); if (a?.step != null) setTurned(a.step); }, [slowQ, ms, local]);
   const counts = useMemo(() => (items ? perHour(local, ms, ask?.parsed, kindOf) : null), [items, local, ms, ask]);
   const found0 = useMemo(() => answer(local.filter(i => (i.distanceMiles ?? 0) <= Math.max(radius, 10)), { at: m.at, now: tick, sky, taste: getTaste(), ask: ask?.parsed, kindText: kindOf }), [local, m, tick, sky, ask, radius]);
   const { hits, dropped } = found0, why = useMemo(() => new Map(hits.map(h => [h.item.id, h.why])), [hits]), unsure = useMemo(() => new Set(hits.filter(h => !h.sure).map(h => h.item.id)), [hits]);

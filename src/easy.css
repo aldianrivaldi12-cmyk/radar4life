@@ -390,7 +390,7 @@ html[data-theme="dark"] .hoIdeas button{color:#7df0c6}
 @media(prefers-reduced-motion:reduce){.rxSweep{animation:none}.tdBars i{transition:none}}
 .rxIn{height:104px}
 .rxTxt b{-webkit-line-clamp:1}
-.rxTxt .rxWhy{align-items:center;gap:8px;margin-top:3px}
+.rxTxt .rxWhy{align-items:center;flex-wrap:wrap;gap:4px 8px;height:24px;margin-top:3px}
 .rxTxt .rxWhy small{flex:none;display:block}
 @media(max-width:360px){.rxWhy i+i{display:none}}
 @media(max-width:360px){.hoIdeas button:nth-child(3){display:none}}

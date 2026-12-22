@@ -157,6 +157,7 @@ html[data-theme="dark"] .fxPoster .g{stroke:#e2bd6c}html[data-theme="dark"] .fxP
 .fxBig small{margin-top:5px;font-size:14.5px;font-weight:650;line-height:1.2;white-space:nowrap}
 .fxPoster>em{position:absolute;left:12px;top:11px;padding:4px 10px;border-radius:999px;background:#0b1626;color:#fff;font-style:normal;font-size:13px;font-weight:700}
 .fxMark{position:absolute;right:103px;top:50%;translate:50% -50%;width:76px;height:76px;border-radius:20px;display:grid;place-items:center;background:var(--nice);color:var(--jw);overflow:hidden;box-shadow:0 10px 24px -12px rgba(11,22,38,.4)}
+.fxPoster.net:not(.huge) svg:not(.lucide){right:-62px}.fxPoster.net:not(.huge) .fxMark{right:73px}.fxPoster.net:not(.huge) .fxBig b{font-size:60px}.fxPoster.net:not(.huge) .fxBig b[data-len=m]{font-size:48px}.fxPoster.net:not(.huge) .fxBig b[data-len=l]{font-size:33px}
 .fxMark img{width:100%;height:100%;object-fit:contain;background:#fff}
 /* one-tap answers */
 .fxPoll{display:grid;gap:8px;margin:0 0 12px}

@@ -14,7 +14,7 @@ export function Poster({ item, me, end, big }: { item: Item; me: LatLng; end?: s
   const I = CAT_STYLE[cat6Of(item)].Icon, near = !item.online && item.distanceMiles != null && item.distanceMiles > 0.05, deg = near ? bearingDeg(me, item) : 0, a = (deg * Math.PI) / 180;
   const logo = item.logoUrl ?? (item.brandDomain ? `/api/brand/${item.brandDomain}` : null), x = 100 + Math.sin(a) * 62, y = 100 - Math.cos(a) * 62;
   return (
-    <span className={`fxPoster k-${effectiveType(item)}${big ? " huge" : ""}`}>
+    <span className={`fxPoster k-${effectiveType(item)}${big ? " huge" : ""}${near ? "" : " net"}`}>
       <svg viewBox="0 0 200 200" aria-hidden="true">
         {[28, 52, 76, 100, 124, 150].map(r => <circle key={r} className="r" cx="100" cy="100" r={r} />)}
         {Array.from({ length: 36 }, (_, k) => { const b = (k * Math.PI) / 18, q = k % 9 === 0 ? 86 : 92; return <path key={k} className="k" d={`M${(100 + Math.sin(b) * q).toFixed(1)} ${(100 - Math.cos(b) * q).toFixed(1)}L${(100 + Math.sin(b) * 97).toFixed(1)} ${(100 - Math.cos(b) * 97).toFixed(1)}`} />; })}

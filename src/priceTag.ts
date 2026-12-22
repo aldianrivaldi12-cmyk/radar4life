@@ -13,8 +13,8 @@ export function priceTag(label: string, title = ""): Tag | null {
   const cut = (at: number, len: number, big: string): Tag => ({ pre: tidy(s.slice(0, at)), big, post: tidy(unit(s.slice(at + len))) });
   // A code: say what it is worth when the title says so.
   if (/^code\s+\S+$/i.test(s) || /^[A-Z]+\d+$/.test(s)) {
-    const v = /(?:£\d+(?:\.\d+)?|\d{1,3}\s?%)(?=\s?off)/i.exec(title)?.[0];
-    return v ? { pre: "", big: v.replace(/\s/g, ""), post: "off with code" } : { pre: "", big: "Code", post: "" };
+    const v = /(?:£\d+(?:\.\d+)?|\d{1,3}\s?(?:%|per ?cent))(?=\s?off)/i.exec(title)?.[0];
+    return v ? { pre: "", big: v.replace(/\s?per ?cent/i, "%").replace(/\s/g, ""), post: "off with code" } : { pre: "", big: "Code", post: "" };
   }
   const free = /\bfree\b/i.exec(s);
   // "Bucket with £5 spend": the figure is what you must spend, not the price.

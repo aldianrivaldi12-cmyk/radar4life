@@ -1,5 +1,6 @@
 import { buildPushPayload, type PushSubscription } from "@block65/webcrypto-web-push";
 import { now, sourceHealth, type Env } from "./index";
+import { answersOf, askOf, weekKey } from "../src/talk.ts";
 
 /*
   The Office: the machines that run the radar by themselves, and the "brain" that watches them.
@@ -33,12 +34,24 @@ export async function stamp(env: Env, ...ids: string[]) {
 
 const getState = async (env: Env, k: string) => (await env.DB.prepare("SELECT v FROM office_state WHERE k=?").bind(k).first<{ v: string }>())?.v ?? null;
 
-export const JOB_IDS = ["fuel-check", "webgains", "impact", "ico", "awin", "givefood", "ticketmaster", "oauth", "muse-token", "passkey", "muse-draft"];
+// The owner's own list. It lives here and not in the page, because the page's code can be read by anybody.
+const JOBS: [string, string][] = [
+  ["haf-mail", "Baca 2 draft email HAF (Brighton dan Leicester) di Gmail, lalu kirim kalau cocok"],
+  ["givefood", "Baca draft email Give Food di Gmail, lalu kirim sendiri"],
+  ["beehiiv", "Sebelum 3 Januari: putuskan paket beehiiv, masa cobanya habis"],
+  ["ico", "Putuskan biaya ICO sebelum email mingguan mulai dikirim"],
+  ["webgains", "Tunggu balasan Webgains, atau daftar kalau belum"],
+  ["impact", "Daftar Impact kalau sudah siap"],
+  ["awin", "Setelah sekitar 30 Januari: kirim ulang pendaftaran Awin"],
+  ["ticketmaster", "Simpan kunci Ticketmaster di Cloudflare sebagai Secret"],
+  ["passkey", "Pastikan passkey aktif di Gmail tim"],
+];
+export const JOB_IDS = JOBS.map(j => j[0]);
 const setState = (env: Env, k: string, v: string) => env.DB.prepare("INSERT INTO office_state (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, v).run();
 export const isPaused = async (env: Env, id: string) => (await getState(env, `pause:${id}`)) === "1";
 export async function setPaused(env: Env, id: string, paused: boolean) {
   if (paused) await setState(env, `pause:${id}`, "1"); else await env.DB.prepare("DELETE FROM office_state WHERE k=?").bind(`pause:${id}`).run();
-  await logLine(env, "CEO Office", "info", `${MACHINES.find(m => m.id === id)?.name ?? id} ${paused ? "paused" : "resumed"} by Aldian`);
+  await logLine(env, "CEO Office", "info", `${MACHINES.find(m => m.id === id)?.name ?? id} ${paused ? "paused" : "resumed"} by the owner`);
 }
 export async function setJob(env: Env, id: string, done: boolean) {
   if (!JOB_IDS.includes(id)) return;
@@ -50,7 +63,7 @@ export async function logLine(env: Env, dept: string, level: string, text: strin
     env.DB.prepare("DELETE FROM office_log WHERE id < (SELECT MAX(id) FROM office_log) - 200"),
   ]);
 }
-// Runs one machine's job unless Aldian paused it. A crash is written to the log (and sent to Sentry by the caller) instead of stopping the other machines.
+// Runs one machine's job unless the owner paused it. A crash is written to the log (and sent to Sentry by the caller) instead of stopping the other machines.
 export async function guard(env: Env, id: string, f: () => Promise<unknown>, onErr: (e: unknown) => void) {
   if (await isPaused(env, id)) return;
   try { await f(); await stamp(env, id); } catch (e) {
@@ -59,7 +72,7 @@ export async function guard(env: Env, id: string, f: () => Promise<unknown>, onE
   }
 }
 
-// Push to Aldian's own devices (the ones he added on the Office page). Dead devices are removed.
+// Push to the owner's own devices (the ones added on the Office page). Dead devices are removed.
 export async function pushAdmin(env: Env, title: string, body: string) {
   if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return { sent: 0, devices: 0 };
   const rows = (await env.DB.prepare("SELECT endpoint,p256dh,auth FROM office_push").all<{ endpoint: string; p256dh: string; auth: string }>()).results ?? [];
@@ -90,12 +103,12 @@ type Ev = { key: string; dept: string; level: "ok" | "warn" | "bad" | "info"; te
 // The heavy numbers (scans of the offers table, the run log, the fuel table) are measured once in a while and stored as one small row.
 // Everything the Office page asks for between measurements is a handful of tiny reads, so an open page can never use up the database's daily allowance.
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-type Snap = { at: number; health: Awaited<ReturnType<typeof sourceHealth>>; runs: { source: string; ran_at: number; error: string | null }[]; history: Record<string, Row[]>; curated: { n: number; soon: number }; hidden: number; stations: number; withE10: number; withB7: number };
+type Snap = { at: number; health: Awaited<ReturnType<typeof sourceHealth>>; runs: { source: string; ran_at: number; error: string | null }[]; history: Record<string, Row[]>; curated: { n: number; soon: number }; hidden: number; stations: number; withE10: number; withB7: number; ends?: Row[] };
 async function snapshot(env: Env, max = 1500): Promise<Snap> {
   const t = now();
   const cached = await getState(env, "snap");
   if (cached) { const c = JSON.parse(cached) as Snap; if (t - c.at < max) return c; }
-  const [health, runs, curated, hist, hidden, fuelMax, counts] = await Promise.all([
+  const [health, runs, curated, hist, hidden, fuelMax, counts, ends] = await Promise.all([
     sourceHealth(env),
     env.DB.prepare("SELECT source, ran_at, error FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY source)").all<{ source: string; ran_at: number; error: string | null }>(),
     env.DB.prepare("SELECT COUNT(*) n, SUM(end_at < ?) soon FROM items WHERE hidden=0 AND end_at>? AND source='curated'").bind(t + 3 * 86400, t).first<{ n: number; soon: number | null }>(),
@@ -103,11 +116,12 @@ async function snapshot(env: Env, max = 1500): Promise<Snap> {
     env.DB.prepare("SELECT COUNT(*) n FROM items WHERE hidden=1").first<{ n: number }>(),
     env.DB.prepare("SELECT MAX(rowid) n FROM fuel_station").first<{ n: number | null }>().catch(() => null),
     env.DB.prepare("SELECT v FROM fuel_state WHERE k='counts'").first<{ v: string }>().catch(() => null),
+    env.DB.prepare("SELECT id, title, place_name place, end_at \"end\" FROM items WHERE source='curated' AND hidden=0 AND end_at>? AND end_at<? ORDER BY end_at LIMIT 20").bind(t, t + 3 * 86400).all<Row>(),
   ]);
   const history: Record<string, Row[]> = {};
   for (const r of hist.results ?? []) { const id = MACHINE_OF(String(r.source)); const a = (history[id] ??= []); if (a.length < 5) a.push({ source: r.source, ranAt: r.ran_at, fetched: r.fetched, saved: r.saved, error: r.error ? String(r.error).slice(0, 70) : null }); }
   const c = counts ? (JSON.parse(counts.v) as { e10: number; b7: number }) : { e10: 0, b7: 0 };
-  const snap: Snap = { at: t, health, runs: runs.results ?? [], history, curated: { n: curated?.n ?? 0, soon: curated?.soon ?? 0 }, hidden: hidden?.n ?? 0, stations: fuelMax?.n ?? 0, withE10: c.e10, withB7: c.b7 };
+  const snap: Snap = { at: t, health, runs: runs.results ?? [], history, curated: { n: curated?.n ?? 0, soon: curated?.soon ?? 0 }, hidden: hidden?.n ?? 0, stations: fuelMax?.n ?? 0, withE10: c.e10, withB7: c.b7, ends: ends.results ?? [] };
   await setState(env, "snap", JSON.stringify(snap));
   return snap;
 }
@@ -158,14 +172,14 @@ export async function officeTick(env: Env) {
     writes.push(env.DB.prepare("DELETE FROM office_log WHERE id < (SELECT MAX(id) FROM office_log) - 200"));
     await env.DB.batch(writes);
   }
-  // New red problems reach Aldian's phone. A problem that stays red does not ring again.
-  for (const a of alerts.slice(0, 2)) await pushAdmin(env, "Radar4Life: problem", a).catch(() => {});
+  // New red problems reach the owner's phone. A problem that stays red does not ring again.
+  for (const a of alerts.slice(0, 2)) await pushAdmin(env, "Ada masalah di Radar4Life", a).catch(() => {});
   // One short morning summary a day, after 07:00 London time.
   const ldn = (o: Intl.DateTimeFormatOptions, l = "en-GB") => new Intl.DateTimeFormat(l, { timeZone: "Europe/London", ...o }).format(new Date());
   const today = ldn({}, "en-CA"), hour = Number(ldn({ hour: "2-digit", hour12: false }));
   if (hour >= 7 && hour < 12 && (await getState(env, "summary")) !== today) {
     const bad = evs.filter(e => !("clear" in e) && e.level === "bad").length;
-    const r = await pushAdmin(env, "Radar Pagi", `${total} live offers, ${n.toLocaleString("en-GB")} fuel stations, ${p} waiting for review, ${bad} problems.`).catch(() => ({ devices: 0 }));
+    const r = await pushAdmin(env, "Radar Pagi", `${total} penawaran aktif, ${p} menunggu kamu, ${bad} masalah.`).catch(() => ({ devices: 0 }));
     if (r.devices > 0) await setState(env, "summary", today);
   }
   await stamp(env, "brain");
@@ -229,9 +243,26 @@ export async function officeFeed(env: Env, admin: boolean) {
       env.DB.prepare("SELECT q, SUM(n) n FROM misses WHERE day>=? GROUP BY q ORDER BY n DESC LIMIT 8").bind(d7).all<Row>(),
       one("SELECT COUNT(*) n FROM confirms WHERE created_at>?", t - 7 * 86400),
     ]);
+    // What the building shows inside: two weeks of visits, where people come from, what the Feed heard, and the offers that run out first.
+    const d14 = new Date(Date.now() - 13 * 86400e3).toISOString().slice(0, 10), week = weekKey(t);
+    const [visits, from, talk, poll, likes, shops] = await Promise.all([
+      env.DB.prepare("SELECT day, SUM(n) n FROM hits WHERE day>=? GROUP BY day ORDER BY day").bind(d14).all<Row>(),
+      env.DB.prepare("SELECT src, SUM(n) n FROM visits_from WHERE day>=? GROUP BY src ORDER BY n DESC LIMIT 6").bind(d14).all<Row>(),
+      one("SELECT SUM(status='pending') wait, SUM(status='approved' AND hidden=0) shown FROM feed_comments"),
+      env.DB.prepare("SELECT v, COUNT(*) n FROM feed_votes WHERE post_key=? GROUP BY v").bind(`poll:${week}`).all<Row>(),
+      one("SELECT SUM(v=1) up FROM heat"),
+      one("SELECT COUNT(*) n FROM business_posts WHERE status='pending'"),
+    ]);
+    const day = (k: number) => new Date(Date.now() - k * 86400e3).toISOString().slice(0, 10), of = new Map((visits.results ?? []).map(r => [String(r.day), Number(r.n)]));
+    out.visits = Array.from({ length: 14 }, (_, k) => ({ day: day(13 - k), n: of.get(day(13 - k)) ?? 0 }));
+    out.from = from.results ?? [];
+    out.feed = { waiting: Number(talk.wait ?? 0), shown: Number(talk.shown ?? 0), likes: Number(likes.up ?? 0), question: askOf(week), answers: answersOf(week).map((a, k) => ({ a, n: Number((poll.results ?? []).find(r => Number(r.v) === k + 1)?.n ?? 0) })) };
+    out.shopsWaiting = Number(shops.n ?? 0);
+    out.expiring = (snap.ends ?? []).filter(r => r.end > t);
     out.misses = misses.results ?? [];
     out.confirmsLast7Days = confirmsN.n ?? 0;
-    out.jobsDone = (jobs.results ?? []).map(r => String(r.k).slice(4));
+    const ticked = new Set((jobs.results ?? []).map(r => String(r.k).slice(4)));
+    out.jobs = JOBS.map(([id, text]) => ({ id, text, done: ticked.has(id) }));
     out.trend = (trend.results ?? []).map(r => ({ day: r.day, n: r.n }));
     out.pushDevices = devices.n ?? 0;
     out.pushReady = !!env.VAPID_PUBLIC && !!env.VAPID_PRIVATE;

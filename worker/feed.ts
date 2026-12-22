@@ -434,7 +434,7 @@ export async function postFeedComment(req: Request, env: Env, ctx?: ExecutionCon
     "INSERT INTO feed_comments (post_key, body, nick, device_id, status, hidden, created_at) VALUES (?,?,?,?,'pending',0,?)"
   ).bind(postKey, body, nick, deviceId, t).run();
   // A waiting comment is told to the office phone, so an answer does not sit for a day. No text of the comment is sent.
-  ctx?.waitUntil(pushAdmin(env, "New comment to check", "Someone wrote in the Feed. Open Moderation to approve it.").catch(() => { /* the list still shows it */ }));
+  ctx?.waitUntil(pushAdmin(env, "Komentar baru", "Ada yang menulis di Feed. Buka Office untuk menyetujuinya.").catch(() => { /* the list still shows it */ }));
   return json({ ok: true, id: res.meta.last_row_id, status: "pending", note: "Thank you. We read every comment before it shows, usually within a day." }, 201);
 }
 

@@ -150,7 +150,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 
 ## Already set up (checked in his Chrome, 22 Dec 2026; look before listing these as open jobs)
 - Search Console: property `https://radar4life.com/` in the Radar4life.team account, address `search.google.com/u/1/...` (u/0 is his other account). Sitemap sent 19 Dec and again 22 Dec. 10 pages indexed, 55 "discovered, not indexed".
-- Office login (22 Dec 2026): `ADMIN_TOKEN` was NOT among the Worker's secrets, so no token could work and nothing could be approved. The owner adds it himself in Cloudflare (Workers, radar4life, Settings, Variables and secrets) with the "Secret" box ticked: a plain variable that is not in wrangler.jsonc is removed by the next deploy. Before telling him to log in to /office, check that the name is in that list.
+- Office login (22 Dec 2026): `ADMIN_TOKEN` was NOT among the Worker's secrets, so no token could work and nothing could be approved. The owner adds it himself in Cloudflare (Workers, radar4life, Settings, Variables and secrets) with the "Secret" box ticked: a plain variable that is not in wrangler.jsonc is removed by the next deploy. Phone alerts and the result of a login stand right under the login form (they were at the bottom and he could not find them). Before telling him to log in to /office, check that the name is in that list.
 - Email Routing: hello@radar4life.com goes to the team Gmail, active. Bio links carry `?s=social-...`; the first 7 visits from Instagram came on 22 Dec.
 - What people search when Google shows us: "kids eat free" (+ near me, weekday, city). 1 to 20 Dec: 7 clicks, 66 impressions. Kids pages come first in any search work.
 

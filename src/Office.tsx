@@ -262,7 +262,7 @@ export function OfficePage() {
   const login = async () => {
     try {
       const r = await fetch("/api/admin/check", { headers: { authorization: `Bearer ${pw.trim()}` } });
-      if (!r.ok) { setNote(r.status === 429 ? "Too many wrong tries. Wait a while." : "Wrong admin token."); return; }
+      if (!r.ok) { setNote(r.status === 429 ? "Too many wrong tries. Wait a while." : "That token is not right. Check it and try again."); return; }
       try { localStorage.setItem("r4l_admin", pw.trim()); } catch { /* ignore */ }
       setToken(pw.trim()); setPw(""); setNote("Logged in.");
     } catch { setNote("Could not reach the server."); }
@@ -276,10 +276,12 @@ export function OfficePage() {
   const fixItem = async (id: number, action: string) => { if (action === "delete" && armed !== id) { setArmed(id); return; } setArmed(null); await act("/api/admin/action", { id, action }, action === "delete" ? "Deleted." : "Rechecked."); setBad(bad.filter(x => x.id !== id)); };
   const pushToggle = async () => {
     try {
+      // The question must follow the tap at once: iPhones refuse it when something was waited for first.
+      const said = pushOn ? "granted" : await Notification.requestPermission();
       const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
       const cur = await reg.pushManager.getSubscription();
       if (cur) { await api("/api/admin/office/push", { off: true, endpoint: cur.endpoint }); await cur.unsubscribe(); setPushOn(false); setNote("Phone alerts off on this device."); return; }
-      if ((await Notification.requestPermission()) !== "granted") { setNote("Notifications were not allowed."); return; }
+      if (said !== "granted") { setNote("Alerts are blocked. On iPhone: Settings, Notifications, R4L Office, Allow Notifications."); return; }
       const key = (await fetch("/api/push/key").then(r => r.json())).key as string;
       const raw = atob(key.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(key.length / 4) * 4, "="));
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) as BufferSource });
@@ -316,6 +318,13 @@ export function OfficePage() {
       </div>
       {data && !data.admin && <form className="ofNote" onSubmit={e => { e.preventDefault(); login(); }}><b>Log in to unlock the buttons</b><p>Machines and the log are public numbers only. Your admin token unlocks Run now, Pause, the review desk, phone alerts and private numbers. Type it yourself; it stays on this device.</p>
         <input type="password" autoComplete="current-password" name="admintoken" placeholder="Admin token" value={pw} onChange={e => setPw(e.target.value)} aria-label="Admin token" /><button type="submit" className="ofOk" disabled={!pw.trim()}>Log in</button></form>}
+      {note && <p className="ofSaid" role="status">{note}</p>}
+      {data?.admin && <section className={"ofAlert" + (pushOn ? " on" : "")} id="ofAlert" aria-labelledby="ofAlertT">
+        <h2 id="ofAlertT">Phone alerts {pushOn ? "are on" : "are off"}</h2>
+        {pushOn === null ? <><p>You are logged in. This is a browser tab, and an iPhone only gives alerts to an app on the Home Screen:</p><ol><li>Tap Share, the square with the arrow</li><li>Tap Add to Home Screen, then Add</li><li>Open R4L Office from its icon and log in there once more</li></ol></>
+          : !data.pushReady ? <p>The alert keys are missing on the server.</p>
+          : <><p>{pushOn ? "This phone rings for new comments and problems. A summary comes each morning after 07:00." : "Hear about new comments and problems, and get a summary each morning."}</p><div><button type="button" className="ofOk" onClick={pushToggle}>{pushOn ? "Turn off" : "Turn on alerts"}</button>{pushOn && <button type="button" className="ofNo" onClick={() => act("/api/admin/office/test-push", {}, "Test alert sent.")}>Send a test</button>}</div></>}
+      </section>}
       {data?.admin && <div className="ofBar2"><button className="ofOk" onClick={syncAll}>Sync everything now</button><button className="ofNo" onClick={() => load()}>Refresh</button><small>Updated {ago(Math.max(0, nowSec - loadedAt))}</small></div>}
       {err && <p className="ofErr">{err}</p>}
       {!data && !err && <p className="ofHint">Opening the doors…</p>}
@@ -339,13 +348,7 @@ export function OfficePage() {
           {says.map(x => <div key={"s" + x.id} className="ofItem"><div><b>{x.body}</b><small>{x.nick || "No name"} - comment on <a href={"/feed/" + String(x.postKey).replace(":", "-")} target="_blank" rel="noreferrer">this post</a></small></div><span><button className="ofOk" onClick={() => say(x.id, "approve")}>Show it</button><button className="ofNo" onClick={() => say(x.id, "reject")}>Reject</button></span></div>)}
           {bad.map(x => <div key={"b" + x.id} className="ofItem"><div><b>{x.title}</b><small>{x.placeName ?? x.place_name} - reported {x.reportCount} times{x.live ? "" : " (hidden)"}</small></div><span><button className="ofOk" onClick={() => fixItem(x.id, "recheck")}>Still valid</button><button className="ofNo" onClick={() => fixItem(x.id, "delete")}>{armed === x.id ? "Tap again" : "Delete"}</button></span></div>)}
         </div>
-        <h2 className="ofFloor">Phone alerts</h2>
-        <div className="ofDesk">
-          <div className="ofItem"><div><b>Problems and Radar Pagi</b><small>{pushOn === null ? "On iPhone: add Office to the Home Screen first, then open it from there." : data.pushReady ? `${data.pushDevices ?? 0} device(s) on. Red problems ring once. Morning summary after 07:00 London.` : "Push keys are not set on the server."}</small></div>
-            {pushOn !== null && data.pushReady && <span><button className="ofOk" onClick={pushToggle}>{pushOn ? "Turn off" : "Turn on"}</button>{pushOn && <button className="ofNo" onClick={() => act("/api/admin/office/test-push", {}, "Test alert sent.")}>Test</button>}</span>}</div>
-        </div>
       </>)}
-      {note && <p className="ofHint" role="status">{note}</p>}
       {data && data.log.length > 0 && (<>
         <h2 className="ofFloor">Live log: what the office did</h2>
         <div className="ofLog">{data.log.slice(0, 12).map((l, i) => <div key={i} className={"ofLogRow " + l.level}><i /><span><b>{l.dept}</b> {l.text}</span><time>{ago(Math.max(0, nowSec - l.ts))}</time></div>)}</div>

@@ -124,3 +124,11 @@ body{background:#0a1220;color:#e8eefb}
 .ofCtl.wrap{flex-wrap:wrap;padding:2px 0 8px}
 .ofLink{font-size:12.5px;font-weight:650;background:#14305a;color:#cfe3ff;border-radius:10px;padding:7px 11px;text-decoration:none;white-space:nowrap}
 .ofHist{font-size:12.5px;color:#9fb0c9;padding-top:4px}.ofHist.bad{color:#ff9a9d}
+
+/* What just happened, and phone alerts: right under the login, where he looks (22 Dec 2026: they stood at the bottom and were not found) */
+.ofSaid{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:#16351f;color:#d7ffe9;font-size:15px;line-height:1.4}
+.ofAlert{margin-top:14px;padding:16px;border-radius:16px;background:#1a2f16;border:1px solid #3f7a4f;color:#e8f3ec}
+.ofAlert:not(.on){background:#33290f;border-color:#8a6a1f;color:#fbeecb}
+.ofAlert h2{margin:0 0 6px;font-size:19px;line-height:1.2}.ofAlert p{margin:0 0 10px;font-size:15px;line-height:1.45}
+.ofAlert ol{margin:0;padding-left:22px;font-size:15px;line-height:1.7}.ofAlert div{display:flex;flex-wrap:wrap;gap:8px}
+.ofAlert button{min-height:48px;padding:0 18px;font-size:16px;margin:0}

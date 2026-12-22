@@ -43,7 +43,9 @@ export const freeForAll = (i: { title: string; valueLabel: string }) => !/\b(und
 export const forSome = (i: { title: string; valueLabel: string }) => /\b\d{2}\s?[-–]\s?\d{2}s?\b(?!\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|%))|\b(under|over)[- ]?\d+s?\b|\bages? \d|\b(students?|carers?|companions?|seniors?|nhs|blue light)\b|\b(universal|pension) credit\b|\bincome support\b|\bgroups?\b/i.test(`${i.valueLabel} ${i.title}`.replace(/\b(adult|person) (spends?|main)[^,)]*/gi, " "));
 
 /** "Jubilee Library: free to use" at Jubilee Library, next to a sticker that says Free, says one thing three times. The name is enough. */
-export function shortTitle(i: { title: string; placeName?: string | null }): string {
+export function shortTitle(i: { title: string; placeName?: string | null; valueLabel?: string }): string {
+  // A public bookcase named after its street says what it is.
+  if (i.valueLabel === "Free books" && !/book|librar|shelf|exchange|swap/i.test(i.title)) return `Book swap, ${i.title}`;
   const plain = i.title.replace(/:\s*free (entry|to use|to visit)$/i, "");
   return plain !== i.title && plain.toLowerCase() === (i.placeName ?? "").toLowerCase() ? plain : i.title;
 }

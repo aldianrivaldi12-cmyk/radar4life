@@ -1,7 +1,7 @@
 // What the Feed shows and in which order. The same judgement as the radar (one brain), plus what a feed needs: news first, range, and a fresh order every day.
 // Nobody can pay to move up. Votes count, but on a log scale: the first ten matter as much as the next hundred.
 import { type Item, formatStart, isPastDated, isStanding, officialEnd } from "./lib";
-import { SHELF, usableAt, venueHours } from "./engine";
+import { isShelf, usableAt, venueHours } from "./engine";
 import { openState } from "./hours";
 import { NOTICE, ukClock } from "./today";
 import { cat6Of, isFamilyItem } from "./categories";
@@ -40,7 +40,7 @@ const timetable = (i: Item) => i.source === "openactive" && !/\bfree\b/i.test(i.
 export function feedItems(local: Item[], online: Item[], now: number): Item[] {
   const seen = new Set<string>();
   return groupRepeats([...local.filter(i => !i.online), ...online]).filter(i => {
-    if (i.endAt <= now + 600 || isPastDated(i, now) || NOTICE.test(i.title) || SHELF.test(`${i.title} ${i.placeName}`)) return false;
+    if (i.endAt <= now + 600 || isPastDated(i, now) || NOTICE.test(i.title) || isShelf(i)) return false;
     if (short(i) && i.startAt > now + 8 * DAY) return false;
     if (i.source === "osm" && !/: free (entry|to use)/.test(i.title)) return false;
     const k = `${i.title}|${i.placeName}`.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true;

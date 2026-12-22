@@ -107,10 +107,12 @@ export function scan(items: Item[], o: ScanOpts): Hit[] {
 
 /** Boxes of swapped books and the like: always there and nice to find, but never what a radar should shout about. */
 export const SHELF = /book ?(swap|exchange|share)|(little|free) (free )?library\b(?!: free)|telephone box|phone box|book box|phone ?books?|book transformer|\bexchange$|'s library$|community fridge|give box/i;
+/** Also the ones named after their street: "Lowther Road" with "Free books" is a box of books, not a place to send somebody to. */
+export const isShelf = (i: { title: string; placeName: string; valueLabel?: string }) => i.valueLabel === "Free books" || SHELF.test(`${i.title} ${i.placeName}`);
 
 /** How much can be used at each hour, for the bars above the time dial. */
 export function perHour(items: Item[], ms: Moment[], ask?: Parsed, kindText?: (i: Item) => string): number[] {
-  const vh = venueHours(items), real = items.filter(i => !SHELF.test(`${i.title} ${i.placeName}`) && (!ask || matches(i, ask, ms[0].at, kindText?.(i) ?? "")));
+  const vh = venueHours(items), real = items.filter(i => !isShelf(i) && (!ask || matches(i, ask, ms[0].at, kindText?.(i) ?? "")));
   return ms.map(m => { let n = 0; for (const i of real) if (usableAt(i, m.at, vh).ok) n++; return n; });
 }
 /** When little can be used now: the next hour that offers clearly more. */

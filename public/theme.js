@@ -13,3 +13,24 @@
     document.head.appendChild(l);
   }
 })();
+
+// During an update a page can ask for a file that has just been replaced, and would stay empty. It then loads itself again, up to three times, a little later each time.
+(function () {
+  function again() {
+    var n = 0;
+    try { n = Number(sessionStorage.getItem("r4l_again") || 0); } catch (e) { return; }
+    if (n >= 3) return;
+    try { sessionStorage.setItem("r4l_again", String(n + 1)); } catch (e) { return; }
+    setTimeout(function () { location.reload(); }, 700 + n * 2500);
+  }
+  window.addEventListener("error", function (e) {
+    var t = e.target, u = t && (t.src || t.href);
+    if (u && /\/assets\/(main|client)-/.test(u)) again();
+  }, true);
+  // A missing style sheet can fail before this script listens, and the server may answer it with a page: look for it once everything has settled.
+  window.addEventListener("load", function () {
+    var l = document.querySelectorAll('link[rel="stylesheet"][href*="/assets/"]');
+    for (var i = 0; i < l.length; i++) { var ok = false; try { ok = !!l[i].sheet && l[i].sheet.cssRules.length > 0; } catch (e) { ok = !!l[i].sheet; } if (!ok) { again(); return; } }
+    setTimeout(function () { var r = document.getElementById("root"); if (r && r.childElementCount) { try { sessionStorage.removeItem("r4l_again"); } catch (e) { /* storage off */ } } }, 4000);
+  });
+})();

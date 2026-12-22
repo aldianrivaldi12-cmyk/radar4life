@@ -1,0 +1,119 @@
+import { type Env, now } from "./index";
+import { CHAINS, type Chain, type LiveOffer, branchItemId, liveOffers, readBranchItemId } from "./chains";
+
+/* Where the branches are: OpenStreetMap, one chain at a time, kept in D1 and read again once a month (the public Overpass servers ask for light use). */
+export const BRANCH_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS branches (id INTEGER PRIMARY KEY AUTOINCREMENT, osm TEXT NOT NULL UNIQUE, chain TEXT NOT NULL, name TEXT NOT NULL, area TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, hours TEXT, seen INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_branches_place ON branches (lat, lng)`,
+  `CREATE TABLE IF NOT EXISTS branch_sync (chain TEXT PRIMARY KEY, at INTEGER NOT NULL, tried INTEGER NOT NULL, n INTEGER NOT NULL, error TEXT)`,
+];
+const UA = "Radar4Life/1.0 (hello@radar4life.com)";
+const ENDPOINTS = ["https://overpass.atownsend.org.uk/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+const MONTH = 30 * 86400, RETRY = 3 * 3600;
+const clean = (v: unknown, n = 80) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
+
+export type BranchRow = { osm: string; name: string; area: string; postcode: string; lat: number; lng: number; hours: string | null };
+export function toBranch(el: any, c: Chain): BranchRow | null {
+  const t = el?.tags ?? {}, lat = Number(el?.lat ?? el?.center?.lat), lng = Number(el?.lon ?? el?.center?.lon);
+  if (!(lat > 49.8 && lat < 60.95 && lng > -8.7 && lng < 1.85)) return null;
+  if (Object.keys(t).some(k => /^(disused|abandoned|was|demolished|closed)(:|$)/.test(k)) || /closed|former/i.test(clean(t.name))) return null;
+  const street = clean(t["addr:street"]) || clean(t["addr:place"]) || clean(t.branch), town = clean(t["addr:city"]) || clean(t["addr:town"]) || clean(t["addr:suburb"]);
+  // A pub keeps its own name ("The Mill, Hungry Horse"); a shop is known by the chain and the street.
+  const own = clean(t.name), named = c.key === "hungryhorse" || c.key === "sizzling" ? (own && own.toLowerCase() !== c.name.toLowerCase() ? `${own} (${c.name})` : c.name) : c.name;
+  return { osm: `${el.type}/${el.id}`, name: named, area: [street, town].filter((x, i, a) => x && a.indexOf(x) === i).join(", ").slice(0, 90), postcode: clean(t["addr:postcode"], 10).toUpperCase(), lat, lng, hours: clean(t.opening_hours, 250) || null };
+}
+/** A shop drawn as a building and again as a point is one branch. */
+export function oneEach(rows: BranchRow[]): BranchRow[] {
+  const kept: BranchRow[] = [], cells = new Map<string, BranchRow[]>();
+  for (const r of rows.sort((a, b) => Number(!!b.hours) - Number(!!a.hours) || Number(!!b.area) - Number(!!a.area))) {
+    const la = Math.round(r.lat * 500), ln = Math.round(r.lng * 500); let twin = false;
+    for (let i = -1; i <= 1 && !twin; i++) for (let j = -1; j <= 1 && !twin; j++) twin = (cells.get(`${la + i},${ln + j}`) ?? []).some(k => Math.hypot((k.lat - r.lat) * 111_320, (k.lng - r.lng) * 65_000) < 60);
+    if (twin) continue;
+    kept.push(r); const k = `${la},${ln}`; cells.set(k, [...(cells.get(k) ?? []), r]);
+  }
+  return kept;
+}
+
+async function askMap(env: Env, c: Chain): Promise<any[]> {
+  const q = `[out:json][timeout:90];area["ISO3166-1"="GB"][admin_level=2]->.uk;(${c.osm.map(f => `${f}(area.uk);`).join("")});out center tags;`;
+  let last = "no server answered";
+  for (const url of env.OVERPASS_URL ? [env.OVERPASS_URL] : ENDPOINTS) {
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
+      if (!r.ok) { last = `HTTP ${r.status}`; continue; }
+      const d = (await r.json()) as any;
+      if (!Array.isArray(d?.elements) || d.remark) { last = `unreadable answer ${String(d?.remark ?? "").slice(0, 80)}`; continue; }
+      if (d.elements.length) return d.elements;
+      last = "0 branches found";
+    } catch (e) { last = e instanceof Error ? e.message : String(e); }
+  }
+  throw new Error(last);
+}
+
+/** Reads the branches of the chains that are due, `n` at a time. */
+export async function syncBranches(env: Env, n = 2): Promise<{ chain: string; n: number; error?: string }[]> {
+  const t = now(), out: { chain: string; n: number; error?: string }[] = [];
+  const done = new Map(((await env.DB.prepare("SELECT chain, at, tried, n FROM branch_sync").all<{ chain: string; at: number; tried: number; n: number }>()).results ?? []).map(r => [r.chain, r]));
+  const due = CHAINS.filter(c => { const s = done.get(c.key); return !s || (s.at < t - MONTH && s.tried < t - RETRY); }).sort((a, b) => (done.get(a.key)?.tried ?? 0) - (done.get(b.key)?.tried ?? 0)).slice(0, n);
+  for (const c of due) {
+    const was = done.get(c.key);
+    try {
+      const rows = oneEach((await askMap(env, c)).map(el => toBranch(el, c)).filter((x): x is BranchRow => !!x));
+      if (!rows.length) throw new Error("no usable branches");
+      for (let i = 0; i < rows.length; i += 300) {
+        await env.DB.prepare(`INSERT INTO branches (osm,chain,name,area,postcode,lat,lng,hours,seen)
+          SELECT json_extract(value,'$.osm'), ?1, json_extract(value,'$.name'), json_extract(value,'$.area'), json_extract(value,'$.postcode'), json_extract(value,'$.lat'), json_extract(value,'$.lng'), json_extract(value,'$.hours'), ?2 FROM json_each(?3) WHERE true
+          ON CONFLICT(osm) DO UPDATE SET chain=excluded.chain, name=excluded.name, area=excluded.area, postcode=excluded.postcode, lat=excluded.lat, lng=excluded.lng, hours=excluded.hours, seen=excluded.seen`).bind(c.key, t, JSON.stringify(rows.slice(i, i + 300))).run();
+      }
+      // Far fewer than last month means a half answer: then nothing is taken away.
+      if (rows.length >= (was?.n ?? 0) * 0.7) await env.DB.prepare("DELETE FROM branches WHERE chain=? AND seen<?").bind(c.key, t).run();
+      await env.DB.prepare("INSERT OR REPLACE INTO branch_sync (chain,at,tried,n,error) VALUES (?,?,?,?,NULL)").bind(c.key, t, t, rows.length).run();
+      out.push({ chain: c.key, n: rows.length });
+    } catch (e) {
+      const error = (e instanceof Error ? e.message : String(e)).slice(0, 160);
+      await env.DB.prepare("INSERT OR REPLACE INTO branch_sync (chain,at,tried,n,error) VALUES (?,?,?,?,?)").bind(c.key, was?.at ?? 0, t, was?.n ?? 0, error).run();
+      out.push({ chain: c.key, n: 0, error });
+    }
+  }
+  return out;
+}
+
+type Stored = BranchRow & { id: number; chain: string };
+type Box = { minLat: number; maxLat: number; minLng: number; maxLng: number };
+const asItem = (b: Stored, o: LiveOffer) => {
+  const c = CHAINS.find(x => x.key === b.chain)!;
+  return {
+    id: branchItemId(o.no, b.id), type: o.kind, category: c.category, title: o.title, place_name: b.area ? `${b.name}, ${b.area}` : b.name, postcode: b.postcode || "-", lat: b.lat, lng: b.lng,
+    start_at: o.startAt, end_at: o.endAt, official_end_at: o.officialEndAt, value_label: o.label, saving_pence: 0, source: "curated", source_url: o.url, website: c.site,
+    hours: b.hours, checked_at: o.checkedAt, created_at: o.checkedAt, online: 0, sponsored: 0, hidden: 0, report_count: 0, chain: b.chain, img: null as string | null,
+  };
+};
+export type BranchItem = ReturnType<typeof asItem>;
+
+/** The nearest branch of each chain inside the box, with what runs there now. Chains we already list by hand here (`taken` place names) are left out. */
+export async function nearBranches(env: Env, box: Box, taken: string[], maxReports: number): Promise<BranchItem[]> {
+  const offers = liveOffers(now());
+  if (!offers.length) return [];
+  const lat = (box.minLat + box.maxLat) / 2, lng = (box.minLng + box.maxLng) / 2, k = Math.cos((lat * Math.PI) / 180) ** 2;
+  const rows = (await env.DB.prepare(`SELECT id, osm, chain, name, area, postcode, lat, lng, hours, MIN((lat-?1)*(lat-?1)+(lng-?2)*(lng-?2)*?3) AS d FROM branches WHERE lat BETWEEN ?4 AND ?5 AND lng BETWEEN ?6 AND ?7 GROUP BY chain`)
+    .bind(lat, lng, k, box.minLat, box.maxLat, box.minLng, box.maxLng).all<Stored>()).results ?? [];
+  const held = taken.map(x => x.toLowerCase());
+  const items = rows.filter(b => { const n = CHAINS.find(c => c.key === b.chain)?.name.toLowerCase(); return n && !held.some(h => h.startsWith(n)); })
+    .flatMap(b => offers.filter(o => o.chain === b.chain).map(o => asItem(b, o)));
+  return dropReported(env, items, maxReports);
+}
+/** Saved cards: the same offer at the same branch, while it still runs. */
+export async function branchItemsById(env: Env, ids: number[], maxReports: number): Promise<BranchItem[]> {
+  const want = ids.map(readBranchItemId).filter((x): x is { no: number; branch: number } => !!x).slice(0, 80);
+  if (!want.length) return [];
+  const offers = liveOffers(now()), rows = (await env.DB.prepare(`SELECT id, osm, chain, name, area, postcode, lat, lng, hours FROM branches WHERE id IN (${want.map(() => "?").join(",")})`).bind(...want.map(w => w.branch)).all<Stored>()).results ?? [];
+  return dropReported(env, want.flatMap(w => { const b = rows.find(r => r.id === w.branch), o = offers.find(x => x.no === w.no); return b && o && o.chain === b.chain ? [asItem(b, o)] : []; }), maxReports);
+}
+async function dropReported(env: Env, items: BranchItem[], max: number) {
+  const bad = new Set<number>();
+  for (let i = 0; i < items.length; i += 90) {
+    const part = items.slice(i, i + 90);
+    for (const r of (await env.DB.prepare(`SELECT item_id, COUNT(*) AS n FROM reports WHERE item_id IN (${part.map(() => "?").join(",")}) GROUP BY item_id`).bind(...part.map(x => x.id)).all<{ item_id: number; n: number }>()).results ?? []) if (r.n >= max) bad.add(r.item_id);
+  }
+  return items.filter(i => !bad.has(i.id));
+}

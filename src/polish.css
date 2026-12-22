@@ -127,3 +127,6 @@ html body .kdName small{font-size:11.5px}
 html body .kdStamp i{font-size:10.5px;letter-spacing:.03em}
 html body .fdActBtn{white-space:nowrap}
 html body .modWrap>.mExpHero h1{margin:8px 0 6px;font-size:24px;color:#fff}
+/* Feed: the small line under the name never squeezes */
+html body .fdCard :is(.fdSub,.fdSrc,.fdMeta) :is(time,span,a){white-space:nowrap}
+@media(max-width:480px){html body .fdCard .fdDomain{display:none}}

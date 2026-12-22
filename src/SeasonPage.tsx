@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarPlus, ChevronRight } from "lucide-react";
 import { Go } from "./Go";
 import { Horizon } from "./Horizon";
-import { MOMENTS, comingUp, countFor, dayLine, dayWords, daysTo, momentIcs, vibeFor, type Moment } from "./season";
+import { MOMENTS, comingUp, countFor, dayWords, daysTo, momentIcs, vibeFor, type Moment } from "./season";
 import { feedItems, seasonName, whenLine } from "./feed";
 import { threadPath } from "./talk";
 import { priceTag, shortTitle } from "./priceTag";
@@ -21,9 +21,12 @@ function save(m: Moment) {
 /** The season in one place: what is on for the big day ahead near you, by day, then the dates to come. */
 export function SeasonPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { loc } = geo, now = useNow(), tick = Math.floor(now / 600) * 600, today = dayOf(tick), wd = ukClock(tick).day;
+  // Turning to another day changes the whole page: the scene, the tint and the list below.
+  const days = MOMENTS.filter(m => m.end >= today), [pick, setPick] = useState(""), [turn, setTurn] = useState(""), face = days.find(m => m.id === turn) ?? days[0], noon = face ? Date.parse(face.start + "T12:00:00Z") / 1000 : tick, vibe = turn ? vibeFor(noon) : vibeFor(tick);
+  useEffect(() => { const root = document.documentElement; root.dataset.vibe = vibe; return () => { root.dataset.vibe = vibeFor(Date.now() / 1000); }; }, [vibe]);
   const { items, err, retry } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: "25" }, `season,${loc.lat},${loc.lng}`);
   const list = useMemo(() => feedItems(items ?? [], [], tick).filter(i => !CHORE.test(i.title) && (i.source !== "openactive" || /\bfree\b/i.test(i.valueLabel) || MOMENTS.some(m => m.words?.test(i.title)))), [items, tick]);
-  const ahead = comingUp(tick, 9), big = ahead.find(m => m.words && list.some(i => m.words!.test(i.title))) ?? ahead[0], first = ahead[0];
+  const ahead = comingUp(tick, 9), has = (m?: Moment) => !!m?.words && list.some(i => m.words!.test(i.title)), big = has(face) ? face : turn ? undefined : ahead.find(has) ?? ahead[0], first = face;
   const dated = (i: Item) => i.endAt - i.startAt < 3 * 86400, sat = plus(today, wd === 0 ? -1 : 6 - wd);
   const onDay = (from: string, to: string) => list.filter(i => dated(i) && dayOf(Math.max(i.startAt, tick)) <= to && dayOf(i.endAt) >= from);
   const tabs = [
@@ -32,17 +35,19 @@ export function SeasonPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     { id: "weekend", label: "Weekend", rows: onDay(sat < today ? today : sat, plus(sat, 1)) }, { id: "week", label: "Next 7 days", rows: onDay(today, plus(today, 7)) },
     { id: "runs", label: "Exhibitions and runs", rows: list.filter(i => !dated(i) && i.officialEndAt && i.officialEndAt - tick < 90 * 86400 && ["tickets", "entertainment", "places"].includes(i.category)) },
   ].filter(t => t.rows.length);
-  const [pick, setPick] = useState(""), [all, setAll] = useState(false), tab = tabs.find(t => t.id === pick) ?? tabs[0];
+  const [all, setAll] = useState(false), tab = tabs.find(t => t.id === pick) ?? tabs[0];
   const rows = tab ? [...tab.rows].sort((a, b) => (tab.id === "runs" ? a.endAt - b.endAt : Math.max(a.startAt, tick) - Math.max(b.startAt, tick)) || (a.distanceMiles ?? 99) - (b.distanceMiles ?? 99)) : [];
   const later = MOMENTS.filter(m => m.end >= today), here = loc.label === "your location" ? "near you" : /\d/.test(loc.label) ? `near ${loc.label}` : `around ${loc.label}`;
   const months = [...new Set(later.map(m => m.start.slice(0, 7)))];
   return (
     <div className="fx sn">
-      <header className="snHead"><Horizon vibe={vibeFor(tick)} />
+      <header className="snHead"><Horizon key={vibe} vibe={vibe} />
         <h1>What’s coming up</h1>
-        {first && <p className="snBig"><strong>{dayWords(daysTo(first, tick))}</strong><span>{daysTo(first, tick) > 1 ? "to " : ""}{first.name.replace(/ \(expected\)$/, "")}</span></p>}
-        <p className="snSun">{dayLine(tick, loc.lat, loc.lng).replace(/^[^.]*\d+ days to [^.]*\. ?|^[^.]* is tomorrow\. ?|^It is [^.]*\. ?/, "")}</p>
+        {first && <><p className="snBig"><strong>{dayWords(daysTo(first, tick))}</strong><span>{daysTo(first, tick) > 1 ? "to " : ""}{first.name.replace(/ \(expected\)$/, "")}</span></p>
+        <p className="snSun">{fmt(first.start, { weekday: "long", day: "numeric", month: "long" })}. {first.line}.</p>
+        <div className="snDo"><button type="button" onClick={() => save(first)}><CalendarPlus size={18} aria-hidden="true" />Add to calendar</button>{first.to && <Go to={first.to} go={navigate}>{first.to === "/sales" ? "See the sales" : first.to === "/kids" ? "Kids eat free" : "What to do"}<ChevronRight size={18} aria-hidden="true" /></Go>}</div></>}
       </header>
+      <div className="snTurn" role="group" aria-label="Turn to a day">{days.map(m => <button key={m.id} type="button" aria-pressed={m === face} className={m === face ? "on" : ""} onClick={e => { setTurn(m.id); setPick(""); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); }}><b>{fmt(m.start, { day: "numeric" })}</b><small>{fmt(m.start, { month: "short" })}</small><span>{m.name.replace(/ \(expected\)$/, "").replace(/ bank holiday$/, "")}</span></button>)}</div>
       <section aria-labelledby="snNear"><h2 id="snNear">What’s on {here}</h2>
         {items === null && !err && <div className="fxWait" role="status" aria-label="Loading"><i /></div>}
         {items === null && err && <div className="hrEmpty" role="alert"><p className="mNote">This did not load. Check your connection and try again.</p><button type="button" className="mQuickBtn" onClick={retry}>Try again</button></div>}

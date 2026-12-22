@@ -6,7 +6,7 @@ import { openState } from "./hours";
 import { NOTICE, ukClock } from "./today";
 import { cat6Of, isFamilyItem } from "./categories";
 import { effectiveType } from "./lib";
-import { forSome, freeForAll } from "./priceTag";
+import { forSome, freeForAll, priceTag } from "./priceTag";
 import { comingUp, seasonLift, type Moment } from "./season";
 import { groupRepeats, score } from "./smart";
 
@@ -126,3 +126,26 @@ export function rank(items: Item[], o: Rank): Item[] {
 }
 /** For the "going soon" post: real end dates today or tomorrow, not the end of a swim. */
 export const lastChance = (items: Item[], now: number) => items.filter(i => { const e = officialEnd(i); return e != null && !isStanding(i) && !short(i) && i.startAt <= now && dayGap(e, now) <= 1; }).sort((a, b) => officialEnd(a)! - officialEnd(b)!);
+
+// ---------- the stories on top ----------
+export type Deck = { id: string; name: string; line: string; items: Item[] };
+const forAll = (i: Item) => !forSome(i) && !timetable(i) && !/\b(cocktails?|18\+)/i.test(i.title);
+/** Five for today: the same five all day, for everybody, at most two of a kind, near things first when there are any. */
+export function dailyFive(items: Item[], now: number): Item[] {
+  // Judged as at eleven this morning, so the five do not shuffle while the day goes on; what is over drops out by itself.
+  const at = now - (ukClock(now).min - 660) * 60;
+  const best = rank(items.filter(i => forAll(i) && !!priceTag(i.valueLabel, i.title) && (!short(i) || dayGap(i.startAt, now) <= 0)), { now: at }), out: Item[] = [], n = new Map<string, number>();
+  const take = (l: Item[], max: number) => { for (const i of l) { if (out.length >= max) return; const c = cat6Of(i); if (out.includes(i) || (n.get(c) ?? 0) >= 2 || out.some(o => o.placeName === i.placeName || stemOf(o) === stemOf(i))) continue; n.set(c, (n.get(c) ?? 0) + 1); out.push(i); } };
+  take(best.filter(i => !i.online && (i.distanceMiles ?? 99) <= 12), 3); take(best, 5);
+  return out;
+}
+export function decks(items: Item[], now: number, seen: number): Deck[] {
+  const vh = venueHours(items), best = rank(items.filter(forAll), { now }), out: Deck[] = [];
+  const add = (id: string, name: string, line: string, l: Item[], min: number) => { if (l.length >= min) out.push({ id, name, line, items: l.slice(0, 10) }); };
+  add("five", "Today’s five", "Picked for today", dailyFive(items, now), 3);
+  const s = topicsFor(items, now).find(t => t.id === "season"); if (s) add("season", s.label, "For the days ahead", best.filter(s.test), 3);
+  add("open", "Free now", "Open and nothing to pay", best.filter(i => !i.online && i.type === "free" && freeForAll(i) && usableAt(i, now, vh).ok && usableAt(i, now, vh).sure && (!short(i) || i.startAt <= now)), 2);
+  add("new", "Just in", "New on the radar", rank(items, { now, sort: "new" }).filter(i => forAll(i) && addedSince(i, Math.min(seen || now, now - 3 * DAY))), 2);
+  add("last", "Last chance", "Ends today or tomorrow", lastChance(items.filter(forAll), now), 2);
+  return out;
+}

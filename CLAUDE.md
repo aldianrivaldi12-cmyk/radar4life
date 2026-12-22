@@ -112,7 +112,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Home opens with the place. Without a saved place it asks for one and says which city is shown meanwhile.
 - "Today" on Home shows only what can be used today; an empty day says so. Food never leads (`takeTurns`).
 - Page headers are light: the page's name with its picture beside it, no dark block. Styles live in `src/easy.css`, loaded last.
-- Before creating a file or a class, check the name is free (`ls src`, grep the CSS), helper words such as "foot" too. On 22 Dec four clashes happened (`picks.ts`, `Spotlight.tsx`, classes `foot` and `ph`); the last one turned photo cards dark.
+- Before creating a file or a class, check the name is free (`ls src`, grep the CSS), helper words such as "foot", "big" and "hero" too (index.css styles `.big` on its own). On 22 Dec four clashes happened (`picks.ts`, `Spotlight.tsx`, classes `foot` and `ph`); the last one turned photo cards dark.
 - Outside photos are blocked in the sandbox, so also render once with stand-in photos before calling a card design done, and never send those as real.
 - Every search word we suggest must find something: "swimming" found nothing until `stem()` was added in `src/smart.ts`.
 - Costco pumps are for members only: say so on the fuel card and never use them as "cheapest" on Home.
@@ -142,6 +142,10 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Votes in the Feed are the same Hot/Cold votes as on the cards (`heat`). A post without votes says "Like", never 0. "Most liked" appears only when somebody has voted. No invented votes, comments or people, ever.
 - LAW: visitors comment and vote on posts WE publish, they do not start posts. That is the exemption in Schedule 1, paragraph 4 of the Online Safety Act 2023. Open posting (photos, own threads, private messages) needs an illegal content risk assessment first: ask the owner before building it. "Add a find" goes to /submit, where we check and publish it.
 - Every comment waits for a yes in the Office review desk (`/office`), which rings his phone. Until 22 Dec 2026 no page could approve a comment. When you add something that waits for approval, build the approving screen in the same change.
+- More life in it (22 Dec 2026, owner: "I want it better still"): a post without a photo gets `src/Poster.tsx`, its own price large on our radar with a gold line in the TRUE direction (only 1 of 17 checked local offers in Leeds has a photo, none in Hull); every second one, so there is a rhythm. Never a stock photo.
+- Stories (`src/Stories.tsx`, `decks` and `dailyFive` in feed.ts): round doors above the Feed, tap or swipe, they never move by themselves and they END. Today's five is judged as at 11:00, so it stays the same all day. No streaks, no guilt.
+- The weekly question has four ready answers (`answersOf`), one tap, stored in `feed_votes` as `poll:<week>`; results show only after answering. Write four short, neutral answers for every new question.
+- `/season` turns through the year: a tap on a day changes scene, tint, countdown and list.
 - Season on other sites (Time Out, Visit London, Fever, Londonist): the brand stays the same, one scene on top, a page of its own for the season, day filters, and the end date on the picture. `/season` follows that; a new day goes into `MOMENTS`.
 
 ## Already set up (checked in his Chrome, 22 Dec 2026; look before listing these as open jobs)

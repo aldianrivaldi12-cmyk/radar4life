@@ -24,7 +24,7 @@ import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isT
 import { BUSINESS_SCHEMA, expireBusinessPosts, listModerationQueue, manageBlocklist, reportBusinessPost, requestMagicLink, reviewBusinessPost, submitBusinessPost, verifyMagicLink } from "./business";
 import { getFeedSessions } from "./sessions";
 import { askOf, threadKey } from "../src/talk.ts";
-import { FEED_MIGRATIONS, FEED_SCHEMA, feedTalk, getFeed, listFeedCommentModeration, listFeedComments, postFeedComment, reportFeedComment, reviewFeedComment, voteFeed } from "./feed";
+import { FEED_MIGRATIONS, FEED_SCHEMA, answerPoll, feedTalk, getFeed, listFeedCommentModeration, listFeedComments, postFeedComment, reportFeedComment, reviewFeedComment, voteFeed } from "./feed";
 import { OG_MIGRATIONS, OG_SCHEMA, backfillOgImages, resolveOgImageCached } from "./og";
 import { IMG_SCHEMA, imgProxyPath, manageImgBlock, serveImage } from "./imgproxy";
 
@@ -892,6 +892,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       if (p === "/api/feed/comments" && req.method === "GET") return listFeedComments(req, env);
       if (p === "/api/feed/comments" && req.method === "POST") return postFeedComment(req, env, ctx);
       if (p === "/api/feed/talk" && req.method === "GET") return feedTalk(env);
+      if (p === "/api/feed/poll" && req.method === "POST") return answerPoll(req, env);
       if (p === "/api/feed/comment/report" && req.method === "POST") return reportFeedComment(req, env);
       if (p === "/api/moderation/feed-comments" && req.method === "GET") { if (!(await isAdmin(req, env))) return json({ error: "Unauthorized" }, 401); return listFeedCommentModeration(req, env); }
       if (p === "/api/moderation/feed-comments/review" && req.method === "POST") { if (!(await isAdmin(req, env))) return json({ error: "Unauthorized" }, 401); return reviewFeedComment(req, env); }

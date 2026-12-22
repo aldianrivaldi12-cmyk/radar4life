@@ -5,6 +5,7 @@ import { cat6Of, isCat6, isFamilyItem } from "../src/categories";
 import { domainOf, fetchOgImage, warmOgForItems } from "./og";
 import { imgProxyPath } from "./imgproxy";
 import { pushAdmin } from "./office";
+import { weekKey } from "../src/talk.ts";
 export { fetchOgImage };
 
 const json = (data: unknown, status = 200) =>
@@ -380,10 +381,22 @@ export async function voteFeed(req: Request, env: Env): Promise<Response> {
   return json({ ok: true, up: Number(c?.up ?? 0), down: Number(c?.down ?? 0), mine: had?.v === v ? 0 : v });
 }
 
+/* ---------- The weekly question in one tap: four answers written by us, one per device, changeable ---------- */
+async function pollCounts(env: Env, week: string): Promise<number[]> {
+  const rows = (await env.DB.prepare("SELECT v, COUNT(*) AS n FROM feed_votes WHERE post_key=? GROUP BY v").bind(`poll:${week}`).all<{ v: number; n: number }>()).results ?? [];
+  return [1, 2, 3, 4].map(v => rows.find(r => Number(r.v) === v)?.n ?? 0);
+}
+export async function answerPoll(req: Request, env: Env): Promise<Response> {
+  const b = await readJson(req), v = Number(b?.v), deviceId = String(b?.deviceId ?? "").trim(), week = weekKey(now());
+  if (![1, 2, 3, 4].includes(v) || deviceId.length < 4 || deviceId.length > 64 || String(b?.week) !== week) return json({ error: "This question has closed." }, 400);
+  await env.DB.prepare("INSERT INTO feed_votes (post_key,device_id,v,created_at) VALUES (?,?,?,?) ON CONFLICT(post_key,device_id) DO UPDATE SET v=excluded.v, created_at=excluded.created_at").bind(`poll:${week}`, deviceId, v, now()).run();
+  return json({ ok: true, poll: await pollCounts(env, week) });
+}
+
 /* ---------- GET /api/feed/talk: how many approved comments each post has ---------- */
 export async function feedTalk(env: Env): Promise<Response> {
   const rows = (await env.DB.prepare("SELECT post_key AS k, COUNT(*) AS n FROM feed_comments WHERE status='approved' AND hidden=0 GROUP BY post_key ORDER BY MAX(created_at) DESC LIMIT 500").all<{ k: string; n: number }>()).results ?? [];
-  return new Response(JSON.stringify({ talk: Object.fromEntries(rows.map(r => [r.k, r.n])) }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=30" } });
+  return new Response(JSON.stringify({ talk: Object.fromEntries(rows.map(r => [r.k, r.n])), poll: await pollCounts(env, weekKey(now())) }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=30" } });
 }
 
 /* ---------- GET /api/feed/comments ---------- */

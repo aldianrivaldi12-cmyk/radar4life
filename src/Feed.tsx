@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowBigDown, ArrowBigUp, ArrowUpDown, Bookmark, CalendarDays, Check, ChevronRight, Clock, ExternalLink, Flag, Fuel, MapPin, MessageCircle, Navigation, Plus, Share, X } from "lucide-react";
+import { ArrowBigDown, ArrowBigUp, ArrowUpDown, Bookmark, Check, ChevronRight, Clock, ExternalLink, Flag, Fuel, MapPin, MessageCircle, Navigation, Plus, Share, X } from "lucide-react";
 import { CAT_STYLE } from "./catStyle";
 import { cat6Of } from "./categories";
 import { Go } from "./Go";
@@ -7,11 +7,14 @@ import { Horizon } from "./Horizon";
 import { TagText } from "./PriceTile";
 import { priceTag, shortTitle } from "./priceTag";
 import { venueHours } from "./engine";
-import { SORTS, type Sort, addedSince, feedItems, lastChance, rank, shortDate, topicsFor, whenLine } from "./feed";
-import { askOf, threadKey, threadPath, weekKey } from "./talk";
-import { comingUp, dayWords, daysTo, vibeFor } from "./season";
+import { SORTS, type Sort, addedSince, decks as decksOf, feedItems, lastChance, rank, shortDate, topicsFor, whenLine } from "./feed";
+import { answersOf, askOf, threadKey, threadPath, weekKey } from "./talk";
+import { vibeFor } from "./season";
 import { bump, getTaste } from "./smart";
 import { type Item, type useLocation, cachedItems, cachedOnline, confirmValid, deviceId, effectiveType, fetchItems, fetchOnline, formatAgo, formatCheckedDate, heatOf, heatVote, isStanding, myHeat, navigate, report, shareLink, trackOut, useConfirmed, useNow, useReported, useSaved } from "./lib";
+import { Poster } from "./Poster";
+import type { LatLng } from "./radar";
+import { Stories, StoryRow } from "./Stories";
 import "./feed.css";
 
 type Geo = ReturnType<typeof useLocation>;
@@ -34,10 +37,10 @@ function useAll(geo: Geo) {
   }, [p, go]);
   return { local, online, err, retry: () => setGo(n => n + 1) };
 }
-let talkHold: Talk = {};
+let talkHold: Talk = {}, pollHold: number[] = [0, 0, 0, 0];
 function useTalk() {
   const [talk, setTalk] = useState<Talk>(talkHold);
-  useEffect(() => { let live = true; fetch("/api/feed/talk").then(r => (r.ok ? r.json() : null)).then((d: { talk?: Talk } | null) => { if (d?.talk) { talkHold = d.talk; if (live) setTalk(d.talk); } }).catch(() => { /* counts are extra */ }); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; fetch("/api/feed/talk").then(r => (r.ok ? r.json() : null)).then((d: { talk?: Talk; poll?: number[] } | null) => { if (d?.poll?.length === 4) { pollHold = d.poll; window.dispatchEvent(new Event("r4l-poll")); } if (d?.talk) { talkHold = d.talk; if (live) setTalk(d.talk); } }).catch(() => { /* counts are extra */ }); return () => { live = false; }; }, []);
   return talk;
 }
 
@@ -75,21 +78,22 @@ function Price({ item }: { item: Item }) {
   const t = priceTag(item.valueLabel, item.title);
   return t ? <span className={"fxPrice k-" + effectiveType(item)}><TagText t={t} /></span> : null;
 }
-function Pic({ item, end, big }: { item: Item; end: string | null; big?: boolean }) {
-  const [bad, setBad] = useState(false), src = item.ogImageUrl || item.imageUrl;
-  if (!src || bad) return null;
-  return <span className={"fxPic" + (big ? " big" : "")}><img src={src} alt="" loading={big ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} />{end && <i>{end}</i>}</span>;
+const hasPic = (i: Item) => !!(i.ogImageUrl || i.imageUrl);
+function Pic({ item, end, big, me, poster, bad, onBad }: { item: Item; end: string | null; big?: boolean; me: LatLng; poster?: boolean; bad: boolean; onBad: () => void }) {
+  const src = item.ogImageUrl || item.imageUrl;
+  if (!src || bad) return poster || bad ? <Poster item={item} me={me} end={end} big={big} /> : null;
+  return <span className={"fxPic" + (big ? " big" : "")}><img src={src} alt="" loading={big ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" onError={onBad} />{end && <i>{end}</i>}</span>;
 }
 const endOf = (i: Item, w: string | undefined) => { const e = i.officialEndAt; return e && !isStanding(i) && e - i.startAt > 14 * 3600 && !/^(Until|Last day|Ends)/.test(w ?? "") && e - Date.now() / 1000 < 60 * 86400 ? `Until ${shortDate(e)}` : null; };
 
-function Post({ item, now, vh, fresh, talk, saved, onSave }: { item: Item; now: number; vh: Map<string, string>; fresh: boolean; talk: number; saved: boolean; onSave: () => void }) {
-  const when = whenLine(item, now, vh), key = `item:${item.id}`, path = threadPath(key), open = () => { keep(); navigate(path); };
+function Post({ item, me, poster, now, vh, fresh, talk, saved, onSave }: { item: Item; me: LatLng; /** no photo: draw the price large */ poster?: boolean; now: number; vh: Map<string, string>; fresh: boolean; talk: number; saved: boolean; onSave: () => void }) {
+  const [bad, setBad] = useState(false), when = whenLine(item, now, vh), key = `item:${item.id}`, path = threadPath(key), open = () => { keep(); navigate(path); };
   return (
     <article className="fxPost" data-key={key}>
       <a className="fxMain" href={path} onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); open(); }}>
         <span className="fxBy"><Face item={item} /><span><b>{byOf(item)}</b><small>{whereOf(item)}{item.affiliate || item.sponsored ? <em>Ad</em> : null}</small></span>{fresh && <i className="fxNew">New</i>}</span>
-        <span className="fxLine"><span><strong>{shortTitle(item)}</strong>{when && <span className={"fxWhen t-" + when.tone}><Clock size={14} aria-hidden="true" />{when.text}</span>}</span><Price item={item} /></span>
-        <Pic item={item} end={endOf(item, when?.text)} />
+        <span className="fxLine"><span><strong>{shortTitle(item)}</strong>{when && <span className={"fxWhen t-" + when.tone}><Clock size={14} aria-hidden="true" />{when.text}</span>}</span>{!poster && !bad && <Price item={item} />}</span>
+        <Pic item={item} end={endOf(item, when?.text)} me={me} poster={poster} bad={bad} onBad={() => setBad(true)} />
       </a>
       <footer>
         <Votes item={item} />
@@ -102,14 +106,33 @@ function Post({ item, now, vh, fresh, talk, saved, onSave }: { item: Item; now: 
 }
 
 // ---------- posts we write from our own data ----------
+/** The weekly question in one tap. What others said shows after you have answered, so nobody is steered. */
+function Poll({ week }: { week: string }) {
+  const [mine, setMine] = useState(() => read<Record<string, number>>("r4l_poll", {})[week] ?? 0), [n, setN] = useState(pollHold), [bad, setBad] = useState(false), all = n.reduce((x, y) => x + y, 0);
+  useEffect(() => { const on = () => setN(pollHold); window.addEventListener("r4l-poll", on); return () => window.removeEventListener("r4l-poll", on); }, []);
+  const pick = async (v: number) => {
+    const was = mine; if (was === v) return; setBad(false); setMine(v);
+    try {
+      const r = await fetch("/api/feed/poll", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ week, v, deviceId: deviceId() }) }), d = (await r.json()) as { poll?: number[] };
+      if (!r.ok || !d.poll) throw new Error(); pollHold = d.poll; write("r4l_poll", { ...read<Record<string, number>>("r4l_poll", {}), [week]: v }); window.dispatchEvent(new Event("r4l-poll"));
+    } catch { setMine(was); setBad(true); }
+  };
+  return (
+    <div className={"fxPoll" + (mine ? " done" : "")} role="group" aria-label={askOf(week)}>
+      {answersOf(week).map((t, k) => { const pc = all ? Math.round((n[k] / all) * 100) : 0; return <button key={t} type="button" aria-pressed={mine === k + 1} onClick={() => pick(k + 1)}>{mine > 0 && all > 0 && <i style={{ width: `${pc}%` }} />}<span>{t}{mine === k + 1 && <Check size={17} aria-hidden="true" />}</span>{mine > 0 && all > 0 && <b>{pc}%</b>}</button>; })}
+      <small role="status">{bad ? "That did not count. Tap again." : mine && all ? `${all} ${all === 1 ? "answer" : "answers"} so far. Tap another to change yours.` : "One tap. No sign-up."}</small>
+    </div>
+  );
+}
 function TalkPost({ now, n }: { now: number; n: number }) {
   const key = weekKey(now), path = threadPath("talk:" + key);
   return (
-    <Go to={path} go={p => { keep(); navigate(p); }} className="fxTalk">
+    <section className="fxTalk">
       <span className="fxTag"><MessageCircle size={16} aria-hidden="true" />This week’s question</span>
       <strong>{askOf(key)}</strong>
-      <span className="fxSay">{n ? `Read ${n} ${n === 1 ? "answer" : "answers"} or add yours` : "Be the first to answer"}<ChevronRight size={18} aria-hidden="true" /></span>
-    </Go>
+      <Poll week={key} />
+      <Go to={path} go={p => { keep(); navigate(p); }} className="fxSay">{n ? `Read ${n} ${n === 1 ? "comment" : "comments"}` : "Tell us more in a comment"}<ChevronRight size={18} aria-hidden="true" /></Go>
+    </section>
   );
 }
 type Pump = { pence: number; brand?: string; name: string; miles?: number };
@@ -136,12 +159,6 @@ function GoingPost({ items, now }: { items: Item[]; now: number }) {
 const AddPost = () => (
   <div className="fxAdd"><span><strong>Seen something free or cheap?</strong><small>Send it in. We check it, then it joins the Feed.</small></span><Go to="/submit" go={navigate}><Plus size={18} aria-hidden="true" />Add a find</Go></div>
 );
-function SeasonStrip({ now }: { now: number }) {
-  const list = comingUp(now, 3);
-  if (!list.length) return null;
-  return <Go to="/season" go={navigate} className="fxSeason"><CalendarDays size={20} aria-hidden="true" /><span>{list.map(m => <i key={m.id}><b>{dayWords(daysTo(m, now))}</b> {m.name.replace(/ \(expected\)$/, "")}</i>)}</span><ChevronRight size={18} aria-hidden="true" /></Go>;
-}
-
 // Where you were in the Feed is kept while the page lives, so Back returns to the same post.
 const spot = { key: "", top: 0, n: 0, back: false, topic: "all" };
 let order: { k: string; at: Map<number, number> } = { k: "", at: new Map() };
@@ -176,6 +193,10 @@ export function FeedPage({ geo }: { geo: Geo }) {
   const news = useMemo(() => (seen ? items.filter(i => addedSince(i, seen)).length : 0), [items, seen]);
   const sorts = SORTS.filter(s => s[0] !== "top" || items.some(i => heatOf(i) > 0));
   const plain = sort === "best" && pick?.id === "all", vibe = vibeFor(tick);
+  // Every second post without a photo gets its price as a picture, so the Feed has a rhythm and is never a wall of words.
+  const posters = useMemo(() => { const out = new Set<number>(); let last = true; for (const i of list) { const p: boolean = !hasPic(i) && !last && !!priceTag(i.valueLabel, i.title); if (p) out.add(i.id); last = p || hasPic(i); } return out; }, [list]);
+  const stories = useMemo(() => (ready ? decksOf(items, tick, seen) : []), [ready, items, tick, seen]), [story, setStory] = useState<number | null>(null);
+  const keepIt = (i: Item) => { if (!saved.ids.includes(i.id)) bump(i.category, 3); saved.toggle(i.id); };
   shownN = n; spot.topic = pick?.id ?? "all";
   useLayoutEffect(() => { if (!spot.back || !ready) return;
     spot.back = false; const { key, top } = spot; let hands = false; const mine = () => { hands = true; };
@@ -193,7 +214,7 @@ export function FeedPage({ geo }: { geo: Geo }) {
   const choose = (id: string) => { came.current = false; setTopic(id); setN(8); };
   const place = geo.loc.label === "your location" ? "near you" : /\d/.test(geo.loc.label) ? `near ${geo.loc.label}` : `around ${geo.loc.label}`;
   // Our own posts stand at fixed places in the mixed Feed only; a chosen topic or sort shows just what was asked for.
-  const extra = (k: number) => !plain ? null : k === 1 ? <TalkPost now={tick} n={talk["talk:" + weekKey(tick)] ?? 0} /> : k === 5 ? <PumpPost geo={geo} /> : k === 9 && going.length >= 2 ? <GoingPost items={going} now={tick} /> : k === 13 ? <AddPost /> : null;
+  const extra = (k: number) => !plain ? null : k === 2 ? <TalkPost now={tick} n={talk["talk:" + weekKey(tick)] ?? 0} /> : k === 5 ? <PumpPost geo={geo} /> : k === 9 && going.length >= 2 ? <GoingPost items={going} now={tick} /> : k === 13 ? <AddPost /> : null;
   return (
     <div className="fx">
       <header className="fxHead">
@@ -201,6 +222,8 @@ export function FeedPage({ geo }: { geo: Geo }) {
         <div><h1>Feed</h1><p>{news > 0 ? <><b>{news} new</b> since you last looked</> : <>Free and cheap {place}</>}</p></div>
         <Go to="/submit" go={navigate} className="fxPlus"><Plus size={18} aria-hidden="true" />Add a find</Go>
       </header>
+      {ready ? <StoryRow decks={stories} now={tick} onOpen={setStory} /> : <ul className="stRow wait" aria-hidden="true">{[0, 1, 2, 3].map(k => <li key={k}><span className="stDisc" /></li>)}</ul>}
+      {story !== null && stories[story] && <Stories decks={stories} start={story} me={geo.loc} now={tick} isSaved={id => saved.ids.includes(id)} onSave={keepIt} onClose={() => setStory(null)}><div className="stAsk"><b>{askOf(weekKey(tick))}</b><Poll week={weekKey(tick)} /></div></Stories>}
       <div className="fxGrid">
         <div className="fxCol">
           <div className="fxBar">
@@ -209,11 +232,10 @@ export function FeedPage({ geo }: { geo: Geo }) {
               {menu && <><button type="button" className="fxAway" aria-label="Close" tabIndex={-1} onClick={() => setMenu(false)} /><div role="menu" onKeyDown={e => { if (e.key === "Escape") setMenu(false); }}>{sorts.map(([id, name, line]) => <button key={id} type="button" role="menuitemradio" aria-checked={sort === id} onClick={() => { setSort(id); write("r4l_feed_sort", id); setN(8); setMenu(false); }}><span><b>{name}</b><small>{line}</small></span>{sort === id && <Check size={18} aria-hidden="true" />}</button>)}</div></>}
             </div>
           </div>
-          {plain && <SeasonStrip now={tick} />}
           {!ready && <div className="fxWait" role="status" aria-label="Loading the Feed"><i /><i /><i /></div>}
           {ready && err && <div className="hrEmpty" role="alert"><p className="mNote">Some offers near you did not load.</p><button type="button" className="mQuickBtn" onClick={retry}>Try again</button></div>}
           {ready && !err && list.length === 0 && <div className="hrEmpty"><p className="mNote">{sort === "ending" ? "Nothing here ends in the next three weeks." : sort === "new" ? "Nothing new on this topic yet." : "Nothing on this topic near you today."}</p><button type="button" className="mQuickBtn" onClick={() => { choose("all"); setSort("best"); }}>Show everything</button></div>}
-          {list.slice(0, n).map((i, k) => <div className="fxSlot" key={i.id}>{extra(k)}<Post item={i} now={tick} vh={vh} fresh={addedSince(i, seen || tick - 3 * 86400)} talk={talk[`item:${i.id}`] ?? 0} saved={saved.ids.includes(i.id)} onSave={() => { if (!saved.ids.includes(i.id)) bump(i.category, 3); saved.toggle(i.id); }} /></div>)}
+          {list.slice(0, n).map((i, k) => <div className="fxSlot" key={i.id}>{extra(k)}<Post item={i} me={geo.loc} poster={posters.has(i.id)} now={tick} vh={vh} fresh={addedSince(i, seen || tick - 3 * 86400)} talk={talk[`item:${i.id}`] ?? 0} saved={saved.ids.includes(i.id)} onSave={() => keepIt(i)} /></div>)}
           {ready && list.length > 0 && !more && <p className="fxEnd"><Check size={18} aria-hidden="true" />You have seen it all. New finds arrive every day.</p>}
           <div ref={end} />
         </div>
@@ -270,6 +292,7 @@ export function ThreadPage({ geo, path }: { geo: Geo; path: string }) {
   const key = threadKey(path), now = useNow(), talk = useTalk(), saved = useSaved(), isTalk = !!key?.startsWith("talk:"), id = key && !isTalk ? Number(key.slice(5)) : 0;
   const { local, online } = useAll(geo), pool = useMemo(() => feedItems(local ?? [], online ?? [], Math.floor(now / 600) * 600), [local, online, now]);
   const held = [...(local ?? []), ...(online ?? [])].find(i => i.id === id);
+  const [bad, setBad] = useState(false);
   const [got, setGot] = useState<Item | null | undefined>(undefined);
   useEffect(() => { if (!id) return; let live = true; fetch(`/api/items?ids=${id}&lat=${geo.loc.lat}&lng=${geo.loc.lng}`).then(r => r.json()).then((d: { items?: Item[] }) => { if (live) setGot(d.items?.find(i => i.id === id) ?? null); }).catch(() => { if (live) setGot(null); }); return () => { live = false; }; }, [id, geo.loc.lat, geo.loc.lng]);
   const item = held ?? got, title = isTalk ? askOf(key!.slice(5)) : item?.title;
@@ -280,11 +303,11 @@ export function ThreadPage({ geo, path }: { geo: Geo; path: string }) {
   const when = item ? whenLine(item, now, venueHours(pool)) : null, site = item ? siteOf(item) : null, on = !!item && saved.ids.includes(item.id);
   return (
     <div className="fx fxOne">
-      {isTalk ? <div className="fxTop talk"><span className="fxTag"><MessageCircle size={16} aria-hidden="true" />This week’s question</span><h1>{title}</h1><p>Say what it is, where, and what it costs. Good finds are checked and added to the radar.</p><div className="fxRow"><ShareBtn title={title!} path={path} label="Share this question" /></div></div> : item && (
+      {isTalk ? <div className="fxTop talk"><span className="fxTag"><MessageCircle size={16} aria-hidden="true" />This week’s question</span><h1>{title}</h1><p>Say what it is, where, and what it costs. Good finds are checked and added to the radar.</p>{key === "talk:" + weekKey(now) && <Poll week={weekKey(now)} />}<div className="fxRow"><ShareBtn title={title!} path={path} label="Share this question" /></div></div> : item && (
         <article className="fxTop">
-          <Pic item={item} end={endOf(item, when?.text)} big />
+          <Pic item={item} end={endOf(item, when?.text)} big me={geo.loc} poster bad={bad} onBad={() => setBad(true)} />
           <span className="fxBy"><Face item={item} /><span><b>{byOf(item)}</b><small>{whereOf(item)}{item.affiliate || item.sponsored ? <em>Ad</em> : null}</small></span></span>
-          <div className="fxLine"><h1>{shortTitle(item)}</h1><Price item={item} /></div>
+          <div className="fxLine"><h1>{shortTitle(item)}</h1>{hasPic(item) && !bad && <Price item={item} />}</div>
           <ul className="fxFacts">
             {when && <li><Clock size={17} aria-hidden="true" />{when.text}</li>}
             {!item.online && <li><MapPin size={17} aria-hidden="true" />{item.placeName}{item.postcode && item.postcode !== "-" ? `, ${item.postcode}` : ""}</li>}
@@ -299,7 +322,7 @@ export function ThreadPage({ geo, path }: { geo: Geo; path: string }) {
         </article>
       )}
       <Comments key={key} k={key} ask={isTalk ? "I found…" : "Been there? Tell others what to expect."} />
-      {next.length > 0 && <section className="fxNext" aria-labelledby="fxNextT"><h2 id="fxNextT">{isTalk ? "From the Feed" : "More like this"}</h2>{next.map(i => <Post key={i.id} item={i} now={now} vh={venueHours(pool)} fresh={false} talk={talk[`item:${i.id}`] ?? 0} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />)}</section>}
+      {next.length > 0 && <section className="fxNext" aria-labelledby="fxNextT"><h2 id="fxNextT">{isTalk ? "From the Feed" : "More like this"}</h2>{next.map(i => <Post key={i.id} item={i} me={geo.loc} now={now} vh={venueHours(pool)} fresh={false} talk={talk[`item:${i.id}`] ?? 0} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />)}</section>}
     </div>
   );
 }

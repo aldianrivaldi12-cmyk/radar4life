@@ -7,7 +7,7 @@ import { useOffers } from "./Pages";
 import { type Item, type useLocation, isPastDated, isStanding, runsToday, loadStats, navigate, peekStats, report, useNow, useRadius, useReported, useSaved } from "./lib";
 import { openState } from "./hours";
 import { Go } from "./Go";
-import { PriceRadar } from "./PriceRadar";
+import { Dial, PriceRadar } from "./PriceRadar";
 import { PICKS, pickHref, takeTurns } from "./choices";
 import { freeForAll, priceTag } from "./priceTag";
 import { KID_DEALS, onDay, ukDate } from "./kids";
@@ -149,7 +149,7 @@ export function HomePage({ geo }: { geo: Geo }) {
           </>}
           {error && <p className="err" role="alert">{error}</p>}
         </div>
-        {items === null && !err ? <div className="rx rxWait" role="status" aria-label="Looking around you"><div className="rxDisc"><span className="rxFace"><span className="rxBeam" /></span></div></div> : <PriceRadar key={blipKey} items={shown.current.list} lat={loc.lat} lng={loc.lng} me={loc.label === "your location" ? "You" : loc.label} now={now} onOpen={setDetail} />}
+        {items === null && !err ? <div className="rx rxWait" role="status" aria-label="Looking around you"><div className="rxDisc"><span className="rxFace"><span className="rxBeam" /><Dial rings={[]} /></span></div></div> : <PriceRadar key={blipKey} items={shown.current.list} lat={loc.lat} lng={loc.lng} me={loc.label === "your location" ? "You" : loc.label} now={now} onOpen={setDetail} />}
       </section>
 
       <Doors geo={geo} stats={stats} now={now} />

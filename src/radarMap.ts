@@ -11,7 +11,7 @@ export type Plan = { reach: number; rings: { mi: number; r: number }[]; blips: B
 const RINGS: Record<number, number[]> = { 1: [0.25, 0.5, 1], 2: [0.5, 1, 2], 5: [1, 2, 5], 10: [2, 5, 10], 25: [5, 10, 25] };
 const rad = Math.PI / 180;
 /** 0 to 1 from the middle. Near distances get more room, because that is where most offers are. */
-export const reachOf = (mi: number, reach: number) => { const k = reach / 12; return 0.24 + 0.68 * Math.min(1, Math.log(1 + mi / k) / Math.log(1 + reach / k)); };
+export const reachOf = (mi: number, reach: number) => { const k = reach / 12; return 0.24 + 0.6 * Math.min(1, Math.log(1 + mi / k) / Math.log(1 + reach / k)); };
 
 // What is free, in one word a sticker has room for. Only when the place's own name or title says so.
 const WHAT = /\b(museum|gallery|library|garden|castle|palace|concert|exhibition|swim|yoga|cinema|tour|run|walk)(s|s'|ies)?\b/i;
@@ -27,7 +27,7 @@ function lay(items: Item[], lat: number, lng: number, reach: number, size: numbe
     if (places.has(place) || (isFree && free >= 3) || (c === "food" && food >= 2) || (kinds.get(c) ?? 0) >= 3) continue;
     const small = /^(from|up to|over|kids|veg|\d+ for)$/i.test(t.pre) ? t.pre.toLowerCase() : "";
     const after = isFree ? (WHAT.exec(`${item.title} ${item.placeName}`)?.[1] ?? "").toLowerCase() : "";
-    const w = Math.max(48, Math.round(t.big.length * 11 + (small + after).length * 6.6 + (small || after ? 4 : 0) + 24));
+    const w = Math.max(48, Math.round(t.big.length * 11 + (small + after).length * 6.6 + (small || after ? 5 : 0) + 38));
     const deg = bearingDeg({ lat, lng }, item), r = reachOf(mi, reach), x = Math.sin(deg * rad) * r * half, y = -Math.cos(deg * rad) * r * half;
     if (Math.abs(x) + w / 2 > half + 6 || Math.abs(y) + H / 2 > half + 4) continue;
     if (Math.abs(x) < w / 2 + 26 && Math.abs(y) < H / 2 + 26) continue; // the middle belongs to you

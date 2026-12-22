@@ -101,8 +101,9 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - One way to choose: the row in `src/choices.ts` (Everything, Free, Deals, Kids...) is the same on Home and on "Near you", one choice at a time. Do not add a second row of filters or another category menu; extra filters go in the sheet.
 - One number: the count on Home equals the count on the list page (same function, same radius).
 - Four tabs plus "More" (`src/MoreSheet.tsx`). A new page goes in More and the footer, not in the tab bar.
-- The price is the picture: `src/priceTag.ts` splits the offer's own label into a sticker (yellow money off, green free, coral clearance, violet dated event). It never adds or works out a figure; "from £24" keeps "From". Test: `node scripts/test-price-tag.ts`.
+- The price is the picture: `src/priceTag.ts` splits the offer's own label into a sticker (bronze money off, green free, terracotta clearance, violet dated event: deep lettering on a pale ground). It never adds or works out a figure; "from £24" keeps "From". Test: `node scripts/test-price-tag.ts`.
 - The radar is the hero (`src/PriceRadar.tsx`, `src/radarMap.ts`): real prices at their true compass direction and true distance, at most 8, none covering another, never moved to make room. It is the one bold thing on the page; keep everything around it quiet. Test: see the first line of `scripts/test-radar-map.ts`.
+- Expensive means restraint (22 Dec 2026, owner asked "does it feel expensive, professional, like a giant?"): colours only from the logo (ink #0b1626, forest #006c4d, mint, gold #c69a3f), no bright blocks, no glow, one soft shadow (`--lift`), fine detail such as the watch-dial radar. Ink is the only button colour in light, gold in dark.
 - Home opens with the place. Without a saved place it asks for one and says which city is shown meanwhile.
 - "Today" on Home shows only what can be used today; an empty day says so. Food never leads (`takeTurns`).
 - Page headers are light: the page's name with its picture beside it, no dark block. Styles live in `src/easy.css`, loaded last.

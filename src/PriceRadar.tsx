@@ -11,6 +11,17 @@ const STAY = 4600;
 const calm = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const guess = () => (typeof innerWidth === "undefined" ? 360 : innerWidth >= 760 ? 430 : Math.min(innerWidth - 32, 400));
 
+// The bezel: 120 fine marks, a longer one every 30 degrees, and the four compass points, gold for north.
+export function Dial({ rings }: { rings: { mi: number; r: number }[] }) {
+  return (
+    <svg className="rxDial" viewBox="0 0 100 100" aria-hidden="true">
+      {Array.from({ length: 120 }, (_, k) => k % 30 === 0 ? null : <line key={k} className={k % 10 === 0 ? "T" : "t"} x1="50" x2="50" y1="3.6" y2={k % 10 === 0 ? 7 : 5.2} transform={`rotate(${k * 3} 50 50)`} />)}
+      {rings.map(g => <circle key={g.mi} className="g" cx="50" cy="50" r={g.r * 50} />)}
+      <text className="n" x="50" y="5.6">N</text><text x="94.4" y="50">E</text><text x="50" y="94.6">S</text><text x="5.6" y="50">W</text>
+    </svg>
+  );
+}
+
 /** The radar itself: real prices at their true direction and distance. The beam turns to one after another and the strip below says what it is. */
 export function PriceRadar({ items, lat, lng, me, now, onOpen }: { items: Item[]; lat: number; lng: number; me: string; now: number; onOpen: (i: Item) => void }) {
   // The room for stickers is measured, not guessed: on a tablet the radar shares the row with the search.
@@ -39,11 +50,10 @@ export function PriceRadar({ items, lat, lng, me, now, onOpen }: { items: Item[]
       <div className="rxDisc" ref={disc}>
         <span className="rxFace" aria-hidden="true">
           <span className="rxBeam" style={{ transform: `rotate(${turn.current}deg)` }} />
-          {plan.rings.map(g => <i key={g.mi} className="rxRing" style={{ width: `${g.r * 100}%` }} />)}
-          <i className="rxWave" /><i className="rxWave b" />
-          <em>N</em>
+          <Dial rings={plan.rings} />
+          <i className="rxWave" />
         </span>
-        {plan.rings.map(g => <small key={g.mi} className="rxMi" aria-hidden="true" style={{ top: `${50 + g.r * 50}%` }}>{g.mi === 0.25 ? "¼" : g.mi === 0.5 ? "½" : g.mi} mi</small>)}
+        {plan.rings.map(g => <small key={g.mi} className="rxMi" aria-hidden="true" style={{ left: `${50 + Math.sin(2.72) * g.r * 50}%`, top: `${50 - Math.cos(2.72) * g.r * 50}%` }}>{g.mi === 0.25 ? "¼" : g.mi === 0.5 ? "½" : g.mi} mi</small>)}
         <span className="rxMe"><i aria-hidden="true" />{me}</span>
         {blips.map((b, j) => (
           <button key={b.item.id} type="button" className={"rxTag k-" + effectiveType(b.item) + (j === k ? " on" : "")} style={{ left: `${50 + b.x * 50}%`, top: `${50 + b.y * 50}%`, animationDelay: `${Math.round(b.r * 620)}ms` }}
@@ -56,8 +66,8 @@ export function PriceRadar({ items, lat, lng, me, now, onOpen }: { items: Item[]
       <button type="button" className={"rxSay k-" + effectiveType(i)} onClick={() => onOpen(i)}>
         <span className="rxIn" key={i.id}>
           {url && <img src={url} alt="" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(b => [...b, i.id])} />}
-          <span className="rxTxt"><b>{shortTitle(i)}</b>{shortTitle(i) === i.title && <span>{i.placeName}</span>}<small>{i.distanceMiles?.toFixed(1)} miles {compassWord(cur.deg)}, {timeLine(i, now).replace("Free to visit all year", "free all year").replace(/^(Checked|Free|Until|Ends|Last|Today|Tomorrow|On|Updated|Starts)/, w => w.toLowerCase())}</small></span>
-          <ChevronRight size={22} aria-hidden="true" />
+          <span className="rxTxt"><b>{shortTitle(i)}</b>{shortTitle(i) === i.title && <span>{i.placeName}</span>}<small>{i.distanceMiles?.toFixed(1)} mi {compassWord(cur.deg)}, {timeLine(i, now).replace("Free to visit all year", "free all year").replace(/^(Checked|Free|Until|Ends|Last|Today|Tomorrow|On|Updated|Starts)/, w => w.toLowerCase())}</small></span>
+          <ChevronRight size={20} aria-hidden="true" />
         </span>
       </button>
     </section>

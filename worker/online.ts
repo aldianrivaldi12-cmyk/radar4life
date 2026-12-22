@@ -322,7 +322,7 @@ export function onlineOffers(nowSec: number): Candidate[] {
   Local Brighton offers (Muse, verified on each brand's own page 6 Dec 2026, BN postcodes). Shown near the place, link-only.
   They expire on their own end date, or 7 days after the check. Online-only versions (Waterstones, TK Maxx, HMV) are not repeated here.
 */
-type Local = { title: string; place: string; postcode: string; kind: "free" | "deals" | "clearance"; category: Candidate["category"]; label: string; url: string; until?: string; checked: string };
+type Local = { title: string; place: string; postcode: string; kind: "free" | "deals" | "clearance"; category: Candidate["category"]; label: string; url: string; until?: string; checked: string; from?: string; /** last day before a closed spell: hidden after it, never shown as the end */ pause?: string };
 const LOCAL: Local[] = [
   { title: "Waitrose Lunch Meal Deal £5.50", place: "Waitrose Western Road", postcode: "BN1 2LA", kind: "deals", category: "supermarket", label: "£5.50", url: "https://www.waitrose.com/ecom/shop/featured/offers/meal-deals/96782", checked: "2026-12-06" },
   { title: "Waitrose No.1 Dine In for 2 £15", place: "Waitrose Western Road", postcode: "BN1 2LA", kind: "deals", category: "supermarket", label: "£15", url: "https://www.waitrose.com/ecom/shop/featured/meal-deals/109", until: "2026-12-29", checked: "2026-12-06" },
@@ -349,7 +349,8 @@ const LOCAL: Local[] = [
   { title: "Hove Museum of Creativity: free entry", place: "Hove Museum of Creativity", postcode: "BN3 2AU", kind: "free", category: "entertainment", label: "Free entry", url: "https://brightonmuseums.org.uk/hove-museum-of-creativity/plan-your-visit/", until: "2026-12-21", checked: "2026-12-10" },
   { title: "Mindful Colouring (Thursdays 10am-12pm, drop in)", place: "Jubilee Library Brighton", postcode: "BN1 1GE", kind: "free", category: "community", label: "Free drop-in", url: "https://www.brighton-hove.gov.uk/libraries-leisure-and-arts/events-libraries/mindful-colouring-jubilee-library-1", until: "2026-12-31", checked: "2026-12-14" },
   { title: "Free Christmas markets, 12 Dec", place: "National Football Museum", postcode: "M4 3BG", kind: "free", category: "entertainment", label: "Free to enter", url: "https://nationalfootballmuseum.com/events/", until: "2026-12-12", checked: "2026-12-10" },
-  { title: "Sagarika Sundaram: Reservoir (free exhibition to 10 Jan)", place: "Henry Moore Institute", postcode: "LS1 3AH", kind: "free", category: "entertainment", label: "Free exhibition", url: "https://henry-moore.org/henry-moore-institute/whats-on-henry-moore-institute/", until: "2026-12-23", checked: "2026-12-14" },
+  { title: "Sagarika Sundaram: Reservoir (free exhibition to 10 Jan)", place: "Henry Moore Institute", postcode: "LS1 3AH", kind: "free", category: "entertainment", label: "Free exhibition", url: "https://henry-moore.org/henry-moore-institute/whats-on-henry-moore-institute/", pause: "2026-12-23", checked: "2026-12-14" },
+  { title: "Sagarika Sundaram: Reservoir (free exhibition, last days)", place: "Henry Moore Institute", postcode: "LS1 3AH", kind: "free", category: "entertainment", label: "Free exhibition", url: "https://henry-moore.org/henry-moore-institute/whats-on-henry-moore-institute/", from: "2027-01-02", until: "2027-01-10", checked: "2026-12-14" },
   { title: "Meet and Make creative session, Fri 11 Dec", place: "Leeds Art Gallery", postcode: "LS1 3AA", kind: "free", category: "entertainment", label: "Free session", url: "https://museumsandgalleries.leeds.gov.uk/whats-on/meet-and-make-5pnz", until: "2026-12-11", checked: "2026-12-10" },
   { title: "Leeds City Museum: free entry, no ticket needed", place: "Leeds City Museum", postcode: "LS2 8BH", kind: "free", category: "entertainment", label: "Free entry", url: "https://www.museumsandgalleries.leeds.gov.uk/visit-leeds-city-museum-5xnz", checked: "2026-12-14" },
   { title: "Birmingham Museum and Art Gallery: free entry", place: "Birmingham Museum and Art Gallery", postcode: "B3 3DH", kind: "free", category: "entertainment", label: "Free entry", url: "https://www.birminghammuseums.org.uk/birmingham-museum-and-art-gallery", checked: "2026-12-13" },
@@ -411,10 +412,11 @@ const LOCAL: Local[] = [
 export function localOffers(nowSec: number): Candidate[] {
   const out: Candidate[] = [];
   for (const r of LOCAL) {
+    if (r.from && ymd(r.from) > nowSec) continue;
     const checked = ymd(r.checked);
     const officialEndAt = r.until ? ymd(r.until, true) : null;
     const recheckAt = checked + (r.kind === "free" && r.checked >= LONG_FROM ? 21 : 7) * DAY;
-    const end = officialEndAt ?? checked + SAFETY_DAYS * DAY;
+    const end = officialEndAt ?? (r.pause ? ymd(r.pause, true) : checked + SAFETY_DAYS * DAY);
     if (end <= nowSec) continue;
     out.push({
       extId: `curated-local:${r.place}:${r.title}`.slice(0, 190),

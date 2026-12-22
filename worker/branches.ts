@@ -1,5 +1,5 @@
 import { type Env, now } from "./index";
-import { CHAINS, type Chain, type LiveOffer, branchItemId, liveOffers, readBranchItemId } from "./chains";
+import { CHAINS, KIDS_NOT_AT, type Chain, type LiveOffer, branchItemId, liveOffers, readBranchItemId } from "./chains";
 
 /* Where the branches are: OpenStreetMap, one chain at a time, kept in D1 and read again once a month (the public Overpass servers ask for light use). */
 export const BRANCH_SCHEMA = [
@@ -85,7 +85,9 @@ export async function syncBranches(env: Env, n = 3): Promise<{ chain: string; n:
 }
 
 /** Branches the company itself leaves out of the offer (Showcase Derby has its own prices). */
-const leftOut = (o: LiveOffer, b: { lat: number; lng: number }) => (o.notNear ?? []).some(([la, ln, km]) => Math.hypot((b.lat - la) * 111.3, (b.lng - ln) * 111.3 * Math.cos((la * Math.PI) / 180)) <= km);
+type Point = { lat: number; lng: number };
+const within = (spots: [number, number, number][] | undefined, b: Point) => (spots ?? []).some(([la, ln, km]) => Math.hypot((b.lat - la) * 111.3, (b.lng - ln) * 111.3 * Math.cos((la * Math.PI) / 180)) <= km);
+const leftOut = (o: LiveOffer, b: Point) => within(o.notNear, b);
 
 type Stored = BranchRow & { id: number; chain: string };
 type Box = { minLat: number; maxLat: number; minLng: number; maxLng: number };
@@ -106,10 +108,38 @@ export async function nearBranches(env: Env, box: Box, taken: string[], maxRepor
   const lat = (box.minLat + box.maxLat) / 2, lng = (box.minLng + box.maxLng) / 2, k = Math.cos((lat * Math.PI) / 180) ** 2;
   const rows = (await env.DB.prepare(`SELECT id, osm, chain, name, area, postcode, lat, lng, hours, MIN((lat-?1)*(lat-?1)+(lng-?2)*(lng-?2)*?3) AS d FROM branches WHERE lat BETWEEN ?4 AND ?5 AND lng BETWEEN ?6 AND ?7 GROUP BY chain`)
     .bind(lat, lng, k, box.minLat, box.maxLat, box.minLng, box.maxLng).all<Stored>()).results ?? [];
+  const others: BranchItem[] = [];
   const held = taken.map(x => x.toLowerCase());
+  // The nearest branch may be one the company leaves out: then the next one that does take part is used.
+  for (const o of offers.filter(x => x.notNear)) {
+    const near = rows.find(b => b.chain === o.chain);
+    if (!near || !leftOut(o, near)) continue;
+    const all = (await env.DB.prepare("SELECT id, osm, chain, name, area, postcode, lat, lng, hours FROM branches WHERE chain=?1 AND lat BETWEEN ?2 AND ?3 AND lng BETWEEN ?4 AND ?5 ORDER BY (lat-?6)*(lat-?6)+(lng-?7)*(lng-?7)*?8 LIMIT 60").bind(o.chain, box.minLat, box.maxLat, box.minLng, box.maxLng, lat, lng, k).all<Stored>()).results ?? [];
+    const next = all.find(b => !leftOut(o, b));
+    if (next) others.push(asItem(next, o));
+  }
   const items = rows.filter(b => { const n = CHAINS.find(c => c.key === b.chain)?.name.toLowerCase(); return n && !held.some(h => h.startsWith(n)); })
     .flatMap(b => offers.filter(o => o.chain === b.chain && !leftOut(o, b)).map(o => asItem(b, o)));
-  return dropReported(env, items, maxReports);
+  const free = (i: BranchItem) => { const n = CHAINS.find(c => c.key === i.chain)!.name.toLowerCase(); return !held.some(h => h.startsWith(n)); };
+  return dropReported(env, [...items, ...others.filter(free)], maxReports);
+}
+
+export type Nearest = { area: string; postcode: string; lat: number; lng: number; miles: number };
+export const KIDS_MILES = 15;
+/** For the kids page: the nearest branch of each chain within 15 miles. `known` are the chains whose branches we hold, so "none near" can be told from "we do not know". */
+export async function nearestBranches(env: Env, chains: string[], lat: number, lng: number): Promise<{ known: string[]; near: Record<string, Nearest> }> {
+  const inList = JSON.stringify(chains), dLat = KIDS_MILES / 69, dLng = KIDS_MILES / (69 * Math.max(Math.cos((lat * Math.PI) / 180), 0.2));
+  const [sync, found] = await Promise.all([
+    env.DB.prepare("SELECT chain FROM branch_sync WHERE n>0 AND chain IN (SELECT value FROM json_each(?))").bind(inList).all<{ chain: string }>(),
+    env.DB.prepare("SELECT chain, area, postcode, lat, lng FROM branches WHERE lat BETWEEN ?1 AND ?2 AND lng BETWEEN ?3 AND ?4 AND chain IN (SELECT value FROM json_each(?5))").bind(lat - dLat, lat + dLat, lng - dLng, lng + dLng, inList).all<{ chain: string } & Omit<Nearest, "miles">>(),
+  ]);
+  const near: Record<string, Nearest> = {}, r = Math.PI / 180;
+  for (const { chain, ...b } of found.results ?? []) {
+    if (within(KIDS_NOT_AT[chain], b)) continue;
+    const x = Math.sin(((b.lat - lat) * r) / 2) ** 2 + Math.cos(lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - lng) * r) / 2) ** 2, miles = 2 * 3958.8 * Math.asin(Math.sqrt(x));
+    if (miles <= KIDS_MILES && (!near[chain] || miles < near[chain].miles)) near[chain] = { ...b, miles: Math.round(miles * 10) / 10 };
+  }
+  return { known: (sync.results ?? []).map(s => s.chain), near };
 }
 /** Saved cards: the same offer at the same branch, while it still runs. */
 export async function branchItemsById(env: Env, ids: number[], maxReports: number): Promise<BranchItem[]> {

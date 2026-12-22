@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Carrot, ExternalLink, LocateFixed, MapPin, Navigation, Share2, ToyBrick, Landmark, CalendarDays, Globe, Armchair, Banana, ChefHat, Citrus, Coffee, Croissant, Drumstick, Flame, PartyPopper, Pizza, Salad, ShoppingBasket, TreePalm, Utensils } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { CITIES } from "./cities";
-import { KID_DEALS, addDays, comingAfter, dayName, onDay, ukDate, type KidDeal } from "./kids";
+import { KID_DEALS, addDays, comingAfter, dayName, onDay, ukDate, weekAhead, type KidDeal } from "./kids";
 import { fetchItems, navigate, trackOut, type Item, type useLocation } from "./lib";
 import "./kids.css";
 
 type Geo = ReturnType<typeof useLocation>;
+type Branch = { area: string; postcode: string; lat: number; lng: number; miles: number };
+type Branches = { known: string[]; near: Record<string, Branch> };
 type Place = { kind: "playground" | "farm" | "museum" | "library"; name: string; lat: number; lng: number };
 
 const milesBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
@@ -27,6 +29,7 @@ const LOOKS: Record<string, [string, string, LucideIcon, string]> = {
   "Morrisons Café": ["#00733b", "#14a558", Coffee, "Supermarket café"],
   "Turtle Bay": ["#d9480f", "#ff8a3d", TreePalm, "Caribbean"],
   "Las Iguanas": ["#b0125b", "#f0447f", Citrus, "Latin American"],
+  "Bella Italia": ["#7a1f2b", "#b4404f", Pizza, "Italian"],
   "TGI Fridays": ["#b30f1f", "#ee3b3b", PartyPopper, "American diner"],
   "ASK Italian": ["#14406e", "#2f7bbf", Pizza, "Italian"],
   "Premier Inn": ["#4a1d6b", "#8647ad", Croissant, "Hotel breakfast"],
@@ -39,7 +42,7 @@ const LOOKS: Record<string, [string, string, LucideIcon, string]> = {
   "IKEA Restaurant": ["#00498a", "#1479d1", Armchair, "Store restaurant"],
 };
 
-function Deal({ d, near, n }: { d: KidDeal; near: string; n: number }) {
+function Deal({ d, near, n, at }: { d: KidDeal; near: string; n: number; at?: Branch }) {
   const [c1, c2, Art, kind] = LOOKS[d.place] ?? ["#14406e", "#2f7bbf", Utensils, "Restaurant"];
   return (
     <li className="kdTicket" style={{ ["--c1" as string]: c1, ["--c2" as string]: c2, ["--n" as string]: Math.min(n, 5) }}>
@@ -52,8 +55,11 @@ function Deal({ d, near, n }: { d: KidDeal; near: string; n: number }) {
       <div className="kdBody">
         <p className="kdOffer">{d.deal}</p>
         <p className="kdNote">{d.note} <a href={d.url} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-terms")}>Terms<ExternalLink size={11} aria-hidden="true" /></a></p>
+        {at && <p className="kdNear"><MapPin size={14} aria-hidden="true" /><b>{at.miles.toFixed(1)} miles</b>{at.area || at.postcode ? ` ${at.area || at.postcode}` : ""}</p>}
         <div className="kdBtns">
-          <a className="kdGo" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.place} near ${near}`)}`} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-nearest")} aria-label={`Find the nearest ${d.place}`}><MapPin size={16} aria-hidden="true" />Find the nearest</a>
+          {at
+            ? <a className="kdGo" href={directions(at)} target="_blank" rel="noopener noreferrer" onClick={() => trackOut("kids-nearest")} aria-label={`Directions to the nearest ${d.place}`}><Navigation size={16} aria-hidden="true" />Directions</a>
+            : <a className="kdGo" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.place} near ${near}`)}`} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-nearest")} aria-label={`Find the nearest ${d.place}`}><MapPin size={16} aria-hidden="true" />Find the nearest</a>}
           <a className="kdGo web" href={d.site ?? new URL(d.url).origin + "/"} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackOut("kids-site")} aria-label={`${d.place} website`}><Globe size={16} aria-hidden="true" />Website</a>
         </div>
       </div>
@@ -93,6 +99,7 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
   const today = ukDate(Date.now());
   const [day, setDay] = useState(today);
   const [places, setPlaces] = useState<Place[] | null>(null);
+  const [branches, setBranches] = useState<Branches | null>(null);
   const [events, setEvents] = useState<Item[]>([]);
   const [mapBusy, setMapBusy] = useState(false);
   const [more, setMore] = useState(false);
@@ -102,8 +109,15 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
   const near = city ? city.name : label === "your location" ? "me" : label;
 
   useEffect(() => {
-    document.title = city ? `Kids eat free in ${city.name} today | Radar4Life` : "Kids eat free today, and free places for children | Radar4Life";
+    document.title = city ? `Kids eat free in ${city.name} today | Radar4Life` : "Kids eat free near you: today and by weekday | Radar4Life";
   }, [city]);
+
+  useEffect(() => {
+    let off = false;
+    setBranches(null);
+    fetch(`/api/kids-near?lat=${lat.toFixed(2)}&lng=${lng.toFixed(2)}`).then(r => (r.ok ? (r.json() as Promise<Branches>) : null)).then(b => { if (!off && b?.near && Array.isArray(b.known)) setBranches(b); }).catch(() => { /* without it every place keeps its map search */ });
+    return () => { off = true; };
+  }, [lat, lng]);
 
   useEffect(() => {
     let off = false;
@@ -113,7 +127,7 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
     const map = fetch(`/api/kids?lat=${lat.toFixed(3)}&lng=${lng.toFixed(3)}`).then(r => r.json() as Promise<{ places: Place[]; ok: boolean }>).catch(() => ({ places: [] as Place[], ok: false }));
     void radar.then(items => {
       if (off) return;
-      setEvents(items.filter(i => i.source !== "osm" && !i.online && (i.type === "free" || i.type === "events") && (i.category === "family" || KID_WORDS.test(i.title))).slice(0, 6));
+      setEvents(items.filter(i => i.source !== "osm" && !i.branch && !i.online && (i.type === "free" || i.type === "events") && (i.category === "family" || KID_WORDS.test(i.title))).slice(0, 6));
     });
     void Promise.all([radar, map]).then(([items, m]) => {
       if (off) return;
@@ -133,8 +147,14 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
     return places.filter(p => left[p.kind]-- > 0);
   }, [places, more]);
 
-  const todays = KID_DEALS.filter(d => onDay(d, day));
+  // A chain whose branches we know, with none within 15 miles, is not "near you": it is named once at the end instead.
+  const far = (d: KidDeal) => !!(branches && (d.few || (d.chain && branches.known.includes(d.chain) && !branches.near[d.chain])));
+  const at = (d: KidDeal) => (d.chain ? branches?.near[d.chain] : undefined);
+  const all = KID_DEALS.filter(d => onDay(d, day)), names = (l: KidDeal[]) => [...new Set(l.map(d => d.place))].join(", "), away = names(all.filter(d => far(d) && !d.few)), few = names(all.filter(d => far(d) && d.few));
+  const todays = all.filter(d => !far(d)).sort((a, b) => (at(a)?.miles ?? 99) - (at(b)?.miles ?? 99));
   const free = todays.filter(d => d.price === "Free"), low = todays.filter(d => d.price !== "Free");
+  const count = (l: KidDeal[]) => new Set(l.map(d => d.place)).size;
+  const week = weekAhead(today, far);
   const soon = comingAfter(day);
   const dayWord = day === today ? "today" : `on ${dayName(day, { weekday: "long" })}`;
   const share = async () => {
@@ -150,7 +170,7 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
       <header className="kdHero">
         <p className="kdKick">{dayName(day, { weekday: "long", day: "numeric", month: "long" })}</p>
         <h1>{todays.length === 0 ? "Free for kids" : "Kids eat free"} {city ? `in ${city.name} ` : ""}{dayWord}</h1>
-        <p className="kdLede">{todays.length === 0 ? "Most places are closed on Christmas Day, supermarket cafés included. Pick another day." : <>{free.length} places feed children free and {low.length} from {low.some(d => d.price === "95p") ? "95p" : "£1"}, plus free days out near you.</>}</p>
+        <p className="kdLede">{todays.length === 0 ? "Most places are closed on Christmas Day, supermarket cafés included. Pick another day." : <>{count(free)} places feed children free and {count(low)} from {low.some(d => d.price === "95p") ? "95p" : "£1"}, plus free days out near you.</>}</p>
         <div className="kdDays" role="group" aria-label="Pick a day">
           {[0, 1, 2, 3, 4, 5, 6].map(n => { const d = addDays(today, n); return (
             <button key={d} type="button" className={d === day ? "on" : ""} aria-pressed={d === day} onClick={() => setDay(d)}>
@@ -161,13 +181,23 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
 
       {free.length > 0 && <section aria-labelledby="kdFree">
         <h2 id="kdFree">Eat free {dayWord}</h2>
-        <ul className="kdList">{free.map((d, n) => <Deal key={d.id} d={d} near={near} n={n} />)}</ul>
+        <ul className="kdList">{free.map((d, n) => <Deal key={d.id} d={d} near={near} n={n} at={at(d)} />)}</ul>
       </section>}
 
       {low.length > 0 && <section aria-labelledby="kdLow">
         <h2 id="kdLow">{low.some(d => d.price === "95p") ? "Kids eat from 95p" : "Kids eat for £1"}</h2>
-        <ul className="kdList">{low.map((d, n) => <Deal key={d.id} d={d} near={near} n={n} />)}</ul>
+        <ul className="kdList">{low.map((d, n) => <Deal key={d.id} d={d} near={near} n={n} at={at(d)} />)}</ul>
       </section>}
+
+      {(away || few) && <p className="kdAway">{away && `More than 15 miles away: ${away}. `}{few && `In a few cities only: ${few}.`}</p>}
+
+      <section aria-labelledby="kdWeek">
+        <h2 id="kdWeek">Kids eat free {city ? `in ${city.name} ` : ""}by day of the week</h2>
+        <p className="kdDaily"><b>Every day</b> Free at {week.daily.free.join(", ")}.{week.daily.low.length > 0 && ` £1 or less at ${week.daily.low.join(", ")}.`}</p>
+        <ul className="kdWeek">{week.days.map(w => (
+          <li key={w.iso}><button type="button" aria-pressed={w.iso === day} onClick={() => { setDay(w.iso); window.scrollTo({ top: 0, behavior: "smooth" }); }}><b>{w.name}</b><span>{w.text}</span></button></li>))}
+        </ul>
+      </section>
 
       <section aria-labelledby="kdPlaces">
         <h2 id="kdPlaces">Free places near {city ? city.name : label}</h2>

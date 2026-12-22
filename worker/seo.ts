@@ -1,5 +1,7 @@
 // Puts real, crawlable content (heading, list of live offers, structured data) into the HTML of the home page and city pages.
 // React replaces this content as soon as the app starts, so people see the normal app; crawlers that do not run JavaScript see the offers.
+import { KID_DEALS, onDay, weekAhead, type KidDeal } from "../src/kids.ts";
+import type { Nearest } from "./branches";
 import { CITIES, TOPICS, TOPIC_TEXT, cityTopic, type City } from "../src/cities";
 
 export const KIDS_ROUTES = ["/kids", ...CITIES.map(c => "/kids/" + c.slug)];
@@ -74,6 +76,19 @@ export function withSeo(res: Response, path: string, items: SeoItem[]): Response
   if (noindex) headers.set("x-robots-tag", "noindex, follow"); // an empty topic page is thin content, so keep it out of search until it has offers
   return new Response(out.body, { status: out.status, headers });
 }
+
+/** The kids guide as plain HTML: who feeds children free today, the nearest branch in a city, and the coming week. The page itself shows the same. */
+export function kidsHtml(city: City | null, today: string, b: { known: string[]; near: Record<string, Nearest> } | null): string {
+  const far = (d: KidDeal) => !!(b && (d.few || (d.chain && b.known.includes(d.chain) && !b.near[d.chain])));
+  const line = (d: KidDeal) => { const n = d.chain ? b?.near[d.chain] : undefined; return `<li><b>${esc(d.place)}</b> (${esc(d.price)}): ${esc(d.deal)}. ${esc(d.note)}${n && (n.area || n.postcode) ? ` Nearest: ${esc(n.area || n.postcode)}, ${n.miles} miles from the centre.` : ""}</li>`; };
+  const on = KID_DEALS.filter(d => onDay(d, today) && !far(d)), where = city ? ` in ${city.name}` : "";
+  const w = weekAhead(today, far), week = w.days.map(d => `<li><b>${d.name}</b>: ${esc(d.text)}.</li>`).join("");
+  return `<h1>Kids eat free${esc(where)} today</h1><p>Where children eat free or for £1${esc(where || " in the UK")}, with free playgrounds, museums and family sessions nearby. Check with the branch before you go.</p>`
+    + (on.length ? `<ul>${on.map(line).join("")}</ul>` : "<p>Most places are closed on Christmas Day.</p>")
+    + `<h2>Kids eat free${esc(where)} by day of the week</h2><p>Every day: free at ${esc(w.daily.free.join(", "))}${w.daily.low.length ? esc(`; £1 or less at ${w.daily.low.join(", ")}`) : ""}.</p><ul>${week}</ul><p>${CITIES.filter(c => c !== city).map(c => `<a href="/kids/${c.slug}">Kids eat free in ${esc(c.name)}</a>`).join(" · ")}</p>`;
+}
+export const withKids = (res: Response, city: City | null, today: string, b: Parameters<typeof kidsHtml>[2]): Response =>
+  new HTMLRewriter().on("#seo-content", { element(e) { e.setInnerContent(kidsHtml(city, today, b), { html: true }); } }).transform(res);
 
 // The static sitemap lists every city topic page, but an empty one is served with noindex. Drop those entries so the sitemap
 // only lists pages Google is allowed to index; they come back by themselves as soon as the page has offers.

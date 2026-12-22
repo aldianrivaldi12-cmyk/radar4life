@@ -3,7 +3,8 @@
 // (3) an offer with no end date goes quiet 21 days after its last check. To renew one: read the page again, then change `checked`.
 // Branch locations come from OpenStreetMap (ODbL, credited in the footer).
 export type Chain = { key: string; name: string; site: string; category: "food" | "supermarket" | "family" | "tickets" | "home"; osm: string[] };
-export type ChainOffer = { chain: string; title: string; kind: "free" | "deals"; label: string; url: string; checked: string; from?: string; until?: string; notNear?: [lat: number, lng: number, km: number][] };
+export type ChainOffer = { chain: string; title: string; kind: "free" | "deals"; label: string; url: string; checked: string; from?: string; until?: string; notNear?: Spot[]; /** hidden after this day, because the company gives no end date itself */ quiet?: string };
+type Spot = [lat: number, lng: number, km: number];
 
 // Exact names, not patterns: the public map servers are often overloaded and answer these quickly.
 const shop = (...brands: string[]) => brands.map(b => `nwr["brand"="${b}"]["shop"~"^(supermarket|convenience)$"]`);
@@ -34,6 +35,13 @@ export const CHAINS: Chain[] = [
   { key: "gails", name: "GAIL's", site: "https://gails.com/", category: "food", osm: [...eat("Gail's", "GAIL's", "GAIL's Bakery", "Gail's Bakery"), `nwr["brand"="Gail's"]["shop"="bakery"]`, `nwr["brand"="GAIL's"]["shop"="bakery"]`, `nwr["name"~"^gail'?s",i]["shop"="bakery"]`] },
 ];
 
+// Branches the company's own page leaves out of its kids offer (read 22 Dec 2026).
+const PARCS: Spot[] = [[54.6351, -2.6534, 3], [51.1873, -2.2314, 3], [53.167, -1.0567, 3], [52.0235, -0.5316, 3], [52.3926, 0.6441, 3]]; // Center Parcs
+export const KIDS_NOT_AT: Record<string, Spot[]> = {
+  bella: [...PARCS, [52.4792, -1.9004, 0.4], [55.9503, -3.1878, 0.2], [51.5113, -0.1265, 0.8], [51.5127, -0.1876, 0.3], [51.5152, -0.1741, 0.2], [51.4931, -0.1766, 0.2]],
+  iguanas: PARCS,
+};
+
 const VEG = "https://www.aldipresscentre.co.uk/product-news/aldi-announces-festive-super-six-deal-and-christmas-dinner-for-just-1-36-per-person-cheaper-than-any-other-supermarket/";
 export const OFFERS: ChainOffer[] = [
   { chain: "aldi", title: "Christmas veg 1p: carrots 1kg, parsnips and sprouts 500g (max 4 each)", kind: "deals", label: "Veg 1p each", url: VEG, until: "2026-12-24", checked: "2026-12-21" },
@@ -49,11 +57,12 @@ export const OFFERS: ChainOffer[] = [
   { chain: "pizzaexpress", title: "25% off the bill for students, Sunday to Friday, dine in", kind: "deals", label: "25% off students", url: "https://www.pizzaexpress.com/student", checked: "2026-12-22" },
   { chain: "yo", title: "25% off the bill for students, minimum spend £15", kind: "deals", label: "25% off students", url: "https://yosushi.com/restaurants/offers/student-discount", checked: "2026-12-15" },
   { chain: "iguanas", title: "2 for £13 classic cocktails, all day (18+)", kind: "deals", label: "2 for £13", url: "https://www.iguanas.co.uk/restaurants/brighton/book-now/", checked: "2026-12-22" },
-  { chain: "iguanas", title: "Kids eat free with an adult main (claim in the app)", kind: "free", label: "Free kids meal", url: "https://www.iguanas.co.uk/kids", checked: "2026-12-22" },
-  { chain: "bella", title: "Kids eat free Sunday to Thursday with an adult main", kind: "free", label: "Free kids meal", url: "https://www.bellaitalia.co.uk/kids", checked: "2026-12-22" },
+  { chain: "iguanas", title: "Kids under 12 eat free with an adult main (claim in the app)", kind: "free", label: "Free kids meal", url: "https://www.iguanas.co.uk/kids", checked: "2026-12-22", notNear: KIDS_NOT_AT.iguanas },
+  { chain: "bella", title: "Kids eat free every day to 3 January, one per adult main", kind: "free", label: "Free kids meal", url: "https://www.bellaitalia.co.uk/kids", from: "2026-12-18", until: "2027-01-03", checked: "2026-12-22", notNear: KIDS_NOT_AT.bella },
+  { chain: "bella", title: "Kids eat free Sunday to Thursday, one per adult main (not in school holidays)", kind: "free", label: "Free kids meal", url: "https://www.bellaitalia.co.uk/kids", from: "2027-01-05", checked: "2026-12-22", notNear: KIDS_NOT_AT.bella },
   { chain: "ask", title: "Kids eat free until Christmas Eve (ASK Perks app)", kind: "free", label: "Free kids meal", url: "https://www.askitalian.co.uk/offers/kids-eat-free", until: "2026-12-24", checked: "2026-12-14" },
-  { chain: "tgi", title: "Free kids main with a full-price adult main (Stripes Rewards, age 12 and under)", kind: "free", label: "Free kids main", url: "https://www.tgifridays.co.uk/promotions/kids-eat-free", until: "2027-01-03", checked: "2026-12-14" },
-  { chain: "turtlebay", title: "Free kids main and pudding when an adult spends £15 (code in the app)", kind: "free", label: "Free kids meal", url: "https://turtlebay.co.uk/bay-club-terms", checked: "2026-12-14" },
+  { chain: "tgi", title: "Free kids main with a full-price adult main (Stripes Rewards, age 12 and under)", kind: "free", label: "Free kids main", url: "https://www.tgifridays.co.uk/promotions/kids-eat-free", quiet: "2027-01-03", checked: "2026-12-22" },
+  { chain: "turtlebay", title: "Free kids main and pudding when an adult spends £15 (code in the app)", kind: "free", label: "Free kids meal", url: "https://turtlebay.co.uk/bay-club-terms", checked: "2026-12-22" },
   { chain: "hungryhorse", title: "Kids eat for £1 every Monday, with a paying adult", kind: "deals", label: "Kids £1 Mondays", url: "https://www.hungryhorse.co.uk/deals/family-meal-deal", checked: "2026-12-14" },
   { chain: "sizzling", title: "Kids meal £1 with an adult main, Monday to Friday", kind: "deals", label: "Kids £1", url: "https://www.sizzlingpubs.co.uk/offers/kids-eat-for-1pound", checked: "2026-12-14" },
   { chain: "harvester", title: "Kids eat for £1 with a full-price adult main (voucher in the app)", kind: "deals", label: "Kids £1", url: "https://www.harvester.co.uk/offers/kidspound", from: "2026-12-27", until: "2027-01-03", checked: "2026-12-14" },
@@ -68,7 +77,7 @@ export type LiveOffer = ChainOffer & { no: number; startAt: number; endAt: numbe
 /** A steady number for each offer, so a saved card still finds it after the list changes. */
 export const offerNo = (o: ChainOffer) => { let h = 7; for (const ch of `${o.chain}:${o.title}`) h = (h * 31 + ch.charCodeAt(0)) % 8999; return h + 1; };
 export function liveOffers(now: number): LiveOffer[] {
-  return OFFERS.map(o => { const checkedAt = at(o.checked), officialEndAt = o.until ? at(o.until, true) : null; return { ...o, no: offerNo(o), checkedAt, officialEndAt, startAt: o.from ? at(o.from) : checkedAt, endAt: officialEndAt ?? checkedAt + QUIET_AFTER }; })
+  return OFFERS.map(o => { const checkedAt = at(o.checked), officialEndAt = o.until ? at(o.until, true) : null; return { ...o, no: offerNo(o), checkedAt, officialEndAt, startAt: o.from ? at(o.from) : checkedAt, endAt: officialEndAt ?? (o.quiet ? at(o.quiet, true) : checkedAt + QUIET_AFTER) }; })
     .filter(o => o.startAt <= now && o.endAt > now);
 }
 // One number holds both the offer and the branch: 7 000 000 000 000 + offer * 100 000 000 + branch.

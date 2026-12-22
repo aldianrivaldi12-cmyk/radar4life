@@ -10,13 +10,14 @@ import { OA_SCHEMA } from "./openactive";
 import { dropRepeats } from "./repeats";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
-import { BRANCH_SCHEMA, branchItemsById, nearBranches, syncBranches } from "./branches";
+import { BRANCH_SCHEMA, branchItemsById, nearBranches, nearestBranches, syncBranches } from "./branches";
 import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
+import { KID_CHAINS, ukDate } from "../src/kids.ts";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
 import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
-import { FOLDER_PAGES, KIDS_ROUTES, SEO_ROUTES, type SeoItem, PAGE_SEO, dropFromSitemap, seoCity, seoPath, seoTopic, withPageMeta, withSeo } from "./seo";
+import { FOLDER_PAGES, KIDS_ROUTES, SEO_ROUTES, type SeoItem, PAGE_SEO, dropFromSitemap, seoCity, seoPath, seoTopic, withKids, withPageMeta, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 import { BUSINESS_SCHEMA, expireBusinessPosts, listModerationQueue, manageBlocklist, reportBusinessPost, requestMagicLink, reviewBusinessPost, submitBusinessPost, verifyMagicLink } from "./business";
 import { getFeedSessions } from "./sessions";
@@ -341,7 +342,15 @@ const handler = {
     }
     const seo = req.method === "GET" && SEO_ROUTES.includes(path);
     // Kids guide pages and /online are built as <path>/index.html: serve them cleanly without a 307 trailing-slash hop.
-    if (req.method === "GET" && (KIDS_ROUTES.includes(path) || path === "/online")) return htmlFresh(await env.ASSETS.fetch(new Request(new URL(path + "/", u), req)));
+    if (req.method === "GET" && (KIDS_ROUTES.includes(path) || path === "/online")) {
+      const page = await env.ASSETS.fetch(new Request(new URL(path + "/", u), req));
+      if (path === "/online" || page.status !== 200) return htmlFresh(page);
+      const city = CITIES.find(c => path === "/kids/" + c.slug) ?? null;
+      try {
+        if (city) await ensureSchema(env);
+        return htmlFresh(withKids(page, city, ukDate(Date.now()), city ? await nearestBranches(env, KID_CHAINS, city.lat, city.lng) : null));
+      } catch (e) { Sentry.captureException(e); return htmlFresh(page); }
+    }
     // City pages live at /city/index.html; asking for the trailing-slash path avoids a redirect, so /city stays the one address.
     const res = await env.ASSETS.fetch((seo || (req.method === "GET" && FOLDER_PAGES.includes(path))) && path !== "/" ? new Request(new URL(path + "/", u), req) : req);
     if (!seo && req.method === "GET" && PAGE_SEO[path] && res.status === 200) return htmlFresh(withPageMeta(res, path));
@@ -620,6 +629,11 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       }
       if (p === "/api/fuel" && req.method === "GET") return fuelApi(env, url);
       if (p === "/api/outdoors" && req.method === "GET") return outdoorPlaces(req, env, ctx, url);
+      if (p === "/api/kids-near" && req.method === "GET") {
+        const la = Math.round(Number(url.searchParams.get("lat")) * 100) / 100, ln = Math.round(Number(url.searchParams.get("lng")) * 100) / 100;
+        if (!(la > 49.8 && la < 60.95 && ln > -8.7 && ln < 1.85)) return new Response(JSON.stringify({ known: [], near: {} }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+        return new Response(JSON.stringify(await nearestBranches(env, KID_CHAINS, la, ln)), { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" } });
+      }
       if (p === "/api/kids" && req.method === "GET") return kidPlaces(req, env, ctx, url);
       if (p === "/api/sport" && req.method === "GET") return sportTile(env, url);
       if (p === "/api/office" && req.method === "GET") {

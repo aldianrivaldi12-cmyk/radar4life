@@ -55,6 +55,8 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Links in social bios use `?s=social-instagram`, `social-tiktok`, `social-facebook`, so `visits_from` shows which channel brings people (daily totals only).
 - During a deploy a page can ask for a replaced file and stay empty (seen live 22 Dec 2026: 1 of 8 shots). `public/theme.js` reloads it, up to three times. Wait until the live page names the same `/assets/main-*` files as `dist/index.html` before taking pictures.
 - After a deploy, call `/api/items` 20 times in a row and expect 20 x 200.
+- Photos must be checked in a real browser after every deploy (his Chrome), because the sandbox blocks them anyway: on 22 Dec 2026 our own Content-Security-Policy turned out to block every official venue photo, and Wikimedia had moved its thumbnails to thumb.wikimedia.org. Venue photos go through `/api/img/i<id>` (imgProxyPath). Test: `node scripts/test-image-policy.ts`.
+- Speed is judged from his Chrome, not from the sandbox (22 Dec: 0.8 s there, up to 28 s here).
 - Card photos: only real venue photos with terms checked. No stock or lookalike photos (owner's rule, 21 Dec 2026).
 
 ## Design rules the owner has set (check these before any visual change)

@@ -22,7 +22,7 @@ import { BUSINESS_SCHEMA, expireBusinessPosts, listModerationQueue, manageBlockl
 import { getFeedSessions } from "./sessions";
 import { FEED_MIGRATIONS, FEED_SCHEMA, getFeed, listFeedCommentModeration, listFeedComments, postFeedComment, reportFeedComment, reviewFeedComment, voteFeed } from "./feed";
 import { OG_MIGRATIONS, OG_SCHEMA, backfillOgImages, resolveOgImageCached } from "./og";
-import { IMG_SCHEMA, manageImgBlock, serveImage } from "./imgproxy";
+import { IMG_SCHEMA, imgProxyPath, manageImgBlock, serveImage } from "./imgproxy";
 
 export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; PIXABAY_KEY?: string; PIXABAY_VIDEO_KEY?: string;
   TICKTS_ON?: string;
@@ -281,7 +281,7 @@ async function publishSubmission(env: Env, sub: Row, withLogo = true) {
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
   id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, officialEndAt: r.official_end_at ?? null, valueLabel: r.value_label, savingPence: r.saving_pence,
-  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url || r.geo_img || null, ogImageUrl: r.og_image_url ?? null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: (r.image_url ? r.image_page : r.geo_page) ?? null, brandDomain: !r.image_url && !r.og_image_url && !r.geo_img && ["curated", "manual", "awin"].includes(r.source) ? brandDomain(r.source_url, r.website) : null, imageCredit: r.image_url ? null : (r.geo_img ? r.geo_credit ?? null : null), imageLicence: r.image_url ? null : (r.geo_img ? r.geo_lic ?? null : null), hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
+  source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url || r.geo_img || null, ogImageUrl: r.og_image_url ? imgProxyPath("i", r.id, r.og_image_url) : null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: (r.image_url ? r.image_page : r.geo_page) ?? null, brandDomain: !r.image_url && !r.og_image_url && !r.geo_img && ["curated", "manual", "awin"].includes(r.source) ? brandDomain(r.source_url, r.website) : null, imageCredit: r.image_url ? null : (r.geo_img ? r.geo_credit ?? null : null), imageLicence: r.image_url ? null : (r.geo_img ? r.geo_lic ?? null : null), hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
   online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, hot: r.hot ?? 0, cold: r.cold ?? 0, confirmed: r.confirmed ?? 0,
   distanceMiles: !r.online && lat != null && lng != null ? miles(lat, lng, r.lat, r.lng) : null,
   sourceScore: score ? score[r.source] ?? null : null, branch: r.chain ? true : undefined,

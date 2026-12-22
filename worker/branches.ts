@@ -6,11 +6,20 @@ export const BRANCH_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS branches (id INTEGER PRIMARY KEY AUTOINCREMENT, osm TEXT NOT NULL UNIQUE, chain TEXT NOT NULL, name TEXT NOT NULL, area TEXT NOT NULL, postcode TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, hours TEXT, seen INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_branches_place ON branches (lat, lng)`,
   `CREATE TABLE IF NOT EXISTS branch_sync (chain TEXT PRIMARY KEY, at INTEGER NOT NULL, tried INTEGER NOT NULL, n INTEGER NOT NULL, error TEXT)`,
+  // A chain too big for one question is read box by box over several runs; `round` is when this reading began, `done` the boxes that are in.
+  `CREATE TABLE IF NOT EXISTS branch_round (chain TEXT PRIMARY KEY, round INTEGER NOT NULL, done TEXT NOT NULL)`,
 ];
 const UA = "Radar4Life/1.0 (hello@radar4life.com)";
 // The Britain and Ireland server first (small and quick), then the main one, which is often full. private.coffee answers with an error page since the autumn of 2026.
 const ENDPOINTS = ["https://overpass.atownsend.org.uk/api/interpreter", "https://overpass-api.de/api/interpreter"];
-const MONTH = 30 * 86400, RETRY = 50 * 60;
+const MONTH = 30 * 86400, RETRY = 25 * 60;
+// The UK in boxes of south, west, north, east: small where most people live, so no box holds more than a few hundred shops. They meet without overlap.
+export const BOXES: [number, number, number, number][] = [
+  [49.8, -6.5, 51.1, -3], [49.8, -3, 51.1, -1], [49.8, -1, 51.1, 1.85], [51.1, -6.5, 52.2, -2.8], [51.1, -2.8, 52.2, -1.2], [51.1, -1.2, 51.5, 0], [51.5, -1.2, 52.2, 0], [51.1, 0, 52.2, 1.85],
+  [52.2, -6.5, 53, -2.4], [52.2, -2.4, 53, -1.4], [52.2, -1.4, 53, 1.85], [53, -5.35, 53.9, -2.5], [53, -2.5, 53.9, -1.8], [53, -1.8, 53.9, -1], [53, -1, 53.9, 1.85],
+  [53.9, -5.35, 55.3, -2], [53.9, -2, 55.3, 1.85], [53.9, -8.7, 55.3, -5.35], [55.3, -8.7, 56.2, -3.6], [55.3, -3.6, 56.2, 1.85], [56.2, -8.7, 60.95, 1.85],
+];
+const PER_RUN = 7; // boxes in one run
 const clean = (v: unknown, n = 80) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
 
 /** A rough outline is enough: Great Britain, and Northern Ireland without Donegal and the counties south of the border. */
@@ -37,40 +46,70 @@ export function oneEach(rows: BranchRow[]): BranchRow[] {
   return kept;
 }
 
-async function askMap(env: Env, c: Chain): Promise<any[]> {
-  const q = `[out:json][timeout:60][bbox:49.8,-8.7,60.95,1.85];(${c.osm.map(f => `${f};`).join("")});out center tags;`;
+async function askMap(env: Env, c: Chain, box: readonly number[] = [49.8, -8.7, 60.95, 1.85], emptyOk = false): Promise<any[]> {
+  const q = `[out:json][timeout:${emptyOk ? 25 : 60}][bbox:${box.join(",")}];(${c.osm.map(f => `${f};`).join("")});out center tags;`;
   const why: string[] = [];
   for (const url of env.OVERPASS_URL ? env.OVERPASS_URL.split(",") : ENDPOINTS) {
     const who = url.split("/")[2].replace(/^overpass[.-]/, "").slice(0, 14), no = (x: string) => { why.push(`${who}: ${x}`); };
     try {
-      const r = await fetch(url, { method: "POST", headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), signal: AbortSignal.timeout(75_000) });
+      const r = await fetch(url, { method: "POST", headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), signal: AbortSignal.timeout(emptyOk ? 32_000 : 75_000) });
       if (!r.ok) { no(`HTTP ${r.status}`); continue; }
       const text = await r.text();
       if (!text.trimStart().startsWith("{")) { no("error page: " + text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(-60)); continue; } // some servers say 200 and send an error page
       const d = JSON.parse(text) as any;
       if (!Array.isArray(d?.elements) || d.remark) { no(String(d?.remark ?? "unreadable").slice(0, 60)); continue; }
-      if (d.elements.length) return d.elements;
+      if (d.elements.length || emptyOk) return d.elements;
       no("0 found");
     } catch (e) { no((e instanceof Error ? e.message : String(e)).slice(0, 60)); }
   }
   throw new Error(why.join(" | "));
 }
 
+const saveRows = async (env: Env, chain: string, rows: BranchRow[], seen: number) => {
+  for (let i = 0; i < rows.length; i += 300) {
+    await env.DB.prepare(`INSERT INTO branches (osm,chain,name,area,postcode,lat,lng,hours,seen)
+          SELECT json_extract(value,'$.osm'), ?1, json_extract(value,'$.name'), json_extract(value,'$.area'), json_extract(value,'$.postcode'), json_extract(value,'$.lat'), json_extract(value,'$.lng'), json_extract(value,'$.hours'), ?2 FROM json_each(?3) WHERE true
+          ON CONFLICT(osm) DO UPDATE SET chain=excluded.chain, name=excluded.name, area=excluded.area, postcode=excluded.postcode, lat=excluded.lat, lng=excluded.lng, hours=excluded.hours, seen=excluded.seen`).bind(chain, seen, JSON.stringify(rows.slice(i, i + 300))).run();
+  }
+};
+/** One run's worth of boxes for a big chain. True when the whole country is in. Two failures in a row end the run: the server is busy. */
+async function readBoxes(env: Env, c: Chain, t: number): Promise<{ all: boolean; n: number; error: string | null }> {
+  const held = await env.DB.prepare("SELECT round, done FROM branch_round WHERE chain=?").bind(c.key).first<{ round: number; done: string }>();
+  const fresh = !held || held.round < t - 5 * 86400, round = fresh ? t : held.round, done = new Set(fresh ? [] : held.done.split(",").filter(Boolean).map(Number));
+  const until = Date.now() + 150_000; // a run also has other work to do
+  let bad = 0, error: string | null = null;
+  for (const k of BOXES.map((_, j) => j).filter(j => !done.has(j)).slice(0, PER_RUN)) {
+    if (Date.now() > until) break;
+    try {
+      await saveRows(env, c.key, oneEach((await askMap(env, c, BOXES[k], true)).map(el => toBranch(el, c)).filter((x): x is BranchRow => !!x)), round);
+      done.add(k); bad = 0;
+      await env.DB.prepare("INSERT OR REPLACE INTO branch_round (chain,round,done) VALUES (?,?,?)").bind(c.key, round, [...done].join(",")).run();
+    } catch (e) { error = `box ${k}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 260); if (++bad >= 2) break; }
+  }
+  const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM branches WHERE chain=? AND seen>=?").bind(c.key, round).first<{ n: number }>())?.n ?? 0, all = done.size === BOXES.length;
+  if (all) { await env.DB.batch([env.DB.prepare("DELETE FROM branches WHERE chain=? AND seen<?").bind(c.key, round), env.DB.prepare("DELETE FROM branch_round WHERE chain=?").bind(c.key)]); }
+  return { all, n, error: all ? null : error ?? `${done.size} of ${BOXES.length} boxes in` };
+}
+
 /** Reads the branches of the chains that are due, `n` at a time. */
-export async function syncBranches(env: Env, n = 3): Promise<{ chain: string; n: number; error?: string }[]> {
+export async function syncBranches(env: Env, n = 2): Promise<{ chain: string; n: number; error?: string }[]> {
   const t = now(), out: { chain: string; n: number; error?: string }[] = [];
   const done = new Map(((await env.DB.prepare("SELECT chain, at, tried, n FROM branch_sync").all<{ chain: string; at: number; tried: number; n: number }>()).results ?? []).map(r => [r.chain, r]));
   const due = CHAINS.filter(c => { const s = done.get(c.key); return !s || (s.at < t - MONTH && s.tried < t - RETRY); }).sort((a, b) => (done.get(a.key)?.tried ?? 0) - (done.get(b.key)?.tried ?? 0)).slice(0, n);
   for (const c of due) {
     const was = done.get(c.key);
     try {
+      if (c.big) {
+        const r = await readBoxes(env, c, t);
+        if (r.all && !r.n) throw new Error("no usable branches");
+        // `n` stays 0 until the whole country is in, so a half list never says "none near you" or names a branch that is not the nearest.
+        await env.DB.prepare("INSERT OR REPLACE INTO branch_sync (chain,at,tried,n,error) VALUES (?,?,?,?,?)").bind(c.key, r.all ? t : was?.at ?? 0, t, r.all ? r.n : was?.n ?? 0, r.error).run();
+        out.push({ chain: c.key, n: r.n, error: r.error ?? undefined });
+        continue;
+      }
       const rows = oneEach((await askMap(env, c)).map(el => toBranch(el, c)).filter((x): x is BranchRow => !!x));
       if (!rows.length) throw new Error("no usable branches");
-      for (let i = 0; i < rows.length; i += 300) {
-        await env.DB.prepare(`INSERT INTO branches (osm,chain,name,area,postcode,lat,lng,hours,seen)
-          SELECT json_extract(value,'$.osm'), ?1, json_extract(value,'$.name'), json_extract(value,'$.area'), json_extract(value,'$.postcode'), json_extract(value,'$.lat'), json_extract(value,'$.lng'), json_extract(value,'$.hours'), ?2 FROM json_each(?3) WHERE true
-          ON CONFLICT(osm) DO UPDATE SET chain=excluded.chain, name=excluded.name, area=excluded.area, postcode=excluded.postcode, lat=excluded.lat, lng=excluded.lng, hours=excluded.hours, seen=excluded.seen`).bind(c.key, t, JSON.stringify(rows.slice(i, i + 300))).run();
-      }
+      await saveRows(env, c.key, rows, t);
       // Far fewer than last month means a half answer: then nothing is taken away.
       if (rows.length >= (was?.n ?? 0) * 0.7) await env.DB.prepare("DELETE FROM branches WHERE chain=? AND seen<?").bind(c.key, t).run();
       await env.DB.prepare("INSERT OR REPLACE INTO branch_sync (chain,at,tried,n,error) VALUES (?,?,?,?,NULL)").bind(c.key, t, t, rows.length).run();
@@ -106,7 +145,7 @@ export async function nearBranches(env: Env, box: Box, taken: string[], maxRepor
   const offers = liveOffers(now());
   if (!offers.length) return [];
   const lat = (box.minLat + box.maxLat) / 2, lng = (box.minLng + box.maxLng) / 2, k = Math.cos((lat * Math.PI) / 180) ** 2;
-  const rows = (await env.DB.prepare(`SELECT id, osm, chain, name, area, postcode, lat, lng, hours, MIN((lat-?1)*(lat-?1)+(lng-?2)*(lng-?2)*?3) AS d FROM branches WHERE lat BETWEEN ?4 AND ?5 AND lng BETWEEN ?6 AND ?7 GROUP BY chain`)
+  const rows = (await env.DB.prepare(`SELECT id, osm, chain, name, area, postcode, lat, lng, hours, MIN((lat-?1)*(lat-?1)+(lng-?2)*(lng-?2)*?3) AS d FROM branches WHERE lat BETWEEN ?4 AND ?5 AND lng BETWEEN ?6 AND ?7 AND chain IN (SELECT chain FROM branch_sync WHERE n>0) GROUP BY chain`)
     .bind(lat, lng, k, box.minLat, box.maxLat, box.minLng, box.maxLng).all<Stored>()).results ?? [];
   const others: BranchItem[] = [];
   const held = taken.map(x => x.toLowerCase());
@@ -131,7 +170,7 @@ export async function nearestBranches(env: Env, chains: string[], lat: number, l
   const inList = JSON.stringify(chains), dLat = KIDS_MILES / 69, dLng = KIDS_MILES / (69 * Math.max(Math.cos((lat * Math.PI) / 180), 0.2));
   const [sync, found] = await Promise.all([
     env.DB.prepare("SELECT chain FROM branch_sync WHERE n>0 AND chain IN (SELECT value FROM json_each(?))").bind(inList).all<{ chain: string }>(),
-    env.DB.prepare("SELECT chain, area, postcode, lat, lng FROM branches WHERE lat BETWEEN ?1 AND ?2 AND lng BETWEEN ?3 AND ?4 AND chain IN (SELECT value FROM json_each(?5))").bind(lat - dLat, lat + dLat, lng - dLng, lng + dLng, inList).all<{ chain: string } & Omit<Nearest, "miles">>(),
+    env.DB.prepare("SELECT chain, area, postcode, lat, lng FROM branches WHERE lat BETWEEN ?1 AND ?2 AND lng BETWEEN ?3 AND ?4 AND chain IN (SELECT value FROM json_each(?5)) AND chain IN (SELECT chain FROM branch_sync WHERE n>0)").bind(lat - dLat, lat + dLat, lng - dLng, lng + dLng, inList).all<{ chain: string } & Omit<Nearest, "miles">>(),
   ]);
   const near: Record<string, Nearest> = {}, r = Math.PI / 180;
   for (const { chain, ...b } of found.results ?? []) {

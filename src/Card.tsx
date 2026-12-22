@@ -43,8 +43,8 @@ const monogram = (n: string) => {
   return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? "?").slice(0, 2)).toUpperCase();
 };
 
-export function Card({ item, now, saved, reported, active, idx, art: _allowArt = true, reason, startOpen = false, onSave: save0, onReport }: {
-  item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; art?: boolean; reason?: string; startOpen?: boolean; onSave: () => void; onReport: () => void;
+export function Card({ item, now, saved, reported, active, idx, art: _allowArt = true, reason, at, startOpen = false, onSave: save0, onReport }: {
+  item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; art?: boolean; /** another hour the radar is turned to: opening is judged then */ at?: number; reason?: string; startOpen?: boolean; onSave: () => void; onReport: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [shareNote, setShareNote] = useState("");
@@ -87,7 +87,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
     if (!item.ogImageUrl || !site) return null;
     try { return new URL(site).hostname.replace(/^www\./i, ""); } catch { return null; }
   })();
-  const hrs = item.online ? null : openState(item.hours, now);
+  const hrs = item.online ? null : openState(item.hours, at ?? now);
   const d = new Date(Math.max(item.startAt, now) * 1000);
   const isEvent = item.type === "events";
   const name = shortTitle(item), same = name !== item.title;
@@ -150,7 +150,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
           </span>}
           <b className="ocTitle">{name}</b>
           {!same && <span className="ocWhere">{logo && <img className="ocBrand" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} />}<span>{item.online ? `${/\bin[- ]store\b/i.test(item.title) ? "In store" : "Online"}, ${item.placeName}` : item.placeName}</span></span>}
-          <span className="ocWhen">{item.distanceMiles != null && <b>{item.distanceMiles.toFixed(1)} miles</b>}{hrs && <em className={hrs.open ? "yes" : "no"}>{hrs.open ? "Open now" : "Closed now"}</em>}<span>{closeEnd ? <LiveLeft end={end!} now={now} /> : timeLine(item, now)}{item.more ? `, +${item.more} more` : ""}</span></span>
+          <span className="ocWhen">{item.distanceMiles != null && <b>{item.distanceMiles.toFixed(1)} miles</b>}{hrs && <em className={hrs.open ? "yes" : "no"}>{hrs.open ? (at ? "Open then" : "Open now") : at ? "Closed then" : "Closed now"}</em>}<span>{closeEnd ? <LiveLeft end={end!} now={now} /> : timeLine(item, now)}{item.more ? `, +${item.more} more` : ""}</span></span>
         </span>}
       </button>
       {!mz && <button className={"bm" + (saved ? " on" : "")} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={18} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>}
@@ -174,7 +174,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
           {!item.online && !site && <a className="o3dir" href={`https://www.google.com/search?q=${encodeURIComponent(`${item.placeName ?? item.title} ${item.postcode ?? ""}`.trim())}`} target="_blank" rel="noopener noreferrer nofollow"><Search size={15} aria-hidden="true" /> Search online</a>}
           {!mz && item.online && item.sourceUrl && <a className="o3main" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
         </div>
-        {hrs && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
+        {hrs && !at && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
         {photo && <div className="trust">{ogDomain ? `Preview image from ${ogDomain}` : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby." : "Photo of this place."}</div>}
         {(item.sponsored || item.affiliate) && <div className="tags">{item.sponsored ? "Sponsored" : ""}{item.sponsored && item.affiliate ? " · " : ""}{item.affiliate ? "Ad" : ""}</div>}
         <div className="trust">

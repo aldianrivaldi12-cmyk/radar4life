@@ -2,37 +2,37 @@
 // Rules: (1) only offers read on the company's own page, with that page as the link and the day we read it; (2) never a stock-dependent or one-branch offer;
 // (3) an offer with no end date goes quiet 21 days after its last check. To renew one: read the page again, then change `checked`.
 // Branch locations come from OpenStreetMap (ODbL, credited in the footer).
-export type Chain = { key: string; name: string; site: string; category: "food" | "supermarket" | "family" | "tickets" | "home"; osm: string[] };
+export type Chain = { key: string; name: string; site: string; category: "food" | "supermarket" | "family" | "tickets" | "home"; osm: string[]; /** read box by box: too many branches, or a name the map server cannot look up fast */ big?: true };
 export type ChainOffer = { chain: string; title: string; kind: "free" | "deals"; label: string; url: string; checked: string; from?: string; until?: string; notNear?: Spot[]; /** hidden after this day, because the company gives no end date itself */ quiet?: string };
 type Spot = [lat: number, lng: number, km: number];
 
 // Exact names, not patterns: the public map servers are often overloaded and answer these quickly.
 const shop = (...brands: string[]) => brands.map(b => `nwr["brand"="${b}"]["shop"~"^(supermarket|convenience)$"]`);
 const eat = (...names: string[]) => names.flatMap(n => [`nwr["brand"="${n}"]["amenity"]`, `nwr["name"="${n}"]["amenity"]`]);
-const pub = (brand: string) => [`nwr["brand"="${brand}"]`, `nwr["operator"="${brand}"]["amenity"]`];
+const pub = (brand: string) => [`nwr["amenity"~"^(pub|restaurant|bar)$"]["brand"="${brand}"]`, `nwr["amenity"~"^(pub|restaurant|bar)$"]["operator"="${brand}"]`];
 
 export const CHAINS: Chain[] = [
-  { key: "aldi", name: "Aldi", site: "https://www.aldi.co.uk/", category: "supermarket", osm: shop("Aldi") },
-  { key: "lidl", name: "Lidl", site: "https://www.lidl.co.uk/", category: "supermarket", osm: shop("Lidl") },
-  { key: "tesco", name: "Tesco", site: "https://www.tesco.com/", category: "supermarket", osm: shop("Tesco", "Tesco Extra", "Tesco Express", "Tesco Superstore") },
+  { key: "aldi", big: true, name: "Aldi", site: "https://www.aldi.co.uk/", category: "supermarket", osm: shop("Aldi") },
+  { key: "lidl", big: true, name: "Lidl", site: "https://www.lidl.co.uk/", category: "supermarket", osm: shop("Lidl") },
+  { key: "tesco", big: true, name: "Tesco", site: "https://www.tesco.com/", category: "supermarket", osm: shop("Tesco", "Tesco Extra", "Tesco Express", "Tesco Superstore") },
   { key: "morrisons", name: "Morrisons", site: "https://www.morrisons.com/", category: "supermarket", osm: [`nwr["brand"="Morrisons"]["shop"="supermarket"]`] },
   { key: "asda", name: "Asda", site: "https://www.asda.com/", category: "supermarket", osm: [`nwr["brand"="Asda"]["shop"="supermarket"]`, `nwr["brand"="ASDA"]["shop"="supermarket"]`] },
-  { key: "sainsburys", name: "Sainsbury's", site: "https://www.sainsburys.co.uk/", category: "supermarket", osm: [`nwr["brand"="Sainsbury's"]["shop"="supermarket"]`] },
-  { key: "pret", name: "Pret A Manger", site: "https://www.pret.co.uk/", category: "food", osm: eat("Pret A Manger", "Pret a Manger") },
+  { key: "sainsburys", big: true, name: "Sainsbury's", site: "https://www.sainsburys.co.uk/", category: "supermarket", osm: [`nwr["brand"="Sainsbury's"]["shop"="supermarket"]`] },
+  { key: "pret", big: true, name: "Pret A Manger", site: "https://www.pret.co.uk/", category: "food", osm: eat("Pret A Manger", "Pret a Manger") },
   { key: "pizzaexpress", name: "PizzaExpress", site: "https://www.pizzaexpress.com/", category: "food", osm: eat("PizzaExpress", "Pizza Express") },
   { key: "bella", name: "Bella Italia", site: "https://www.bellaitalia.co.uk/", category: "family", osm: eat("Bella Italia") },
   { key: "iguanas", name: "Las Iguanas", site: "https://www.iguanas.co.uk/", category: "food", osm: eat("Las Iguanas") },
-  { key: "odeon", name: "ODEON", site: "https://www.odeon.co.uk/", category: "tickets", osm: [`nwr["amenity"="cinema"]["name"~"^odeon",i]`, `nwr["amenity"="cinema"]["brand"~"^odeon",i]`] },
+  { key: "odeon", big: true, name: "ODEON", site: "https://www.odeon.co.uk/", category: "tickets", osm: [`nwr["amenity"="cinema"]["name"~"^odeon",i]`] },
   { key: "showcase", name: "Showcase", site: "https://www.showcasecinemas.co.uk/", category: "tickets", osm: [`nwr["amenity"="cinema"]["name"~"showcase",i]`, `nwr["amenity"="cinema"]["brand"~"^showcase",i]`] },
   { key: "tgi", name: "TGI Fridays", site: "https://www.tgifridays.co.uk/", category: "family", osm: eat("TGI Fridays", "TGI Friday's", "T.G.I. Friday's", "TGI Friday’s", "Fridays") },
   { key: "turtlebay", name: "Turtle Bay", site: "https://turtlebay.co.uk/", category: "family", osm: eat("Turtle Bay") },
   { key: "ask", name: "ASK Italian", site: "https://www.askitalian.co.uk/", category: "family", osm: eat("ASK Italian", "Ask Italian", "ASK") },
-  { key: "hungryhorse", name: "Hungry Horse", site: "https://www.hungryhorse.co.uk/", category: "family", osm: pub("Hungry Horse") },
+  { key: "hungryhorse", big: true, name: "Hungry Horse", site: "https://www.hungryhorse.co.uk/", category: "family", osm: pub("Hungry Horse") },
   { key: "sizzling", name: "Sizzling Pubs", site: "https://www.sizzlingpubs.co.uk/", category: "family", osm: pub("Sizzling Pubs") },
-  { key: "harvester", name: "Harvester", site: "https://www.harvester.co.uk/", category: "family", osm: pub("Harvester") },
+  { key: "harvester", big: true, name: "Harvester", site: "https://www.harvester.co.uk/", category: "family", osm: pub("Harvester") },
   { key: "ikea", name: "IKEA", site: "https://www.ikea.com/gb/en/", category: "family", osm: [`nwr["brand"="IKEA"]["shop"="furniture"]`] },
   { key: "yo", name: "YO! Sushi", site: "https://yosushi.com/", category: "food", osm: eat("YO! Sushi", "Yo! Sushi", "YO!", "Yo Sushi") },
-  { key: "gails", name: "GAIL's", site: "https://gails.com/", category: "food", osm: [...eat("Gail's", "GAIL's", "GAIL's Bakery", "Gail's Bakery"), `nwr["brand"="Gail's"]["shop"="bakery"]`, `nwr["brand"="GAIL's"]["shop"="bakery"]`, `nwr["name"~"^gail'?s",i]["shop"="bakery"]`] },
+  { key: "gails", big: true, name: "GAIL's", site: "https://gails.com/", category: "food", osm: [`nwr["brand"~"^gail'?s",i]["shop"="bakery"]`, `nwr["name"~"^gail'?s( bakery)?$",i]["amenity"="cafe"]`, `nwr["name"~"^gail'?s( bakery)?$",i]["shop"="bakery"]`] },
 ];
 
 // Branches the company's own page leaves out of its kids offer (read 22 Dec 2026).

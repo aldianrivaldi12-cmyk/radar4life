@@ -9,7 +9,13 @@ const parseAmPm = (h: string, m: string | undefined, ap: string) => {
 const MON = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
 const DAY_ROOT = "mon|tue|wed|thu|fri|sat|sun", DAY_WORD = `(${DAY_ROOT})(?:s|rs|urs|nes|ur)?(?:day)?s?`;
 /** The weekdays a title names ("Thursdays 10am", "Sunday to Thursday", "Mon-Fri"), or null when it names none. 0 is Sunday. */
+const daysOf = new Map<string, number[] | null>();
 export function titleDays(title: string): number[] | null {
+  let d = daysOf.get(title);
+  if (d === undefined) { d = readDays(title); if (daysOf.size > 4000) daysOf.clear(); daysOf.set(title, d); }
+  return d;
+}
+function readDays(title: string): number[] | null {
   const t = title.replace(/\(not [^)]*\)/gi, " ").replace(/(?<!(?:to|[-–&,/])\s*)\bsun\b(?!\s*(?:\d|to\b|[-–&,/]))/gi, " "); // the sun in the sky is not a Sunday; // "(not Tuesdays)" is an exception, not the day it runs
   if (/\b(every\s*day|daily|7\s*days)\b/i.test(t)) return null;
   const out = new Set<number>();
@@ -29,13 +35,23 @@ export function titleStart(title: string, now: number): number | null {
   const at = Date.UTC(y, mon, Number(m[2])) / 1000;
   return at < now - 180 * 86400 ? Date.UTC(y + 1, mon, Number(m[2])) / 1000 : at; // "3 Jan" read in December is next year
 }
-const ukNow = (now: number) => {
-  const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(now * 1000));
-  const v = (t: string) => p.find(x => x.type === t)?.value ?? "0";
-  return { day: WD_MAP[v("weekday").toLowerCase().slice(0, 3)], min: Number(v("hour")) * 60 + Number(v("minute")) };
-};
+const UK = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+export type UkClock = { day: number; min: number; date: string };
+const clocks = new Map<number, UkClock>();
+/** UK weekday (0 is Sunday), minutes since midnight and date. Kept per minute, because the radar asks for the same few hours thousands of times. */
+export function ukClock(now: number): UkClock {
+  const k = Math.floor(now / 60); let c = clocks.get(k);
+  if (!c) {
+    const p = UK.formatToParts(new Date(now * 1000)), v = (t: string) => p.find(x => x.type === t)?.value ?? "0";
+    c = { day: WD_MAP[v("weekday").toLowerCase().slice(0, 3)], min: (Number(v("hour")) % 24) * 60 + Number(v("minute")), date: `${v("year")}-${v("month")}-${v("day")}` };
+    if (clocks.size > 4000) clocks.clear();
+    clocks.set(k, c);
+  }
+  return c;
+}
+const ukNow = ukClock;
 /** The UK calendar day as "12-25". */
-export const ukMonthDay = (now: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", month: "2-digit", day: "2-digit" }).format(new Date(now * 1000));
+export const ukMonthDay = (now: number) => ukClock(now).date.slice(5);
 /** Shops, cafes, museums and libraries are shut on Christmas Day. Dated events and things on the street (book swaps) are not touched. */
 const shutForChristmas = (i: { title: string; source?: string; online?: boolean }, now: number) =>
   !i.online && (i.source === "curated" || (i.source === "osm" && /: free (entry|to use)$/.test(i.title))) && ukMonthDay(now) === "12-25";

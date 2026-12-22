@@ -10,6 +10,7 @@ import { OA_SCHEMA } from "./openactive";
 import { dropRepeats } from "./repeats";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
+import { SKY_SCHEMA, skyFor } from "./sky";
 import { BRANCH_SCHEMA, branchItemsById, nearBranches, nearestBranches, syncBranches } from "./branches";
 import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
@@ -66,6 +67,7 @@ const SCHEMA = [
   ...OA_SCHEMA,
   ...FUEL_SCHEMA,
   ...KIDS_SCHEMA,
+  ...SKY_SCHEMA,
   ...BRANCH_SCHEMA,
   ...SPORT_SCHEMA,
   ...OFFICE_SCHEMA,
@@ -629,6 +631,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       }
       if (p === "/api/fuel" && req.method === "GET") return fuelApi(env, url);
       if (p === "/api/outdoors" && req.method === "GET") return outdoorPlaces(req, env, ctx, url);
+      if (p === "/api/sky" && req.method === "GET") return skyFor(env, url);
       if (p === "/api/kids-near" && req.method === "GET") {
         const la = Math.round(Number(url.searchParams.get("lat")) * 100) / 100, ln = Math.round(Number(url.searchParams.get("lng")) * 100) / 100;
         if (!(la > 49.8 && la < 60.95 && ln > -8.7 && ln < 1.85)) return new Response(JSON.stringify({ known: [], near: {} }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });

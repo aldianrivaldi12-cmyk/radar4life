@@ -5,6 +5,7 @@
 // - taste: categories you open and save, kept in localStorage on this phone only
 import { type Item, isFreeWithSpend, isOpenNow, officialEnd } from "./lib";
 import { openState } from "./hours";
+import { outdoors } from "./engine";
 
 const TASTE_KEY = "r4l_taste";
 type Taste = Record<string, number>;
@@ -68,7 +69,7 @@ const TYPE_WORDS: [RegExp, string, string][] = [
   [/\b(events?|what'?s on|things to do)\b/g, "events", "Events"],
 ];
 const CAT_WORDS: [RegExp, string, string][] = [
-  [/\b(kids?|child(ren)?|famil(y|ies)|baby|babies|toddlers?)\b/g, "family", "Family"],
+  [/\b(kids?|child(ren)?|famil(y|ies)|baby|babies|toddlers?)\b/g, "family", "Kids"],
   [/\b(food|eat|eating|restaurants?|meals?)\b/g, "food", "Food"],
   [/\b(supermarkets?|groceries|grocery)\b/g, "supermarket", "Supermarket"],
   [/\b(cinema|films?|movies?|comedy|music|gigs?|museums?|galler(y|ies)|art|shows?)\b/g, "entertainment", "Culture"],
@@ -78,7 +79,7 @@ const CAT_WORDS: [RegExp, string, string][] = [
   [/\b(fuel|petrol|diesel)\b/g, "fuel", "Fuel"],
   [/\b(books?)\b/g, "books", "Books"],
 ];
-export type Parsed = { type?: string; cats: string[]; hints: string[]; words: string[]; when?: "today" | "tonight" | "tomorrow" | "weekend"; maxPence?: number; openNow: boolean; labels: string[] };
+export type Parsed = { type?: string; cats: string[]; hints: string[]; words: string[]; when?: "today" | "tonight" | "tomorrow" | "weekend"; maxPence?: number; openNow: boolean; labels: string[]; place?: "in" | "out" };
 export function parseQuery(raw: string): Parsed {
   let q = ` ${raw.toLowerCase()} `;
   const p: Parsed = { cats: [], hints: [], words: [], openNow: false, labels: [] };
@@ -89,6 +90,8 @@ export function parseQuery(raw: string): Parsed {
   const m = /(?:under|below|less than|max|up to)?\s*£\s?(\d+(?:\.\d+)?)/.exec(q)
     ?? /\b(?:under|below|less than|max)\s+(\d+(?:\.\d+)?)(?!\s*(?:\d|%|p\b|pence|mi\b|miles?|km|min|mins|minutes?|hrs?|hours?|days?|years?|yrs?|kids?|people|st\b|nd\b|rd\b|th\b))/.exec(q);
   if (m) { p.maxPence = Math.round(parseFloat(m[1]) * 100); p.labels.push(`Under £${m[1]}`); q = q.replace(m[0], " "); }
+  if (take(/\b(indoors?|inside|rainy( day)?|raining|rain|warm|dry)\b/g)) { p.place = "in"; p.labels.push("Indoors"); }
+  else if (take(/\b(outdoors?|outside|fresh air|sunny)\b/g)) { p.place = "out"; p.labels.push("Outdoors"); }
   if (take(/\bopen( now)?\b/g)) { p.openNow = true; p.labels.push("Open now"); }
   take(/\b(cheap|offers?)\b/g);
   if (take(/\b(this )?weekend\b/g)) { p.when = "weekend"; p.labels.push("This weekend"); }
@@ -118,6 +121,7 @@ export function matches(i: Item, p: Parsed, now: number, kindText: string): bool
   if (p.type && (isFreeWithSpend(i) ? "deals" : i.type) !== p.type && !(p.type === "free" && !isFreeWithSpend(i) && /\bfree\b/i.test(i.valueLabel))) return false;
   // A category matches by its own category, or when the offer mentions the word you typed ("coffee" in a freebie still counts).
   if (p.cats.length && !p.cats.some(c => (i.category === c && c !== "entertainment") || (c === "books" ? /book/.test(text) : c === "entertainment" ? /museum|galler|cinema|film|comedy|music|\bart\b|show/.test(text) : c === "family" ? /kid|child|family|baby|toddler|junior|parent/.test(text) : text.includes(c))) && !p.hints.some(h => text.includes(h))) return false;
+  if (p.place && outdoors(i) !== (p.place === "out")) return false;
   if (p.maxPence != null) { const pr = priceOf(i); if (pr == null || pr > p.maxPence) return false; }
   if (p.when) {
     // Something that runs for weeks is not "on tonight": it must start inside the window, or be short and overlap it.
@@ -141,6 +145,7 @@ export function relax(p: Parsed): { p: Parsed; dropped: string }[] {
   let cur = p;
   if (cur.openNow) { cur = { ...cur, openNow: false }; out.push({ p: cur, dropped: "Open now" }); }
   if (cur.when) { const lbl = cur.labels.find(l => /Today|Tonight|Tomorrow|weekend/i.test(l)) ?? "the time"; cur = { ...cur, when: undefined }; out.push({ p: cur, dropped: lbl }); }
+  if (cur.place) { cur = { ...cur, place: undefined }; out.push({ p: cur, dropped: p.place === "in" ? "Indoors" : "Outdoors" }); }
   if (cur.maxPence != null) { cur = { ...cur, maxPence: undefined }; out.push({ p: cur, dropped: "the price" }); }
   if (cur.type && (cur.cats.length || cur.words.length)) { cur = { ...cur, type: undefined }; out.push({ p: cur, dropped: cur.labels[0] ?? cur.type ?? "the type" }); }
   return out;

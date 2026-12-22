@@ -8,7 +8,7 @@ import { cat6Of } from "./categories";
 export type Blip = { item: Item; deg: number; x: number; y: number; r: number; w: number; small: string; big: string; after: string };
 export type Plan = { reach: number; rings: { mi: number; r: number }[]; blips: Blip[] };
 
-const RINGS: Record<number, number[]> = { 1: [0.25, 0.5, 1], 2: [0.5, 1, 2], 5: [1, 2, 5], 10: [2, 5, 10], 25: [5, 10, 25] };
+const RINGS: Record<number, number[]> = { 0.5: [0.1, 0.25, 0.5], 1: [0.25, 0.5, 1], 2: [0.5, 1, 2], 5: [1, 2, 5], 10: [2, 5, 10], 25: [5, 10, 25] };
 const rad = Math.PI / 180;
 /** 0 to 1 from the middle. Near distances get more room, because that is where most offers are. */
 export const reachOf = (mi: number, reach: number) => { const k = reach / 12; return 0.24 + 0.6 * Math.min(1, Math.log(1 + mi / k) / Math.log(1 + reach / k)); };
@@ -16,7 +16,7 @@ export const reachOf = (mi: number, reach: number) => { const k = reach / 12; re
 // What is free, in one word a sticker has room for. Only when the place's own name or title says so.
 const WHAT = /\b(museum|gallery|library|garden|castle|palace|concert|exhibition|swim|yoga|cinema|tour|run|walk)(s|s'|ies)?\b/i;
 const H = 38, GAP = 5;
-function lay(items: Item[], lat: number, lng: number, reach: number, size: number, max: number): Blip[] {
+function lay(items: Item[], lat: number, lng: number, reach: number, size: number, max: number, asked: boolean): Blip[] {
   const out: Blip[] = [], half = size / 2; let free = 0, food = 0;
   const kinds = new Map<string, number>(), places = new Set<string>();
   for (const item of items) {
@@ -24,9 +24,9 @@ function lay(items: Item[], lat: number, lng: number, reach: number, size: numbe
     const mi = item.distanceMiles, t = priceTag(item.valueLabel, item.title);
     if (mi == null || mi > reach || !t) continue;
     const c = cat6Of(item), place = (item.placeName || item.title).toLowerCase(), isFree = t.big === "Free";
-    if (places.has(place) || (isFree && free >= 3) || (c === "food" && food >= 2) || (kinds.get(c) ?? 0) >= 3) continue;
-    const small = /^(from|up to|over|kids|veg|\d+ for)$/i.test(t.pre) ? t.pre.toLowerCase() : "";
-    const after = isFree ? (WHAT.exec(`${item.title} ${item.placeName}`)?.[1] ?? "").toLowerCase() : "";
+    if (places.has(place) || (!asked && ((isFree && free >= 3) || (c === "food" && food >= 2) || (kinds.get(c) ?? 0) >= 3))) continue;
+    const small = /^(from|up to|over|veg|\d+ for)$/i.test(t.pre) ? t.pre.toLowerCase() : "";
+    const kids = /\bkids?\b/i.test(`${item.title} ${item.valueLabel}`), after = kids ? "kids" : isFree ? (WHAT.exec(`${item.title} ${item.placeName}`)?.[1] ?? "").toLowerCase() : "";
     const w = Math.max(48, Math.round(t.big.length * 11 + (small + after).length * 6.6 + (small || after ? 5 : 0) + 38));
     const deg = bearingDeg({ lat, lng }, item), r = reachOf(mi, reach), x = Math.sin(deg * rad) * r * half, y = -Math.cos(deg * rad) * r * half;
     if (Math.abs(x) + w / 2 > half + 6 || Math.abs(y) + H / 2 > half + 4) continue;
@@ -39,10 +39,10 @@ function lay(items: Item[], lat: number, lng: number, reach: number, size: numbe
 }
 
 /** Tries each reach and keeps the one that shows the most prices; between equals, the nearer one. */
-export function planRadar(items: Item[], lat: number, lng: number, size: number, max = 8): Plan {
+export function planRadar(items: Item[], lat: number, lng: number, size: number, max = 8, asked = false): Plan {
   let best: Plan = { reach: 1, rings: [], blips: [] };
-  for (const reach of [1, 2, 5, 10, 25]) {
-    const blips = lay(items, lat, lng, reach, size, max);
+  for (const reach of [0.5, 1, 2, 5, 10, 25]) {
+    const blips = lay(items, lat, lng, reach, size, max, asked);
     if (blips.length > best.blips.length) best = { reach, rings: RINGS[reach].map(mi => ({ mi, r: reachOf(mi, reach) })), blips };
   }
   return { ...best, blips: [...best.blips].sort((a, b) => a.deg - b.deg) };

@@ -1,4 +1,4 @@
-import { ukMonthDay } from "./today";
+import { ukClock, ukMonthDay } from "./today";
 // A small reader for OpenStreetMap opening_hours ("Mo-Sa 10:00-17:00; Su 11:00-16:00", "24/7"). Anything it cannot read safely gives null (unknown).
 const D = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 type Span = [number, number]; // minutes from midnight
@@ -17,7 +17,8 @@ const mins = (t: string) => { const [h, m] = t.split(":").map(Number); return h 
 
 export function parseHours(raw: string): (Span[] | null)[] | null {
   const week: (Span[] | null)[] = [null, null, null, null, null, null, null]; // null = no rule yet
-  const txt = raw.trim();
+  // "|| second floor hours" and quoted notes are extras: the first set is the place itself.
+  const txt = raw.split("||")[0].replace(/"[^"]*"/g, " ").trim();
   if (txt === "24/7") return D.map(() => [[0, 1440]] as Span[]);
   for (const rule of txt.split(";")) {
     const r = rule.trim();
@@ -49,12 +50,7 @@ export function parseHours(raw: string): (Span[] | null)[] | null {
 const cache = new Map<string, (Span[] | null)[] | null>();
 const fmt = (m: number) => { const x = m % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
 
-function londonNow(now: number) {
-  const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(now * 1000));
-  const g = (t: string) => p.find(x => x.type === t)?.value ?? "";
-  const dow = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(g("weekday"));
-  return { dow, min: (Number(g("hour")) % 24) * 60 + Number(g("minute")) };
-}
+const londonNow = (now: number) => { const c = ukClock(now); return { dow: (c.day + 6) % 7, min: c.min }; };
 
 export type OpenState = { open: boolean; text: string } | null;
 export function openState(raw: string | null | undefined, now: number): OpenState {
@@ -75,4 +71,10 @@ export function openState(raw: string | null | undefined, now: number): OpenStat
     if (s && s.length) return { open: false, text: `Closed · opens ${k === 1 ? "tomorrow" : D[(dow + k) % 7]} ${fmt(s[0][0])}` };
   }
   return { open: false, text: "Closed" };
+}
+
+/** "17:00" when it is open at that moment, else null. */
+export function openUntil(raw: string | null | undefined, at: number): string | null {
+  const o = openState(raw, at);
+  return o?.open ? /closes (\d\d:\d\d)/.exec(o.text)?.[1] ?? null : null;
 }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { OfficeFloor, OfficeTower, STATE_WORD, type FloorId, type Sky, type State, type Worker } from "./OfficeFloor";
+import { OfficeFloor, OfficeTower, Portrait, STATE_WORD, TRIM, type FloorId, type Fun, type Sky, type State, type Worker } from "./OfficeFloor";
 import { isWet, skyAt, type SkyHour } from "./engine";
 import { lightAt, vibeFor } from "./season";
+import { play, type Tune } from "./officeFun";
 import "./office.css";
 
 // The Office: one building, four floors. The lift is the menu: each floor shows its room, and under it the real work of that room.
@@ -59,6 +60,33 @@ const say = (t: string): string => {
   return t;
 };
 
+// What a robot says. The numbers are the real ones; only the tone is a joke.
+function lines(id: string, d: Data, now: number, inbox: number): string[] {
+  const m = d.machines.find(x => x.id === id), n = (s: string) => d.health.find(h => h.source === s)?.live ?? 0, left = m ? Math.ceil((m.nextRunAt - now) / 60) : 0;
+  if (m?.paused) return ["Zzz... bangunkan aku nanti", "Mimpi diskon 90 persen..."];
+  if (m?.state === "late") return ["Aduh, aku terlambat!", "Tolong, aku macet!"];
+  const turn = left > 0 ? [`${left} menit lagi giliranku!`] : [];
+  const own: Record<string, string[]> = {
+    brain: [inbox ? `Bos, ada ${inbox} di mejamu!` : "Mejamu bersih, bos!", d.priorities.some(p => p.level === "bad") ? "Ada masalah, cek lantai 1!" : "Semua aman terkendali", "Aku mikir, jadi aku ada"],
+    alerts: ["Ting! Siap kirim kabar", "Aku cuma ganggu yang mau"], collector: [`${num(n("openactive"))} kegiatan kukumpulkan`, "Kardus lagi, kardus lagi..."],
+    mapper: [`${num(n("osm"))} tempat di petaku`, "Nyasar? Tidak pernah."], pump: [`${num(d.fuel.stations)} pom bensin kupantau`, "Aku minumnya diesel"],
+    watch: [d.runs.some(r => r.error && !r.error.includes("429") && r.ran_at > now - 10800) ? "Hmm, ada yang gagal tadi" : "Tidak ada yang mencurigakan", "Aku tidak pernah berkedip"], janitor: ["Yang habis, kusapu!", "Jangan injak, baru dipel!"], claude: ["Kirim pesan, kukerjakan", "Kopi? Aku pakai listrik"],
+  };
+  return [...(own[id] ?? []), ...turn];
+}
+type Cup = { id: string; name: string; have: number; need: number };
+/** Milestones that really happened. A cup once won stays on this phone, also when the busy day leaves the 14-day window. */
+const cupsOf = (d: Data, live: number): Cup[] => {
+  const best = Math.max(0, ...(d.visits ?? []).map(v => v.n)), jobs = d.jobs ?? [];
+  return [
+    { id: "live5", name: "5.000 penawaran di radar", have: live, need: 5000 }, { id: "phone", name: "HP tersambung ke kantor", have: d.pushDevices ?? 0, need: 1 },
+    { id: "day200", name: "200 dilihat dalam sehari", have: best, need: 200 }, { id: "insta", name: "Tamu pertama dari Instagram", have: d.from?.find(f => f.src === "social-instagram")?.n ?? 0, need: 1 },
+    { id: "like", name: "Suka pertama di Feed", have: d.feed?.likes ?? 0, need: 1 }, { id: "talk", name: "Komentar pertama", have: d.feed?.shown ?? 0, need: 1 }, { id: "mail", name: "Pelanggan email pertama", have: d.growth?.subscribers ?? 0, need: 1 },
+    { id: "day500", name: "500 dilihat dalam sehari", have: best, need: 500 }, { id: "jobs", name: "Semua tugasmu selesai", have: jobs.filter(j => j.done).length, need: Math.max(1, jobs.length) }, { id: "live10", name: "10.000 penawaran di radar", have: live, need: 10000 },
+  ];
+};
+const Confetti = () => <div className="ofConf" aria-hidden="true">{Array.from({ length: 46 }, (_, k) => <i key={k} style={{ left: `${(k * 37) % 100}%`, animationDelay: `${(k % 9) * 0.07}s`, animationDuration: `${1.9 + (k % 5) * 0.28}s`, background: ["#e2b558", "#2fc890", "#ff8d85", "#b9a5f2", "#fff"][k % 5], ["--r" as string]: `${(k % 2 ? 1 : -1) * (300 + k * 13)}deg` }} />)}</div>;
+
 /** Fourteen days of visits. Tap a bar to read that day; the last one is today and still growing. */
 function Visits({ days }: { days: { day: string; n: number }[] }) {
   const [at, setAt] = useState(days.length - 1), top = Math.max(1, ...days.map(d => d.n)), d = days[Math.min(at, days.length - 1)];
@@ -91,12 +119,22 @@ export function OfficePage() {
   const [started, setStarted] = useState<Record<string, number>>({}); // machines started from here, until their own stamp is newer
   const [fall, setFall] = useState<Sky["fall"]>(null), [temp, setTemp] = useState<number | null>(null);
   const [clock, setClock] = useState(() => Math.floor(Date.now() / 1000));
+  const [sound, setSound] = useState(() => { try { return localStorage.getItem("r4l_office_sound") !== "0"; } catch { return true; } });
+  const [party, setParty] = useState(false), [conf, setConf] = useState(0), [lampOff, setLampOff] = useState(false), [love, setLove] = useState(0), [woke, setWoke] = useState(0), [hop, setHop] = useState<string | null>(null);
+  const [turn, setTurn] = useState(0), [quip, setQuip] = useState(0);
+  const [won, setWon] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("r4l_office_cups") || "[]") as string[]; } catch { return []; } });
   const sheet = useRef<HTMLDivElement>(null), from = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => { const i = setInterval(() => { if (!document.hidden) setClock(Math.floor(Date.now() / 1000)); }, 1000); return () => clearInterval(i); }, []);
   // The windows show the real sky over London.
   useEffect(() => { fetch("/api/sky?lat=51.5&lng=-0.1").then(r => (r.ok ? r.json() : null)).then((d: { hours?: SkyHour[] } | null) => { const h = skyAt(d?.hours, Math.floor(Date.now() / 1000)); if (!h) return; setTemp(Math.round(h.c)); setFall(isWet(h) ? (h.s ? "snow" : "rain") : null); }).catch(() => {}); }, []);
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(""), 6000); return () => clearTimeout(t); }, [note]);
   useEffect(() => { if (who) sheet.current?.focus(); }, [who]);
+  const sing = (t: Tune, p = 0) => { if (sound) play(t, p); };
+  const cheer = () => { setConf(c => c + 1); sing("win"); };
+  // Somebody on the floor says something every few seconds: speaks for four, then a pause.
+  useEffect(() => { const i = setInterval(() => { if (!document.hidden) setTurn(t => t + 1); }, 3400); return () => clearInterval(i); }, []);
+  useEffect(() => { if (!party) return; const t = setTimeout(() => setParty(false), 8200); return () => clearTimeout(t); }, [party]);
+  useEffect(() => { if (!conf) return; const t = setTimeout(() => setConf(0), 3600); return () => clearTimeout(t); }, [conf]);
 
   const api = useCallback((path: string, body?: unknown) => fetch(path, {
     method: body === undefined ? "GET" : "POST", cache: "no-store",
@@ -145,8 +183,8 @@ export function OfficePage() {
       await api("/api/admin/office/push", { subscription: sub.toJSON() }); setPushOn(true); setNote("Alert menyala di perangkat ini."); load();
     } catch (e) { setNote((e as Error).message); }
   };
-  const tick = (id: string, done: boolean) => { setData(d => (d ? { ...d, jobs: d.jobs?.map(j => (j.id === id ? { ...j, done } : j)) } : d)); api("/api/admin/office/job", { id, done }).catch(() => { setNote("Centang belum tersimpan. Coba lagi."); load(); }); };
-  const go = (f: FloorId) => { setFloor(f); setTower(false); setWho(null); setNote(""); window.scrollTo({ top: 0 }); try { history.replaceState(null, "", "#" + f); } catch { /* ignore */ } };
+  const tick = (id: string, done: boolean) => { if (done) cheer(); setData(d => (d ? { ...d, jobs: d.jobs?.map(j => (j.id === id ? { ...j, done } : j)) } : d)); api("/api/admin/office/job", { id, done }).catch(() => { setNote("Centang belum tersimpan. Coba lagi."); load(); }); };
+  const go = (f: FloorId) => { setFloor(f); setTower(false); setWho(null); setNote(""); if (f !== floor) sing("lift"); window.scrollTo({ top: 0 }); try { history.replaceState(null, "", "#" + f); } catch { /* ignore */ } };
   const step = (n: number) => { const k = FLOORS.findIndex(f => f.id === floor) + n; if (FLOORS[k]) go(FLOORS[k].id); };
 
   const admin = !!data?.admin, live = data ? data.health.reduce((a, h) => a + h.live, 0) : null;
@@ -168,10 +206,19 @@ export function OfficePage() {
     problems.length ? `${problems.length} masalah: ${problems.map(p => say(p.text)).join("; ")}.` : workers.some(w => w.state === "late") ? `Terlambat jalan: ${workers.filter(w => w.state === "late").map(w => w.name).join(", ")}.` : workers.some(w => w.state === "paused") ? `Kamu menjeda ${workers.filter(w => w.state === "paused").map(w => w.name).join(", ")}. Yang lain normal.` : "Semua mesin bekerja normal.",
     ...(admin ? [inbox ? `${inbox} hal menunggu keputusanmu di bawah.` : "Tidak ada yang menunggu keputusanmu."] : []),
   ];
-  const scene = { workers, papers: inbox, visits: data?.visits ?? [], live, comments: data?.feed?.shown ?? 0, logged: admin };
+  const cups = data && admin ? cupsOf(data, live ?? 0) : [], fresh = cups.filter(c => c.have >= c.need && !won.includes(c.id)).map(c => c.id).join(",");
+  // A new cup: confetti once, then it stays on the shelf.
+  useEffect(() => { if (!fresh) return; const t = setTimeout(() => { setWon(w => { const n = [...new Set([...w, ...fresh.split(",")])]; try { localStorage.setItem("r4l_office_cups", JSON.stringify(n)); } catch { /* ignore */ } return n; }); setConf(c => c + 1); setNote(fresh.includes(",") ? `${fresh.split(",").length} piala baru di rakmu!` : "Piala baru di rakmu!"); }, 900); return () => clearTimeout(t); }, [fresh]);
+  const has = (c: Cup) => c.have >= c.need || won.includes(c.id);
+  const crew = [...workers.filter(w => WHO[w.id]?.floor === floor).map(w => w.id), ...(floor === "G" ? ["claude"] : [])];
+  const talker = turn % 2 === 0 && crew.length ? crew[(turn / 2) % crew.length] : null, words = talker && data ? lines(talker, data, minute, inbox) : [];
+  const catOn = FLOORS[Math.floor(clock / 3600) % 4].id, catAwake = light === "day" || party || clock - woke < 12;
+  const fun: Fun = { talk: party ? (crew[0] ? { id: crew[0], text: "Goyang, bos!" } : null) : talker && words.length ? { id: talker, text: words[Math.floor(turn / 2 / crew.length) % words.length] } : null, hop, lampOff, party, catOn, catAwake, love,
+    onLamp: () => { setLampOff(!lampOff); sing("click"); }, onCat: () => { setLove(n => n + 1); setWoke(clock); sing("cat"); setNote(love ? "Oyen suka dielus." : "Kamu menemukan Oyen! Tiap jam dia pindah lantai."); } };
+  const scene = { workers, papers: inbox, visits: data?.visits ?? [], live, comments: data?.feed?.shown ?? 0, logged: admin, cups: cups.filter(has).length };
   const lineOf = (f: FloorId) => { const crew = workers.filter(w => WHO[w.id]?.floor === f), late = crew.filter(w => w.state === "late").length; return late ? `${late} mesin terlambat` : f === "3" ? (admin ? (inbox ? `${inbox} menunggu keputusanmu` : "Tidak ada yang menunggu") : "Masuk dulu") : f === "2" ? (admin && data?.visits ? `${num(data.visits[13].n)} dilihat hari ini` : "Angka setelah masuk") : f === "1" ? `${num(live ?? 0)} penawaran aktif` : `${workers.filter(w => w.state !== "late" && w.state !== "paused").length} dari ${workers.length} mesin normal`; };
   const selM = data?.machines.find(m => m.id === who), W = who ? WHO[who] : undefined;
-  const open = (id: string) => { if (id === "desk") document.getElementById("ofDesk")?.scrollIntoView({ behavior: "smooth", block: "start" }); else if (id === "live" || id === "feed" || id === "server") document.getElementById("ofPanel")?.scrollIntoView({ behavior: "smooth", block: "start" }); else setWho(id); };
+  const open = (id: string) => { if (id === "desk") document.getElementById("ofDesk")?.scrollIntoView({ behavior: "smooth", block: "start" }); else if (id === "live" || id === "feed" || id === "server") document.getElementById("ofPanel")?.scrollIntoView({ behavior: "smooth", block: "start" }); else if (id === "cups") document.getElementById("ofCups")?.scrollIntoView({ behavior: "smooth", block: "start" }); else { setWho(id); setQuip(0); setHop(id); sing("hello", Object.keys(TRIM).indexOf(id)); setTimeout(() => setHop(null), 700); } };
 
   return (
     <div className={"ofc " + light}>
@@ -182,9 +229,9 @@ export function OfficePage() {
       <div className="ofMain">
         <div className="ofStage">
           <div className="ofRoom" onPointerDown={e => { from.current = { x: e.clientX, y: e.clientY }; }} onPointerUp={e => { const a = from.current; from.current = null; if (a && Math.abs(e.clientX - a.x) > 60 && Math.abs(e.clientY - a.y) < 40) step(e.clientX < a.x ? 1 : -1); }}>
-            {tower ? <OfficeTower floors={FLOORS.map(f => ({ ...f, line: lineOf(f.id) }))} data={scene} sky={{ light, fall }} vibe={vibe} onPick={go} /> : <OfficeFloor key={floor} id={floor} sky={{ light, fall }} vibe={vibe} onOpen={open} data={scene} />}
+            {tower ? <OfficeTower floors={FLOORS.map(f => ({ ...f, line: lineOf(f.id) }))} data={scene} sky={{ light, fall }} vibe={vibe} fun={fun} onPick={go} /> : <OfficeFloor key={floor} id={floor} sky={{ light, fall }} vibe={vibe} fun={fun} onOpen={open} data={scene} />}
           </div>
-          <button type="button" className="ofSee" aria-pressed={tower} onClick={() => setTower(!tower)}>{tower ? "Kembali ke ruangan" : "Lihat seluruh gedung"}</button>
+          <div className="ofPlay"><button type="button" aria-pressed={tower} onClick={() => setTower(!tower)}>{tower ? "Kembali" : "Seluruh gedung"}</button><button type="button" className="p" disabled={party} onClick={() => { setParty(true); setConf(c => c + 1); sing("party"); }}>{party ? "Pesta!" : "Mulai pesta"}</button><button type="button" aria-pressed={sound} onClick={() => { const n = !sound; setSound(n); if (n) play("hello"); try { localStorage.setItem("r4l_office_sound", n ? "1" : "0"); } catch { /* ignore */ } }}>{sound ? "Suara hidup" : "Suara mati"}</button></div>
           <nav className="ofLift" aria-label="Lift">{FLOORS.map(f => <button key={f.id} type="button" className={(f.id === floor && !tower ? "on " : "") + lampOf(f.id)} aria-current={f.id === floor ? "page" : undefined} aria-label={`Lantai ${f.id}: ${f.name}${f.id === "3" && inbox ? `, ${inbox} menunggu` : ""}`} onClick={() => go(f.id)}><b>{f.id}</b><span>{f.tab}</span><i>{f.id === "3" && inbox ? inbox : ""}</i></button>)}</nav>
           {last && !tower && <p className={"ofTicker " + last.level}><i />{say(last.text)}<time>{ago(Math.max(0, clock - last.ts))}</time></p>}
         </div>
@@ -203,12 +250,13 @@ export function OfficePage() {
             <div className="ofBrief"><p><b>{hour < 11 ? "Selamat pagi." : hour < 15 ? "Selamat siang." : hour < 18 ? "Selamat sore." : "Selamat malam."}</b> {brief.join(" ")}</p></div>
             {admin && <div id="ofDesk"><Part t="Di mejamu" side={<span className="ofN">{inbox || "Kosong"}</span>}>
               {!inbox && <p className="ofSmall">Komentar, kiriman, dan laporan pengunjung muncul di sini. HP-mu berbunyi saat ada komentar baru.</p>}
-              {says.map(c => <article className="ofAsk" key={"c" + c.id}><small>Komentar di Feed{c.nick ? `, dari ${c.nick}` : ""}</small><p>{c.body}</p><div><button type="button" className="ofBtn go" onClick={async () => { if (await act("/api/moderation/feed-comments/review", { id: c.id, action: "approve" }, "Komentar sudah tampil.")) setSays(x => x.filter(y => y.id !== c.id)); }}>Tampilkan</button><button type="button" className="ofBtn" onClick={async () => { if (await act("/api/moderation/feed-comments/review", { id: c.id, action: "reject" }, "Komentar ditolak.")) setSays(x => x.filter(y => y.id !== c.id)); }}>Tolak</button></div></article>)}
-              {subs.map(s => <article className="ofAsk" key={"s" + s.id}><small>Kiriman pengunjung{s.postcode ? `, ${s.postcode}` : s.online ? ", online" : ""}</small><p>{s.title}</p><p className="ofSmall">{[s.place_name, s.value_label].filter(Boolean).join(", ")}{s.source_url && <> <a href={s.source_url} target="_blank" rel="noreferrer">Lihat sumber</a></>}</p><div><button type="button" className="ofBtn go" onClick={async () => { if (await act("/api/admin/submission", { id: s.id, action: "approve" }, "Sudah terbit di radar.")) setSubs(x => x.filter(y => y.id !== s.id)); }}>Terbitkan</button><button type="button" className="ofBtn" onClick={async () => { if (await act("/api/admin/submission", { id: s.id, action: "reject" }, "Kiriman ditolak.")) setSubs(x => x.filter(y => y.id !== s.id)); }}>Tolak</button></div></article>)}
+              {says.map(c => <article className="ofAsk" key={"c" + c.id}><small>Komentar di Feed{c.nick ? `, dari ${c.nick}` : ""}</small><p>{c.body}</p><div><button type="button" className="ofBtn go" onClick={async () => { if (await act("/api/moderation/feed-comments/review", { id: c.id, action: "approve" }, "Komentar sudah tampil.")) { cheer(); setSays(x => x.filter(y => y.id !== c.id)); } }}>Tampilkan</button><button type="button" className="ofBtn" onClick={async () => { if (await act("/api/moderation/feed-comments/review", { id: c.id, action: "reject" }, "Komentar ditolak.")) setSays(x => x.filter(y => y.id !== c.id)); }}>Tolak</button></div></article>)}
+              {subs.map(s => <article className="ofAsk" key={"s" + s.id}><small>Kiriman pengunjung{s.postcode ? `, ${s.postcode}` : s.online ? ", online" : ""}</small><p>{s.title}</p><p className="ofSmall">{[s.place_name, s.value_label].filter(Boolean).join(", ")}{s.source_url && <> <a href={s.source_url} target="_blank" rel="noreferrer">Lihat sumber</a></>}</p><div><button type="button" className="ofBtn go" onClick={async () => { if (await act("/api/admin/submission", { id: s.id, action: "approve" }, "Sudah terbit di radar.")) { cheer(); setSubs(x => x.filter(y => y.id !== s.id)); } }}>Terbitkan</button><button type="button" className="ofBtn" onClick={async () => { if (await act("/api/admin/submission", { id: s.id, action: "reject" }, "Kiriman ditolak.")) setSubs(x => x.filter(y => y.id !== s.id)); }}>Tolak</button></div></article>)}
               {bad.map(i => <article className="ofAsk" key={"b" + i.id}><small>Dilaporkan {i.reportCount} kali</small><p>{i.title}</p><p className="ofSmall">{i.placeName}</p><div><button type="button" className="ofBtn go" onClick={async () => { if (await act("/api/admin/action", { id: i.id, action: "recheck" }, "Ditandai masih benar.")) setBad(x => x.filter(y => y.id !== i.id)); }}>Masih benar</button><button type="button" className="ofBtn no" onClick={async () => { if (armed !== i.id) { setArmed(i.id); return; } setArmed(null); if (await act("/api/admin/action", { id: i.id, action: "delete" }, "Penawaran dihapus.")) setBad(x => x.filter(y => y.id !== i.id)); }}>{armed === i.id ? "Tekan lagi untuk hapus" : "Hapus"}</button></div></article>)}
               {!!data.shopsWaiting && <article className="ofAsk"><small>Iklan dari toko</small><p>{data.shopsWaiting} kiriman toko perlu dicek</p><div><a className="ofBtn go" href="/moderation" target="_blank" rel="noreferrer">Buka dan cek</a></div></article>}
             </Part></div>}
             {admin && data.jobs && <Part t="Daftar tugasmu" side={<span className="ofN">{openJobs.length} tersisa</span>}><div className="ofJobs">{data.jobs.map(j => <label key={j.id} className={j.done ? "done" : ""}><input type="checkbox" checked={j.done} onChange={e => tick(j.id, e.target.checked)} /><span>{j.text}</span></label>)}</div></Part>}
+            {admin && <div id="ofCups"><Part t="Rak piala" side={<span className="ofN">{cups.filter(has).length} dari {cups.length}</span>}><ul className="ofCups">{cups.map(c => <li key={c.id} className={has(c) ? "won" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3v3a4 4 0 0 1-4 4 5 5 0 0 1-4 3v3h3v3H8v-3h3v-3a5 5 0 0 1-4-3 4 4 0 0 1-4-4V5h3zm0 4H5v1a2 2 0 0 0 1 1.700zm12 0v2.700A2 2 0 0 0 19 8V7z" /></svg><span>{c.name}<small>{has(c) ? "Sudah diraih" : `${num(Math.min(c.have, c.need))} dari ${num(c.need)}`}</small></span></li>)}</ul></Part></div>}
             {admin && <Part t="Alert di HP" side={<span className={"ofN" + (data.pushDevices ? " good" : "")}>{data.pushDevices ? `${data.pushDevices} perangkat` : "Mati"}</span>}>
               {pushOn === null ? <><p className="ofSmall">Ini dibuka di browser biasa. Di iPhone, alert hanya jalan dari ikon di Home Screen: tekan Share, Add to Home Screen, lalu buka R4L Office dari ikonnya.</p></>
                 : !data.pushReady ? <p className="ofSmall">Kunci alert belum ada di server.</p>
@@ -236,7 +284,8 @@ export function OfficePage() {
             {!!data.expiring?.length && <Part t="Habis dalam 3 hari" side={<span className="ofN">{data.expiring.length}</span>}><p className="ofSmall">Sebagian memang selesai di tanggal ini. Sisanya bisa kamu minta Claude cek ulang; yang tidak dicek hilang sendiri supaya radar tetap benar.</p><ul className="ofList">{data.expiring.map(e => <li key={e.id}><span>{e.title}<small>{e.place}</small></span><time>{new Date(e.end * 1000).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Europe/London" })}</time></li>)}</ul></Part>}
           </>}
 
-          {data && (floor === "G" || floor === "1") && <Part t={floor === "G" ? "Semua mesin" : "Mesin di lantai ini"}><div className="ofMachines">{data.machines.filter(m => floor === "G" || WHO[m.id]?.floor === floor).map(m => { const s = stateOf(m), left = Math.max(0, m.nextRunAt - clock); return <button key={m.id} type="button" className={"s-" + s} onClick={() => setWho(m.id)}><i /><span><b>{WHO[m.id]?.name ?? m.name}</b><small>{(started[m.id] ?? 0) > (m.lastRunAt ?? 0) && s === "working" ? "Sedang jalan" : STATE_WORD[s]}{m.lastRunAt && s !== "paused" ? `, ${ago(Math.max(0, clock - m.lastRunAt))}` : ""}</small></span><em>{m.paused ? "Berhenti" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</em></button>; })}</div></Part>}
+          {data && floor === "G" && admin && <button type="button" className="ofBtn go ofWake" disabled={clock - (started.collector ?? 0) < 180} onClick={async () => { sing("win"); for (const id of ["collector", "mapper", "pump", "janitor", "watch", "brain"]) { setStarted(s => ({ ...s, [id]: Math.floor(Date.now() / 1000) })); await api("/api/admin/office/run", { id }).catch(() => {}); } setNote("Semua robot bekerja!"); setTimeout(load, 8000); }}>{clock - (started.collector ?? 0) < 180 ? "Semua sedang bekerja" : "Semua robot, kerja!"}</button>}
+          {data && (floor === "G" || floor === "1") && <Part t={floor === "G" ? "Semua mesin" : "Mesin di lantai ini"}><div className="ofMachines">{data.machines.filter(m => floor === "G" || WHO[m.id]?.floor === floor).map(m => { const s = stateOf(m), left = Math.max(0, m.nextRunAt - clock); return <button key={m.id} type="button" className={"s-" + s} onClick={() => setWho(m.id)}><i /><span><b>{WHO[m.id]?.name ?? m.name}</b><small>{(started[m.id] ?? 0) > (m.lastRunAt ?? 0) && s === "working" ? "Sedang jalan" : STATE_WORD[s] + (m.lastRunAt && s !== "paused" ? `, ${ago(Math.max(0, clock - m.lastRunAt))}` : "")}</small></span><em>{m.paused ? "Berhenti" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</em></button>; })}</div></Part>}
           {data && floor === "G" && <>
             <Part t="Catatan kantor"><ul className="ofList log">{data.log.slice(0, 12).map((l, k) => <li key={k} className={l.level}><span><i />{say(l.text)}</span><time>{ago(Math.max(0, clock - l.ts))}</time></li>)}</ul></Part>
             {admin && <Part t="Pintu keluar masuk"><div className="ofRow"><a className="ofBtn" href="https://dash.cloudflare.com" target="_blank" rel="noreferrer">Cloudflare</a><a className="ofBtn" href="https://github.com" target="_blank" rel="noreferrer">GitHub</a><a className="ofBtn" href="https://search.google.com/search-console" target="_blank" rel="noreferrer">Search Console</a><a className="ofBtn" href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noreferrer">Draft Gmail</a><button type="button" className="ofBtn no" onClick={logout}>Keluar dari perangkat ini</button></div></Part>}
@@ -248,7 +297,8 @@ export function OfficePage() {
 
       {who && <div className="ofShade" onClick={() => setWho(null)} />}
       {who && <div className="ofSheet" role="dialog" aria-modal="true" aria-label={W?.name ?? "Claude"} tabIndex={-1} ref={sheet} onKeyDown={e => { if (e.key === "Escape") setWho(null); }}>
-        <header><h3>{W?.name ?? "Claude"}</h3><button type="button" className="ofBtn" onClick={() => setWho(null)}>Tutup</button></header>
+        <header><button type="button" className="ofPoke" aria-label="Ajak bicara" onClick={() => { setQuip(q => q + 1); sing("hello", quip); }}><Portrait key={quip} w={workers.find(w => w.id === who) ?? { id: "claude", name: "Claude", state: "idle" }} trim={(TRIM[who] ?? "mint") + " hop"} xmas={vibe === "christmas"} /></button><h3>{W?.name ?? "Claude"}</h3><button type="button" className="ofBtn" onClick={() => setWho(null)}>Tutup</button></header>
+        {data && <p className="ofQuote">{(l => l[quip % l.length])(lines(who, data, clock, inbox))}</p>}
         {who === "claude" && <><p>Membangun dan memperbaiki website. Claude bekerja saat kamu mengirim pesan di chat, tidak berjalan sendiri di gedung ini.</p>{admin && <p className="ofSmall">{data?.errors?.length ? `Catatan teknis terakhir: ${say(data.errors[0].text)}, ${ago(Math.max(0, clock - data.errors[0].ts))}.` : "Tidak ada error mesin yang tercatat."}</p>}</>}
         {selM && W && <>
           <p>{W.does}</p>
@@ -257,6 +307,7 @@ export function OfficePage() {
           {!!data?.history?.[who]?.length && <><h4>Hasil terakhir</h4><ul className="ofList">{data.history[who].map((h, k) => <li key={k}><span>{nice(h.source, SOURCE)}<small>{h.error ? (h.error.includes("429") ? "Server meminta jeda, lanjut di giliran berikutnya" : h.error) : `${num(h.fetched)} dibaca, ${num(h.saved)} disimpan`}</small></span><time>{ago(Math.max(0, clock - h.ranAt))}</time></li>)}</ul></>}
         </>}
       </div>}
+      {conf > 0 && <Confetti key={conf} />}
       <p className={"ofSaid" + (note ? " on" : "")} role="status">{note}</p>
     </div>
   );

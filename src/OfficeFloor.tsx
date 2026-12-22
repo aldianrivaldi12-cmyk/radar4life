@@ -41,6 +41,7 @@ const Hat = ({ cx, cy, id, xmas }: { cx: number; cy: number; id: string; xmas: b
   if (id === "collector" || id === "pump") return <g className={"hat cap " + id}><path d={`M${cx - 16} ${t + 5}a16 14 0 0 1 32 0z`} /><rect x={cx - 21} y={t + 3} width="42" height="4.500" rx="2.200" /></g>;
   if (id === "mapper") return <g className="hat trek"><path d={`M${cx - 11} ${t + 3}v-6q0-6 11-6t11 6v6z`} /><ellipse cx={cx} cy={t + 4} rx="24" ry="5" /></g>;
   if (id === "watch") return <g className="hat guard"><path d={`M${cx - 18} ${t - 5}q18-9 36 0l-4 9h-28z`} /><circle cx={cx} cy={t - 1} r="3" /></g>;
+  if (id === "checker") return <g className="hat lens"><circle cx={cx + 5} cy={cy - 47} r="8.500" /><path d={`M${cx + 11} ${cy - 41}l8 8`} /></g>;
   if (id === "alerts") return <g className="hat phones"><path d={`M${cx - 17} ${t + 13}a17 17 0 0 1 34 0`} /><rect x={cx - 21} y={t + 8} width="7" height="12" rx="3.500" /><rect x={cx + 14} y={t + 8} width="7" height="12" rx="3.500" /></g>;
   if (id === "claude") return <path className="hat bow" d={`M${cx} ${cy - 30}l-9-5v10zM${cx} ${cy - 30}l9-5v10z`} />;
   return null;
@@ -68,9 +69,9 @@ function Bot({ x, y, w, onOpen, trim, xmas, hop }: { x: number; y: number; w: Wo
 /** The same little robot, close up, for its own card. */
 export const Portrait = ({ w, trim, xmas }: { w: Worker; trim: string; xmas: boolean }) => <svg className="ofFace" viewBox="188 8 80 92" aria-hidden="true"><Bot x={0} y={0} w={w} onOpen={() => {}} trim={trim} xmas={xmas} /></svg>;
 // eslint-disable-next-line
-export const TRIM: Record<string, string> = { brain: "gold", alerts: "violet", collector: "mint", mapper: "sky", pump: "gold", watch: "sky", claude: "mint", janitor: "violet" };
+export const TRIM: Record<string, string> = { brain: "gold", alerts: "violet", checker: "violet", collector: "mint", mapper: "sky", pump: "gold", watch: "sky", claude: "mint", janitor: "violet" };
 /** Where a robot strolls while it waits, in floor squares. Chosen so nobody walks through a table. */
-const STROLL: Record<string, [number, number]> = { brain: [2.4, 0], alerts: [2.1, 0], collector: [0, 1.5], mapper: [-1.7, 0], pump: [-2.5, 0], watch: [0, 1.4], claude: [0, 1.5], janitor: [-2.7, 0] };
+const STROLL: Record<string, [number, number]> = { brain: [2.4, 0], alerts: [2.1, 0], collector: [0.5, 0], mapper: [-1.7, 0], pump: [-0.9, 0], checker: [-1.3, 0], watch: [0, 1.4], claude: [0, 1.5], janitor: [-2.7, 0] };
 const stroll = (w: Worker, k: number) => { const [a, b] = STROLL[w.id] ?? [0, 0]; return w.state === "idle" ? { className: "stroll", style: { "--sx": `${(a - b) * U}px`, "--sy": `${((a + b) * U) / 2}px`, animationDelay: `${-k * 4.3}s` } as CSSProperties } : {}; };
 
 /** Oyen, the office cat. He is only decoration, sleeps when it is dark, and sits on another floor every hour. */
@@ -87,7 +88,7 @@ function Cat({ x, y, awake, love, onTap }: { x: number; y: number; awake: boolea
     </g>
   );
 }
-const CAT_AT: Record<FloorId, [number, number]> = { "3": [8.8, 1.6], "2": [8.4, 2], "1": [4.4, 8], G: [8.9, 2.9] };
+const CAT_AT: Record<FloorId, [number, number]> = { "3": [8.8, 1.6], "2": [8.4, 2], "1": [0.95, 8], G: [8.9, 2.9] };
 /** One line said out loud, above the one who says it. */
 const Bubble = ({ x, y, text }: { x: number; y: number; text: string }) => { const cx = X(x, y), top = Y(x, y) - 112, half = text.length * 4.35 + 14, at = Math.min(478 - half, Math.max(4 + half, cx)); return <g className="bubble" aria-hidden="true"><path d={`M${cx - 7} ${top + 26}l7 10 7-10z`} /><rect x={at - half} y={top} width={half * 2} height="28" rx="12" /><text x={at} y={top + 19.500} textAnchor="middle">{text}</text></g>; };
 
@@ -155,9 +156,9 @@ export function OfficeFloor({ id, data, sky, vibe, fun, onOpen }: { id: FloorId;
     bot(8.8, "mapper", 7.6, 1.5, "sky");
     put(9.6, <g className="hot" role="button" tabIndex={0} aria-label="Meja radar" onClick={() => onOpen("live")} onKeyDown={e => { if (e.key === "Enter") onOpen("live"); }}><path className="tubL" d={`M${cx - 74} ${cy}v18a74 37 0 0 0 148 0v-18z`} /><ellipse className="tub" cx={cx} cy={cy} rx="74" ry="37" /><ellipse className="dish" cx={cx} cy={cy} rx="66" ry="33" />{[44, 22].map(r => <ellipse key={r} className="dr" cx={cx} cy={cy} rx={r} ry={r / 2} />)}<g style={{ transform: `translate(${cx}px,${cy}px) scaleY(.5)` }}><path className="sweep" d="M0 0 0-66A66 66 0 0 1 40-52Z" /></g>{[[-30, -8], [22, 6], [-6, 17], [36, -10], [-44, 7]].map(([a, b], k) => <circle key={k} className="blip" style={{ animationDelay: `${k * 0.7}s` }} cx={cx + a} cy={cy + b} r="3" />)}{data.live !== null && <text className="dishN" x={cx} y={cy + 8} textAnchor="middle">{data.live.toLocaleString("id-ID")}</text>}</g>);
     put(11.9, <><Box x={8.1} y={5.2} w={0.95} d={0.75} h={1.75} c="pumpB" /><g className="scr on">{poly("s", [8.2, 5.96, 1.1], [8.95, 5.96, 1.1], [8.95, 5.96, 1.55], [8.2, 5.96, 1.55])}</g><path className="hose" d={`M${pt(9.05, 5.5, 1.3)}q18 8 8 30`} /></>);
-    bot(15, "pump", 8.1, 7.6, "gold");
+    bot(15, "pump", 8.3, 7.6, "gold");
+    bot(13, "checker", 5.3, 7.9, "violet");
     put(7, <Lamp onTap={fun.onLamp} x={0.5} y={6.3} />);
-    put(8.2, <Plant x={0.4} y={7.2} />);
   }
   if (id === "G") {
     wall = <><OnRight x={5.4} z={2.85}>{[0, 1, 2].map(k => <g key={k}><rect className="tv" x={k * 33} width="30" height="26" rx="2" /><rect className="tv" x={k * 33} y="29" width="30" height="26" rx="2" /><path className={"wave" + (busy("watch") ? " go" : "")} d={`M${k * 33 + 4} 14l5-5 5 9 5-7 6 3`} /><circle className="ok" cx={k * 33 + 15} cy="42" r="4" /></g>)}</OnRight><Window side="l" at={5.6} w={1.7} sky={sky} /></>;

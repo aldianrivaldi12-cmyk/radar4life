@@ -19,7 +19,7 @@ type Data = {
   research: { curatedLive: number; curatedExpiringIn3Days: number };
   jobs?: { id: string; text: string; done: boolean }[]; visits?: { day: string; n: number }[]; from?: { src: string; n: number }[];
   feed?: { waiting: number; shown: number; likes: number; question: string; answers: { a: string; n: number }[] };
-  shopsWaiting?: number; expiring?: { id: number; title: string; place: string; end: number }[]; misses?: { q: string; n: number }[]; confirmsLast7Days?: number;
+  shopsWaiting?: number; checks?: { n: number; seen: number; blind: number; other: number; at: number | null }; look?: { id: number; title: string; place: string; url: string; hidden: number; verdict: string; note: string | null }[]; expiring?: { id: number; title: string; place: string; end: number }[]; misses?: { q: string; n: number }[]; confirmsLast7Days?: number;
   pushDevices?: number; pushReady?: boolean; errors?: { ts: number; text: string }[]; community?: { pendingSubmissions: number; reportsLast7Days: number };
   growth?: { subscribers: number; pushSubscribers: number; topPages: { path: string; n: number }[] }; revenue?: { outboundClicksLast7Days: { source: string; n: number }[] };
 };
@@ -33,6 +33,7 @@ const WHO: Record<string, { name: string; does: string; floor: FloorId }> = {
   collector: { name: "Pengumpul", does: "Mengambil penawaran dan kegiatan baru dari sumber resmi.", floor: "1" },
   mapper: { name: "Pembaca peta", does: "Membaca tempat gratis dari OpenStreetMap dan daftar yang sudah kita cek.", floor: "1" },
   pump: { name: "Pompa BBM", does: "Mengambil harga bensin dan diesel seluruh UK.", floor: "1" },
+  checker: { name: "Pemeriksa", does: "Membuka halaman resmi toko dan melihat apakah penawaran kita masih benar. Yang masih benar dapat tanggal cek baru. Yang dua kali terbukti hilang disimpan dulu.", floor: "1" },
   watch: { name: "Penjaga", does: "Berteriak kalau ada sumber data yang diam.", floor: "G" },
   janitor: { name: "Pembersih", does: "Membuang penawaran yang habis atau dilaporkan.", floor: "G" },
 };
@@ -45,7 +46,7 @@ const num = (n: number) => n.toLocaleString("id-ID");
 const ago = (s: number) => (s < 90 ? "baru saja" : s < 5400 ? `${Math.round(s / 60)} menit lalu` : s < 129600 ? `${Math.round(s / 3600)} jam lalu` : `${Math.round(s / 86400)} hari lalu`);
 const dayName = (d: string, long = false) => new Date(d + "T12:00:00Z").toLocaleDateString("id-ID", long ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "short" });
 // The brain writes short English lines (the log is public). Here they are put into the owner's words; an unknown line stays as it is.
-const MACHINE_EN: Record<string, string> = { Collector: "collector", "Map Reader": "mapper", "Fuel Pump": "pump", Janitor: "janitor", "Alert Sender": "alerts", Watchtower: "watch", "Office Brain": "brain" };
+const MACHINE_EN: Record<string, string> = { Collector: "collector", "Map Reader": "mapper", "Fuel Pump": "pump", Janitor: "janitor", "Alert Sender": "alerts", Watchtower: "watch", Checker: "checker", "Office Brain": "brain" };
 const say = (t: string): string => {
   const R: [RegExp, (m: RegExpExecArray) => string][] = [
     [/^(\S+) failed: (.*)$/, m => `${nice(m[1], SOURCE)} gagal: ${m[2]}`], [/^(\S+) is running cleanly again$/, m => `${nice(m[1], SOURCE)} normal lagi`],
@@ -70,6 +71,7 @@ function lines(id: string, d: Data, now: number, inbox: number): string[] {
     brain: [inbox ? `Bos, ada ${inbox} di mejamu!` : "Mejamu bersih, bos!", d.priorities.some(p => p.level === "bad") ? "Ada masalah, cek lantai 1!" : "Semua aman terkendali", "Aku mikir, jadi aku ada"],
     alerts: ["Ting! Siap kirim kabar", "Aku cuma ganggu yang mau"], collector: [`${num(n("openactive"))} kegiatan kukumpulkan`, "Kardus lagi, kardus lagi..."],
     mapper: [`${num(n("osm"))} tempat di petaku`, "Nyasar? Tidak pernah."], pump: [`${num(d.fuel.stations)} pom bensin kupantau`, "Aku minumnya diesel"],
+    checker: [d.checks?.n ? `${num(d.checks.seen ?? 0)} masih benar, bos!` : "Kaca pembesarku siap", "Hmm, coba kulihat lagi..."],
     watch: [d.runs.some(r => r.error && !r.error.includes("429") && r.ran_at > now - 10800) ? "Hmm, ada yang gagal tadi" : "Tidak ada yang mencurigakan", "Aku tidak pernah berkedip"], janitor: ["Yang habis, kusapu!", "Jangan injak, baru dipel!"], claude: ["Kirim pesan, kukerjakan", "Kopi? Aku pakai listrik"],
   };
   return [...(own[id] ?? []), ...turn];
@@ -281,10 +283,12 @@ export function OfficePage() {
             {data.priorities.some(p => p.level !== "ok") && <Part t="Perlu perhatian">{data.priorities.filter(p => p.level !== "ok").map(p => <p key={p.key} className={"ofFlag " + p.level}><i />{say(p.text)}</p>)}</Part>}
             <Part t="Isi radar" side={<span className="ofN">{num(live ?? 0)} aktif</span>}><Rank rows={[...data.health].sort((a, b) => b.live - a.live).map(h => ({ k: nice(h.source, SOURCE), n: h.live }))} none="Radar kosong." /></Part>
             <Part t="Harga BBM" side={<a href="/fuel" target="_blank" rel="noreferrer">Buka</a>}><div className="ofTrio"><div><b>{num(data.fuel.stations)}</b><span>pom bensin</span></div><div><b>{num(data.fuel.withE10)}</b><span>harga bensin</span></div><div><b>{num(data.fuel.withB7)}</b><span>harga diesel</span></div></div></Part>
+            {!!data.checks?.n && <Part t="Hasil Pemeriksa" side={<span className="ofN">{num(data.checks.n)} dibuka</span>}><div className="ofTrio"><div><b>{num(data.checks.seen ?? 0)}</b><span>masih benar</span></div><div><b>{num(data.checks.other ?? 0)}</b><span>berubah atau hilang</span></div><div><b>{num(data.checks.blind ?? 0)}</b><span>tidak terbaca mesin</span></div></div>
+              {!!data.look?.length && <><p className="ofQ">Perlu dilihat</p><ul className="ofList">{data.look.map(l => <li key={l.id}><span><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a><small>{l.place}. {l.verdict === "gone" ? "Halamannya sudah tidak ada atau berakhir" : `Tidak ketemu di halaman: ${l.note ?? "angkanya"}`}</small></span><time>{l.hidden ? "Disimpan" : "Masih tampil"}</time></li>)}</ul><p className="ofSmall">Minta Claude membetulkan yang berubah.</p></>}</Part>}
             {!!data.expiring?.length && <Part t="Habis dalam 3 hari" side={<span className="ofN">{data.expiring.length}</span>}><p className="ofSmall">Sebagian memang selesai di tanggal ini. Sisanya bisa kamu minta Claude cek ulang; yang tidak dicek hilang sendiri supaya radar tetap benar.</p><ul className="ofList">{data.expiring.map(e => <li key={e.id}><span>{e.title}<small>{e.place}</small></span><time>{new Date(e.end * 1000).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Europe/London" })}</time></li>)}</ul></Part>}
           </>}
 
-          {data && floor === "G" && admin && <button type="button" className="ofBtn go ofWake" disabled={clock - (started.collector ?? 0) < 180} onClick={async () => { sing("win"); for (const id of ["collector", "mapper", "pump", "janitor", "watch", "brain"]) { setStarted(s => ({ ...s, [id]: Math.floor(Date.now() / 1000) })); await api("/api/admin/office/run", { id }).catch(() => {}); } setNote("Semua robot bekerja!"); setTimeout(load, 8000); }}>{clock - (started.collector ?? 0) < 180 ? "Semua sedang bekerja" : "Semua robot, kerja!"}</button>}
+          {data && floor === "G" && admin && <button type="button" className="ofBtn go ofWake" disabled={clock - (started.collector ?? 0) < 180} onClick={async () => { sing("win"); for (const id of ["collector", "mapper", "pump", "checker", "janitor", "watch", "brain"]) { setStarted(s => ({ ...s, [id]: Math.floor(Date.now() / 1000) })); await api("/api/admin/office/run", { id }).catch(() => {}); } setNote("Semua robot bekerja!"); setTimeout(load, 8000); }}>{clock - (started.collector ?? 0) < 180 ? "Semua sedang bekerja" : "Semua robot, kerja!"}</button>}
           {data && (floor === "G" || floor === "1") && <Part t={floor === "G" ? "Semua mesin" : "Mesin di lantai ini"}><div className="ofMachines">{data.machines.filter(m => floor === "G" || WHO[m.id]?.floor === floor).map(m => { const s = stateOf(m), left = Math.max(0, m.nextRunAt - clock); return <button key={m.id} type="button" className={"s-" + s} onClick={() => setWho(m.id)}><i /><span><b>{WHO[m.id]?.name ?? m.name}</b><small>{(started[m.id] ?? 0) > (m.lastRunAt ?? 0) && s === "working" ? "Sedang jalan" : STATE_WORD[s] + (m.lastRunAt && s !== "paused" ? `, ${ago(Math.max(0, clock - m.lastRunAt))}` : "")}</small></span><em>{m.paused ? "Berhenti" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</em></button>; })}</div></Part>}
           {data && floor === "G" && <>
             <Part t="Catatan kantor"><ul className="ofList log">{data.log.slice(0, 12).map((l, k) => <li key={k} className={l.level}><span><i />{say(l.text)}</span><time>{ago(Math.max(0, clock - l.ts))}</time></li>)}</ul></Part>

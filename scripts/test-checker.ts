@@ -1,0 +1,28 @@
+// Run: npx esbuild scripts/test-checker.ts --bundle --platform=node --format=esm --external:node:* --external:cloudflare:* --resolve-extensions=.ts,.tsx,.js --outfile=/tmp/tck.mjs && node /tmp/tck.mjs
+// The whole machine against a real SQLite and pretend shops: what it opens, what it leaves alone, and what happens after two looks.
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { CHECK_SCHEMA, checkOffers } from "../worker/checker.ts";
+const db = new DatabaseSync(":memory:");
+db.exec("CREATE TABLE items (id INTEGER PRIMARY KEY, title TEXT, value_label TEXT, source TEXT, source_url TEXT, hidden INT DEFAULT 0, end_at INT, checked_at INT)"); for (const s of CHECK_SCHEMA) db.exec(s);
+const st = (sql: string, a: unknown[] = []) => ({ sql, a, bind: (...b: unknown[]) => st(sql, b), all: async () => ({ results: db.prepare(sql).all(...(a as never[])) }), first: async () => db.prepare(sql).get(...(a as never[])) ?? null, run: async () => db.prepare(sql).run(...(a as never[])) });
+const env = { DB: { prepare: (s: string) => st(s), batch: async (l: { run: () => Promise<unknown> }[]) => { for (const x of l) await x.run(); } } } as never;
+const pad = "<p>" + "Shop online and in store for the whole family this winter. ".repeat(12) + "</p>", opened: string[] = [];
+const pages: Record<string, () => Response> = {}; const html = (b: string, status = 200) => () => new Response(b, { status, headers: { "content-type": "text/html" } });
+globalThis.fetch = (async (u: string, o: RequestInit) => { assert.match(String((o.headers as Record<string, string>)["user-agent"]), /Radar4LifeBot/); if (!u.endsWith("robots.txt")) opened.push(u); const r = (pages[u] ?? html("", 404))(); Object.defineProperty(r, "url", { value: u }); return r; }) as never;
+let clock = 1_798_000_000; Date.now = () => clock * 1000;
+const add = (id: number, title: string, label: string, url: string) => db.prepare("INSERT INTO items VALUES (?,?,?,?,?,0,?,?)").run(id, title, label, "curated", url, clock + 90 * 86400, clock - 15 * 86400);
+add(1, "20% off candles (code GLOW20)", "20% off", "https://a.test/offers"); add(2, "3 for 2 on toys", "3 for 2", "https://a.test/offers"); add(3, "Half price boots £30", "£30", "https://closed.test/sale"); add(4, "Vinyl 3 for £66", "3 for £66", "https://dead.test/x"); add(5, "Sofas 15% off", "15% off", "https://js.test/s"); add(6, "Coats 40% off", "40% off", "https://block.test/s"); add(7, "Lamps 25% off", "25% off", "https://a.test/other");
+pages["https://a.test/offers"] = html(`${pad} Candles 20% off with GLOW20. Toys 3 for 2.`); pages["https://a.test/other"] = html(`${pad} Lamps 25% off`);
+pages["https://closed.test/robots.txt"] = () => new Response("User-agent: *\nDisallow: /", { headers: { "content-type": "text/plain" } }); pages["https://js.test/s"] = html("<div id=root></div><script>x</script>"); pages["https://block.test/s"] = html("no", 403);
+const it = (id: number) => db.prepare("SELECT i.hidden, i.checked_at c, k.verdict v, k.note n FROM items i LEFT JOIN offer_check k ON k.item_id=i.id WHERE i.id=?").get(id) as { hidden: number; c: number; v: string; n: string };
+const day = async () => { await checkOffers(env); clock += 1800; await checkOffers(env); clock -= 1800; }; // two runs: a shop with two pages needs both
+const t0 = clock; await checkOffers(env);
+assert.equal(it(1).c, t0); assert.equal(it(2).c, t0); assert.equal(opened.filter(u => u.includes("a.test")).length, 1, "one page per shop per run");
+assert.equal(it(3).v, "unreadable"); assert.ok(!opened.includes("https://closed.test/sale"), "a page closed to robots is never opened");
+assert.equal(it(4).v, "gone"); assert.equal(it(4).hidden, 0, "one look is not enough"); assert.equal(it(5).v, "unreadable"); assert.equal(it(6).n, "answer 403"); assert.equal(it(6).c, t0 - 15 * 86400);
+clock += 1800; opened.length = 0; await checkOffers(env); assert.deepEqual(opened, ["https://a.test/other"], "nothing twice in a day; the second page of a shop waits for the next run");
+clock = t0 + 86400; pages["https://a.test/offers"] = html(`${pad} Candles 20% off with GLOW20.`); await day(); assert.equal(it(4).hidden, 4, "gone twice: put away"); assert.equal(it(2).v, "missing"); assert.equal(it(2).hidden, 0); assert.ok(it(1).c >= clock);
+clock += 86400; await day(); assert.equal(it(2).hidden, 4, "read before, now missing twice: put away"); assert.equal(it(5).hidden, 0, "unreadable is never gone");
+clock += 86400; pages["https://a.test/offers"] = html(`${pad} Candles 20% off with GLOW20. Toys 3 for 2.`); await day(); assert.equal(it(2).hidden, 0, "back on the page: back on the radar");
+console.log("checker: all ok");

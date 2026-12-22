@@ -2,13 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Baby, ChevronRight, Fuel, Globe, LocateFixed, PiggyBank, Search, Tag, CalendarHeart } from "lucide-react";
 import { Card } from "./Card";
 import { CITIES } from "./cities";
-import { cat6Of, type Cat6 } from "./categories";
 import { daypart, getTaste, groupRepeats, score, spread } from "./smart";
 import { useOffers } from "./Pages";
 import { type Item, type useLocation, isPastDated, isStanding, runsToday, loadStats, navigate, peekStats, report, useNow, useRadius, useReported, useSaved } from "./lib";
 import { openState } from "./hours";
 import { Go } from "./Go";
-import { BigFind } from "./BigFind";
+import { PriceRadar } from "./PriceRadar";
 import { PICKS, pickHref, takeTurns } from "./choices";
 import { freeForAll, priceTag } from "./priceTag";
 import { KID_DEALS, onDay, ukDate } from "./kids";
@@ -42,26 +41,16 @@ function pickHomeCards(items: Item[], now: number): Item[] {
   return takeTurns([...wide.filter(i => !group(i)), ...wide.filter(group)]).slice(0, 8);
 }
 
-// A shelf of swapped books is a nice find, not a headline: only real venues are shown big.
+// A shelf of swapped books is a nice find, not a headline: only real venues go on the radar.
 const VENUE = /museum|galler|librar|garden|castle|abbey|cathedral|centre|palace|\bhall\b|\bhouse\b/i;
 
-// The five finds shown big: one per category, never led by food, places with a real photo first.
-function pickSpotlight(items: Item[], now: number): Item[] {
-  const taste = getTaste(), lift = daypart(now).lift;
-  const ok = groupRepeats(items.filter(i => !i.online && !isPastDated(i, now) && runsToday(i, now) && i.endAt > now + 3600 && (i.distanceMiles ?? 99) <= 10
+// What may stand on the radar: usable today, open, for everybody, with a price that can be read at a glance. Best first, categories in turn.
+function radarPicks(items: Item[], now: number): Item[] {
+  const taste = getTaste(), lift = daypart(now).lift, pic = (i: Item) => (i.ogImageUrl || i.imageUrl ? 1 : 0);
+  const ok = groupRepeats(items.filter(i => !i.online && !isPastDated(i, now) && runsToday(i, now) && i.endAt > now + 3600 && (i.distanceMiles ?? 99) <= 25
     && openState(i.hours, now)?.open !== false && !SHELF.test(`${i.title} ${i.placeName}`) && !!priceTag(i.valueLabel, i.title) && freeForAll(i) && (!isStanding(i) || VENUE.test(i.placeName || i.title))))
-    .map(i => [i, score(i, now, taste, lift)] as const).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-  const by = new Map<Cat6, Item[]>();
-  for (const i of ok) { const c = cat6Of(i), l = by.get(c) ?? []; if (l.length < 10) { l.push(i); by.set(c, l); } }
-  const pic = (i: Item) => (i.ogImageUrl || i.imageUrl ? 1 : 0);
-  const out: Item[] = [], used = new Set<string>();
-  for (let round = 0; round < 3 && out.length < 5; round++) for (const [c, l] of by) {
-    if (out.length >= 5 || (c === "food" && round > 0)) continue;
-    const next = [...l].sort((a, b) => pic(b) - pic(a)).find(i => !out.includes(i) && !used.has(i.placeName || i.title));
-    if (next) { out.push(next); used.add(next.placeName || next.title); }
-  }
-  const last = (i: Item) => (cat6Of(i) === "food" ? 2 : 0) + (isStanding(i) ? 0.5 : 0) - pic(i);
-  return out.sort((a, b) => last(a) - last(b));
+    .map(i => [i, score(i, now, taste, lift)] as const).sort((a, b) => pic(b[0]) - pic(a[0]) || b[1] - a[1]).map(x => x[0]);
+  return takeTurns(ok).slice(0, 120);
 }
 
 type Pump = { pence: number; brand?: string; name: string; miles?: number };
@@ -109,20 +98,19 @@ export function HomePage({ geo }: { geo: Geo }) {
 
   // The same list the "Near you" page counts: inside the distance, not over, repeat stops combined.
   const near = useMemo(() => groupRepeats((items ?? []).filter(i => !i.online && (i.distanceMiles == null || i.distanceMiles <= radius) && !isPastDated(i, now))), [items, radius, now]);
-  const spot = useMemo(() => pickSpotlight(items ?? [], now), [items, now]);
-  const spotKey = spot.map(i => i.id).join();
-  // The clock ticks every 30 seconds; the big card only changes when its offers do.
+  const blips = useMemo(() => radarPicks(items ?? [], now), [items, now]);
+  const blipKey = `${loc.lat},${loc.lng},${blips.map(i => i.id).join()}`;
+  // The clock ticks every 30 seconds; the radar is only drawn again when its offers or your place change.
   const shown = useRef<{ key: string; list: Item[] }>({ key: "", list: [] });
-  if (shown.current.key !== spotKey) shown.current = { key: spotKey, list: spot };
+  if (shown.current.key !== blipKey) shown.current = { key: blipKey, list: blips };
   const options = useMemo(() => PICKS.filter(p => p.id === "all" || near.some(p.test)), [near]);
   const choice = options.find(p => p.id === pick) ?? PICKS[0];
   const found = useMemo(() => near.filter(choice.test), [near, choice]);
   const list = useMemo(() => {
-    // The big card already shows its five, so they are taken out before the eight are chosen, not after.
-    const l = pickHomeCards(choice.id === "all" ? found.filter(i => !spot.some(s => s.id === i.id)) : found, now);
+    const l = pickHomeCards(found, now);
     // Whatever stands under "Today" must be usable today, so an empty day stays empty and says so.
     return l.length ? l : found.filter(i => runsToday(i, now)).slice(0, 8);
-  }, [found, choice, now, spot]);
+  }, [found, now]);
 
   useEffect(() => {
     if (!detail) return;
@@ -138,7 +126,7 @@ export function HomePage({ geo }: { geo: Geo }) {
     navigator.permissions.query({ name: "geolocation" }).then(r => { if (r.state === "granted") shareGps(); }).catch(() => {});
   }, [chosen, shareGps]);
 
-  const here = loc.label === "your location" ? "near you" : /\d/.test(loc.label) ? `near ${loc.label}` : `in ${loc.label}`;
+  const here = loc.label === "your location" ? "near you" : /\d/.test(loc.label) ? `near ${loc.label.replace(/ /g, "\u00a0")}` : `in ${loc.label}`;
   const mins = stats?.lastChecked ? Math.max(1, Math.round((now - stats.lastChecked) / 60)) : null;
   const card = (i: Item, k: number, open = false) => <Card key={i.id} item={i} idx={k} now={now} startOpen={open} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />;
 
@@ -161,7 +149,7 @@ export function HomePage({ geo }: { geo: Geo }) {
           </>}
           {error && <p className="err" role="alert">{error}</p>}
         </div>
-        {items === null && !err ? <div className="bfind spWait" role="status" aria-label="Loading"><i /></div> : <BigFind key={spotKey} items={shown.current.list} now={now} onOpen={setDetail} />}
+        {items === null && !err ? <div className="rx rxWait" role="status" aria-label="Looking around you"><div className="rxDisc"><span className="rxFace"><span className="rxBeam" /></span></div></div> : <PriceRadar key={blipKey} items={shown.current.list} lat={loc.lat} lng={loc.lng} me={loc.label === "your location" ? "You" : loc.label} now={now} onOpen={setDetail} />}
       </section>
 
       <Doors geo={geo} stats={stats} now={now} />

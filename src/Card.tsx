@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { type Item, effectiveType, formatAgo, formatCheckedDate, formatPostedDate, formatUpdatedDate, isFreeWithSpend, isOfficialFeedSource, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, licenceLink, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
 import { PriceTile, TagText } from "./PriceTile";
-import { priceTag } from "./priceTag";
+import { priceTag, shortTitle } from "./priceTag";
 import { timeLine } from "./timeLine";
 import { useAccount, vote } from "./account";
 import { Flame, Snowflake, Share2, Bookmark, Navigation, Globe, Search } from "lucide-react";
@@ -90,8 +90,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
   const hrs = item.online ? null : openState(item.hours, now);
   const d = new Date(Math.max(item.startAt, now) * 1000);
   const isEvent = item.type === "events";
-  // "Jubilee Library: free to use" at Jubilee Library, with "Free" on the sticker, says one thing three times. The name is enough.
-  const plain = item.title.replace(/:\s*free (entry|to use|to visit)$/i, ""), same = plain !== item.title && plain.toLowerCase() === (item.placeName ?? "").toLowerCase();
+  const name = shortTitle(item), same = name !== item.title;
   // A running clock only on the last hours of a dated offer.
   const closeEnd = !isStanding(item) && item.startAt <= now && end != null && left > 0 && left < 10800;
   // Swipe right on a touch screen to save, like a phone app. Vertical scrolling is left to the browser (touch-action: pan-y).
@@ -149,7 +148,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
             {reason && <i className="ocWhy">{reason}</i>}
             {heatOf(heat) >= 3 && <i className="ocHot"><Flame size={11} aria-hidden="true" />{heatOf(heat)}</i>}
           </span>}
-          <b className="ocTitle">{same ? plain : item.title}</b>
+          <b className="ocTitle">{name}</b>
           {!same && <span className="ocWhere">{logo && <img className="ocBrand" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} />}<span>{item.online ? `${/\bin[- ]store\b/i.test(item.title) ? "In store" : "Online"}, ${item.placeName}` : item.placeName}</span></span>}
           <span className="ocWhen">{item.distanceMiles != null && <b>{item.distanceMiles.toFixed(1)} miles</b>}{hrs && <em className={hrs.open ? "yes" : "no"}>{hrs.open ? "Open now" : "Closed now"}</em>}<span>{closeEnd ? <LiveLeft end={end!} now={now} /> : timeLine(item, now)}{item.more ? `, +${item.more} more` : ""}</span></span>
         </span>}

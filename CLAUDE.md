@@ -102,6 +102,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - One number: the count on Home equals the count on the list page (same function, same radius).
 - Four tabs plus "More" (`src/MoreSheet.tsx`). A new page goes in More and the footer, not in the tab bar.
 - The price is the picture: `src/priceTag.ts` splits the offer's own label into a sticker (yellow money off, green free, coral clearance, violet dated event). It never adds or works out a figure; "from £24" keeps "From". Test: `node scripts/test-price-tag.ts`.
+- The radar is the hero (`src/PriceRadar.tsx`, `src/radarMap.ts`): real prices at their true compass direction and true distance, at most 8, none covering another, never moved to make room. It is the one bold thing on the page; keep everything around it quiet. Test: see the first line of `scripts/test-radar-map.ts`.
 - Home opens with the place. Without a saved place it asks for one and says which city is shown meanwhile.
 - "Today" on Home shows only what can be used today; an empty day says so. Food never leads (`takeTurns`).
 - Page headers are light: the page's name with its picture beside it, no dark block. Styles live in `src/easy.css`, loaded last.

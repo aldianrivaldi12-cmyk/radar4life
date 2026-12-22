@@ -49,6 +49,7 @@ export function FuelCard({ s, fuel, now, cheapest, average, best, n = 0 }: { s: 
         <div className="fcTop">
           <span className="fcTag"><FuelIcon size={13} aria-hidden="true" />{s.motorway ? "Motorway" : s.supermarket ? "Supermarket" : "Forecourt"}</span>
           {best && <span className="fcBest">{best}</span>}
+          {/costco/i.test(name) && <span className="fcTag">Costco members only</span>}
         </div>
         <h3><Badge brand={s.brand} name={s.name} /> {name}</h3>
         <div className="fcWhere">{s.postcode}{s.city ? `, ${s.city}` : ""} · {s.miles} mi · updated {s.updatedAt ? formatAgo(s.updatedAt, now) : "recently"}</div>

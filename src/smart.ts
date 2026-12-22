@@ -107,6 +107,12 @@ function windowFor(when: Parsed["when"], now: number): [number, number] {
   return [now, day(1)];
 }
 const priceOf = (i: Item) => (!isFreeWithSpend(i) && (i.type === "free" || /\bfree\b/i.test(i.valueLabel))) ? 0 : (() => { const m = /£\s?(\d+(?:\.\d+)?)/.exec(i.valueLabel); return m ? Math.round(parseFloat(m[1]) * 100) : undefined; })();
+// "swimming" also finds "Lane Swim", "museums" finds "museum", "parties" finds "party".
+export const stem = (w: string): string => {
+  const s = /ies$/.test(w) ? w.replace(/ies$/, "y") : /([bdgmnprt])\1ing$/.test(w) ? w.replace(/.ing$/, "") : /ing$/.test(w) ? w.replace(/ing$/, "") : /[^s]s$/.test(w) ? w.slice(0, -1) : w;
+  return s.length >= 4 ? s : w;
+};
+
 export function matches(i: Item, p: Parsed, now: number, kindText: string): boolean {
   const text = `${i.title} ${i.placeName} ${i.postcode} ${i.valueLabel} ${kindText} ${i.category}`.toLowerCase();
   if (p.type && (isFreeWithSpend(i) ? "deals" : i.type) !== p.type && !(p.type === "free" && !isFreeWithSpend(i) && /\bfree\b/i.test(i.valueLabel))) return false;
@@ -120,7 +126,7 @@ export function matches(i: Item, p: Parsed, now: number, kindText: string): bool
   }
   if (p.openNow && !isOpenNow(i, now)) return false;
   const wordMatch = (w: string) => {
-    if (text.includes(w)) return true;
+    if (text.includes(w) || text.includes(stem(w))) return true;
     if (w === "coffee" || w === "cafe" || w === "café") {
       return /\b(coffee|caf[eé]s?|espresso|latte|cappuccino|hot drink|reusable cup|barista|costa|pret|starbucks|nero|gail'?s)\b/i.test(text);
     }

@@ -96,3 +96,24 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - No source codes or percentages for visitors ("via curated, 100% reliable"): use `SOURCE_WORDS` in Card.tsx.
 - An empty city page shows real online offers, never only "nothing here".
 - A new public page needs its own line in `PAGE_SEO` and in `run_worker_first`; otherwise its canonical points to the home page and Google leaves it out.
+
+## The easy design (22 Dec 2026, owner: "still confusing, not easy, not lively"; check before changing Home or the list)
+- One way to choose: the row in `src/choices.ts` (Everything, Free, Deals, Kids...) is the same on Home and on "Near you", one choice at a time. Do not add a second row of filters or another category menu; extra filters go in the sheet.
+- One number: the count on Home equals the count on the list page (same function, same radius).
+- Four tabs plus "More" (`src/MoreSheet.tsx`). A new page goes in More and the footer, not in the tab bar.
+- The price is the picture: `src/priceTag.ts` splits the offer's own label into a sticker (bronze money off, green free, terracotta clearance, violet dated event: deep lettering on a pale ground). It never adds or works out a figure; "from £24" keeps "From". Test: `node scripts/test-price-tag.ts`.
+- The radar is the hero (`src/PriceRadar.tsx`, `src/radarMap.ts`): real prices at their true compass direction and true distance, at most 8, none covering another, never moved to make room. It is the one bold thing on the page; keep everything around it quiet. Test: see the first line of `scripts/test-radar-map.ts`.
+- Expensive means restraint (22 Dec 2026, owner asked "does it feel expensive, professional, like a giant?"): colours only from the logo (ink #0b1626, forest #006c4d, mint, gold #c69a3f), no bright blocks, no glow, one soft shadow (`--lift`), fine detail such as the watch-dial radar. Ink is the only button colour in light, gold in dark.
+- Home opens with the place. Without a saved place it asks for one and says which city is shown meanwhile.
+- "Today" on Home shows only what can be used today; an empty day says so. Food never leads (`takeTurns`).
+- Page headers are light: the page's name with its picture beside it, no dark block. Styles live in `src/easy.css`, loaded last.
+- Before creating a file or a class, check the name is free (`ls src`, grep the CSS). On 22 Dec three clashes happened (`picks.ts`, `Spotlight.tsx`, class `ph`); the last one turned photo cards dark.
+- Outside photos are blocked in the sandbox, so also render once with stand-in photos before calling a card design done, and never send those as real.
+- Every search word we suggest must find something: "swimming" found nothing until `stem()` was added in `src/smart.ts`.
+- Costco pumps are for members only: say so on the fuel card and never use them as "cheapest" on Home.
+
+## Already set up (checked in his Chrome, 22 Dec 2026; look before listing these as open jobs)
+- Search Console: property `https://radar4life.com/` in the Radar4life.team account, address `search.google.com/u/1/...` (u/0 is his other account). Sitemap sent 19 Dec and again 22 Dec. 10 pages indexed, 55 "discovered, not indexed".
+- Email Routing: hello@radar4life.com goes to the team Gmail, active. Bio links carry `?s=social-...`; the first 7 visits from Instagram came on 22 Dec.
+- What people search when Google shows us: "kids eat free" (+ near me, weekday, city). 1 to 20 Dec: 7 clicks, 66 impressions. Kids pages come first in any search work.
+

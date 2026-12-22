@@ -1800,7 +1800,7 @@ html.r4l-nav .hApp,html.r4l-nav .hCopy>*{opacity:1}
   body::after {
     content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; pointer-events: none;
     height: calc(env(safe-area-inset-bottom, 0px) + 92px);
-    background: linear-gradient(to top, #D5DFE9 0, #D5DFE9 calc(env(safe-area-inset-bottom, 0px) + 44px), transparent 100%);
+    background: linear-gradient(to top, #dce4ea 0, #dce4ea calc(env(safe-area-inset-bottom, 0px) + 44px), transparent 100%);
   }
   .oc, .offer, .fdCard, .mSec, .mHero > * { animation: none !important; }
   .oc, .offer { opacity: 1 !important; transform: none !important; }

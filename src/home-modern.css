@@ -8,8 +8,8 @@ html .home .hHero.v3.modern .hSweep,html .home .hHero.v3.modern .hGridBg{display
 html .home .hHero.v3.modern .hCopy{width:100%;padding:0}
 html .home .hHero.v3.modern .hPulse{color:#fff;background:rgba(8,16,30,.55);border:1px solid rgba(255,255,255,.22);box-shadow:none}
 html .home .hHero.v3.modern .hPulse em{color:#fff}
-html .home .hHero.v3.modern .hCopy h2{color:#fff;font-size:clamp(42px,12.4vw,54px)!important;line-height:.98;letter-spacing:-.05em;font-weight:800;text-wrap:balance}
-html .home .hHero.v3.modern .hCopy h2 span{display:inline;background:linear-gradient(95deg,#ffe28a,#ff9f6b 55%,#ff7ab6);-webkit-background-clip:text;background-clip:text;color:transparent}
+html .home .hHero.v3.modern .hCopy :is(h1,h2){color:#fff;font-size:clamp(42px,12.4vw,54px)!important;line-height:.98;letter-spacing:-.05em;font-weight:800;text-wrap:balance}
+html .home .hHero.v3.modern .hCopy :is(h1,h2) span{display:inline;background:linear-gradient(95deg,#ffe28a,#ff9f6b 55%,#ff7ab6);-webkit-background-clip:text;background-clip:text;color:transparent}
 html .home .hHero.v3.modern .hLead{display:block;color:rgba(255,255,255,.85);font-size:15px}
 html .home .hHero.v3.modern .hForm{gap:6px;padding:7px;border-radius:24px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 html .home .hHero.v3.modern .hForm input{background:#fff;color:#0f1b2d;box-shadow:none;border-radius:18px}
@@ -45,4 +45,4 @@ html .home .hBiz button{background:#fff;color:#0f1b2d}
 @supports (animation-timeline:view()){@media(prefers-reduced-motion:no-preference){html .home .spot .sp,html .home .hOne,html .home .hBiz{animation:homeRise linear both;animation-timeline:view();animation-range:entry 0% entry 55%}}}
 @keyframes homeRise{from{opacity:.3;translate:0 34px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){html .home .hHero.v3.modern::before{animation:none}}
-@media(min-width:820px){html .home .hHero.v3.modern{display:flex;margin:6px 0 18px;border-radius:34px;min-height:500px;padding:40px}html .home .hHero.v3.modern .hCopy{max-width:640px}html .home .hHero.v3.modern .hCopy h2{font-size:62px!important}html .home .hApps{grid-template-columns:repeat(8,1fr)}}
+@media(min-width:820px){html .home .hHero.v3.modern{display:flex;margin:6px 0 18px;border-radius:34px;min-height:500px;padding:40px}html .home .hHero.v3.modern .hCopy{max-width:640px}html .home .hHero.v3.modern .hCopy :is(h1,h2){font-size:62px!important}html .home .hApps{grid-template-columns:repeat(8,1fr)}}

@@ -18,7 +18,7 @@ html body .hv8Chk{grid-row:2;grid-column:1/-1;justify-self:end;white-space:nowra
   html body .smartTry button{flex:0 0 auto;white-space:nowrap}
 }
 @media(min-width:760px){
-  html body .mHero h2{max-width:none}
+  html body .mHero :is(h1,h2){max-width:none}
   html body .hv8One{width:fit-content;max-width:100%}
   html body .hv8FilterBtn{padding:0 26px;justify-content:center}
   /* Right now: several real cards side by side */
@@ -47,11 +47,11 @@ html body .hv8Chk{grid-row:2;grid-column:1/-1;justify-self:end;white-space:nowra
 }
 
 /* Headline breaks evenly, never one word alone */
-html body .mHero h2{text-wrap:balance}
+html body .mHero :is(h1,h2){text-wrap:balance}
 /* Dark theme: loading shapes and the small count stay visible */
 html[data-theme="dark"] .hrSkel i,html[data-theme="dark"] .hv8Skel i,html[data-theme="dark"] .hv8Skel b,html[data-theme="dark"] .pgWait i{background:#1c3150;opacity:.8}
 html[data-theme="dark"] .hv8Basis{color:#2EE6A8}
 html[data-theme="dark"] .hv8Row .hv8Count{color:#cbd5e1}
 /* Offer value on the cards without a photo: whole words on up to two lines, same weight in both themes */
 html[data-theme] body .hrCard.mu .muPrice{font-weight:800;white-space:normal;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.08;font-size:25px}
-@media(max-width:759px){html[data-theme] body .rTop .rHead h2{white-space:nowrap;font-size:clamp(24px,7.4vw,30px)}}
+@media(max-width:759px){html[data-theme] body .rTop .rHead :is(h1,h2){white-space:nowrap;font-size:clamp(24px,7.4vw,30px)}}

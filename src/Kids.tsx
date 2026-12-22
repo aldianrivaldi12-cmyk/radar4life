@@ -149,7 +149,7 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
     <div className="kd">
       <header className="kdHero">
         <p className="kdKick">{dayName(day, { weekday: "long", day: "numeric", month: "long" })}{city ? ` · ${city.name}` : ""}</p>
-        <h2>Kids eat free {dayWord}</h2>
+        <h1>Kids eat free {dayWord}</h1>
         <p className="kdLede">{free.length} places feed children free and {low.length} from {low.some(d => d.price === "95p") ? "95p" : "£1"}, plus free days out near you.</p>
         <div className="kdDays" role="group" aria-label="Pick a day">
           {[0, 1, 2, 3, 4, 5, 6].map(n => { const d = addDays(today, n); return (

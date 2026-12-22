@@ -3,7 +3,7 @@
 .slHero{position:relative;overflow:hidden;padding:26px 22px 22px;border-radius:26px;color:#fff;background:radial-gradient(90% 120% at 100% 0%,rgba(25,211,142,.32),transparent 60%),#0d1b2c}
 .slHero p{margin:0;font-size:14.5px;line-height:1.45;color:#c5d2de}
 .slHero>p:first-child{color:#5fe8b4;font-weight:650}
-.slHero h2{margin:4px 0 14px;font-size:clamp(25px,6.6vw,38px);line-height:1.08;letter-spacing:-.03em;color:#fff}
+.slHero :is(h1,h2){margin:4px 0 14px;font-size:clamp(25px,6.6vw,38px);line-height:1.08;letter-spacing:-.03em;color:#fff}
 .slClock{display:flex;gap:10px;margin-bottom:14px}
 .slClock span{flex:0 1 104px;padding:12px 6px 10px;text-align:center;border-radius:16px;background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .slClock b{display:block;font-size:clamp(32px,9vw,44px);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}

@@ -21,6 +21,7 @@ import "./modern-v1.css";
 import "./newsletter.css";
 import "./inset.css";
 import "./tidy.css";
+import "./polish.css";
 import { Go } from "./Go";
 import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, prefetchFeed, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
 
@@ -118,7 +119,7 @@ export default function App() {
     <div className="wrap">
       {locOpen && <LocationSheet geo={real} onClose={() => { setLocOpen(false); if (spot) navigate("/"); }} />}
       <a className="skip" href="#main">Skip to content</a>
-      <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><h1>Radar4Life</h1></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, , label]) => <Go key={p} to={p} go={go} className={isTabOn(p) ? "on" : ""} aria-current={isTabOn(p) ? "page" : undefined}>{label}</Go>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label} · {radius} mi</span><b aria-hidden="true">›</b></button><button type="button" className="postTop" onClick={() => go("/post")}>+ Post</button><ThemeButton /><AccountChip /></span></div>
+      <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><span className="brandName">Radar4Life</span></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, , label]) => <Go key={p} to={p} go={go} className={isTabOn(p) ? "on" : ""} aria-current={isTabOn(p) ? "page" : undefined}>{label}</Go>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label} · {radius} mi</span><b aria-hidden="true">›</b></button><button type="button" className="postTop" onClick={() => go("/post")}>+ Post</button><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
       {path !== "/" && <BackBar path={path} />}
@@ -158,7 +159,7 @@ export default function App() {
         : (path === "/radar" || city !== null) ? <RadarPage key={path} geo={geo} />
         : (
           <section className="panel empty" aria-labelledby="nfTitle" style={{ margin: "24px 0" }}>
-            <h2 id="nfTitle">Page not found</h2>
+            <h1 id="nfTitle">Page not found</h1>
             <p className="sub">We could not find <code>{path}</code>. Head back to Home or open the live Radar.</p>
             <div className="row">
               <button type="button" className="save" onClick={() => go("/")}>Go to Home</button>

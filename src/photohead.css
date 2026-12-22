@@ -6,7 +6,7 @@ html main[data-look] :is(header.pHead,header.artHero,section.rHero,section.exHer
 html main[data-look] :is(header.pHead,header.artHero,section.rHero,section.exHero,header.fdHead,header.kdHero)::after{background:linear-gradient(180deg,rgba(8,16,30,.1),rgba(8,16,30,.35) 35%,rgba(8,16,30,.78) 65%,rgba(8,16,30,.96));animation:none}
 @keyframes lookDrift{from{transform:scale(1)}to{transform:scale(1.09)}}
 html main[data-look] :is(.hGridBg,.artSweep,.pSweep,.exOrb){display:none}
-html main[data-look] :is(header,section):is(.pHead,.artHero,.rHero,.exHero,.fdHead,.kdHero) h2{max-width:none;margin:10px 0 0;background:none;color:#fff;font-size:clamp(34px,10.4vw,46px);line-height:1;letter-spacing:-.05em;font-weight:800;text-wrap:balance;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+html main[data-look] :is(header,section):is(.pHead,.artHero,.rHero,.exHero,.fdHead,.kdHero) :is(h1,h2){max-width:none;margin:10px 0 0;background:none;color:#fff;font-size:clamp(34px,10.4vw,46px);line-height:1;letter-spacing:-.05em;font-weight:800;text-wrap:balance;text-shadow:0 2px 14px rgba(0,0,0,.35)}
 html main[data-look] :is(header,section):is(.pHead,.artHero,.rHero,.exHero,.fdHead,.kdHero) p{margin:10px 0 0;color:rgba(255,255,255,.86);font-size:15px;line-height:1.45;opacity:1}
 html main[data-look] :is(.pIcon,.artIcon){position:static;display:grid;place-items:center;width:44px;height:44px;margin:0;border-radius:15px;border:1px solid rgba(255,255,255,.24);background:rgba(8,16,30,.5);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 html main[data-look] :is(.rKick,.exKick,.kdKick){display:inline-flex;align-items:center;gap:6px;margin:0;padding:7px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.24);background:rgba(8,16,30,.55);color:#fff}
@@ -27,17 +27,17 @@ html main[data-look] .exTitle .exBig{display:block;font-size:76px;color:#ffe28a;
 html main[data-look] .exTitle .exSub{display:block;font-size:24px;line-height:1.15;letter-spacing:-.02em}
 html main[data-look] :is(.exSearch,.exStats){align-self:stretch}
 html main[data-look] .artBody{margin-top:0}
-@media(min-width:900px){html main[data-look] :is(header.pHead,header.artHero,section.rHero,section.exHero,header.fdHead,header.kdHero){margin:6px 0 18px;border-radius:34px;min-height:420px;padding:48px 40px 36px}html main[data-look] :is(header,section):is(.pHead,.artHero,.rHero,.exHero,.fdHead,.kdHero) h2{font-size:58px}}
+@media(min-width:900px){html main[data-look] :is(header.pHead,header.artHero,section.rHero,section.exHero,header.fdHead,header.kdHero){margin:6px 0 18px;border-radius:34px;min-height:420px;padding:48px 40px 36px}html main[data-look] :is(header,section):is(.pHead,.artHero,.rHero,.exHero,.fdHead,.kdHero) :is(h1,h2){font-size:58px}}
 @media(prefers-reduced-motion:reduce){html main[data-look] :is(header,section):is(.pHead,.artHero,.rHero,.exHero,.fdHead,.kdHero)::before{animation:none}}
 html main[data-look] .exStats em{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22)}
 /* Radar: the count sits on a picture (city pages already have their own banner) */
 html main .rTop{position:relative;isolation:isolate;overflow:hidden;flex-wrap:wrap;align-content:flex-end;min-height:178px;margin:0 0 12px;padding:14px;border-radius:28px;color:#fff;background:#14233a url(/photos/1659647475972-22674b51e9aa.jpg) center 45%/cover;box-shadow:0 20px 34px -24px rgba(8,16,30,.7)}
 html main .rTop::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,16,30,.08),rgba(8,16,30,.82))}
-html main .rTop .rHead h2{color:#fff;font-size:34px;line-height:1;letter-spacing:-.045em}
+html main .rTop .rHead :is(h1,h2){color:#fff;font-size:34px;line-height:1;letter-spacing:-.045em}
 html main .rTop .rHead .rLoc{color:#fff}
 html main .cityBanner + .rTop{min-height:0;padding:0;border-radius:0;color:inherit;background:none;box-shadow:none;overflow:visible}
 html main .cityBanner + .rTop::before{display:none}
-html main .cityBanner + .rTop .rHead :is(h2,.rLoc){color:var(--ink)}
+html main .cityBanner + .rTop .rHead :is(:is(h1,h2),.rLoc){color:var(--ink)}
 /* Tile pictures drift slowly so they feel alive */
 .tiles .tile{isolation:isolate}
 .tiles .tile .tileImg{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center;animation:tileDrift 11s ease-in-out infinite alternate}

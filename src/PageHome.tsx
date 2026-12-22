@@ -23,7 +23,7 @@ export function PageHome({ tone, icon: Icon, eyebrow, title, accent, sub, stats,
   return (
     <header className={"ph ph-" + tone} style={{ ["--pic" as string]: bg(PIC[tone as keyof typeof PIC], 1200) }}>
       <span className="phEyebrow"><Icon size={14} aria-hidden="true" /> {eyebrow}</span>
-      <h2>{title} {accent && <em>{accent}</em>}</h2>
+      <h1>{title} {accent && <em>{accent}</em>}</h1>
       {sub && <p>{sub}</p>}
       {shown.length > 0 && <div className="phStats">{shown.map(([v, l]) => <span key={l}><b>{v}</b>{l}</span>)}</div>}
       {children && <div className="phActions">{children}</div>}

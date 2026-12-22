@@ -1,0 +1,51 @@
+// "Free" must be true today: reads the days and dates a title itself names, so a Thursday class is never offered on a Tuesday.
+export const startOfToday = (now: number) => now - (now % 86400);
+const WD_MAP: Record<string, number> = { sun: 0, mon: 1, tue: 2, tues: 2, wed: 3, thu: 4, thur: 4, thurs: 4, fri: 5, sat: 6 };
+const parseAmPm = (h: string, m: string | undefined, ap: string) => {
+  let hr = Number(h) % 12;
+  if (ap.toLowerCase() === "pm") hr += 12;
+  return hr * 60 + Number(m || 0);
+};
+const MON = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
+const DAY_ROOT = "mon|tue|wed|thu|fri|sat|sun", DAY_WORD = `(${DAY_ROOT})(?:s|rs|urs|nes|ur)?(?:day)?s?`;
+/** The weekdays a title names ("Thursdays 10am", "Sunday to Thursday", "Mon-Fri"), or null when it names none. 0 is Sunday. */
+export function titleDays(title: string): number[] | null {
+  const t = title.replace(/\(not [^)]*\)/gi, " ").replace(/(?<!(?:to|[-–&,/])\s*)\bsun\b(?!\s*(?:\d|to\b|[-–&,/]))/gi, " "); // the sun in the sky is not a Sunday; // "(not Tuesdays)" is an exception, not the day it runs
+  if (/\b(every\s*day|daily|7\s*days)\b/i.test(t)) return null;
+  const out = new Set<number>();
+  const rest = t.replace(new RegExp(`\\b${DAY_WORD}\\s*(?:to|[-–])\\s*${DAY_WORD}\\b`, "gi"), (_m, a: string, b: string) => {
+    const from = WD_MAP[a.toLowerCase()], to = WD_MAP[b.toLowerCase()];
+    for (let d = from, n = 0; n < 7; d = (d + 1) % 7, n++) { out.add(d); if (d === to) break; }
+    return " ";
+  });
+  for (const m of rest.matchAll(new RegExp(`\\b${DAY_WORD}\\b`, "gi"))) out.add(WD_MAP[m[1].toLowerCase()]);
+  return out.size ? [...out].sort() : null;
+}
+/** First day named in a title ("28-31 Dec", ", 30 Dec"). "to 29 Dec" and "until 4 Jan" are end dates and are left out. */
+export function titleStart(title: string, now: number): number | null {
+  const m = new RegExp(`(\\b(?:to|until|till|by|before|ends?|from)\\s+)?\\b(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*[-–]\\s*\\d{1,2})?\\s+(${MON})[a-z]*\\b`, "i").exec(title);
+  if (!m || (m[1] && !/^from/i.test(m[1]))) return null;
+  const y = new Date(now * 1000).getUTCFullYear(), mon = MON.split("|").indexOf(m[3].toLowerCase());
+  const at = Date.UTC(y, mon, Number(m[2])) / 1000;
+  return at < now - 180 * 86400 ? Date.UTC(y + 1, mon, Number(m[2])) / 1000 : at; // "3 Jan" read in December is next year
+}
+const ukNow = (now: number) => {
+  const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(now * 1000));
+  const v = (t: string) => p.find(x => x.type === t)?.value ?? "0";
+  return { day: WD_MAP[v("weekday").toLowerCase().slice(0, 3)], min: Number(v("hour")) * 60 + Number(v("minute")) };
+};
+/** Does this run today? False for a Thursday class on a Tuesday, for one that has already finished today, and for dates still to come. */
+export function runsToday(i: { title: string; startAt: number }, now: number): boolean {
+  if (i.startAt >= startOfToday(now) + 86400) return false;
+  const from = titleStart(i.title, now);
+  if (from !== null && from >= startOfToday(now) + 86400) return false;
+  const days = titleDays(i.title);
+  if (!days) return true;
+  const uk = ukNow(now);
+  if (!days.includes(uk.day)) return false;
+  const tm = CLOCK.exec(i.title);
+  return !tm || uk.min <= parseAmPm(tm[4], tm[5], tm[6]);
+}
+const CLOCK = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*[-–to]+\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i;
+/** For a class with its own hours in the title: has it started yet today? */
+export const startedToday = (i: { title: string }, now: number) => { const tm = titleDays(i.title) ? CLOCK.exec(i.title) : null; return !tm || ukNow(now).min >= parseAmPm(tm[1], tm[2], tm[3]); };

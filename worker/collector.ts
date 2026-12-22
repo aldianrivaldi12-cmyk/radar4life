@@ -1,6 +1,7 @@
 import { geocode, now, type Env } from "./index";
 import { fetchOpenActive } from "./openactive";
 import { fetchOsm } from "./osm";
+import { hideTwins } from "./twins";
 import { onlineOffers, localOffers, RETIRED } from "./online";
 import { resolveOgImageCached } from "./og";
 
@@ -359,5 +360,6 @@ export async function runCollectors(env: Env, adapters: Adapter[] = ADAPTERS) {
     results.push({ source: a.name, fetched, saved, skipped, error });
   }
   await cleanup(env);
+  if (adapters === OSM_ADAPTERS) results.push({ source: "twins", ...(await hideTwins(env).catch(() => ({ aside: 0, back: 0 }))) });
   return results;
 }

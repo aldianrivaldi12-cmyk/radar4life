@@ -1,0 +1,115 @@
+/* Site-wide tidy-up, 22 Dec 2026. Loaded last. Rules: no text under 12px, readable contrast, comfortable taps, photos inside cards, nothing fades while you read. */
+
+/* 1. Nothing is half-visible while scrolling */
+html body .tiles .tile,html body .phSteps li,html body .picPick button,html .home .spot .sp,html .home .hOne,html .home .hBiz{animation:none!important;opacity:1;translate:none}
+
+/* 2. Smallest text is 12px */
+html body :is(.mLive,.hv8Chk,.hrCat,.ocKind,.ocSrc,.ocWhy,.ocTag,.drChip,.credit,.credit a,.credit .linkBtn,.exLegBtn,.fdSrc,.fdDomain,.fdAvatar,.fdFine,.rKick,.rKind,.phEyebrow,.phNote,.nlKick,.fcTag,.fcBest,.fuelBadge,.gmMisNote,.kdNote,.kdNote a,.sbHead p,.jnFine){font-size:12px}
+html body :is(.hrTile,.hcTile,.mQuick,.ocDate,.pStat,.phStats,.exStats,.kdDays,.fcSign,.fuelBadge,.seg .pill,.chips .pill,.fdFilters,.sbTabs,.gmStats,.nlRow,.mCatRow) small{font-size:12px}
+html body .phStats span,html body .hSc small,html body .hv8Sc small,html body .hv8Sc b{font-size:12px}
+html body .nav .navbtn span,html body .nav .goL span{font-size:11px}
+html body .credit{max-width:640px;margin-inline:auto;line-height:1.65;color:#46566b}
+html[data-theme="dark"] body .credit{color:#aab6c8}
+
+/* 3. Contrast on the grey-blue page background */
+html[data-theme="light"] body{--muted:#465569}
+html[data-theme="light"] body :is(.backCrumb,.hStats,.hv8Chk){color:#435166}
+html[data-theme="light"] body :is(.mMore,.linkBtn,.trustLine em,.hv8Basis,.foot .linkBtn){color:#07593f}
+html[data-theme="light"] body .smartTry button{color:#07593f}
+html[data-theme="light"] body :is(.sub,.doc,.kd,.fdWrap,.nl) p a:not([class]),html[data-theme="light"] body .nlFine a{color:#07593f}
+html[data-theme="light"] body main :is(p,li):not(:is(.ph,.pHead,.nlJoin,header,.dark) *) a:not([class]){color:#07593f}
+html body .kdBtns .kdGo:not(.web){background:color-mix(in srgb,var(--c1) 86%,#000);color:#fff}
+html[data-theme="light"] body .nlGo{background:#0b7a56;color:#fff}
+html[data-theme="light"] body .slTips{color:#0d1b2c}
+html[data-theme="dark"] body .slTips{color:#e8eef6}
+
+/* 4. Taps: 40px or more for anything you press */
+html body :is(.seg,.chips,.fdFilters,.activeFilters) .pill,html body .smartTry button,html body .afChip,html body .mCities a,html body .fuel .pill,html body .tfPills button{min-height:40px;padding-inline:14px;display:inline-flex;align-items:center;gap:6px}
+html body .mMore{min-height:40px;padding:0 2px;display:inline-flex;align-items:center;gap:4px}
+html body .oc .bm::after{content:"";position:absolute;inset:-7px}
+html body .fdActBtn{min-height:40px}
+html body .fdCard{grid-template-columns:minmax(0,1fr);min-width:0}
+html body .onCats{margin-inline:0;padding-inline:2px}
+html body :is(.seg,.chips){gap:8px}
+
+/* 5. Page headers: one compact row instead of a tall block */
+html body main[data-look] header.pHead{display:grid;grid-template-columns:auto 1fr auto;align-items:center;justify-content:normal;gap:4px 14px;min-height:0;padding:18px;margin:8px 0 14px}
+html body main[data-look] header.pHead .pIcon{grid-column:1;grid-row:1;width:48px;height:48px}
+html body main[data-look] header.pHead .pText{grid-column:2;grid-row:1;min-width:0}
+html body main[data-look] header.pHead .pText :is(h1,h2){margin:0;font-size:clamp(22px,6.2vw,30px);line-height:1.1;text-wrap:balance}
+html body main[data-look] header.pHead .pText p{margin:5px 0 0;font-size:14px;line-height:1.4}
+html body main[data-look] header.pHead .pStat{grid-column:3;grid-row:1;display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:9px 13px;border-radius:14px;text-align:center}
+html body main[data-look] header.pHead .pStat b{font-size:22px;line-height:1.05}
+html body main[data-look] header.pHead .pStat small{max-width:84px;margin:0;font-size:12px;line-height:1.2}
+@media(max-width:430px){
+  html body main[data-look] header.pHead{grid-template-columns:auto 1fr}
+  html body main[data-look] header.pHead .pStat{grid-column:1/-1;grid-row:2;flex-direction:row;gap:8px;justify-self:start;margin-top:10px;align-items:baseline}
+  html body main[data-look] header.pHead .pStat small{max-width:none;text-align:left}
+}
+@media(min-width:900px){html body main[data-look] header.pHead{padding:24px 28px}}
+
+/* 6. Voucher cards: the value is always whole */
+html body .oc.mz .mzBand .mzVal{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:clamp(17px,5.4vw,24px);line-height:1.12;text-align:right;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(min-width:760px){html body .oc.mz .mzBand .mzVal{font-size:21px}}
+
+/* 7. Feed: photo inside the post with a gap, sensible size on wide screens */
+html body .fdCard .fdMedia{margin:10px 0 2px;border-radius:16px;overflow:hidden}
+html body .fdCard .fdMedia img{width:100%;max-height:340px;object-fit:cover;border-radius:16px}
+@media(min-width:760px){html body .fdWrap{max-width:680px;margin-inline:auto}}
+
+/* 8. Top 10 and saved lists: same line height as every other card */
+html body .cardGrid.big .oc .ocBody,html body .cardGrid .oc .ocBody{line-height:1.4}
+html body .cardGrid .oc .ocMeta{overflow:visible;line-height:1.45}
+html body .cardGrid.big .oc .ocMeta,html body .cardGrid.big .oc .ocMeta span,html body .cardGrid.big .oc .ocPlace{font-weight:500}
+
+/* 9. Alerts: one tile style, the category's own icon and colour */
+html body .picPick button{min-height:92px;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 6px;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);box-shadow:none;text-shadow:none}
+html body .picPick button::before{display:none}
+html body .picPick button i{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#dff3ea;color:#07593f}
+html body .picPick button b{font-size:14px;font-weight:650}
+html body .picPick button.on{border:2px solid #0b7a56;background:#e9f8f1}
+html body .picPick button.on i{background:#0b7a56;color:#fff}
+html[data-theme="dark"] body .picPick button{background:#12233b;color:#f1f5f9}
+html[data-theme="dark"] body .picPick button.on{background:#0f3a30;border-color:#2ee6a8}
+:is(.picPick i,.nlPhoto)[data-cat="food"]{background:#fdebdc!important;color:#8f3f0c!important}
+:is(.picPick i,.nlPhoto)[data-cat="shops"]{background:#fbe3f0!important;color:#8d1c5c!important}
+:is(.picPick i,.nlPhoto)[data-cat="tickets"]{background:#ece6ff!important;color:#4a2b9c!important}
+:is(.picPick i,.nlPhoto)[data-cat="sessions"]{background:#dfeafe!important;color:#1e4a99!important}
+:is(.picPick i,.nlPhoto)[data-cat="places"]{background:#d8f3ea!important;color:#0a5f49!important}
+:is(.picPick i,.nlPhoto)[data-cat="money"]{background:#e0f2dc!important;color:#2b6120!important}
+html body .picPick button.on i{background:#0b7a56!important;color:#fff!important}
+html body .nlPhoto{display:grid;place-items:center;background-image:none}
+
+/* 10. Headings that are now h1 keep the look they had */
+html body main h1{margin-block:0}
+html body .brand .brandName{line-height:1.2}
+html body input[type="checkbox"]:not([class]){width:20px;height:20px;flex:none;accent-color:#0b7a56}
+
+/* 11. Dark theme: same calm look, every word readable */
+html[data-theme="dark"] body{--muted:#a9b8c9;--line:rgba(255,255,255,.14)}
+html[data-theme="dark"] body .live.tick{color:#8fc0ff}
+html[data-theme="dark"] body .live.tick.hot{color:#ffb4a8}
+html[data-theme="dark"] body .fcWorth{background:rgba(255,255,255,.07);color:#e8eef6}
+html[data-theme="dark"] body .fcWorth.good{background:#12382f;color:#8ff0cd}
+html[data-theme="dark"] body .fcWorth.over{background:#3a201c;color:#ffc4b8}
+html[data-theme="dark"] body :is(.nlIssue,.nlWhy>div){background:#12233b;color:#eef3f9;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+html[data-theme="dark"] body .nlRow{background:rgba(255,255,255,.06);box-shadow:none}
+html[data-theme="dark"] body :is(.nlIssue,.nlWhy) :is(b,h2,h3){color:#f1f5f9}
+html[data-theme="dark"] body :is(.nlIssue,.nlWhy) :is(small,p){color:#a9b8c9}
+html[data-theme="dark"] body .nlGo{background:#2ee6a8;color:#06251a}
+html[data-theme="dark"] body :is(.bpForm,.tf,.tfWrap) :is(input:not([type="checkbox"]),select,textarea),html[data-theme="dark"] body .bpSeg button:not(.on){background:#14243c;color:#f1f5f9;border-color:rgba(255,255,255,.2);color-scheme:dark}
+html[data-theme="dark"] body .fdFamTag{color:#8ff0cd}
+html[data-theme="dark"] body main :is(p,li) a:not([class]){color:#7df0c6}
+html[data-theme="dark"] body .nav.navGlass .navbtn:not(.on){color:#c3cfde!important}
+html[data-theme="dark"] body .nav.navGlass{background:rgba(12,26,52,.97)!important}
+html[data-theme="dark"] body .tfSearch{background:#14243c;color:#a9b8c9}
+html[data-theme="dark"] body .tfSearch input{background:transparent!important;border:0!important;color:#f1f5f9}
+html[data-theme="dark"] body .nlKick{color:#2ee6a8}
+html[data-theme="dark"] body .hv8AllBtn b{color:#f1f5f9}
+html[data-theme="dark"] body .hv8AllBtn small{color:#a9b8c9}
+html[data-theme="dark"] body .bpGate.ok{color:#8ff0cd}
+@media(max-width:430px){html[data-theme="dark"] body .top .brandHome{gap:6px}html[data-theme="dark"] body .brand .brandName{font-size:16px}html[data-theme="dark"] body .locPill{max-width:128px;padding-inline:9px;gap:5px;font-size:12px}html[data-theme="dark"] body .postTop{padding-inline:10px}}
+@media(max-width:389px){html[data-theme="dark"] body .locPill{max-width:112px}}
+@media(max-width:350px){html[data-theme="dark"] body .locPill{max-width:68px}}
+/* 12. No empty hole above "Where next?" on tall screens */
+html body main#main{min-height:62vh}

@@ -415,6 +415,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const here = () => mapRef.current?.flyTo({ center: [geo.loc.lng, geo.loc.lat], zoom: 14, duration: 600 });
   return (
     <>
+      <h1 className="srOnly">Map of free and cheap things near you</h1>
     <div className={"exMapWrap" + (!layer && !pick && picks.length ? " withRec" : "")}>
       <div ref={el} className="exMap" />
       {mapErr && (

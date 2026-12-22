@@ -1,9 +1,9 @@
 /* Kids page. Every class starts with kd so it never meets a site class. */
 .kd{padding:6px 0 10px}
-.kd h2{font-size:20px;letter-spacing:-.02em;margin:26px 0 10px}
+.kd :is(h1,h2){font-size:20px;letter-spacing:-.02em;margin:26px 0 10px}
 .kd h3{font-size:16.5px;margin:0;letter-spacing:-.01em}
 .kdHero{border-radius:28px;padding:22px 18px 16px;background:linear-gradient(160deg,#fff3b8 0%,#ffe0c7 45%,#e6e0ff 100%);color:#0e1a2b}
-.kdHero h2{font-size:clamp(34px,10vw,52px);line-height:.98;letter-spacing:-.04em;margin:4px 0 8px}
+.kdHero :is(h1,h2){font-size:clamp(34px,10vw,52px);line-height:.98;letter-spacing:-.04em;margin:4px 0 8px}
 .kdKick{margin:0;font-weight:700;font-size:13.5px;color:#5a4300}
 .kdLede{margin:0;font-size:15.5px;color:#3d4a5e;max-width:34ch}
 .kdDays{display:flex;gap:6px;margin-top:16px;overflow-x:auto;scrollbar-width:none}
@@ -27,7 +27,7 @@
 .kdWait{color:var(--muted);font-size:14px}
 .kdSoon li{background:var(--card);border-radius:16px;padding:11px 14px;font-size:14px;box-shadow:0 1px 0 var(--line)}
 .kdJoin{margin-top:28px;border-radius:28px;padding:20px 18px;background:linear-gradient(160deg,#17273f,#0e1a2b);color:#fff}
-.kdJoin h2{margin:0 0 4px;color:#fff}
+.kdJoin :is(h1,h2){margin:0 0 4px;color:#fff}
 .kdJoin p{margin:0 0 12px;color:#c2cde0;font-size:14px}
 .kdJoin input[type=email]{width:100%;box-sizing:border-box;border:0;border-radius:14px;padding:13px 14px;font-size:16px;background:#fff;color:#0e1a2b}
 .kdTick{display:flex;gap:9px;align-items:flex-start;margin:11px 0;font-size:13.5px;color:#dbe3f0}

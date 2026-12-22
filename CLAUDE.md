@@ -79,3 +79,12 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Do not re-explain what is already built or decided. Check this file, D1 and the repo first, then answer in a few short Indonesian lines.
 - Radar4Life is UK-wide ("1 UK"): think national coverage, not one city, and keep it professional.
 - A mistake he points out is fixed and turned into a rule in this file in the same turn.
+
+## Site-wide quality rules (from the big repair, 22 Dec 2026)
+- `src/polish.css` is loaded last and holds the site-wide rules: no text under 12px (menu labels 11px), contrast 4.5 or better, taps of 40px, photos inside cards, no fade-in while scrolling. Put site-wide fixes there, not in yet another file.
+- Look at the DARK theme on every changed page. A colour variable set on `html body` for the light theme once made small dark-theme text unreadable on the whole site: scope it with `[data-theme]`.
+- "Today" must be true: anything shown as today or live goes through `runsToday` in `src/today.ts` (reads days and dates in the title). Test: `node scripts/test-today.ts`.
+- The same museum from OpenStreetMap and from our checked list is shown once: `worker/twins.ts` sets the spare copy aside (hidden = 2) and brings it back if needed. Test: `node scripts/test-twins.ts`.
+- One `<h1>` per page, and it is the page's own title (the brand name is a span).
+- Never write our internal arithmetic or technical notes on the page ("214 + 48 = 262", field names).
+- Check widths 320, 375, 393, 430, 820 and 1366 for sideways scrolling.

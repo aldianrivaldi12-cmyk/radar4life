@@ -93,8 +93,8 @@ export function BusinessPostPage() {
   return (
     <div className="bpWrap">
       <section className="mExpHero" aria-labelledby="bpTitle">
-        <span className="mLive"><Store size={13} aria-hidden="true" /> Free business feed · £0 to post</span>
-        <h2 id="bpTitle">Post a free or cheap offer</h2>
+        <span className="mLive"><Store size={13} aria-hidden="true" /> Free to post</span>
+        <h1 id="bpTitle">Post a free or cheap offer</h1>
         <p className="mExpSub">Takes about a minute. Our team checks every post within 1 working day before it goes live.</p>
       </section>
 
@@ -130,7 +130,7 @@ export function BusinessPostPage() {
           </div>
 
           <div className="bpField">
-            <label htmlFor="bpCat">Category (6 official categories)</label>
+            <label htmlFor="bpCat">Category</label>
             <select id="bpCat" value={category} onChange={e => setCategory(e.target.value as Cat6)}>
               {CAT6_LIST.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
@@ -138,7 +138,7 @@ export function BusinessPostPage() {
           </div>
 
           <div className="bpField">
-            <label htmlFor="bpOffer">Offer title (5–100 characters, no alcohol headlines)</label>
+            <label htmlFor="bpOffer">Offer title (no alcohol headlines)</label>
             <input id="bpOffer" required minLength={5} maxLength={100} placeholder="Surprise pastry bag, collect 18:00–19:00" value={title} onChange={e => setTitle(e.target.value)} />
           </div>
 
@@ -221,20 +221,19 @@ export function BusinessPostPage() {
             return (
               <>
                 {!canSubmit && !busy && (
-                  <small className="bpHint">To enable submit, complete: {missing.length ? missing.join(", ") : "fix eligibility warning above"}.</small>
+                  <small className="bpHint">Still needed: {missing.length ? missing.join(", ") : "see the note above"}.</small>
                 )}
                 <button type="submit" className="bpSubmit" disabled={!canSubmit}>
-                  {busy ? "Submitting…" : "Submit for moderation"}
+                  {busy ? "Submitting…" : "Send for checking"}
                 </button>
               </>
             );
           })()}
 
           <ol className="bpSteps">
-            <li><b>Automatic checks</b> — £0 strict Free gate, 30-day cap, link &amp; blocklist rules.</li>
-            <li><b>Manual check</b> — our team reviews every post within 1 working day (no auto-publish).</li>
-            <li><b>Live card</b> — always labelled <i>Posted by the business</i> with Ends + Posted date.</li>
-            <li><b>Public safety</b> — 3 separate reports in 24h automatically hide a post.</li>
+            <li><b>We check it.</b> A person on our team reads every post, usually within 1 working day.</li>
+            <li><b>It goes live.</b> Your offer shows as <i>Posted by the business</i>, with its end date.</li>
+            <li><b>It leaves by itself.</b> Offers run for up to 30 days, then disappear.</li>
           </ol>
         </form>
       )}

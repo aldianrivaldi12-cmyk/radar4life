@@ -35,5 +35,6 @@ const weekday = (iso: string) => new Date(iso + "T12:00:00Z").getUTCDay();
 export const addDays = (iso: string, n: number) => new Date(Date.parse(iso + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 export const dayName = (iso: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...opts }).format(new Date(iso + "T12:00:00Z"));
 
-export const onDay = (d: KidDeal, iso: string) => iso <= d.until && (!d.from || iso >= d.from) && (!d.to || iso <= d.to) && d.days.includes(weekday(iso));
+// Every big supermarket is shut on Christmas Day and we have no restaurant confirmed as open, so nothing is promised that day.
+export const onDay = (d: KidDeal, iso: string) => !iso.endsWith("-12-25") && iso <= d.until && (!d.from || iso >= d.from) && (!d.to || iso <= d.to) && d.days.includes(weekday(iso));
 export const comingAfter = (iso: string) => KID_DEALS.filter(d => d.from && d.from > iso);

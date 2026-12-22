@@ -97,7 +97,7 @@ export function SaverPage() {
       <section className="rHero">
         <div className="hGridBg" aria-hidden="true" />
         <span className="rKick">Savings Finder</span>
-        <h2>What could you be saving?</h2>
+        <h1>What could you be saving?</h1>
         <p>Answer a few taps. We list the official help, discounts and cards that fit you. Your answers stay on this phone.</p>
       </section>
 

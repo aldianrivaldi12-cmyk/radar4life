@@ -1,11 +1,12 @@
 import { Tiles } from "./Tiles";
 import { PIC, bg } from "./pics";
-import { kindOf, stockFor } from "./topics";
+import { cat6Of } from "./categories";
+import { CAT_STYLE } from "./catStyle";
 import { usePicks } from "./picks";
 import { PageHome, num, useStats } from "./PageHome";
 import { useEffect, useState } from "react";
 import { SOCIAL } from "./social";
-import { deviceId, navigate } from "./lib";
+import { effectiveType, deviceId, navigate } from "./lib";
 import { RIGHTS } from "./rights";
 import { OA_LEGEND, legendPage } from "./oaPublishers";
 import { CRISIS, NATIONAL } from "./crisis";
@@ -18,7 +19,7 @@ function Doc({ icon: Icon, title, lede, updated, facts, plain, children }: { pla
       <header className="artHero">
         <span className="artSweep" aria-hidden="true" />
         <span className="artIcon" aria-hidden="true"><Icon size={26} /></span>
-        <h2>{title}</h2>
+        <h1>{title}</h1>
         {lede && <p className="artLede">{lede}</p>}
         {facts && <ul className="artFacts">{facts.map(t => <li key={t}><CheckCircle2 size={15} aria-hidden="true" />{t}</li>)}</ul>}
         {updated && <p className="artMeta"><Clock size={13} aria-hidden="true" /> Last updated {updated}</p>}
@@ -148,7 +149,6 @@ export function NewsletterPage() {
       <p>We sent a message to <b>{email}</b>. Open it and tap the confirm link, then you are on the Friday list. If you cannot see it, look in your spam or promotions folder.</p>
       <p className="nlFine">We only email about free and cheap things. We never sell your address.</p></div>);
   if (state === "left") return <div className="nlDone"><h2>Removed</h2><p>Your email address has been deleted from the list.</p></div>;
-  const shot = (i: (typeof picks.list)[number]) => (stockFor(kindOf(i), i.category, i.id, i.title) ?? "");
   return (
     <div className="nl">
       <PageHome tone="email" icon={Mail} eyebrow="Radar4Life · Friday list" title="Free and cheap things," accent="in your inbox."
@@ -161,13 +161,13 @@ export function NewsletterPage() {
         <div className="nlIssueTop"><span className="nlKick">Friday list</span><span>Example layout</span></div>
         <h3 className="nlIssueH">This week near you</h3>
         {picks.list.length > 0 ? (
-          <ul className="nlRows">{picks.list.map((i, n) => (
+          <ul className="nlRows">{picks.list.map(i => (
             <li key={i.id} className="nlRow">
-              <span className="nlPhoto" style={{ backgroundImage: bg(shot(i).replace("/photos/", "").replace(".jpg", ""), 320) }} aria-hidden="true" />
-              <span className="nlTxt"><em>{["Free", "Cheap", "Family"][n % 3]}</em><b>{i.title}</b><small>{i.placeName}</small></span>
+              <span className="nlPhoto" data-cat={cat6Of(i)} aria-hidden="true">{(() => { const I = CAT_STYLE[cat6Of(i)].Icon; return <I size={24} strokeWidth={2.1} />; })()}</span>
+              <span className="nlTxt"><em>{effectiveType(i) === "free" ? "Free" : i.valueLabel || "Cheap"}</em><b>{i.title}</b><small>{i.placeName}</small></span>
             </li>))}</ul>
         ) : <p className="nlFine">Loading a sample…</p>}
-        <p className="nlFine">Pictures are illustrations, not these places. Real items, with the date we checked them, come every Friday.</p>
+        <p className="nlFine">These are real items near you today. The Friday email shows the date we checked each one.</p>
       </section>
 
       <section className="nlWhy" aria-label="Why join">
@@ -199,20 +199,20 @@ const SRC_NAME: Record<string, string> = { osm: "OpenStreetMap", openactive: "Op
 export function InsightsPage() {
   const [d, setD] = useState<Insights | null>(null), [bad, setBad] = useState(false);
   useEffect(() => { fetch("/api/insights").then(r => r.json()).then(j => Array.isArray(j?.byCategory) && Array.isArray(j?.bySource) ? setD(j) : setBad(true)).catch(() => setBad(true)); }, []);
-  if (bad) return <div className="doc"><h2>Brighton free things: snapshot</h2><p>We could not load the numbers. Please try again.</p></div>;
-  if (!d) return <div className="doc"><h2>Brighton free things: snapshot</h2><p className="sub">Loading…</p></div>;
+  if (bad) return <div className="doc"><h1>Brighton free things: snapshot</h1><p>We could not load the numbers. Please try again.</p></div>;
+  if (!d) return <div className="doc"><h1>Brighton free things: snapshot</h1><p className="sub">Loading…</p></div>;
   const label = (k: string) => CAT_OPTS.find(([v]) => v === k)?.[1] ?? k;
   const when = new Date(d.asOf * 1000).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   return (
     <div className="doc">
-      <h2>Brighton free things: snapshot</h2>
+      <h1>Brighton free things: snapshot</h1>
       <p className="sub">{d.area}. Live at {when}. Counts only, no personal data.</p>
       <div className="panel"><p style={{ margin: 0 }}><b>{d.total}</b> free or cheap places and sessions are live in this area right now, and <b>{d.eventsNext7Days}</b> more events start in the next 7 days.</p></div>
       <h3>By kind</h3>
       <ul>{d.byCategory.map(x => <li key={x.k}>{label(x.k)}: {x.n}</li>)}</ul>
       <h3>Where the information comes from</h3>
-      <ul>{d.bySource.map(x => <li key={x.k}>{SRC_NAME[x.k] ?? x.k}: {x.n}</li>)}</ul>
-      <p className="sub">This is a prototype view for councils and charities. It shows today's picture; a weekly history will build up over time. Interested? <a href="mailto:hello@radar4life.com?subject=Radar4Life%20for%20our%20council%20or%20charity">hello@radar4life.com</a></p>
+      <ul>{[...d.bySource.reduce((m, x) => { const k = SRC_NAME[x.k] ?? x.k; return m.set(k, (m.get(k) ?? 0) + x.n); }, new Map<string, number>())].sort((a, b) => b[1] - a[1]).map(([k, n]) => <li key={k}>{k}: {n}</li>)}</ul>
+      <p className="sub">A free view for councils and charities, showing today's picture. Want one for your area? <a href="mailto:hello@radar4life.com?subject=Radar4Life%20for%20our%20council%20or%20charity">hello@radar4life.com</a></p>
     </div>
   );
 }
@@ -346,7 +346,7 @@ export function RightsPage() {
         <div className="hGridBg" aria-hidden="true" />
         <span className="rKick">Official UK schemes</span>
         <b className="rBig">{total}</b>
-        <h2>Free help you may be owed</h2>
+        <h1>Free help you may be owed</h1>
         <p>Links go straight to the official pages. Rules differ across England, Scotland, Wales and Northern Ireland, so check the page. We earn nothing from these links.</p>
       </section>
       <section className="rCrisis" aria-labelledby="crisisH">

@@ -23,11 +23,11 @@ export function AccountPage() {
   useEffect(() => { if (a.ready && a.enabled && !a.user && btn.current) renderGoogleButton(btn.current, setErr); }, [a.ready, a.enabled, a.user]);
 
   if (!a.ready) return <p className="sub">Loading…</p>;
-  if (!a.enabled) return <div className="doc"><h2>Accounts</h2><p>Sign-in is not switched on yet. Everything else works without an account.</p></div>;
+  if (!a.enabled) return <div className="doc"><h1>Accounts</h1><p>Sign-in is not switched on yet. Everything else works without an account.</p></div>;
 
   if (!a.user) return (
     <div className="doc">
-      <h2>Join Radar4Life</h2>
+      <h1>Join Radar4Life</h1>
       <p>It is free. Sign in with Google to keep your saved offers on every device, tell others when a code worked, and earn points for adding offers.</p>
       <div ref={btn} className="gbtn" />
       {err && <p className="err" role="alert">{err}</p>}
@@ -41,7 +41,7 @@ export function AccountPage() {
     <div className="doc">
       <div className="me">
         {u.picture ? <img src={u.picture} alt="" referrerPolicy="no-referrer" /> : <span className="initial big">{u.name[0]}</span>}
-        <div><h2>{u.name}</h2><div className="sub">{u.email}</div></div>
+        <div><h1>{u.name}</h1><div className="sub">{u.email}</div></div>
       </div>
       <div className="card">
         <b>{u.level}</b> · {u.points} point{u.points === 1 ? "" : "s"}

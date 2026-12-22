@@ -14,6 +14,9 @@ import { isFamilyItem } from "./categories";
 // Card density: "Compact" fits more offers on a phone screen. Kept on this device only.
 const readDense = () => { try { return localStorage.getItem("r4l_dense") === "1"; } catch { return false; } };
 if (typeof document !== "undefined" && readDense()) document.documentElement.dataset.dense = "1";
+// Where an item comes from, in words a visitor understands.
+const SOURCE_WORDS: Record<string, string> = { curated: "by our team", manual: "by our team", community: "from a visitor's tip", osm: "from OpenStreetMap", openactive: "from the organiser's timetable", ticketmaster: "from Ticketmaster" };
+
 export function DensityToggle() {
   const [dense, setDense] = useState(readDense);
   const flip = () => {
@@ -193,7 +196,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
           {!item.online && <a className="o3main" href={`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`} target="_blank" rel="noopener noreferrer"><Navigation size={15} aria-hidden="true" /> Directions</a>}
           {!item.online && site && <a className="o3dir" onClick={() => trackOut(item.source)} href={site} target="_blank" rel={item.sponsored ? "sponsored noopener noreferrer" : "noopener noreferrer nofollow"}><Globe size={15} aria-hidden="true" /> Website</a>}
           {!item.online && !site && <a className="o3dir" href={`https://www.google.com/search?q=${encodeURIComponent(`${item.placeName ?? item.title} ${item.postcode ?? ""}`.trim())}`} target="_blank" rel="noopener noreferrer nofollow"><Search size={15} aria-hidden="true" /> Search online</a>}
-          {item.online && item.sourceUrl && <a className="o3main" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
+          {!mz && item.online && item.sourceUrl && <a className="o3main" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
         </div>
         {hrs && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
         {photo && <div className="trust">{ogDomain ? `Preview image from ${ogDomain}` : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby." : "Photo of this place."}</div>}
@@ -203,7 +206,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
             ? (item.humanVerified && item.checkedAt > 0
               ? <>Posted by the business · {formatCheckedDate(item.checkedAt)}</>
               : <>Posted by the business{item.postedAt ? ` · ${formatPostedDate(item.postedAt)}` : ""}</>)
-            : <>{isOfficialFeedSource(item.source) ? "Updated" : "Checked"} {formatAgo(item.checkedAt, now)} via {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source}</a> : item.source}{item.sourceScore != null ? `, ${item.sourceScore}% reliable` : ", new source"}</>}
+            : <>{isOfficialFeedSource(item.source) ? "Updated" : "Checked"} {formatAgo(item.checkedAt, now)}{SOURCE_WORDS[item.source] ? ` ${SOURCE_WORDS[item.source]}` : ""}{item.sourceUrl && <>. <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">See the source</a></>}</>}
         </div>
         {item.hours && !item.online && <div className="trust">Opening hours (OpenStreetMap): {item.hours}. Holidays may differ.</div>}
         {votable && (worked > 0 || failed > 0) && <div className="trust">{worked} said it worked{failed > 0 ? `, ${failed} said it did not` : ""}</div>}

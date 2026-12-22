@@ -1,3 +1,4 @@
+import { ukMonthDay } from "./today";
 // A small reader for OpenStreetMap opening_hours ("Mo-Sa 10:00-17:00; Su 11:00-16:00", "24/7"). Anything it cannot read safely gives null (unknown).
 const D = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 type Span = [number, number]; // minutes from midnight
@@ -64,6 +65,7 @@ export function openState(raw: string | null | undefined, now: number): OpenStat
   if (raw.trim() === "24/7") return { open: true, text: "Open 24/7" };
   const { dow, min } = londonNow(now);
   if (dow < 0) return null;
+  if (ukMonthDay(now) === "12-25") return { open: false, text: "Closed today: Christmas Day" };
   const today = week[dow] ?? [], yest = week[(dow + 6) % 7] ?? [];
   for (const [, b] of yest) if (b > 1440 && min < b - 1440) return { open: true, text: `Open now · closes ${fmt(b)}` };
   for (const [a, b] of today) if (min >= a && min < b) return { open: true, text: `Open now · closes ${fmt(b)}` };

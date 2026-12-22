@@ -52,8 +52,8 @@ export function ExplorePage() {
     <div className="mExp">
       <section className="mExpHero" aria-labelledby="exTitle">
         <span className="mLive"><i className="mDot" aria-hidden="true" /> Live across the UK</span>
-        <h2 id="exTitle"><span>{s ? fmt(s.total) : "–"}</span> checked offers and places</h2>
-        <p className="mExpSub">6 clear categories, honest counts from our live feed. Empty categories are hidden.</p>
+        <h1 id="exTitle"><span>{s ? fmt(s.total) : "–"}</span> checked offers and places</h1>
+        <p className="mExpSub">Pick a category, or search the whole UK.</p>
         <form className="mSearch" onSubmit={go} role="search">
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search free kids, coffee…" aria-label="Search the radar" enterKeyHint="search" />
           <button type="submit" className="mGoBtn" aria-label="Search"><Search size={16} aria-hidden="true" /> Go</button>
@@ -93,7 +93,7 @@ export function ExplorePage() {
 
       <section className="mSec" aria-labelledby="exTags">
         <div className="mSecHead">
-          <h3 id="exTags">Tags and direct tools</h3>
+          <h3 id="exTags">Quick links</h3>
         </div>
         <div className="mQuickRow">
           <button type="button" className="mQuickBtn" onClick={() => navigate("/radar?tag=family")}><Baby size={15} aria-hidden="true" /> Family tag</button>

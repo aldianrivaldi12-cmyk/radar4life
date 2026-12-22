@@ -1,4 +1,4 @@
-import { CAT_PIC } from "./pics";
+import { CAT_STYLE } from "./catStyle";
 import { PageHome } from "./PageHome";
 import { usePicks } from "./picks";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
@@ -11,8 +11,7 @@ import { kindOf, TOPICS, CAT_TONE } from "./topics";
 import { CAT6_IDS, CAT6_MAP, cat6Of, isCat6, isFamilyItem, resolveLegacyCat } from "./categories";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
 import { type Item, cachedItems, cachedOnline, effectiveType, endsToday, fetchItems, fetchOnline, loadStats, peekStats, isLiveNowItem, isOpenNow, isPastDated, pounds, navigate, readListMapCtx, report, reportMiss, shareLink, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
-import { CITY_PHOTOS, cityFor } from "./cities";
-import { DealTicker } from "./Doors";
+import { TOPIC_TEXT, cityFor, cityTopic } from "./cities";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
 const CATS = ["all", ...CAT6_IDS];
@@ -157,7 +156,9 @@ function TrustLine() {
 export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { loc, busy, error, shareGps, lookupPostcode } = geo;
   const [radius, setRadius] = useRadius();
-  const cityPhoto = useMemo(() => { const c = cityFor(window.location.pathname); return c && CITY_PHOTOS[c.slug] ? { c, p: CITY_PHOTOS[c.slug] } : null; }, []);
+  const pageTitle = useMemo(() => { const p = window.location.pathname, t = cityTopic(p), c = cityFor(p); return t ? TOPIC_TEXT[t.topic].h1(t.city.name) : c ? `Free and cheap in ${c.name}` : null; }, []);
+  const kidsHref = useMemo(() => { const p = window.location.pathname, c = cityTopic(p)?.city ?? cityFor(p); return c ? `/kids/${c.slug}` : "/kids"; }, []);
+  const CountTag = pageTitle ? "h2" : "h1";
   const [type, setType] = useState(() => {
     const seg = window.location.pathname.split("/")[2] ?? "";
     if (TYPES.includes(seg)) return seg;
@@ -272,7 +273,6 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   useEffect(() => { if (f.kind !== "all" && kindList.length > 0 && !kindList.some(([k]) => k === f.kind)) f.setKind("all"); }, [when, kindList]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keep distance-first ordering on local Radar (spread already caps repeats; interleave is for Online only).
   const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
-  const extraInList = useMemo(() => list.reduce((s, i) => s + (i.more ?? 0), 0), [list]);
   const openNowCount = useMemo(() => dedupedItems.filter(i => isOpenNow(i, now)).length, [dedupedItems, now]);
   // Radar view and filters stay out of the way: one row of kinds, everything else in a sheet from the bottom.
   const [sheet, setSheet] = useState(false);
@@ -290,7 +290,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [onlineAll, setOnlineAll] = useState<Item[] | null>(null);
   const empty = items !== null && list.length === 0;
   useEffect(() => { if (empty && onlineAll === null) fetchOnline().then(setOnlineAll).catch(() => setOnlineAll([])); }, [empty, onlineAll]);
-  const onlineN = (onlineAll ?? []).filter(i => (type === "all" || effectiveType(i) === type) && (cat === "all" || cat6Of(i) === cat) && (!familyOnly || isFamilyItem(i)) && (!f.q.trim() || matches(i, f.parsed, now, kindOf(i)))).length;
+  const onlineList = (onlineAll ?? []).filter(i => (type === "all" || effectiveType(i) === type) && (cat === "all" || cat6Of(i) === cat) && (!familyOnly || isFamilyItem(i)) && (!f.q.trim() || matches(i, f.parsed, now, kindOf(i)))), onlineN = onlineList.length;
   // Count searches that found nothing nearby and nothing online, once per search per visit. Anonymous counter, no device id.
   useEffect(() => {
     const q = f.q.trim().toLowerCase();
@@ -309,29 +309,17 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   }, [sheet]);
   return (
     <>
-      {cityPhoto && <div className="cityBanner" style={{ backgroundImage: `url(https://images.unsplash.com/photo-${cityPhoto.p.id}?auto=format&fit=crop&w=900&q=65)` }}>
-        <b>Free and cheap in {cityPhoto.c.name}</b>
-        <a href={`https://unsplash.com/@${cityPhoto.p.user}`} target="_blank" rel="noopener noreferrer">Photo: {cityPhoto.p.by} / Unsplash</a>
-      </div>}
+      {pageTitle && <div className="cityBanner"><h1>{pageTitle}</h1></div>}
       <div className="rTop">
         <div className="rHead">
-          <h2>{items === null ? (err ? "Not loaded" : "Scanning…") : `${list.length} ${when === "live" ? "live now" : when === "always" ? "always free" : when === "other" ? "scheduled" : "nearby"}`}</h2>
+          <CountTag>{items === null ? (err ? "Not loaded" : "Scanning…") : `${list.length} ${when === "live" ? "live now" : when === "always" ? "always free" : when === "other" ? "scheduled" : "nearby"}`}</CountTag>
           <button type="button" className="rLoc" onClick={() => setSheet(true)}><MapPin size={14} aria-hidden="true" />{loc.label} · {radius} mi</button>
         </div>
         <button type="button" className={"rIcon" + (showScope ? " on" : "")} onClick={flipScope} aria-pressed={showScope} aria-label={showScope ? "Hide radar" : "Show radar"}><RadarDisc n={list.length} on={showScope} /></button>
         <button type="button" className="rFilter" onClick={() => setSheet(true)}><SlidersHorizontal size={17} aria-hidden="true" />Filter{nActive > 0 && <u>{nActive}</u>}</button>
       </div>
-      {items !== null && (extraInList > 0 || (when === "live" && (nAlways > 0 || nOther > 0))) && (
-        <p className="rCountNote">
-          Showing <b>{list.length}</b> {when === "live" ? "live now" : when === "always" ? "always-free places" : when === "other" ? "scheduled" : "cards"}
-          {when === "live" && nAlways > 0 ? <> · <b>{nAlways}</b> in “Always free”</> : null}
-          {when === "live" && nOther > 0 ? <> · <b>{nOther}</b> in “Scheduled”</> : null}
-          {extraInList > 0 ? <> · <b>{extraInList}</b> repeat stops combined ({list.length + extraInList} stops total)</> : null}
-        </p>
-      )}
       {error && <div className="err">{error}</div>}
       <SmartSearch f={f} />
-      <TrustLine />
       {showScope && <Suspense fallback={<section className="scope" style={{ minHeight: "clamp(362px, calc(75vw + 92px), 482px)" }} aria-busy="true" />}><Scope loc={loc} items={list} radius={radius} activeId={activeId} now={now} loading={items === null} onRadius={setRadius} onPick={id => {
         setActiveId(id);
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
@@ -433,12 +421,10 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         if (familyOnly) onSp.set("tag", "family");
         if (f.q.trim()) onSp.set("q", f.q.trim());
         const onlineUrl = onSp.toString() ? `/online?${onSp.toString()}` : "/online";
-        const onlineNoun = type !== "all" ? (onlineN === 1 ? type.replace(/s$/, "") : type) : (onlineN === 1 ? "offer" : "offers");
         return (
+        <>
         <div className="panel empty">
-          <svg className="sadBlob" viewBox="0 0 80 80" width="84" height="84" aria-hidden="true"><circle cx="40" cy="44" r="26" fill="none" stroke="#19d38e" strokeWidth="2" strokeDasharray="4 6" opacity=".6" /><circle cx="40" cy="44" r="15" fill="#19d38e" /><ellipse cx="34" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><ellipse cx="46" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><path d="M33.5 52q6.5-5 13 0" fill="none" stroke="#06121f" strokeWidth="2" strokeLinecap="round" /><path d="M50 36q3 4 0 7" fill="#7be8c2" opacity=".8" /></svg>
           <b>{f.q.trim() ? `Nothing matches "${f.q.trim()}" within ${radius} miles` : f.openOnly ? `No venues with confirmed opening hours are open right now within ${radius} miles` : endsTodayOnly ? `Nothing ending today within ${radius} miles` : type !== "all" ? `No ${type} within ${radius} miles right now` : `Nothing live within ${radius} miles right now`}</b>
-          {onlineN > 0 && <button type="button" className="smartAlt" onClick={() => navigate(onlineUrl)}><Globe size={18} aria-hidden="true" /><span><b>{onlineN} {onlineNoun} online</b> {onlineN === 1 ? "works" : "work"} anywhere in the UK</span></button>}
           <p className="sub" style={{ margin: "4px 0 10px" }}>{nActive > 0 ? (radius >= 50 ? "Try clearing a filter or changing your search." : "Try clearing a filter, or check a wider area.") : radius >= 50 ? "You are already searching the widest 50-mile radius. Know a free or cheap offer nearby? Add it and help your neighbours." : "Try a bigger distance. Know a free or cheap offer nearby? Add it and help your neighbours."}</p>
           <div className="row">
             {nActive > 0 && <button type="button" className="save" onClick={clearAllFilters}>Clear filters</button>}
@@ -446,6 +432,12 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             <button type="button" className={nActive > 0 ? "pill" : "save"} onClick={() => navigate("/submit")}>Add an offer</button>
           </div>
         </div>
+        {onlineN > 0 && <section className="ukToo" aria-labelledby="ukToo">
+          <h2 id="ukToo">These work anywhere in the UK</h2>
+          <div className="cardGrid">{onlineList.slice(0, 6).map((i, ix) => <Card key={i.id} item={i} idx={ix + 1} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />)}</div>
+          <div className="row"><button type="button" className="pill" onClick={() => navigate(onlineUrl)}>See all {onlineN} online</button><button type="button" className="pill" onClick={() => navigate(kidsHref)}>Where kids eat free</button></div>
+        </section>}
+        </>
         );
       })()}
       <div className="cardGrid">
@@ -456,6 +448,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       </div>
       {items !== null && list.length > 0 && <JoinBox where="radar" />}
       <button className="pill sticker" onClick={() => navigate("/submit?type=clearance&cat=supermarket")}><Tag size={16} /> Spotted a yellow sticker? Tell the radar</button>
+      <TrustLine />
       <aside className="trustNote">
         <ShieldCheck size={22} />
         <div>
@@ -522,8 +515,7 @@ export function OnlinePage() {
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <PageHead icon={Globe} title="Online offers" tone="sky" sub="Work anywhere in the UK." stat={items ? list.length : undefined} statLabel={items ? (cat === "all" && !searching && counts?.students ? `shown (+${counts.students} in Students tab)` : "shown online") : undefined} />
-      <div className="drHead"><DealTicker /></div>
+      <PageHead icon={Globe} title="Online offers" tone="sky" sub="Work anywhere in the UK." stat={items ? list.length : undefined} statLabel={items ? "live" : undefined} />
       <div className="onCats" role="group" aria-label="Online offer categories">
         {ONLINE_CATS.filter(c => counts === null || c === "all" || c === cat || (counts[c] ?? 0) > 0).map(c => {
           const t = TOPICS.find(x => x.key === c);
@@ -544,7 +536,6 @@ export function OnlinePage() {
           </button>
         )}
       </div>
-      {counts && counts.students > 0 && <p className="onCountNote">{counts.all} in All + {counts.students} in Students = {counts.all + counts.students} online offers. The category tiles count both.</p>}
       {(cat !== "all" || familyOnly || f.q.trim() !== "") && (
         <div className="activeFilters" role="region" aria-label="Active online filters">
           {cat !== "all" && (
@@ -559,7 +550,6 @@ export function OnlinePage() {
           <button type="button" className="afClear" onClick={() => { setCat("all"); setFamilyOnly(false); f.reset(); }}>Clear all</button>
         </div>
       )}
-      <TrustLine />
       <SmartSearch f={f} examples={["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} />
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
@@ -579,6 +569,7 @@ export function OnlinePage() {
       {list.length > shown && (
         <div className="fdPager"><button type="button" className="save" onClick={() => setShown(n => n + 40)}>Show more ({list.length - shown} left)</button></div>
       )}
+      {items !== null && <TrustLine />}
     </>
   );
 }
@@ -694,8 +685,8 @@ export function AlertsPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <p className="sub" style={{ margin: "14px 2px 8px" }}>{cats.length ? `${cats.length} selected` : "What do you want to hear about?"}</p>
       <div className="picPick">
         {CATS.slice(1).map(c => (
-          <button key={c} className={cats.includes(c) ? "on" : ""} style={{ backgroundImage: `url(/photos/${CAT_PIC[c]}.jpg)` }} aria-pressed={cats.includes(c)} onClick={() => toggle(c)}>
-            {cats.includes(c) && <Check size={16} strokeWidth={3} />}{cap(c)}
+          <button key={c} type="button" className={cats.includes(c) ? "on" : ""} aria-pressed={cats.includes(c)} onClick={() => toggle(c)}>
+            {(() => { const I = cats.includes(c) ? Check : isCat6(c) ? CAT_STYLE[c].Icon : Tag; return <i data-cat={c}><I size={20} strokeWidth={2.2} aria-hidden="true" /></i>; })()}<b>{isCat6(c) ? CAT_STYLE[c].label : cap(c)}</b>
           </button>
         ))}
       </div>

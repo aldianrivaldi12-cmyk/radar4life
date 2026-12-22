@@ -4,9 +4,9 @@ import { ArrowRight, BadgePercent, Baby, Bookmark, CalendarHeart, ChevronRight, 
 import { Card, artIds } from "./Card";
 import { CITIES } from "./cities";
 import { CAT6_LIST, cat6Of, isFamilyItem, type Cat6 } from "./categories";
-import { cleanTitle, daypart, getTaste, groupRepeats, score, spread } from "./smart";
+import { daypart, getTaste, groupRepeats, score, spread } from "./smart";
 import { useOffers } from "./Pages";
-import { type Item, type useLocation, DEFAULT_LOC, effectiveType, isPastDated, loadStats, navigate, peekStats, report, useNow, useRadius, useReported, useSaved } from "./lib";
+import { type Item, type useLocation, DEFAULT_LOC, effectiveType, isPastDated, runsToday, loadStats, navigate, peekStats, report, useNow, useRadius, useReported, useSaved } from "./lib";
 import { openState } from "./hours";
 import { HomeRail } from "./HomeRail";
 import { CAT_STYLE } from "./catStyle";
@@ -29,14 +29,14 @@ const SHELF = /book ?(swap|exchange|share)|little (free )?library|telephone box|
 
 // Group duplicate titles per area and avoid repeating the same venue in the first Home cards.
 function pickHomeCards(items: Item[], now: number, excludeId?: number): Item[] {
-  const ok = items.filter(i => !i.online && i.id !== excludeId && !isPastDated(i, now) && i.endAt > now + 600 && !SHELF.test(`${i.title} ${i.placeName}`));
+  const ok = items.filter(i => !i.online && i.id !== excludeId && !isPastDated(i, now) && runsToday(i, now) && i.endAt > now + 600 && !SHELF.test(`${i.title} ${i.placeName}`));
   const grouped = groupRepeats(ok);
   const taste = getTaste(), lift = daypart(now).lift;
   const ranked = grouped.map(i => [i, score(i, now, taste, lift)] as const).sort((a, b) => b[1] - a[1]).map(x => x[0]);
   const seenTitle = new Set<string>(), seenPlace = new Set<string>();
   const unique: Item[] = [];
   for (const i of ranked) {
-    const tk = cleanTitle(i.title).toLowerCase();
+    const tk = i.title.toLowerCase();
     const pk = (i.placeName || "").trim().toLowerCase();
     if (seenTitle.has(tk)) continue;
     if (pk && seenPlace.has(pk)) continue;
@@ -50,7 +50,7 @@ function pickHomeCards(items: Item[], now: number, excludeId?: number): Item[] {
 // One real example offer per category (nearest-first ranking), so a tile shows something concrete, not just a count.
 function examplePerCategory(items: Item[], now: number): Partial<Record<Cat6, Item>> {
   const taste = getTaste(), lift = daypart(now).lift;
-  const ok = items.filter(i => !isPastDated(i, now) && i.endAt > now + 600 && !SHELF.test(`${i.title} ${i.placeName}`));
+  const ok = items.filter(i => !isPastDated(i, now) && runsToday(i, now) && i.endAt > now + 600 && !SHELF.test(`${i.title} ${i.placeName}`));
   const ranked = ok.map(i => [i, score(i, now, taste, lift) + (i.online ? -1000 : 0)] as const).sort((a, b) => b[1] - a[1]).map(x => x[0]);
   const out: Partial<Record<Cat6, Item>> = {};
   for (const i of ranked) { const c = cat6Of(i); if (!out[c]) out[c] = i; }
@@ -89,7 +89,7 @@ export function HomePage({ geo }: { geo: Geo }) {
   const freeK = 0;
   const freePicks = useMemo(() => {
     const taste = getTaste(), lift = daypart(now).lift, seen = new Set<string>();
-    const free = local.filter(i => effectiveType(i) === "free" && !isPastDated(i, now) && i.endAt - now > 7200 && openState(i.hours, now)?.open !== false && !SHELF.test(`${i.title} ${i.placeName}`));
+    const free = local.filter(i => effectiveType(i) === "free" && !isPastDated(i, now) && runsToday(i, now) && i.endAt - now > 7200 && openState(i.hours, now)?.open !== false && !SHELF.test(`${i.title} ${i.placeName}`));
     const near = free.filter(i => (i.distanceMiles ?? 99) <= 8);
     const pool = near.length ? near : free.filter(i => (i.distanceMiles ?? 99) <= 25);
     return pool.map(i => ({ i, s: score(i, now, taste, lift) })).sort((a, b) => b.s - a.s).map(x => x.i)
@@ -178,7 +178,7 @@ export function HomePage({ geo }: { geo: Geo }) {
             <circle cx="32" cy="32" r="2.8" fill="#2EE6A8" />
           </svg>
         </div>
-        <h2 id="hTitle">{items === null || nearCount === 0 ? <>Free and cheap, <span>{fresh ? "checked today." : "checked often."}</span></> : <><span className="hv8Num">{nearCount}</span><em>free &amp; cheap near you</em></>}</h2>
+        <h1 id="hTitle">{items === null || nearCount === 0 ? <>Free and cheap, <span>{fresh ? "checked today." : "checked often."}</span></> : <><span className="hv8Num">{nearCount}</span><em>free &amp; cheap near you</em></>}</h1>
         {oneFree && (
           <button type="button" className="hv8One" onClick={() => setDetail(oneFree)}>
             <Star size={16} aria-hidden="true" />
@@ -257,12 +257,12 @@ export function HomePage({ geo }: { geo: Geo }) {
 
       <div className="hv8Duo">
         <button type="button" className="hv8Card" onClick={() => navigate("/saved")}><span className="hv8CIc"><Bookmark size={18} aria-hidden="true" /></span><b>Saved</b><small>{savedCount === 0 ? "Nothing saved yet" : `${savedCount} saved offer${savedCount === 1 ? "" : "s"}`}</small></button>
-        <button type="button" className="hv8Card biz" onClick={() => navigate("/post")}><span className="hv8CIc"><Gift size={18} aria-hidden="true" /></span><b>For businesses</b><small>Post free, moderated</small></button>
+        <button type="button" className="hv8Card biz" onClick={() => navigate("/post")}><span className="hv8CIc"><Gift size={18} aria-hidden="true" /></span><b>For businesses</b><small>Post an offer for free</small></button>
       </div>
       <p className="hv8Trust"><b>Free means really free</b>: £0, no spend condition. Every card carries its checked date.</p>
 
       <section className="mSec" aria-labelledby="hAll">
-        <div className="mSecHead"><h3 id="hAll">All pages</h3><span className="hv8Basis">Save money · Out and about · About</span></div>
+        <div className="mSecHead"><h3 id="hAll">All pages</h3></div>
         <button type="button" className="hv8AllBtn" aria-expanded={allOpen} aria-controls="hAllPanel" onClick={() => setAllOpen(o => !o)}>
           <span className="hv8CIc"><LayoutList size={18} aria-hidden="true" /></span>
           <span><b>Every page on Radar4Life</b><small>Guides, £0 day, kids eat free, weekly email, venues, privacy, grouped like the footer</small></span>

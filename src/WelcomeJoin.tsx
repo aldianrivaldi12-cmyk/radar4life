@@ -44,7 +44,7 @@ export function WelcomeJoin({ path }: { path: string }) {
       <button type="button" className="wjX" aria-label="Close" onClick={close}><X size={18} aria-hidden="true" /></button>
       {done ? <p className="wjDone" role="status"><b>You are on the list.</b> We will email you when the Friday list starts.</p> : (
         <>
-          <div className="wjHead"><span className="wjIcon"><Mail size={20} aria-hidden="true" /></span><span><b>Free things in your inbox, every Friday</b><small>One short email. Unsubscribe any time. The first one has not gone out yet.</small></span></div>
+          <div className="wjHead"><span className="wjIcon"><Mail size={20} aria-hidden="true" /></span><span><b>Free things in your inbox, every Friday</b><small>One short email, starting soon. Leave any time.</small></span></div>
           {!open ? <button type="button" className="wjGo" onClick={() => setOpen(true)}>Join the list</button> : (
             <form onSubmit={join}>
               <label><span className="wjSr">Your email</span><input type="email" required maxLength={254} placeholder="you@example.com" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>

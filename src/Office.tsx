@@ -79,25 +79,25 @@ function build(d: Data): Card[] {
       lines: d.community ? [`${d.community.pendingSubmissions} submissions waiting for review`, `${d.community.reportsLast7Days} reports in 7 days, ${d.community.hiddenItems} items hidden`] : [PRIVATE] },
     { name: "Growth and SEO", lead: "Claude", mission: "Be found, without paid tricks.", tone: "manual",
       trend: d.trend, lines: d.growth ? [`${d.growth.viewsLast7Days} page views in 7 days (anonymous counters)`, `Searches with no result (7 days): ${(d.misses ?? []).map(m => `${m.q} x${m.n}`).join(", ") || "none yet"}`, `${d.confirmsLast7Days ?? 0} \"still valid\" taps in 7 days`, `${d.growth.subscribers} newsletter signups, ${d.growth.pushSubscribers} push alerts on`, ...d.growth.topPages.slice(0, 3).map(p => `${p.path}: ${p.n}`)] : [PRIVATE] },
-    { name: "Revenue", lead: "Claude with Aldian", mission: "Honest income, sponsored always labelled.", tone: "manual",
+    { name: "Revenue", lead: "Claude with Founder", mission: "Honest income, sponsored always labelled.", tone: "manual",
       lines: d.revenue ? [...(d.revenue.outboundClicksLast7Days.length ? d.revenue.outboundClicksLast7Days.map(o => `${o.source}: ${o.n} outbound clicks in 7 days`) : ["No outbound clicks recorded in 7 days"]),
-        "Manual notes: Webgains waiting for the email, Awin appeal after about 30 Jan 2027, Impact appeal optional."] : [PRIVATE] },
+        "Partner programmes are followed up by hand."] : [PRIVATE] },
     { name: "Product", lead: "Claude", mission: "Obvious in five seconds.", tone: "manual", lines: ["Next: 'Today near you' as the main experience, 'Radar Pagi' daily email."] },
     { name: "Engineering", lead: "Claude", mission: "Fast, safe releases.", tone: d.errors?.length ? "warn" : "manual", lines: d.errors ? [d.errors.length ? `${d.errors.length} recent machine crashes (newest first):` : "No machine crashes logged.", ...d.errors.map(e => e.text), "Push to main deploys in about 3 minutes."] : [PRIVATE, "Push to main deploys in about 3 minutes."] },
     { name: "Web Design", lead: "Claude", mission: "Calm, modern, phone first.", tone: "manual", lines: ["Not yet verified live: dark mode, iPhone layout."] },
-    { name: "Outreach", lead: "Claude drafts, Aldian sends", mission: "Real-person drafts only.", tone: "manual", lines: ["Nothing is sent without Aldian's approval."] },
-    { name: "Legal and Privacy", lead: "Claude, Aldian decides", mission: "Licences, terms, data protection.", tone: "manual", lines: ["Open question: ICO fee before the weekly email."] },
-    { name: "Security", lead: "Claude, keys held by Aldian", mission: "No secrets in chat or code.", tone: "manual", lines: ["To do: repo-scoped token and branch protection for Muse."] },
+    { name: "Outreach", lead: "Claude drafts, Founder sends", mission: "Real-person drafts only.", tone: "manual", lines: ["Nothing is sent without the founder's approval."] },
+    { name: "Legal and Privacy", lead: "Claude, Founder decides", mission: "Licences, terms, data protection.", tone: "manual", lines: ["Licences and credits are listed on the About page."] },
+    { name: "Security", lead: "Claude, keys held by Founder", mission: "No secrets in chat or code.", tone: "manual", lines: ["Keys stay with the founder."] },
   ];
 }
 
-// ---- The building. Staff are simple drawn people; Claude and Muse are the AI staff, Aldian is the founder.
+// ---- The building. Staff are simple drawn people; Claude and Muse are the AI staff, plus the founder.
 const STAFF: Record<string, { hair: string; shirt: string; hat?: boolean; skin: string }> = {
-  Aldian: { hair: "#2b1d14", shirt: "#e9eef6", hat: true, skin: "#c98f68" },
+  Founder: { hair: "#2b1d14", shirt: "#e9eef6", hat: true, skin: "#c98f68" },
   Claude: { hair: "#1b2a41", shirt: "#1fc98b", skin: "#f1c9a5" },
   Muse: { hair: "#4b2a6b", shirt: "#8f6bff", skin: "#e8b790" },
 };
-const ROOM_STAFF: Record<string, string[]> = { "CEO Office": ["Aldian", "Claude"], "Research and Verification": ["Muse", "Claude"] };
+const ROOM_STAFF: Record<string, string[]> = { "CEO Office": ["Founder", "Claude"], "Research and Verification": ["Muse", "Claude"] };
 
 function Person({ who, x }: { who: string; x: number }) {
   const p = STAFF[who] ?? STAFF.Claude;

@@ -482,7 +482,7 @@ export function FeedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <section className="fdHero">
         <div className="fdHeroTop">
           <div>
-            <h2>Feed<span className="fdDot">.</span></h2>
+            <h1>Feed<span className="fdDot">.</span></h1>
             <span className="fdEyebrow">{loc.label === "your location" ? "Near you" : loc.label} · nearest + newest first</span>
           </div>
           <button type="button" className="fdPostBtn" onClick={() => navigate("/post")}>

@@ -15,7 +15,7 @@ import { CITIES } from "../src/cities";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
 import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
-import { KIDS_ROUTES, SEO_ROUTES, type SeoItem, PAGE_SEO, dropFromSitemap, seoCity, seoPath, seoTopic, withPageMeta, withSeo } from "./seo";
+import { FOLDER_PAGES, KIDS_ROUTES, SEO_ROUTES, type SeoItem, PAGE_SEO, dropFromSitemap, seoCity, seoPath, seoTopic, withPageMeta, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
 import { BUSINESS_SCHEMA, expireBusinessPosts, listModerationQueue, manageBlocklist, reportBusinessPost, requestMagicLink, reviewBusinessPost, submitBusinessPost, verifyMagicLink } from "./business";
 import { getFeedSessions } from "./sessions";
@@ -335,7 +335,7 @@ const handler = {
     // Kids guide pages and /online are built as <path>/index.html: serve them cleanly without a 307 trailing-slash hop.
     if (req.method === "GET" && (KIDS_ROUTES.includes(path) || path === "/online")) return htmlFresh(await env.ASSETS.fetch(new Request(new URL(path + "/", u), req)));
     // City pages live at /city/index.html; asking for the trailing-slash path avoids a redirect, so /city stays the one address.
-    const res = await env.ASSETS.fetch(seo && path !== "/" ? new Request(new URL(path + "/", u), req) : req);
+    const res = await env.ASSETS.fetch((seo || (req.method === "GET" && FOLDER_PAGES.includes(path))) && path !== "/" ? new Request(new URL(path + "/", u), req) : req);
     if (!seo && req.method === "GET" && PAGE_SEO[path] && res.status === 200) return htmlFresh(withPageMeta(res, path));
     if (!seo || res.status !== 200) return htmlFresh(res);
     try { return htmlFresh(withSeo(res, path, await seoItems(env, path))); } catch (e) { Sentry.captureException(e); return htmlFresh(res); }

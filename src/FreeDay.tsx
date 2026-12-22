@@ -108,7 +108,7 @@ export function FreeDayPage({ geo }: { geo: Geo }) {
   return (
     <div className="fd">
       <header className="fdHead">
-        <h2>Your £0 day</h2>
+        <h1>Your £0 day</h1>
         <p>Free things close to each other, on one receipt.</p>
         <button type="button" className="pill" onClick={geo.shareGps}><LocateFixed size={15} aria-hidden="true" />Use my location</button>
       </header>

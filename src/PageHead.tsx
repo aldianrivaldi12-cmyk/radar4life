@@ -7,7 +7,7 @@ export function PageHead({ icon: Icon, title, sub, stat, statLabel, tone = "mint
       <span className="pSweep" aria-hidden="true" />
       <span className="pIcon" aria-hidden="true"><Icon size={22} /></span>
       <div className="pText">
-        <h2>{title}</h2>
+        <h1>{title}</h1>
         {sub && <p>{sub}</p>}
       </div>
       {stat != null && <div className="pStat"><b>{stat}</b>{statLabel && <small>{statLabel}</small>}</div>}

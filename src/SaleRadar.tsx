@@ -36,14 +36,14 @@ export function SalesPage() {
   const { live, next } = split(now), first = next.find(s => !s.dayOnly), soon = next.filter(s => s !== first && fits(s.kinds));
   const shown = live.filter(s => fits(s.kinds)).sort((a, b) => Number(b.proof === "shop") - Number(a.proof === "shop")), wait = WAITING.filter(w => fits(w.kinds)).sort((a, b) => a.day.localeCompare(b.day));
   const boxing = now < Date.UTC(2026, 11, 27) / 1000;
-  if (now > SALES_OVER) return <div className="sl"><h2>The winter sales are over</h2><p className="slNote">See what is cheap today instead.</p><button type="button" className="slBtn" onClick={() => navigate("/online")}>Online offers</button></div>;
+  if (now > SALES_OVER) return <div className="sl"><h1>The winter sales are over</h1><p className="slNote">See what is cheap today instead.</p><button type="button" className="slBtn" onClick={() => navigate("/online")}>Online offers</button></div>;
   return (
     <div className="sl">
       <header className={"slHero" + (first?.id === "jl" ? " pic" : "")}>
         {first?.id === "jl" && <figure><img src="/shops/john-lewis.webp" width={1280} height={720} alt="John Lewis on Oxford Street, London" /><figcaption><a href={creditsFor(["John Lewis"])[0].page} target="_blank" rel="noopener noreferrer">Photo: Kwh1050, CC BY-SA 4.0</a></figcaption></figure>}
         <div className="slHeroText">
         <p>Winter sales</p>
-        <h2>{first ? <>{first.shop} starts in</> : <>{live.length} sales on now</>}</h2>
+        <h1>{first ? <>{first.shop} starts in</> : <>{live.length} sales on now</>}</h1>
         {first && <>
           <div className="slClock" role="timer" aria-label={`Starts ${dm(startOf(first))}`}>{gap(startOf(first) - now).map(([n, l]) => <span key={l}><b>{String(n).padStart(2, "0")}</b><small>{l}</small></span>)}</div>
           <p className="slWhen">{at(first)}</p>

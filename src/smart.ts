@@ -150,10 +150,10 @@ export const cleanTitle = (t: string) => /\([^)]*(\d{1,2}([:.]\d{2})?\s*(am|pm)|
   .replace(/\s*[-–|,:;·]\s*$/g, "").replace(/\s{2,}/g, " ").trim() || t;
 // Group repeated sessions AND repeated generic nearby stops ("Free book swap" x51 in London) into one card with "+N more".
 const REPEAT_PLACE_RE = /^(free book swap|community fridge|give box|little free library)\b/i;
-export function groupRepeats<T extends { title: string; placeName: string; startAt: number; distanceMiles?: number | null; more?: number }>(list: T[]): T[] {
+export function groupRepeats<T extends { title: string; source?: string; placeName: string; startAt: number; distanceMiles?: number | null; more?: number }>(list: T[]): T[] {
   const m = new Map<string, T>(), order: string[] = [];
   for (const i of list) {
-    const title = cleanTitle(i.title);
+    const title = i.source === "openactive" ? cleanTitle(i.title) : i.title; // hand-written titles say exactly when they run ("every Monday", "1-24 Dec")
     const generic = REPEAT_PLACE_RE.exec(title);
     const k = generic ? `area:${generic[1].toLowerCase()}` : title.toLowerCase() + "|" + i.placeName.toLowerCase();
     const have = m.get(k);

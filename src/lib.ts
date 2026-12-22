@@ -1,3 +1,5 @@
+import { runsToday, startOfToday, startedToday } from "./today";
+export { runsToday, startOfToday } from "./today";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useState } from "react";
 import { pushSaved } from "./account";
@@ -139,7 +141,6 @@ export const isFreeWithSpend = (i: { type: string; title: string; valueLabel?: s
 const VALID_TYPES = new Set(["free", "coupons", "deals", "clearance", "events"]);
 export const effectiveType = (i: { type: string; title: string; valueLabel?: string }) =>
   isFreeWithSpend(i) ? "deals" : (VALID_TYPES.has(i.type) ? i.type : "deals");
-export const startOfToday = (now: number) => now - (now % 86400);
 export const endsToday = (i: { source: string; endAt: number; officialEndAt?: number | null }, now: number) => {
   const end = officialEnd(i);
   return end != null && end > now && end <= startOfToday(now) + 86400;
@@ -154,35 +155,10 @@ export const isPastDated = (i: { type: string; source: string; startAt: number; 
 export const isOpenNow = (i: { hours?: string | null }, now: number) =>
   openState(i.hours, now)?.open === true;
 // Honest "Live now": excludes standing places, past/future items, closed venues, and recurring sessions scheduled for another weekday/time.
-const WD_MAP: Record<string, number> = { sun: 0, mon: 1, tue: 2, tues: 2, wed: 3, thu: 4, thur: 4, thurs: 4, fri: 5, sat: 6 };
-const parseAmPm = (h: string, m: string | undefined, ap: string) => {
-  let hr = Number(h) % 12;
-  if (ap.toLowerCase() === "pm") hr += 12;
-  return hr * 60 + Number(m || 0);
-};
 export function isLiveNowItem(i: { type: string; source: string; title: string; hours?: string | null; startAt: number; endAt: number; officialEndAt?: number | null }, now: number): boolean {
   if (isStanding(i) || isPastDated(i, now) || i.startAt > now) return false;
   if (openState(i.hours, now)?.open === false) return false;
-  // Check explicit weekday schedules in title (e.g. "Thursdays 10am-12pm") — skip ranges like "Mon-Fri" or "every day".
-  if (!/\b(every\s*day|daily|mon\s*[-–]\s*(fri|sun|sat)|7\s*days)\b/i.test(i.title)) {
-    const days = [...i.title.matchAll(/\b(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day)?s?\b/gi)]
-      .map(m => WD_MAP[m[1].toLowerCase().slice(0, 3)])
-      .filter((d): d is number => d !== undefined);
-    if (days.length > 0) {
-      const ukParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(now * 1000));
-      const wdStr = (ukParts.find(p => p.type === "weekday")?.value ?? "").toLowerCase().slice(0, 3);
-      const todayWd = WD_MAP[wdStr];
-      if (todayWd !== undefined && !days.includes(todayWd)) return false;
-      const tm = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*[-–to]+\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(i.title);
-      if (tm) {
-        const ukMin = Number(ukParts.find(p => p.type === "hour")?.value ?? 0) * 60 + Number(ukParts.find(p => p.type === "minute")?.value ?? 0);
-        const sMin = parseAmPm(tm[1], tm[2], tm[3]);
-        const eMin = parseAmPm(tm[4], tm[5], tm[6]);
-        if (ukMin < sMin || ukMin > eMin) return false;
-      }
-    }
-  }
-  return true;
+  return runsToday(i, now) && startedToday(i, now);
 }
 // Shared link-sharing helper with guaranteed fallback and clear status return for UI feedback.
 export async function shareLink(data: { title: string; text: string; url: string }): Promise<"shared" | "copied" | "cancelled" | "failed"> {

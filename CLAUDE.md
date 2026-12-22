@@ -96,3 +96,16 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - No source codes or percentages for visitors ("via curated, 100% reliable"): use `SOURCE_WORDS` in Card.tsx.
 - An empty city page shows real online offers, never only "nothing here".
 - A new public page needs its own line in `PAGE_SEO` and in `run_worker_first`; otherwise its canonical points to the home page and Google leaves it out.
+
+## The easy design (22 Dec 2026, owner: "still confusing, not easy, not lively"; check before changing Home or the list)
+- One way to choose: the row in `src/choices.ts` (Everything, Free, Deals, Kids...) is the same on Home and on "Near you", one choice at a time. Do not add a second row of filters or another category menu; extra filters go in the sheet.
+- One number: the count on Home equals the count on the list page (same function, same radius).
+- Four tabs plus "More" (`src/MoreSheet.tsx`). A new page goes in More and the footer, not in the tab bar.
+- The price is the picture: `src/priceTag.ts` splits the offer's own label into a sticker (yellow money off, green free, coral clearance, violet dated event). It never adds or works out a figure; "from £24" keeps "From". Test: `node scripts/test-price-tag.ts`.
+- Home opens with the place. Without a saved place it asks for one and says which city is shown meanwhile.
+- "Today" on Home shows only what can be used today; an empty day says so. Food never leads (`takeTurns`).
+- Page headers are light: the page's name with its picture beside it, no dark block. Styles live in `src/easy.css`, loaded last.
+- Before creating a file or a class, check the name is free (`ls src`, grep the CSS). On 22 Dec three clashes happened (`picks.ts`, `Spotlight.tsx`, class `ph`); the last one turned photo cards dark.
+- Outside photos are blocked in the sandbox, so also render once with stand-in photos before calling a card design done, and never send those as real.
+- Every search word we suggest must find something: "swimming" found nothing until `stem()` was added in `src/smart.ts`.
+- Costco pumps are for members only: say so on the fuel card and never use them as "cheapest" on Home.

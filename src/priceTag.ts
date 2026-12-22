@@ -1,0 +1,40 @@
+// Splits an offer's own label into the way a shop writes a price sticker: a small line, one big figure, a small line.
+// Nothing is added or worked out: every word comes from the label. A label with no clear figure returns null and is shown as plain words.
+export type Tag = { pre: string; big: string; post: string };
+
+const MONEY = "[£€]\\d+(?:,\\d{3})*(?:\\.\\d+)?(?:\\s?-\\s?[£€]?\\d+)?|\\d+p\\b";
+const tidy = (s: string) => s.replace(/^[\s,/:;·-]+|[\s,/:;·-]+$/g, "").replace(/\s+/g, " ");
+const pence = (s: string) => s.replace(/\.00\b/, "").replace(/\s?-\s?(?=[£€\d])/, "–");
+const unit = (s: string) => s.replace(/^\s*\/\s?mo(?:nth)?\b/i, " a month").replace(/^\s*\/\s?(?:yr|year)\b/i, " a year").replace(/^\s*\/\s?(?:wk|week)\b/i, " a week").replace(/^\s*\/\s?kg\b/i, " a kilo");
+
+export function priceTag(label: string, title = ""): Tag | null {
+  const s = label.trim();
+  if (!s) return null;
+  const cut = (at: number, len: number, big: string): Tag => ({ pre: tidy(s.slice(0, at)), big, post: tidy(unit(s.slice(at + len))) });
+  // A code: say what it is worth when the title says so.
+  if (/^code\s+\S+$/i.test(s) || /^[A-Z]+\d+$/.test(s)) {
+    const v = /(?:£\d+(?:\.\d+)?|\d{1,3}\s?%)(?=\s?off)/i.exec(title)?.[0];
+    return v ? { pre: "", big: v.replace(/\s/g, ""), post: "off with code" } : { pre: "", big: "Code", post: "" };
+  }
+  const free = /\bfree\b/i.exec(s);
+  // "Bucket with £5 spend": the figure is what you must spend, not the price.
+  if (!free && /[£€]\d[\d.]*\s*\+?\s*spend/i.test(s)) return null;
+  const spots: [number, number, string][] = [];
+  const add = (re: RegExp, big: (m: RegExpExecArray) => string) => { const m = re.exec(s); if (m) spots.push([m.index, m[0].length, big(m)]); };
+  if (free) spots.push([free.index, free[0].length, "Free"]);
+  add(/\d{1,3}(?:\s?-\s?\d{1,3})?\s?%/, m => m[0].replace(/\s/g, "").replace("-", "–"));
+  add(/\bhalf\b/i, () => "½");
+  add(/\b([123])\/([34])\b/, m => ({ "1/3": "⅓", "2/3": "⅔", "1/4": "¼", "3/4": "¾" })[m[0]] ?? m[0]);
+  add(/\b\d+[ -]for[ -]\d+\b/i, m => m[0].replace(/-/g, " ").toLowerCase());
+  add(new RegExp(MONEY, "i"), m => pence(m[0]));
+  if (!spots.length) return null;
+  spots.sort((a, b) => a[0] - b[0]);
+  const [at, len, big] = spots[0];
+  const t = cut(at, len, big);
+  // The title says "from £24": the sticker must not look like a fixed price.
+  if (!t.pre && /^[£€]/.test(big) && title.toLowerCase().includes(`from ${big}`.toLowerCase())) t.pre = "From";
+  return t.pre.length > 26 ? null : t;
+}
+
+/** Free for everybody who walks in: not only for under-2s, carers or people who also pay for something. */
+export const freeForAll = (i: { title: string; valueLabel: string }) => !/\b(under|over|carers?|companions?|kids?|child|children|groups?|students?|babies|with|spend)\b/i.test(`${i.valueLabel} ${i.title}`);

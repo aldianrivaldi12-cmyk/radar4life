@@ -40,7 +40,7 @@ const JOBS: { id: string; text: string }[] = [
 
 // What each department can do from its sheet: start a machine (needs the admin login) or open the place where the work happens.
 type Act = { run?: [string, string][]; links?: [string, string][]; jump?: [string, string]; logout?: boolean; test?: boolean };
-const GH = "https://github.com/aldianrivaldi12-cmyk/radar4life", CF = "https://dash.cloudflare.com";
+const GH = "https://github.com", CF = "https://dash.cloudflare.com";
 const ACTIONS: Record<string, Act> = {
   "CEO Office": { run: [["brain", "Run Office Brain"]], jump: ["ofCork", "Founder jobs"], test: true },
   "Data Sources": { run: [["collector", "Run collector"], ["mapper", "Run map reader"], ["pump", "Run fuel pump"]], links: [["/fuel", "Open fuel page"]] },

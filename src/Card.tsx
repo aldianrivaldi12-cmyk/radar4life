@@ -1,15 +1,15 @@
 import { useRef, useState } from "react";
-import { type Item, formatAgo, formatCheckedDate, formatPostedDate, formatUpdatedDate, isFreeWithSpend, isOfficialFeedSource, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, licenceLink, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
+import { type Item, effectiveType, formatAgo, formatCheckedDate, formatPostedDate, formatUpdatedDate, isFreeWithSpend, isOfficialFeedSource, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, licenceLink, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
+import { PriceTile, TagText } from "./PriceTile";
+import { priceTag } from "./priceTag";
+import { timeLine } from "./timeLine";
 import { useAccount, vote } from "./account";
-import { Flame, Snowflake, Share2, Bookmark, Navigation, Gift, Ticket, Tag, Percent, CalendarDays, BadgeCheck, Database, Link2, Globe, Search } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Flame, Snowflake, Share2, Bookmark, Navigation, Globe, Search } from "lucide-react";
 import { shareOffer } from "./share";
 import { LiveLeft } from "./live";
 import { bump as likeCat } from "./smart";
 import { openState } from "./hours";
-import { pinFor, pinSvg } from "./mapPins";
 import { CAT_TONE, colorFor, kindOf } from "./topics";
-import { isFamilyItem } from "./categories";
 
 // Card density: "Compact" fits more offers on a phone screen. Kept on this device only.
 const readDense = () => { try { return localStorage.getItem("r4l_dense") === "1"; } catch { return false; } };
@@ -32,17 +32,7 @@ export function artIds(list: Item[]): Set<number> {
   for (const i of list) ok.add(i.id); // also those with their own photo, in case that file no longer loads
   return ok;
 }
-// Where an offer came from, in words anyone understands: official feed, checked by us, or posted by the business.
-const PROV: Record<string, [string, LucideIcon, string]> = {
-  openactive: ["Official feed", Database, "open"], osm: ["Official feed", Database, "open"],
-  ticketmaster: ["Official feed", Link2, "feed"], awin: ["Official feed", Link2, "feed"], tickts: ["Official feed", Link2, "feed"],
-  community: ["Posted by the business", BadgeCheck, "biz"],
-  business: ["Posted by the business", BadgeCheck, "biz"],
-};
-const provOf = (source: string): [string, LucideIcon, string] => PROV[source] ?? ["Checked by us", BadgeCheck, "hand"];
 const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals: "#4c9bff", clearance: "#ff8a3d", events: "#c08cff" };
-const ICON: Record<string, LucideIcon> = { free: Gift, coupons: Ticket, deals: Tag, clearance: Percent, events: CalendarDays };
-const LABEL: Record<string, string> = { free: "Free", coupons: "Coupon", deals: "Deal", clearance: "Clearance", events: "Event" };
 
 
 // A steady colour per place, so two cards from different shops never look alike even without a photo.
@@ -83,7 +73,6 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
   const left = end != null ? end - now : Infinity;
   const tone = left < 3600 ? "hot" : left < 10800 ? "warm" : "cool";
   const box = useRef<HTMLElement>(null);
-  const Icon = ICON[item.type] ?? Tag;
   // Official og:image first, then verified venue photo; no generic stock category covers (missing => clean text card).
   const realUrl = item.ogImageUrl || item.imageUrl;
   const real = !!realUrl && !photoBad;
@@ -93,17 +82,18 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
   const site = item.website ?? (item.sourceUrl && !/openstreetmap\.org/.test(item.sourceUrl) ? item.sourceUrl : null);
   const photo = real;
   const [logoBad, setLogoBad] = useState(false);
-  const logo = !photo && item.brandDomain && !logoBad ? `/api/brand/${item.brandDomain}` : null;
+  const logo = item.brandDomain && !logoBad ? `/api/brand/${item.brandDomain}` : null;
   const ogDomain = (() => {
     if (!item.ogImageUrl || !site) return null;
     try { return new URL(site).hostname.replace(/^www\./i, ""); } catch { return null; }
   })();
-  const hasMono = /[A-Za-z0-9]/.test(item.placeName ?? "");
   const hrs = item.online ? null : openState(item.hours, now);
-  // Each kind of offer has its own face: a ticket with the code for coupons, a date block for events, a price sticker for clearance.
-  const pct = item.type === "clearance" ? /(\d{1,2})\s*%/.exec(item.valueLabel)?.[1] : undefined;
   const d = new Date(Math.max(item.startAt, now) * 1000);
   const isEvent = item.type === "events";
+  // "Jubilee Library: free to use" at Jubilee Library, with "Free" on the sticker, says one thing three times. The name is enough.
+  const plain = item.title.replace(/:\s*free (entry|to use|to visit)$/i, ""), same = plain !== item.title && plain.toLowerCase() === (item.placeName ?? "").toLowerCase();
+  // A running clock only on the last hours of a dated offer.
+  const closeEnd = !isStanding(item) && item.startAt <= now && end != null && left > 0 && left < 10800;
   // Swipe right on a touch screen to save, like a phone app. Vertical scrolling is left to the browser (touch-action: pan-y).
   const drag = useRef<{ x: number; y: number; on: boolean; dx: number } | null>(null);
   const moved = useRef(false);
@@ -123,13 +113,13 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
     onPointerCancel: () => { drag.current = null; setDx(0); },
     onClickCapture: (e: React.MouseEvent) => { if (moved.current) { e.stopPropagation(); e.preventDefault(); moved.current = false; } },
   };
-  const value = item.valueLabel ? <strong>{item.valueLabel}</strong> : null;
   const metaEl = <span>{isStanding(item) ? "Always free to visit" : item.source === "business" ? (<>{end != null ? <LiveLeft end={end} now={now} /> : null}{item.postedAt ? ` · ${formatPostedDate(item.postedAt)}` : ""}{item.humanVerified && item.checkedAt > 0 ? ` · ${formatCheckedDate(item.checkedAt)}` : ""}</>) : end == null ? (isOfficialFeedSource(item.source) ? formatUpdatedDate(item.checkedAt) : formatCheckedDate(item.checkedAt)) : item.startAt > now ? (isEvent ? `Starts ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : formatStart(item.startAt)) : <LiveLeft end={end} now={now} />}{item.more ? ` · +${item.more} more` : ""}</span>;
   // Shop and coupon offers without a photo get a clean ticket face instead of an empty picture box.
   const mz = item.online && !photo && !isEvent;
   const mzVal = code ? (/(?:£\d+(?:\.\d+)?|\d{1,3}\s?%)(?:\s?off)?/i.exec(item.title)?.[0] ?? null) : item.valueLabel;
-    return (
-    <article ref={box} className={"oc f-" + item.type + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (mz ? " mz" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} {...swipe} style={{ ...(dx ? { transform: `translateX(${dx}px) rotate(${dx / 60}deg)`, transition: "none" } : {}), "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
+  const mzTag = mz ? priceTag(item.valueLabel, item.title) : null;
+  return (
+    <article ref={box} className={"oc f-" + item.type + " k-" + effectiveType(item) + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (mz ? " mz" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} {...swipe} style={{ ...(dx ? { transform: `translateX(${dx}px) rotate(${dx / 60}deg)`, transition: "none" } : {}), "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
       {dx > 0 && <span className={"swipeHint" + (dx > 84 ? " go" : "")} aria-hidden="true"><Bookmark size={14} fill={dx > 84 ? "currentColor" : "none"} />{saved ? (dx > 84 ? "Release to remove" : "Remove") : dx > 84 ? "Release to save" : "Save"}</span>}
       <button type="button" className="ocMain" onClick={() => {
         if (!open) {
@@ -141,7 +131,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
         {mz && <>
           <span className="mzBand" style={{ ["--h" as string]: hueOf(item.placeName) }} aria-hidden="true">
             <span className="mzTile">{logo ? <img className="mzLogo" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} /> : <b>{monogram(item.placeName)}</b>}</span>
-            {mzVal && <span className="mzVal">{mzVal}</span>}
+            {mzTag ? <span className="ptTag"><TagText t={mzTag} /></span> : mzVal && <span className="mzVal">{mzVal}</span>}
           </span>
           <span className="mzHead"><span className="mzBrand"><i>{item.placeName}</i></span></span>
           <b className="mzTitle">{item.title}</b>
@@ -152,30 +142,17 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
           </span>
           <span className="mzMeta">{metaEl}</span>
         </>}
-        <span hidden={mz} className={"ocThumb" + (!photo && !isEvent && item.online && hasMono ? " mono" : "")} style={{ ["--a" as string]: ART[item.type] ?? "#1fc98b", ["--h" as string]: hueOf(item.placeName) }}>
-          {photo ? <img src={realUrl!} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setPhotoBad(true)} />
-            : logo && !isEvent ? <img className="ocLogo" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} />
-            : isEvent ? null : !item.online ? <span className="ocPin" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinSvg(pinFor(kind, item)) }} /> : hasMono ? <span className="ocMono" aria-hidden="true">{monogram(item.placeName)}<Icon size={13} className="ocMi" /></span> : <Icon size={28} aria-hidden="true" />}
-          {isEvent && <span className={"ocDate" + (photo ? "" : " big")} aria-hidden="true"><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small>{d.getDate()}</span>}
-          {photo && <span className="ocKi" aria-hidden="true"><Icon size={13} /></span>}
-          {pct && <span className="ocPct" aria-hidden="true">-{pct}%</span>}
-        </span>
-        <span className="ocBody" hidden={mz}>
-          <span className="ocTop">
-            <i className="ocKind">{isFreeWithSpend(item) ? "Free with spend" : (LABEL[item.type] ?? item.type)}</i>
-            {(() => { const [t, I, k] = provOf(item.source); return <i className={"ocSrc s-" + k} title={t}><I size={11} aria-hidden="true" />{t}</i>; })()}
-            {isFamilyItem(item) && <i className="ocWhy">Family</i>}
+        {!mz && <PriceTile item={item} onBad={() => setPhotoBad(true)} />}
+        {!mz && <span className="ocBody">
+          {(item.sponsored || item.affiliate || reason || heatOf(heat) >= 3) && <span className="ocTop">
             {(item.sponsored || item.affiliate) && <i className="ocAd">{item.sponsored ? "Sponsored" : "Ad"}</i>}
             {reason && <i className="ocWhy">{reason}</i>}
             {heatOf(heat) >= 3 && <i className="ocHot"><Flame size={11} aria-hidden="true" />{heatOf(heat)}</i>}
-          </span>
-          <b className="ocTitle">{item.title}</b>
-          <span className="ocMeta">
-            {value}
-            {metaEl}
-          </span>
-          <span className="ocWhere">{item.online ? `${/\bin[- ]store\b/i.test(item.title) ? "In store" : "Online"} · ${item.placeName}` : item.placeName}{item.distanceMiles != null ? ` · ${item.distanceMiles.toFixed(1)} mi` : ""}{hrs ? ` · ${hrs.open ? "Open" : "Closed"}` : ""}</span>
-        </span>
+          </span>}
+          <b className="ocTitle">{same ? plain : item.title}</b>
+          {!same && <span className="ocWhere">{logo && <img className="ocBrand" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} />}<span>{item.online ? `${/\bin[- ]store\b/i.test(item.title) ? "In store" : "Online"}, ${item.placeName}` : item.placeName}</span></span>}
+          <span className="ocWhen">{item.distanceMiles != null && <b>{item.distanceMiles.toFixed(1)} miles</b>}{hrs && <em className={hrs.open ? "yes" : "no"}>{hrs.open ? "Open now" : "Closed now"}</em>}<span>{closeEnd ? <LiveLeft end={end!} now={now} /> : timeLine(item, now)}{item.more ? `, +${item.more} more` : ""}</span></span>
+        </span>}
       </button>
       {!mz && <button className={"bm" + (saved ? " on" : "")} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={18} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>}
       {mz && <div className="mzAct">

@@ -1,15 +1,15 @@
 import { NextDoors } from "./PageHome";
 import { lookFor } from "./looks";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { SOCIAL } from "./social";
-import { CalendarClock, Compass, Newspaper, Globe, PiggyBank, Gamepad2, Map as MapIcon, Sun, Moon, House } from "lucide-react";
+import { Bookmark, CalendarClock, Globe, LayoutGrid, List, Map as MapIcon, Sun, Moon, House } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
 import { CITIES, cityFor, cityTopic, TOPIC_TEXT } from "./cities";
 import { HomePage } from "./Home";
 import { LocationSheet } from "./LocationSheet";
 import { BackBar } from "./BackBar";
 import { LogoMark } from "./LogoMark";
-import { Onboarding } from "./Onboarding";
+import { MoreSheet } from "./MoreSheet";
 import { WelcomeJoin } from "./WelcomeJoin";
 import { holidayNote } from "./today";
 import { navigate, trackView, useLocation, useRadius, writeListMapCtx } from "./lib";
@@ -23,8 +23,9 @@ import "./newsletter.css";
 import "./inset.css";
 import "./tidy.css";
 import "./polish.css";
+import "./easy.css";
 import { Go } from "./Go";
-import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, prefetchFeed, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
+import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
 
 function ThemeButton() {
   const [t, setT] = useState<Theme>(getTheme);
@@ -36,9 +37,9 @@ function ThemeButton() {
   );
 }
 
-const TABS = [["/", House, "Home"], ["/map", MapIcon, "Map"], ["/feed", Newspaper, "Feed"], ["/online", Globe, "Online"], ["/savings", PiggyBank, "Savings"], ["/game", Gamepad2, "Catch"]] as const;
-// Desktop top bar keeps Radar as its own link; on phones Radar opens from Home ("See all").
-const DESK = [["/", House, "Home"], ["/radar", Compass, "Radar"], ["/map", MapIcon, "Map"], ["/feed", Newspaper, "Feed"], ["/online", Globe, "Online"], ["/savings", PiggyBank, "Savings"], ["/game", Gamepad2, "Catch"]] as const;
+// Four places to go and one menu. Everything else lives in "More" and in the footer.
+const TABS = [["/", House, "Home"], ["/radar", List, "Near you"], ["/map", MapIcon, "Map"], ["/online", Globe, "Online"]] as const;
+const DESK = [["/", "Home"], ["/radar", "Near you"], ["/map", "Map"], ["/online", "Online"], ["/fuel", "Petrol"], ["/savings", "Money help"], ["/feed", "Feed"]] as const;
 
 const TITLES: Record<string, string> = {
   "/": "Radar4Life — Free and cheap, checked today",
@@ -129,15 +130,17 @@ export default function App() {
   };
   const [radius] = useRadius();
   const [locOpen, setLocOpen] = useState(false);
+  const [more, setMore] = useState(false);
+  const closeMore = useCallback(() => setMore(false), []);
   const pickPlace = () => setLocOpen(true);
   return (
     <div className="wrap">
       {locOpen && <LocationSheet geo={real} onClose={() => { setLocOpen(false); if (spot) navigate("/"); }} />}
       <a className="skip" href="#main">Skip to content</a>
-      <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><span className="brandName">Radar4Life</span></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, , label]) => <Go key={p} to={p} go={go} className={isTabOn(p) ? "on" : ""} aria-current={isTabOn(p) ? "page" : undefined}>{label}</Go>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label} · {radius} mi</span><b aria-hidden="true">›</b></button><button type="button" className="postTop" onClick={() => go("/post")}>+ Post</button><ThemeButton /><AccountChip /></span></div>
+      <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><span className="brandName">Radar4Life</span></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, label]) => <Go key={p} to={p} go={go} className={isTabOn(p) ? "on" : ""} aria-current={isTabOn(p) ? "page" : undefined}>{label}</Go>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label}<em> · {radius} mi</em></span><b aria-hidden="true">›</b></button><button type="button" className="postTop" onClick={() => go("/post")}>Post an offer</button><Go to="/saved" go={go} className="savTop" aria-label="Saved offers"><Bookmark size={20} aria-hidden="true" /></Go><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
-      {path !== "/" && <BackBar path={path} />}
+      {!TABS.some(t => t[0] === path) && <BackBar path={path} />}
       {(city !== null || kids || ["/", "/radar", "/best", "/free-day", "/map"].includes(path)) && <HolidayLine />}
       <Suspense fallback={<div className="pgWait" role="status" aria-label="Loading"><i /><i /><i /></div>}>{path === "/" ? <HomePage geo={geo} />
         : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} />
@@ -185,7 +188,6 @@ export default function App() {
         )}</Suspense>
       </main>
       <NextDoors path={path} />
-      {path !== "/" && <Onboarding />}
       <WelcomeJoin path={path} />
       <footer className="foot">
         <nav aria-label="Save money"><b>Save money</b>
@@ -226,10 +228,12 @@ export default function App() {
         </div>
       </footer>
       <p className="credit">Free and cheap session data: <a href="https://openactive.opensessions.io/" target="_blank" rel="noopener noreferrer">Open Sessions</a> (London Sport), <a href="https://www.goodgym.org/api/openactive/" target="_blank" rel="noopener noreferrer">GoodGym</a>, <a href="https://data.everyoneactive.com/OpenActive/" target="_blank" rel="noopener noreferrer">Everyone Active</a>, <a href="https://placesleisure.gs-signature.cloud/OpenActive/" target="_blank" rel="noopener noreferrer">Places Leisure</a>, <a href="https://better-admin.org.uk/api/openactive/better" target="_blank" rel="noopener noreferrer">Better</a>, <button type="button" className="linkBtn" onClick={() => navigate("/about")}>and 25 more UK leisure operators</button>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Free places: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL). Public toilets: <a href="https://www.toiletmap.org.uk" target="_blank" rel="noopener noreferrer">Toilet Map</a> (CC BY 4.0). Food banks: <a href="https://www.givefood.org.uk" target="_blank" rel="noopener noreferrer">Give Food</a> (CC BY 4.0). Hero photo: <a href="https://unsplash.com/@tanyabarrow" target="_blank" rel="noopener noreferrer">@tanyabarrow</a> on <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></p>
+      {more && <MoreSheet go={go} path={path} onClose={closeMore} />}
       <nav className="nav nav6 navGlass" aria-label="Main">
         {TABS.map(([p, Icon, label]) => (
-          <Go key={p} to={p} go={go} className={"navbtn" + (p === "/feed" ? " navFeed" : "") + (isTabOn(p) ? " on" : "")} aria-label={label} aria-current={isTabOn(p) ? "page" : undefined} onPointerDown={p === "/feed" ? () => prefetchFeed(geo.loc.lat, geo.loc.lng) : undefined} ><Icon size={19} strokeWidth={2} aria-hidden="true" /><span>{label}</span></Go>
+          <Go key={p} to={p} go={go} className={"navbtn" + (isTabOn(p) ? " on" : "")} aria-label={label} aria-current={isTabOn(p) ? "page" : undefined}><Icon size={20} strokeWidth={2} aria-hidden="true" /><span>{label}</span></Go>
         ))}
+        <button type="button" className={"navbtn" + (more || !TABS.some(t => isTabOn(t[0])) ? " on" : "")} aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)}><LayoutGrid size={20} strokeWidth={2} aria-hidden="true" /><span>More</span></button>
       </nav>
     </div>
   );

@@ -9,8 +9,7 @@ export type KidPlace = { kind: "playground" | "farm"; name: string; lat: number;
 const UA = "Radar4Life/1.0 (hello@radar4life.com)";
 const ENDPOINTS = [
   "https://overpass.atownsend.org.uk/api/interpreter",
-  "https://overpass-api.de/api/interpreter",
-  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass-api.de/api/interpreter"
 ];
 const FRESH = 14 * 86400;
 

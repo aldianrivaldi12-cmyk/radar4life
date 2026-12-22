@@ -34,4 +34,7 @@ assert.equal(holidayNote(XMAS)?.day, "Christmas Day");
 assert.equal(holidayNote(t("2026-12-28T10:00:00Z"))?.day, "Bank holiday");
 assert.equal(holidayNote(t("2027-12-29T10:00:00Z")), null);
 assert.equal(holidayNote(TUE), null);
+const FILM = it("Any film from £4.99 on Mondays with free Insider sign-up (not bank holidays)", { startAt: t("2026-12-20T00:00:00Z") });
+assert.equal(runsToday(FILM, t("2026-12-28T12:00:00Z")), false); // a bank holiday Monday
+assert.equal(runsToday(FILM, t("2027-01-04T12:00:00Z")), true);
 console.log("today rule: all ok");

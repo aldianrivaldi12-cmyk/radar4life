@@ -94,12 +94,11 @@ const ROWS: Row[] = [
   { title: "20% off selected food and drink for students (not Tuesdays)", brand: "Starbucks", kind: "deals", category: "food", label: "20% off", url: "https://www.starbucks.co.uk/unidays", checked: "2026-12-15" },
   { title: "Tall hot drink £2 or iced £2.50 on Tuesdays for students", brand: "Starbucks", kind: "deals", category: "food", label: "£2 hot, £2.50 iced", url: "https://www.starbucks.co.uk/unidays", checked: "2026-12-15" },
   { title: "Buy one pizza get one free for students", brand: "Domino's", kind: "deals", category: "food", label: "Buy 1 get 1 free", url: "https://www.dominos.co.uk/blog/students/", checked: "2026-12-07" },
-  { title: "25% off food Sunday to Thursday for students, dine-in", brand: "Pizza Hut", kind: "deals", category: "food", label: "25% off", url: "https://www.pizzahut.co.uk/restaurants/offers", checked: "2026-12-07" },
   { title: "Popcorn Chicken Snack Bucket with £5 spend for students", brand: "KFC", kind: "deals", category: "food", label: "Bucket with £5 spend", url: "https://help.kfc.co.uk/hc/en-gb/articles/6867135682322-STUDENT-DISCOUNT", checked: "2026-12-15" },
   { title: "20% off food and drink Sunday to Thursday for students", brand: "Wagamama", kind: "deals", category: "food", label: "20% off", url: "https://www.wagamama.com/students", checked: "2026-12-15" },
   { title: "25% off total bill for students, min spend £15", brand: "YO! Sushi", kind: "deals", category: "food", label: "25% off", url: "https://yosushi.com/restaurants/offers/student-discount", checked: "2026-12-15" },
   { title: "20% off food and drink for students", brand: "Shake Shack", kind: "deals", category: "food", label: "20% off", url: "https://www.shakeshack.co.uk/offers/", checked: "2026-12-15" },
-  { title: "25% off bill Sunday to Friday for students, dine-in", brand: "PizzaExpress", kind: "deals", category: "food", label: "25% off", url: "https://www.pizzaexpress.com/student", checked: "2026-12-15" },
+  { title: "25% off bill Sunday to Friday for students, dine-in", brand: "PizzaExpress", kind: "deals", category: "food", label: "25% off", url: "https://www.pizzaexpress.com/student", checked: "2026-12-22" },
   { title: "10% off for students", brand: "H&M", kind: "deals", category: "fashion", label: "10% off", url: "https://www2.hm.com/en_gb/unidays.html", checked: "2026-12-07" },
   { title: "10% off for students", brand: "Nike", kind: "deals", category: "fashion", label: "10% off", url: "https://www.nike.com/gb/help/a/student-discount", checked: "2026-12-15" },
   { title: "10% off for students", brand: "River Island", kind: "deals", category: "fashion", label: "10% off", url: "https://www.riverisland.com/promotion-terms-and-conditions", until: "2026-12-31", checked: "2026-12-07" },
@@ -249,7 +248,7 @@ const ROWS: Row[] = [
   { title: "Family Ticket: adults pay kids' prices", brand: "Cineworld", kind: "deals", category: "entertainment", label: "Adults pay kids prices", url: "https://www.cineworld.co.uk/family/", checked: "2026-12-10" },
   { title: "Student 25% off Unlimited (UNiDAYS)", brand: "Cineworld", kind: "deals", category: "entertainment", label: "Students 25% off", url: "https://www.cineworld.co.uk/events/80146-student-discount-unidays/", checked: "2026-12-10" },
   { title: "Members bring a guest free Monday to Thursday", brand: "Everyman", kind: "deals", category: "entertainment", label: "Members 2-for-1 Mon-Thu", url: "https://www.everymancinema.com/sign-up/", checked: "2026-12-10" },
-  { title: "Saver Mondays: any film £4.99 with free Insider membership", brand: "Showcase", kind: "deals", category: "entertainment", label: "Mondays £4.99", url: "https://www.showcasecinemas.co.uk/saver-mondays", checked: "2026-12-10" },
+  { title: "Saver Mondays: any film from £4.99 with free Insider membership (not bank holidays)", brand: "Showcase", kind: "deals", category: "entertainment", label: "Mondays from £4.99", url: "https://www.showcasecinemas.co.uk/saver-monday-faqs", checked: "2026-12-22" },
   { title: "Silver Screenings: over-60s Thursday films £4.99", brand: "Showcase", kind: "deals", category: "entertainment", label: "Over-60s £4.99", url: "https://www.showcasecinemas.co.uk/silver-screenings/", checked: "2026-12-10" },
   { title: "Under 25 membership: £7 tickets every Wednesday", brand: "Curzon", kind: "deals", category: "entertainment", label: "Under-25s £7 Wednesdays", url: "https://www.curzon.com/savings/", checked: "2026-12-10" },
   { title: "Meerkat Movies 2-for-1 on Tuesdays and Wednesdays", brand: "REEL Cinemas", kind: "deals", category: "entertainment", label: "2-for-1 Tue-Wed", url: "https://reelcinemas.co.uk/faq/", checked: "2026-12-10" },
@@ -334,7 +333,7 @@ const LOCAL: Local[] = [
   { title: "2 for £13 Classic Cocktails All Day", place: "Las Iguanas Brighton", postcode: "BN1 1GE", kind: "deals", category: "food", label: "2 for £13", url: "https://www.iguanas.co.uk/restaurants/brighton/book-now/", checked: "2026-12-22" },
   { title: "ASK Italian Christmas Set Menu from £24.95", place: "ASK Italian Brighton", postcode: "BN1 1AF", kind: "deals", category: "food", label: "£24.95", url: "https://www.askitalian.co.uk/occasions/christmas", until: "2027-01-04", checked: "2026-12-06" },
   { title: "20% Off Food and Drink for Students", place: "Honest Burgers Brighton", postcode: "BN1 1AH", kind: "deals", category: "food", label: "20% off", url: "https://www.honestburgers.co.uk/student-offer/", checked: "2026-12-06" },
-  { title: "20p off drink with reusable cup at GAIL's", place: "GAIL's Bakery Brighton", postcode: "BN1 1YE", kind: "deals", category: "food", label: "20p off", url: "https://gails.com/pages/faqs", checked: "2026-12-06" },
+  { title: "20p off drink with reusable cup at GAIL's", place: "GAIL's Bakery Brighton", postcode: "BN1 1YE", kind: "deals", category: "food", label: "20p off", url: "https://gails.com/pages/faqs", checked: "2026-12-22" },
   { title: "15% off for students at Flour Pot Elm Grove", place: "The Flour Pot Bakery Elm Grove", postcode: "BN2 3DB", kind: "deals", category: "food", label: "15% off", url: "https://theflourpot.co.uk/pages/terms-conditions-1", checked: "2026-12-06" },
   { title: "Free home delivery over £30 at Flour Pot", place: "The Flour Pot Bakery Sydney Street", postcode: "BN1 4EP", kind: "deals", category: "food", label: "Free delivery £30+", url: "https://theflourpot.co.uk/collections/bread", checked: "2026-12-06" },
   { title: "Family Saver: 1 adult and 1 child from £25", place: "Brighton i360", postcode: "BN1 2LN", kind: "deals", category: "tickets", label: "£25", url: "https://www.brightoni360.co.uk/experiences/family-saver", checked: "2026-12-06" },
@@ -429,6 +428,8 @@ export function localOffers(nowSec: number): Candidate[] {
 
 // Offers removed from the lists above after a re-check. The cleanup deletes any copy that is still live in the database.
 export const RETIRED = [
+  // 22 Dec 2026: Showcase costs more at some cinemas and leaves out bank holidays; Pizza Hut's student discount is given as 20% and as 25%, so it is out until read on its own page
+  "curated:Showcase:Saver Mondays: any film £4.99 with free Insider membership", "curated:Pizza Hut:25% off food Sunday to Thursday for students, dine-in",
   // 22 Dec 2026: second copies under an older venue name or wording, and Bella Italia without its days
   "curated-local:Brighton Palace Pier Brighton:Palace Pier Supersaver wristband online from £24", "curated-local:Brighton Dome Brighton:Brighton Dome group of 10+ saves 10% on tickets",
   "curated:Sports Direct:Mens sale up to 50% off", "curated-local:Brighton i360 Brighton:Brighton i360 Family Saver package from £25", "curated-local:Bella Italia Brighton:Kids Eat Free at Bella Italia Brighton",

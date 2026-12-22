@@ -53,6 +53,7 @@ export function holidayNote(now: number): { day: string; text: string } | null {
 /** Does this run today? False for a Thursday class on a Tuesday, for one that has already finished today, and for dates still to come. */
 export function runsToday(i: { title: string; startAt: number; source?: string; online?: boolean }, now: number): boolean {
   if (shutForChristmas(i, now)) return false;
+  if (/not bank holidays/i.test(i.title) && /^(Bank holiday|Christmas Day|New Year's Day)$/.test(holidayNote(now)?.day ?? "")) return false;
   if (i.startAt >= startOfToday(now) + 86400) return false;
   const from = titleStart(i.title, now);
   if (from !== null && from >= startOfToday(now) + 86400) return false;

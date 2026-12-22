@@ -10,8 +10,11 @@ export const GamePage = page(game, m => m.GamePage), FeedPage = page(feed, m => 
 export const BusinessPostPage = page(post, m => m.BusinessPostPage), ModerationQueuePage = page(post, m => m.ModerationQueuePage);
 export const AboutPage = page(info, m => m.AboutPage), ContactPage = page(info, m => m.ContactPage), HowPaidPage = page(info, m => m.HowPaidPage), InsightsPage = page(info, m => m.InsightsPage), NewsletterPage = page(info, m => m.NewsletterPage), PrivacyPage = page(info, m => m.PrivacyPage), RightsPage = page(info, m => m.RightsPage), SubmitPage = page(info, m => m.SubmitPage), TermsPage = page(info, m => m.TermsPage), VenuesPage = page(info, m => m.VenuesPage);
 
+const sales = () => import("./SaleRadar");
+export const SalesPage = page(sales, m => m.SalesPage);
+
 const LOADERS: Record<string, () => Promise<unknown>> = {
-  "/map": map, "/game": game, "/feed": feed, "/kids": kids, "/savings": saver, "/social-tariffs": tariffs, "/january": january, "/free-day": freeDay, "/learn": learn, "/money": money, "/fuel": fuel, "/explore": explore, "/ideas": ideas, "/post": post,
+  "/map": map, "/sales": sales, "/game": game, "/feed": feed, "/kids": kids, "/savings": saver, "/social-tariffs": tariffs, "/january": january, "/free-day": freeDay, "/learn": learn, "/money": money, "/fuel": fuel, "/explore": explore, "/ideas": ideas, "/post": post,
   "/about": info, "/contact": info, "/how-we-are-paid": info, "/newsletter": info, "/privacy": info, "/free-help": info, "/submit": info, "/terms": info, "/venues": info,
 };
 // Start fetching a page the moment someone points at or touches its link.

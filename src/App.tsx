@@ -22,7 +22,7 @@ import "./newsletter.css";
 import "./inset.css";
 import "./tidy.css";
 import { Go } from "./Go";
-import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, prefetchFeed, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
+import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, prefetchFeed, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
 
 function ThemeButton() {
   const [t, setT] = useState<Theme>(getTheme);
@@ -71,6 +71,7 @@ export default function App() {
       "/best": "Best near you this week | Radar4Life",
       "/free-help": "Free official help | Radar4Life",
       "/social-tariffs": "Social tariffs | Radar4Life",
+      "/sales": "Winter sales 2026: who is on and what starts next | Radar4Life",
       "/january": "January Shield | Radar4Life",
       "/free-day": "Your £0 day | Radar4Life",
       "/learn": "Learn and borrow | Radar4Life",
@@ -128,6 +129,7 @@ export default function App() {
         : path === "/game" ? <GamePage geo={geo} />
         : path === "/free-help" ? <RightsPage />
         : path === "/social-tariffs" ? <TariffsPage />
+        : path === "/sales" ? <SalesPage />
         : path === "/january" ? <JanuaryPage />
         : path === "/free-day" ? <FreeDayPage geo={geo} />
         : path === "/explore" ? <ExplorePage />
@@ -174,6 +176,7 @@ export default function App() {
           <Go to="/money" go={go}>All money guides</Go>
           <Go to="/social-tariffs" go={go}>Social tariffs</Go>
           <Go to="/free-help" go={go}>Free help</Go>
+          <Go to="/sales" go={go}>Winter sales</Go>
           <Go to="/january" go={go}>January Shield</Go>
           <Go to="/learn" go={go}>Learn and borrow</Go>
         </nav>

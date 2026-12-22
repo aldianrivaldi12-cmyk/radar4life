@@ -84,7 +84,7 @@ for (const k of kidPages) {
   mkdirSync(`dist/${k.slug}`, { recursive: true });
   writeFileSync(`dist/${k.slug}/index.html`, h);
 }
-const pages = [...kidPages.map(k => k.slug), "", "explore", "best", "online", "venues", "submit", "privacy", "terms", "about", "contact", "how-we-are-paid", "free-help", "savings", "game", "fuel", ...cities.map(c => c.slug), ...topicPages];
+const pages = [...kidPages.map(k => k.slug), "", "explore", "best", "online", "venues", "submit", "privacy", "terms", "about", "contact", "how-we-are-paid", "free-help", "savings", "sales", "game", "fuel", ...cities.map(c => c.slug), ...topicPages];
 const day = new Date().toISOString().slice(0, 10);
 writeFileSync("dist/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `<url><loc>${SITE}/${p}</loc><lastmod>${day}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 console.log(`postbuild: ${cities.length} city pages + ${topicPages.length} topic pages + sitemap`);

@@ -88,3 +88,9 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - One `<h1>` per page, and it is the page's own title (the brand name is a span).
 - Never write our internal arithmetic or technical notes on the page ("214 + 48 = 262", field names).
 - Check widths 320, 375, 393, 430, 820 and 1366 for sideways scrolling.
+- "Every page" means every address in the sitemap (city, topic and kids-by-city pages too), every map layer, AND what opens after a press: cards, filters, search with no result, forms. Say exactly which were checked (22 Dec 2026: he asked, and only 36 of about 90 had been seen).
+- Holidays: `holidayNote` in `src/today.ts` puts one line at the top on 24, 25, 26, 31 December, 1 January and the moved bank holiday. On 25 December no shop, cafe, museum or kids meal is shown as running. Test a future date before it comes (Playwright `clock.install`).
+- The owner's name never appears in anything public, code of /moderation and /office included. `grep -r Aldian dist` must find nothing.
+- No source codes or percentages for visitors ("via curated, 100% reliable"): use `SOURCE_WORDS` in Card.tsx.
+- An empty city page shows real online offers, never only "nothing here".
+- A new public page needs its own line in `PAGE_SEO` and in `run_worker_first`; otherwise its canonical points to the home page and Google leaves it out.

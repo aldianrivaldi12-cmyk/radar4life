@@ -113,3 +113,17 @@ html[data-theme="dark"] body .bpGate.ok{color:#8ff0cd}
 @media(max-width:350px){html[data-theme="dark"] body .locPill{max-width:68px}}
 /* 12. No empty hole above "Where next?" on tall screens */
 html body main#main{min-height:62vh}
+
+/* 13. After pressing everything, 22 Dec 2026 */
+.holLine{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:11px 14px;border-radius:16px;background:#fff6dc;color:#4a3608;font-size:14px;line-height:1.4}
+.holLine svg{flex:none}
+html[data-theme="dark"] .holLine{background:#33290f;color:#ffe6a6}
+.ukToo{margin-top:22px}
+.ukToo h2{margin:0 0 12px;font-size:20px;letter-spacing:-.02em}
+.ukToo .row{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+html body .oc .o3dir,html body .oc .o3main{gap:7px}
+html body .sheet button.pill:not(.on):not([aria-pressed="true"]){border:1px solid var(--line);box-shadow:none}
+html body .kdName small{font-size:11.5px}
+html body .kdStamp i{font-size:10.5px;letter-spacing:.03em}
+html body .fdActBtn{white-space:nowrap}
+html body .modWrap>.mExpHero h1{margin:8px 0 6px;font-size:24px;color:#fff}

@@ -3,6 +3,8 @@
 import { CITIES, TOPICS, TOPIC_TEXT, cityTopic, type City } from "../src/cities";
 
 export const KIDS_ROUTES = ["/kids", ...CITIES.map(c => "/kids/" + c.slug)];
+// Built as <path>/index.html: asked for with a slash so visitors and Google are not sent through a redirect first.
+export const FOLDER_PAGES = ["/about", "/free-help", "/savings", "/game", "/contact", "/how-we-are-paid", "/venues", "/privacy", "/terms"];
 export const SEO_ROUTES = ["/", ...CITIES.map(c => "/" + c.slug), ...CITIES.flatMap(c => TOPICS.map(t => `/${c.slug}/${t}`))];
 export type SeoItem = { id: number; type: string; category: string; title: string; place_name: string; postcode: string; start_at: number; end_at: number; value_label: string; source_url: string | null; online: number; img?: string | null };
 
@@ -83,6 +85,19 @@ export function dropFromSitemap(xml: string, emptyPaths: Set<string>): string {
 // Plain pages (not city or kids pages) are single-page-app routes, so crawlers that do not run JavaScript only saw the home title.
 // This gives each public page its own title, description, canonical and share tags in the HTML itself.
 export const PAGE_SEO: Record<string, [string, string]> = {
+  "/radar": ["Live radar: free and cheap things near you | Radar4Life", "Free entry, deals, clearance and events near you across the UK, nearest first. Each one shows its source and when it was checked."],
+  "/map": ["Map of free and cheap places, toilets, petrol and walks | Radar4Life", "A UK map of free museums, deals, public toilets, petrol prices, playgrounds, food banks and walks near you."],
+  "/january": ["January energy price rise: what to do now | Radar4Life", "A short checklist for the 1 January energy price change: your new monthly cost, when to send a meter reading and where to get help."],
+  "/learn": ["Free courses, library books and audiobooks in the UK | Radar4Life", "Free online courses, jobs training, ebooks and audiobooks you can borrow in the UK, with links to the official pages."],
+  "/explore": ["Browse free and cheap things by kind | Radar4Life", "Free places, sessions, food, shops, tickets and money help near you in the UK, one tap each."],
+  "/submit": ["Add a free or cheap offer you spotted | Radar4Life", "Seen something free or cheap? Send it in. Free to list, and we check each one before it goes live."],
+  "/ideas": ["Ideas board: tell us what to build next | Radar4Life", "Suggest a feature or vote for one. No sign-up needed."],
+  "/insights": ["What is free right now, in numbers | Radar4Life", "How many free and cheap things are live, by kind and source. Counts only, no personal data."],
+  "/alerts": ["Alerts for free things near you | Radar4Life", "Get a phone alert when something free or cheap appears near you. No marketing."],
+  "/game": ["Radar Catch: a radar game with real offers | Radar4Life", "A 45 second radar game with real free and cheap offers near you."],
+  "/contact": ["Contact | Radar4Life", "Contact Radar4Life: questions, feedback, listing a venue, or a request about your data."],
+  "/privacy": ["Privacy Policy | Radar4Life", "How Radar4Life handles your data: location stays on your device, no tracking cookies, no selling of data."],
+  "/terms": ["Terms of Use | Radar4Life", "Terms of use for Radar4Life, a free guide to offers near you."],
   "/savings": ["Savings Finder: money you could claim in the UK | Radar4Life", "Check what you could claim in the UK: benefits, discounts and help with bills. A guide with official links, free to use."],
   "/money": ["Money help: bills, social tariffs and free support | Radar4Life", "Plain guides to cutting bills and finding free official help in the UK."],
   "/sales": ["Boxing Day and winter sales 2026: start times, who is on now | Radar4Life", "UK winter sales shop by shop: what is on now, when John Lewis starts, and who is open on Boxing Day. Each line shows its source."],

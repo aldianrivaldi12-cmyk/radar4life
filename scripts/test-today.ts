@@ -1,6 +1,6 @@
 // Run: node scripts/test-today.ts
 import assert from "node:assert/strict";
-import { runsToday, startedToday, titleDays, titleStart } from "../src/today.ts";
+import { holidayNote, runsToday, startedToday, titleDays, titleStart } from "../src/today.ts";
 const isLiveNowItem = (i: { title: string; startAt: number }, now: number) => runsToday(i, now) && startedToday(i, now);
 const t = (s: string) => Date.parse(s) / 1000, TUE = t("2026-12-22T09:30:00Z"), THU = t("2026-12-24T09:30:00Z");
 const it = (title: string, o = {}) => ({ type: "free", source: "curated", title, startAt: t("2026-12-10T00:00:00Z"), endAt: t("2027-02-01T00:00:00Z"), officialEndAt: null, ...o });
@@ -25,4 +25,13 @@ assert.equal(titleStart("£10 Tuesdays: garden entry for £10 (to 29 Dec)", TUE)
 assert.equal(titleStart("Kids eat free: 1-24 Dec (ASK Perks app)", TUE), t("2026-12-01T00:00:00Z"));
 assert.equal(titleStart("Film day, 3 Jan", TUE), t("2027-01-03T00:00:00Z"));
 assert.equal(runsToday(it("Tate Modern: free entry"), TUE), true);
+const XMAS = t("2026-12-25T11:00:00Z");
+assert.equal(runsToday(it("Tate Modern: free entry", { source: "osm" }), XMAS), false); // shut on Christmas Day
+assert.equal(runsToday(it("2 for £13 Classic Cocktails All Day"), XMAS), false);
+assert.equal(runsToday(it("Free book swap", { source: "osm" }), XMAS), true); // a box on the street
+assert.equal(runsToday(it("Free samples", { online: true }), XMAS), true);
+assert.equal(holidayNote(XMAS)?.day, "Christmas Day");
+assert.equal(holidayNote(t("2026-12-28T10:00:00Z"))?.day, "Bank holiday");
+assert.equal(holidayNote(t("2027-12-29T10:00:00Z")), null);
+assert.equal(holidayNote(TUE), null);
 console.log("today rule: all ok");

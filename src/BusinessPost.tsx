@@ -241,7 +241,7 @@ export function BusinessPostPage() {
   );
 }
 
-/* ---------- Moderation Queue (Aldian + Claude) ---------- */
+/* ---------- Moderation Queue  ---------- */
 type ModPost = {
   id: number;
   email: string;
@@ -280,7 +280,7 @@ export function ModerationQueuePage() {
   const [posts, setPosts] = useState<ModPost[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [blocklist, setBlocklist] = useState<BlockEntry[]>([]);
-  const [reviewer, setReviewer] = useState<"Aldian" | "Claude">("Aldian");
+  const [reviewer, setReviewer] = useState<"Owner" | "Team">("Owner");
   const [reasons, setReasons] = useState<Record<number, string>>({});
   const [verified, setVerified] = useState<Record<number, boolean>>({});
   const [blkKind, setBlkKind] = useState("domain");
@@ -351,16 +351,16 @@ export function ModerationQueuePage() {
   return (
     <div className="modWrap">
       <section className="mExpHero">
-        <span className="mLive"><ShieldCheck size={13} aria-hidden="true" /> Manual moderation · SLA 1 working day</span>
-        <h2>Business feed queue</h2>
+        <span className="mLive"><ShieldCheck size={13} aria-hidden="true" /> Checked by a person within 1 working day</span>
+        <h1>Business feed queue</h1>
         <p className="mExpSub">Review queue. No auto-publish. Only human-verified posts show a Checked date.</p>
       </section>
 
       <form className="modBar" onSubmit={e => { e.preventDefault(); void load(status); }}>
         <input type="password" autoComplete="current-password" aria-label="Admin token" placeholder="Enter admin token" value={token} onChange={e => saveToken(e.target.value)} />
-        <select aria-label="Reviewer" value={reviewer} onChange={e => setReviewer(e.target.value as "Aldian" | "Claude")}>
-          <option value="Aldian">Aldian</option>
-          <option value="Claude">Claude</option>
+        <select aria-label="Reviewer" value={reviewer} onChange={e => setReviewer(e.target.value as "Owner" | "Team")}>
+          <option value="Owner">Owner</option>
+          <option value="Team">Team</option>
         </select>
         <button type="submit" className="mGoBtn" disabled={!token.trim()}>Sign in</button>
       </form>

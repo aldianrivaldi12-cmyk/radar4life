@@ -348,7 +348,7 @@ export async function reviewBusinessPost(req: Request, env: Env): Promise<Respon
   const action = String(b.action ?? "");
   const rejectReason = String(b.rejectReason ?? "");
   const humanVerified = !!b.humanVerified;
-  const reviewer = String(b.reviewer ?? "Aldian").slice(0, 40);
+  const reviewer = String(b.reviewer ?? "Owner").slice(0, 40);
   if (!id || !["approve", "reject", "hide"].includes(action)) return json({ error: "Invalid review action." }, 400);
 
   const post = await env.DB.prepare("SELECT * FROM business_posts WHERE id=?").bind(id).first<Record<string, any>>();

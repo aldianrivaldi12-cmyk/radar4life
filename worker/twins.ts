@@ -3,10 +3,13 @@
 export type Row = { id: number; source: string; title: string; lat: number; lng: number; hidden: number };
 const metres = (a: Row, b: Row) => Math.hypot((a.lat - b.lat) * 111_320, (a.lng - b.lng) * 111_320 * Math.cos(a.lat * Math.PI / 180));
 
+// "Leeds City Museum: free entry, no ticket needed" is still Leeds City Museum
+const nameOf = (title: string) => /^(.+?): free (?:entry|admission|to use)\b/i.exec(title.trim())?.[1].toLowerCase() ?? null;
+
 /** Ids to set aside. Named places count as one within 150 m; look-alike book boxes only when they stand on the same spot (15 m). */
 export function twinIds(rows: Row[]): Set<number> {
   const groups = new Map<string, Row[]>(), out = new Set<number>();
-  for (const r of rows) { const k = r.title.trim().toLowerCase(); groups.set(k, [...(groups.get(k) ?? []), r]); }
+  for (const r of rows) { const n = nameOf(r.title), k = n ? n + ": free entry" : r.title.trim().toLowerCase(); groups.set(k, [...(groups.get(k) ?? []), r]); }
   for (const [title, g] of groups) {
     if (g.length < 2) continue;
     const reach = title.endsWith(": free entry") ? 150 : 15, kept: Row[] = [];
@@ -14,6 +17,12 @@ export function twinIds(rows: Row[]): Set<number> {
     for (const r of g) {
       if (r.source !== "curated" && kept.some(k => metres(k, r) <= reach)) out.add(r.id); else kept.push(r);
     }
+  }
+  // "Scottish National Gallery" on our list and "National Gallery" on the map, at the same door
+  const ours = rows.filter(r => r.source === "curated" && nameOf(r.title));
+  for (const r of rows) {
+    const n = r.source === "curated" || out.has(r.id) ? null : nameOf(r.title);
+    if (n && n.length >= 12 && ours.some(o => nameOf(o.title)!.endsWith(" " + n) && metres(o, r) <= 150)) out.add(r.id);
   }
   return out;
 }

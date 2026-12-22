@@ -148,9 +148,9 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
   return (
     <div className="kd">
       <header className="kdHero">
-        <p className="kdKick">{dayName(day, { weekday: "long", day: "numeric", month: "long" })}{city ? ` · ${city.name}` : ""}</p>
-        <h1>Kids eat free {dayWord}</h1>
-        <p className="kdLede">{free.length} places feed children free and {low.length} from {low.some(d => d.price === "95p") ? "95p" : "£1"}, plus free days out near you.</p>
+        <p className="kdKick">{dayName(day, { weekday: "long", day: "numeric", month: "long" })}</p>
+        <h1>{todays.length === 0 ? "Free for kids" : "Kids eat free"} {city ? `in ${city.name} ` : ""}{dayWord}</h1>
+        <p className="kdLede">{todays.length === 0 ? "Most places are closed on Christmas Day, supermarket cafés included. Pick another day." : <>{free.length} places feed children free and {low.length} from {low.some(d => d.price === "95p") ? "95p" : "£1"}, plus free days out near you.</>}</p>
         <div className="kdDays" role="group" aria-label="Pick a day">
           {[0, 1, 2, 3, 4, 5, 6].map(n => { const d = addDays(today, n); return (
             <button key={d} type="button" className={d === day ? "on" : ""} aria-pressed={d === day} onClick={() => setDay(d)}>
@@ -159,10 +159,10 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
         </div>
       </header>
 
-      <section aria-labelledby="kdFree">
+      {free.length > 0 && <section aria-labelledby="kdFree">
         <h2 id="kdFree">Eat free {dayWord}</h2>
         <ul className="kdList">{free.map((d, n) => <Deal key={d.id} d={d} near={near} n={n} />)}</ul>
-      </section>
+      </section>}
 
       {low.length > 0 && <section aria-labelledby="kdLow">
         <h2 id="kdLow">{low.some(d => d.price === "95p") ? "Kids eat from 95p" : "Kids eat for £1"}</h2>

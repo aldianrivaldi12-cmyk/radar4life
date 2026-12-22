@@ -11,7 +11,7 @@ import { kindOf, TOPICS, CAT_TONE } from "./topics";
 import { CAT6_IDS, CAT6_MAP, cat6Of, isCat6, isFamilyItem, resolveLegacyCat } from "./categories";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score, why } from "./smart";
 import { type Item, cachedItems, cachedOnline, effectiveType, endsToday, fetchItems, fetchOnline, loadStats, peekStats, isLiveNowItem, isOpenNow, isPastDated, pounds, navigate, readListMapCtx, report, reportMiss, shareLink, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
-import { CITY_PHOTOS, cityFor } from "./cities";
+import { TOPIC_TEXT, cityFor, cityTopic } from "./cities";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
 const CATS = ["all", ...CAT6_IDS];
@@ -156,7 +156,9 @@ function TrustLine() {
 export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { loc, busy, error, shareGps, lookupPostcode } = geo;
   const [radius, setRadius] = useRadius();
-  const cityPhoto = useMemo(() => { const c = cityFor(window.location.pathname); return c && CITY_PHOTOS[c.slug] ? { c, p: CITY_PHOTOS[c.slug] } : null; }, []);
+  const pageTitle = useMemo(() => { const p = window.location.pathname, t = cityTopic(p), c = cityFor(p); return t ? TOPIC_TEXT[t.topic].h1(t.city.name) : c ? `Free and cheap in ${c.name}` : null; }, []);
+  const kidsHref = useMemo(() => { const p = window.location.pathname, c = cityTopic(p)?.city ?? cityFor(p); return c ? `/kids/${c.slug}` : "/kids"; }, []);
+  const CountTag = pageTitle ? "h2" : "h1";
   const [type, setType] = useState(() => {
     const seg = window.location.pathname.split("/")[2] ?? "";
     if (TYPES.includes(seg)) return seg;
@@ -288,7 +290,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [onlineAll, setOnlineAll] = useState<Item[] | null>(null);
   const empty = items !== null && list.length === 0;
   useEffect(() => { if (empty && onlineAll === null) fetchOnline().then(setOnlineAll).catch(() => setOnlineAll([])); }, [empty, onlineAll]);
-  const onlineN = (onlineAll ?? []).filter(i => (type === "all" || effectiveType(i) === type) && (cat === "all" || cat6Of(i) === cat) && (!familyOnly || isFamilyItem(i)) && (!f.q.trim() || matches(i, f.parsed, now, kindOf(i)))).length;
+  const onlineList = (onlineAll ?? []).filter(i => (type === "all" || effectiveType(i) === type) && (cat === "all" || cat6Of(i) === cat) && (!familyOnly || isFamilyItem(i)) && (!f.q.trim() || matches(i, f.parsed, now, kindOf(i)))), onlineN = onlineList.length;
   // Count searches that found nothing nearby and nothing online, once per search per visit. Anonymous counter, no device id.
   useEffect(() => {
     const q = f.q.trim().toLowerCase();
@@ -307,13 +309,10 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   }, [sheet]);
   return (
     <>
-      {cityPhoto && <div className="cityBanner" style={{ backgroundImage: `url(https://images.unsplash.com/photo-${cityPhoto.p.id}?auto=format&fit=crop&w=900&q=65)` }}>
-        <b>Free and cheap in {cityPhoto.c.name}</b>
-        <a href={`https://unsplash.com/@${cityPhoto.p.user}`} target="_blank" rel="noopener noreferrer">Photo: {cityPhoto.p.by} / Unsplash</a>
-      </div>}
+      {pageTitle && <div className="cityBanner"><h1>{pageTitle}</h1></div>}
       <div className="rTop">
         <div className="rHead">
-          <h1>{items === null ? (err ? "Not loaded" : "Scanning…") : `${list.length} ${when === "live" ? "live now" : when === "always" ? "always free" : when === "other" ? "scheduled" : "nearby"}`}</h1>
+          <CountTag>{items === null ? (err ? "Not loaded" : "Scanning…") : `${list.length} ${when === "live" ? "live now" : when === "always" ? "always free" : when === "other" ? "scheduled" : "nearby"}`}</CountTag>
           <button type="button" className="rLoc" onClick={() => setSheet(true)}><MapPin size={14} aria-hidden="true" />{loc.label} · {radius} mi</button>
         </div>
         <button type="button" className={"rIcon" + (showScope ? " on" : "")} onClick={flipScope} aria-pressed={showScope} aria-label={showScope ? "Hide radar" : "Show radar"}><RadarDisc n={list.length} on={showScope} /></button>
@@ -422,12 +421,10 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         if (familyOnly) onSp.set("tag", "family");
         if (f.q.trim()) onSp.set("q", f.q.trim());
         const onlineUrl = onSp.toString() ? `/online?${onSp.toString()}` : "/online";
-        const onlineNoun = type !== "all" ? (onlineN === 1 ? type.replace(/s$/, "") : type) : (onlineN === 1 ? "offer" : "offers");
         return (
+        <>
         <div className="panel empty">
-          <svg className="sadBlob" viewBox="0 0 80 80" width="84" height="84" aria-hidden="true"><circle cx="40" cy="44" r="26" fill="none" stroke="#19d38e" strokeWidth="2" strokeDasharray="4 6" opacity=".6" /><circle cx="40" cy="44" r="15" fill="#19d38e" /><ellipse cx="34" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><ellipse cx="46" cy="41" rx="2.6" ry="3.3" fill="#06121f" /><path d="M33.5 52q6.5-5 13 0" fill="none" stroke="#06121f" strokeWidth="2" strokeLinecap="round" /><path d="M50 36q3 4 0 7" fill="#7be8c2" opacity=".8" /></svg>
           <b>{f.q.trim() ? `Nothing matches "${f.q.trim()}" within ${radius} miles` : f.openOnly ? `No venues with confirmed opening hours are open right now within ${radius} miles` : endsTodayOnly ? `Nothing ending today within ${radius} miles` : type !== "all" ? `No ${type} within ${radius} miles right now` : `Nothing live within ${radius} miles right now`}</b>
-          {onlineN > 0 && <button type="button" className="smartAlt" onClick={() => navigate(onlineUrl)}><Globe size={18} aria-hidden="true" /><span><b>{onlineN} {onlineNoun} online</b> {onlineN === 1 ? "works" : "work"} anywhere in the UK</span></button>}
           <p className="sub" style={{ margin: "4px 0 10px" }}>{nActive > 0 ? (radius >= 50 ? "Try clearing a filter or changing your search." : "Try clearing a filter, or check a wider area.") : radius >= 50 ? "You are already searching the widest 50-mile radius. Know a free or cheap offer nearby? Add it and help your neighbours." : "Try a bigger distance. Know a free or cheap offer nearby? Add it and help your neighbours."}</p>
           <div className="row">
             {nActive > 0 && <button type="button" className="save" onClick={clearAllFilters}>Clear filters</button>}
@@ -435,6 +432,12 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
             <button type="button" className={nActive > 0 ? "pill" : "save"} onClick={() => navigate("/submit")}>Add an offer</button>
           </div>
         </div>
+        {onlineN > 0 && <section className="ukToo" aria-labelledby="ukToo">
+          <h2 id="ukToo">These work anywhere in the UK</h2>
+          <div className="cardGrid">{onlineList.slice(0, 6).map((i, ix) => <Card key={i.id} item={i} idx={ix + 1} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />)}</div>
+          <div className="row"><button type="button" className="pill" onClick={() => navigate(onlineUrl)}>See all {onlineN} online</button><button type="button" className="pill" onClick={() => navigate(kidsHref)}>Where kids eat free</button></div>
+        </section>}
+        </>
         );
       })()}
       <div className="cardGrid">

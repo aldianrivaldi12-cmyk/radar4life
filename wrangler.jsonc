@@ -13,6 +13,7 @@
       "/", "/kids*", "/box", "/box-kit", "/poster",
       "/radar*", "/map*", "/online*",
       "/savings", "/money", "/free-day", "/sales", "/fuel", "/social-tariffs", "/free-help", "/newsletter", "/venues", "/post", "/about", "/how-we-are-paid", "/feed", "/best",
+      "/january", "/learn", "/explore", "/submit", "/ideas", "/insights", "/alerts", "/game", "/contact", "/privacy", "/terms",
       "/brighton*", "/london*", "/manchester*", "/birmingham*", "/bristol*",
       "/leeds*", "/liverpool*", "/glasgow*", "/edinburgh*", "/cardiff*"
     ]

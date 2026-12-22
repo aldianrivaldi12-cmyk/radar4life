@@ -34,8 +34,25 @@ const ukNow = (now: number) => {
   const v = (t: string) => p.find(x => x.type === t)?.value ?? "0";
   return { day: WD_MAP[v("weekday").toLowerCase().slice(0, 3)], min: Number(v("hour")) * 60 + Number(v("minute")) };
 };
+/** The UK calendar day as "12-25". */
+export const ukMonthDay = (now: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", month: "2-digit", day: "2-digit" }).format(new Date(now * 1000));
+/** Shops, cafes, museums and libraries are shut on Christmas Day. Dated events and things on the street (book swaps) are not touched. */
+const shutForChristmas = (i: { title: string; source?: string; online?: boolean }, now: number) =>
+  !i.online && (i.source === "curated" || (i.source === "osm" && /: free (entry|to use)$/.test(i.title))) && ukMonthDay(now) === "12-25";
+/** One honest line for the days when opening hours are not the usual ones, or null. */
+export function holidayNote(now: number): { day: string; text: string } | null {
+  const N: Record<string, [string, string]> = {
+    "12-24": ["Christmas Eve", "Many places close early today."], "12-25": ["Christmas Day", "Most places are closed today. Online offers still work."],
+    "12-26": ["Boxing Day", "Shorter hours today, and some places stay closed."], "12-28": ["Bank holiday", "Opening hours may differ today."],
+    "12-31": ["New Year's Eve", "Many places close early today."], "01-01": ["New Year's Day", "Many places are closed today."],
+  };
+  const k = ukMonthDay(now), n = N[k];
+  if (!n || (k === "12-28" && ukNow(now).day !== 1)) return null; // a Monday 28 December is the moved Boxing Day holiday
+  return { day: n[0], text: n[1] };
+}
 /** Does this run today? False for a Thursday class on a Tuesday, for one that has already finished today, and for dates still to come. */
-export function runsToday(i: { title: string; startAt: number }, now: number): boolean {
+export function runsToday(i: { title: string; startAt: number; source?: string; online?: boolean }, now: number): boolean {
+  if (shutForChristmas(i, now)) return false;
   if (i.startAt >= startOfToday(now) + 86400) return false;
   const from = titleStart(i.title, now);
   if (from !== null && from >= startOfToday(now) + 86400) return false;

@@ -9,4 +9,7 @@ assert.deepEqual([...twinIds([r(1, "osm", B, 51.5, 0), r(2, "osm", B, 51.5005, 0
 assert.deepEqual([...twinIds([r(1, "osm", B, 51.5, 0), r(2, "osm", B, 51.50001, 0)])], [2]); // the same spot twice
 assert.deepEqual([...twinIds([r(1, "osm", "Town Museum: free entry", 51.5, 0), r(2, "osm", "Town Museum: free entry", 53, 0)])], []); // same name, other town
 assert.deepEqual([...twinIds([r(1, "curated", "10% off for students", 51.5, 0), r(2, "curated", "10% off for students", 51.5, 0)])], []); // two shops, one mall
+assert.deepEqual([...twinIds([r(1, "osm", "Leeds City Museum: free entry", 53.8, -1.54), r(2, "curated", "Leeds City Museum: free entry, no ticket needed", 53.8, -1.5401)])], [1]);
+assert.deepEqual([...twinIds([r(1, "osm", "National Gallery: free entry", 55.95, -3.19), r(2, "curated", "Scottish National Gallery: free admission", 55.95, -3.1901)])], [1]);
+assert.deepEqual([...twinIds([r(1, "osm", "Henry Moore Institute: free entry", 53.8, -1.54), r(2, "curated", "Reservoir (free exhibition to 10 Jan)", 53.8, -1.54)])], []); // a show inside a museum is its own item
 console.log("twins: all ok");

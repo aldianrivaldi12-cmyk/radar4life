@@ -16,7 +16,7 @@ export function FridayJoin({ area }: { area: string }) {
     setBusy(false);
   };
   if (done) return <p className="fj fjDone" role="status">You are on the list. We will email you when the Friday list starts.</p>;
-  if (!open) return <button type="button" className="fj fjOpen" onClick={() => setOpen(true)}><Mail size={18} aria-hidden="true" /><span><b>Get free things every Friday</b><small>Join the list. The first email has not gone out yet.</small></span></button>;
+  if (!open) return <button type="button" className="fj fjOpen" onClick={() => setOpen(true)}><Mail size={18} aria-hidden="true" /><span><b>Get free things every Friday</b><small>One short email. Leave any time.</small></span></button>;
   return (
     <form className="fj fjForm" onSubmit={join}>
       <label><span>Your email</span><input type="email" required maxLength={254} placeholder="you@example.com" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>

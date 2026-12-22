@@ -319,3 +319,18 @@ html body .kdStamp i{font-size:12.5px;font-weight:650;letter-spacing:0;text-tran
 html body .kdStamp.low{color:var(--d-j)}
 html body .kdBtns .kdGo:not(.web){background:#0b1626;color:#fff}
 html[data-theme="dark"] body .kdBtns .kdGo:not(.web){background:#e2bd6c;color:#0b1626}
+
+/* Kids: nearest branch line and the week */
+html body .kdNear{display:flex;align-items:center;gap:5px;margin-top:7px;font-size:13.5px;color:var(--muted)}
+html body .kdNear b{color:var(--ink);font-weight:700}
+html body .kdNear svg{flex:none}
+html body .kdAway{margin:12px 2px 0;font-size:13.5px;color:var(--muted)}
+html body .kdWeek{list-style:none;margin:0;padding:0;background:var(--nice);border:1px solid var(--edge);border-radius:20px;box-shadow:var(--lift);overflow:hidden}
+html body .kdWeek li+li{border-top:1px solid var(--edge)}
+html body .kdWeek button{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;width:100%;padding:13px 16px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+html body .kdWeek b{font-size:15px;font-weight:700}
+html body .kdWeek span{font-size:14px;line-height:1.45}
+html body .kdDaily{margin:0 2px 12px;font-size:14.5px;line-height:1.5}
+html body .kdDaily b{margin-right:4px}
+html body .kdWeek button[aria-pressed="true"]{background:color-mix(in srgb,var(--f-j) 8%,transparent)}
+html body .kdWeek button:focus-visible{outline:2px solid var(--f-j);outline-offset:-3px}

@@ -69,7 +69,7 @@ const deals = [...kidsSrc.matchAll(/place: "([^"]+)", price: "([^"]+)".*?until: 
 const list = `<ul>${deals.map(m => `<li><b>${esc(m[1])}</b>: ${esc(m[4])}</li>`).join("")}</ul>`;
 const kidPages = [{ slug: "kids", name: null }, ...cities.map(c => ({ slug: `kids/${c.slug}`, name: c.name }))];
 for (const k of kidPages) {
-  const title = k.name ? `Kids eat free in ${k.name} today | Radar4Life` : "Kids eat free today, and free places for children | Radar4Life";
+  const title = k.name ? `Kids eat free in ${k.name} today | Radar4Life` : "Kids eat free near you: today and by weekday | Radar4Life";
   const h1 = k.name ? `Kids eat free in ${k.name}` : "Kids eat free today";
   const desc = `Where children eat free or for £1${k.name ? ` in ${k.name}` : " in the UK"} today, with free playgrounds, museums and family sessions nearby. Each offer links to its terms.`;
   const url = `${SITE}/${k.slug}`;

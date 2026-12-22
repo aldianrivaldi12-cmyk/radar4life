@@ -150,6 +150,15 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 
 ## Already set up (checked in his Chrome, 22 Dec 2026; look before listing these as open jobs)
 - Search Console: property `https://radar4life.com/` in the Radar4life.team account, address `search.google.com/u/1/...` (u/0 is his other account). Sitemap sent 19 Dec and again 22 Dec. 10 pages indexed, 55 "discovered, not indexed".
+- Office login (22 Dec 2026): `ADMIN_TOKEN` was NOT among the Worker's secrets, so no token could work and nothing could be approved. The owner adds it himself in Cloudflare (Workers, radar4life, Settings, Variables and secrets) with the "Secret" box ticked: a plain variable that is not in wrangler.jsonc is removed by the next deploy. Phone alerts and the result of a login stand right under the login form (they were at the bottom and he could not find them). Before telling him to log in to /office, check that the name is in that list.
 - Email Routing: hello@radar4life.com goes to the team Gmail, active. Bio links carry `?s=social-...`; the first 7 visits from Instagram came on 22 Dec.
 - What people search when Google shows us: "kids eat free" (+ near me, weekday, city). 1 to 20 Dec: 7 clicks, 66 impressions. Kids pages come first in any search work.
 
+
+## The Office (22 Dec 2026, owner: "refresh it, super advanced, like a real office")
+- One building, four floors, the lift is the menu: 3 the owner's room (what waits for his yes, his jobs, phone alerts), 2 visitors and Feed, 1 the radar room (offers, sources, fuel), G the machines and the log. "Lihat seluruh gedung" shows all floors at once. Files: `src/OfficeFloor.tsx` (the drawing), `src/Office.tsx`, `src/office.css`; numbers from `officeFeed` in `worker/office.ts`.
+- The Office is in Indonesian, because it is his tool. The public site stays English. The log is written in short English lines by the brain and put into Indonesian by `say()`: a new kind of line needs a new rule there.
+- Everything drawn is true: a robot types only when its machine ran in the last half period, sleeps when paused, gets a red mark when late; the papers on the desk are the real number waiting; the windows show London's real light and rain; the season stands on floor 2. Never add staff, activity or numbers that do not exist.
+- His job list lives in `JOBS` in `worker/office.ts` (sent only after login), never in the page's code. Keep it current: remove what is done.
+- An open page asks every minute: anything that scans a big table goes in `snapshot`, not in the live part.
+- Fun (22 Dec 2026, he asked for it): waiting robots stroll and talk (`lines()` in Office.tsx: a joke in tone, real in numbers), Santa hats and seasonal decor, Oyen the cat (decoration only, another floor every hour, asleep when it is dark), party and sound buttons (`src/officeFun.ts`, sounds made on the phone, only after a tap). Cups in `cupsOf` are won only by real numbers: never lower a goal to hand one out, no streaks. Confetti only for something he finished or approved.

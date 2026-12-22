@@ -1,391 +1,314 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { OfficeFloor, OfficeTower, Portrait, STATE_WORD, TRIM, type FloorId, type Fun, type Sky, type State, type Worker } from "./OfficeFloor";
+import { isWet, skyAt, type SkyHour } from "./engine";
+import { lightAt, vibeFor } from "./season";
+import { play, type Tune } from "./officeFun";
 import "./office.css";
 
+// The Office: one building, four floors. The lift is the menu: each floor shows its room, and under it the real work of that room.
+// Written in Indonesian for the owner. Nothing here is invented: people move only when their machine really ran.
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Machine = { id: string; name: string; everyMinutes: number; lastRunAt: number | null; nextRunAt: number; paused: boolean; state: State };
 type Data = {
-  at: number; health: { source: string; live: number; expiringIn7Days: number; newestCheckAgoHours: number; lastCleanRunAgoHours: number | null }[];
-  admin: boolean;
-  machines: { id: string; name: string; job: string; dept: string; everyMinutes: number; lastRunAt: number | null; nextRunAt: number; paused: boolean; state: "working" | "idle" | "late" | "waiting" | "paused" }[];
+  at: number; admin: boolean; machines: Machine[];
+  health: { source: string; live: number; lastCleanRunAgoHours: number | null }[];
   history?: Record<string, { source: string; ranAt: number; fetched: number; saved: number; error: string | null }[]>;
-  priorities: { key: string; level: string; text: string }[];
-  jobsDone?: string[]; trend?: { day: string; n: number }[]; pushDevices?: number; pushReady?: boolean; errors?: { ts: number; text: string }[];
-  log: { ts: number; dept: string; level: string; text: string }[];
-  fuel: { stations: number; withE10: number; withB7: number; loading: boolean; lastRunAt: number | null; lastError: string | null };
-  community?: { pendingSubmissions: number; reportsLast7Days: number; hiddenItems: number };
-  growth?: { subscribers: number; pushSubscribers: number; viewsLast7Days: number; topPages: Row[] };
-  misses?: { q: string; n: number }[]; confirmsLast7Days?: number;
-  revenue?: { outboundClicksLast7Days: Row[] };
-  research: { curatedLive: number; curatedExpiringIn3Days: number };
+  priorities: { key: string; level: string; text: string }[]; log: { ts: number; dept: string; level: string; text: string }[];
   runs: { source: string; ran_at: number; error: string | null }[];
+  fuel: { stations: number; withE10: number; withB7: number; loading: boolean; lastError: string | null };
+  research: { curatedLive: number; curatedExpiringIn3Days: number };
+  jobs?: { id: string; text: string; done: boolean }[]; visits?: { day: string; n: number }[]; from?: { src: string; n: number }[];
+  feed?: { waiting: number; shown: number; likes: number; question: string; answers: { a: string; n: number }[] };
+  shopsWaiting?: number; expiring?: { id: number; title: string; place: string; end: number }[]; misses?: { q: string; n: number }[]; confirmsLast7Days?: number;
+  pushDevices?: number; pushReady?: boolean; errors?: { ts: number; text: string }[]; community?: { pendingSubmissions: number; reportsLast7Days: number };
+  growth?: { subscribers: number; pushSubscribers: number; topPages: { path: string; n: number }[] }; revenue?: { outboundClicksLast7Days: { source: string; n: number }[] };
 };
-type Tone = "ok" | "warn" | "bad" | "manual";
-type Card = { name: string; lead: string; mission: string; tone: Tone; lines: string[]; staff?: string[]; trend?: { day: string; n: number }[] };
-
-const COLOR: Record<Tone, string> = { ok: "#1fc98b", warn: "#f5b50a", bad: "#e5484d", manual: "#8a97a8" };
-const LABEL: Record<Tone, string> = { ok: "Healthy", warn: "Needs a look", bad: "Problem", manual: "Manual note" };
-const PRIVATE = "Private numbers: log in once on the Admin page to see them.";
-const JOBS: { id: string; text: string }[] = [
-  { id: "fuel-check", text: "Fuel: check that prices appear at radar4life.com/fuel" },
-  { id: "webgains", text: "Wait for the Webgains email" },
-  { id: "impact", text: "Optional: Impact appeal after you log in yourself" },
-  { id: "ico", text: "Decide the ICO fee before the weekly email is sent" },
-  { id: "awin", text: "After about 30 Jan 2027: review and send the Awin appeal draft yourself" },
-  { id: "givefood", text: "Review and send the Give Food Gmail draft yourself" },
-  { id: "ticketmaster", text: "Ticketmaster key: set it as the secret TICKETMASTER_KEY yourself" },
-  { id: "oauth", text: "Do NOT publish the Google OAuth app yet" },
-  { id: "muse-token", text: "Give Muse a repo-scoped token and set branch protection yourself" },
-  { id: "passkey", text: "Confirm the passkey on radar4life.team@gmail.com" },
-  { id: "muse-draft", text: "Read Muse's outreach draft before anything is sent" },
+const FLOORS: { id: FloorId; name: string; tab: string }[] = [
+  { id: "3", name: "Ruang kamu", tab: "Kamu" }, { id: "2", name: "Pengunjung dan Feed", tab: "Pengunjung" },
+  { id: "1", name: "Ruang radar", tab: "Radar" }, { id: "G", name: "Ruang mesin", tab: "Mesin" },
 ];
-
-// What each department can do from its sheet: start a machine (needs the admin login) or open the place where the work happens.
-type Act = { run?: [string, string][]; links?: [string, string][]; jump?: [string, string]; logout?: boolean; test?: boolean };
-const GH = "https://github.com", CF = "https://dash.cloudflare.com";
-const ACTIONS: Record<string, Act> = {
-  "CEO Office": { run: [["brain", "Run Office Brain"]], jump: ["ofCork", "Founder jobs"], test: true },
-  "Data Sources": { run: [["collector", "Run collector"], ["mapper", "Run map reader"], ["pump", "Run fuel pump"]], links: [["/fuel", "Open fuel page"]] },
-  "Research and Verification": { run: [["mapper", "Re-check curated offers"]] },
-  "Quality": { run: [["janitor", "Run janitor"], ["watch", "Run watchtower"]], links: [["/api/health?full=1", "Open health report"]] },
-  "Community": { jump: ["ofReview", "Open review desk"], links: [["/submit", "Open submit page"]] },
-  "Growth and SEO": { run: [["alerts", "Send alerts now"]], links: [["https://search.google.com/search-console", "Search Console"], ["/sitemap.xml", "Open sitemap"]] },
-  "Revenue": { links: [["https://www.awin.com/gb", "Awin"], ["https://platform.webgains.io/", "Webgains"], ["https://app.impact.com/", "Impact"]] },
-  "Product": { links: [["/", "Open website"], ["/fuel", "Open fuel"], ["/free-help", "Open free help"]] },
-  "Engineering": { run: [["brain", "Run health check"]], links: [[GH, "GitHub"], [CF, "Cloudflare"], ["https://sentry.io/", "Sentry"]] },
-  "Web Design": { links: [["/", "Website"], ["/fuel", "Fuel page"], ["/office", "This office"]] },
-  "Outreach": { links: [["https://mail.google.com/mail/u/0/#drafts", "Open Gmail drafts"]] },
-  "Legal and Privacy": { links: [["/privacy", "Privacy page"], ["https://ico.org.uk/for-organisations/data-protection-fee/", "ICO fee"]] },
-  "Security": { links: [[CF, "Cloudflare secrets"]], logout: true },
+const WHO: Record<string, { name: string; does: string; floor: FloorId }> = {
+  brain: { name: "Otak", does: "Memeriksa semuanya tiap 15 menit, menulis catatan, dan memberi tahu HP-mu kalau ada masalah baru.", floor: "3" },
+  alerts: { name: "Pengirim", does: "Mengirim alert ke pengunjung yang memintanya.", floor: "2" },
+  collector: { name: "Pengumpul", does: "Mengambil penawaran dan kegiatan baru dari sumber resmi.", floor: "1" },
+  mapper: { name: "Pembaca peta", does: "Membaca tempat gratis dari OpenStreetMap dan daftar yang sudah kita cek.", floor: "1" },
+  pump: { name: "Pompa BBM", does: "Mengambil harga bensin dan diesel seluruh UK.", floor: "1" },
+  watch: { name: "Penjaga", does: "Berteriak kalau ada sumber data yang diam.", floor: "G" },
+  janitor: { name: "Pembersih", does: "Membuang penawaran yang habis atau dilaporkan.", floor: "G" },
 };
-
-function build(d: Data): Card[] {
-  const stale = d.health.filter(h => h.lastCleanRunAgoHours === null || h.lastCleanRunAgoHours > 3);
-  // A "429" from the fuel service is a pause (the next run continues), not a failure.
-  const failing = d.runs.filter(r => r.error && !r.error.includes("429") && r.ran_at > d.at - 3 * 3600);
-  const fuelTone: Tone = d.fuel.lastError && !d.fuel.lastError.includes("429") ? "bad" : d.fuel.loading ? "warn" : d.fuel.stations > 0 ? "ok" : "warn";
-  const dataTone: Tone = failing.length || stale.length ? "bad" : fuelTone === "ok" ? "ok" : "warn";
-  const live = d.health.reduce((a, h) => a + h.live, 0);
-  const news = (h: number) => (h < 1 ? "under an hour" : `${Math.round(h)} h`);
-  return [
-    { name: "CEO Office", lead: "Claude", mission: "Priorities and the honesty gate.", tone: "manual", lines: ["Plan lives in the Founder jobs list below."] },
-    { name: "Data Sources", lead: "Claude", mission: "Real, licensed items only.", tone: dataTone,
-      lines: [...d.health.map(h => `${h.source}: ${h.live} live, last clean run ${h.lastCleanRunAgoHours === null ? "never" : news(h.lastCleanRunAgoHours) + " ago"}`),
-        `Fuel Finder: ${d.fuel.stations.toLocaleString()} stations, ${d.fuel.withE10.toLocaleString()} with petrol price, ${d.fuel.withB7.toLocaleString()} with diesel price${d.fuel.loading ? " (first load in progress)" : ""}`,
-        ...(d.fuel.lastError ? [`Fuel last message: ${d.fuel.lastError.slice(0, 110)}`] : [])] },
-    { name: "Research and Verification", lead: "Muse, checked by Claude", mission: "Every offer verified, expires if not re-checked.", tone: d.research.curatedExpiringIn3Days > 0 ? "warn" : "ok",
-      lines: [`${d.research.curatedLive} curated offers live`, `${d.research.curatedExpiringIn3Days} expire within 3 days and need a re-check`] },
-    { name: "Quality", lead: "Claude", mission: "Find problems before visitors do.", tone: failing.length ? "bad" : stale.length ? "warn" : "ok",
-      lines: [`${live} live items across ${d.health.length} sources`, failing.length ? `Failing now: ${failing.map(f => f.source).join(", ")}` : "No source failing in the last 3 hours", stale.length ? `Quiet sources: ${stale.map(s => s.source).join(", ")}` : "No quiet sources"] },
-    { name: "Community", lead: "Claude", mission: "Reports and submissions.", tone: d.community ? (d.community.pendingSubmissions > 0 ? "warn" : "ok") : "manual",
-      lines: d.community ? [`${d.community.pendingSubmissions} submissions waiting for review`, `${d.community.reportsLast7Days} reports in 7 days, ${d.community.hiddenItems} items hidden`] : [PRIVATE] },
-    { name: "Growth and SEO", lead: "Claude", mission: "Be found, without paid tricks.", tone: "manual",
-      trend: d.trend, lines: d.growth ? [`${d.growth.viewsLast7Days} page views in 7 days (anonymous counters)`, `Searches with no result (7 days): ${(d.misses ?? []).map(m => `${m.q} x${m.n}`).join(", ") || "none yet"}`, `${d.confirmsLast7Days ?? 0} \"still valid\" taps in 7 days`, `${d.growth.subscribers} newsletter signups, ${d.growth.pushSubscribers} push alerts on`, ...d.growth.topPages.slice(0, 3).map(p => `${p.path}: ${p.n}`)] : [PRIVATE] },
-    { name: "Revenue", lead: "Claude with Founder", mission: "Honest income, sponsored always labelled.", tone: "manual",
-      lines: d.revenue ? [...(d.revenue.outboundClicksLast7Days.length ? d.revenue.outboundClicksLast7Days.map(o => `${o.source}: ${o.n} outbound clicks in 7 days`) : ["No outbound clicks recorded in 7 days"]),
-        "Partner programmes are followed up by hand."] : [PRIVATE] },
-    { name: "Product", lead: "Claude", mission: "Obvious in five seconds.", tone: "manual", lines: ["Next: 'Today near you' as the main experience, 'Radar Pagi' daily email."] },
-    { name: "Engineering", lead: "Claude", mission: "Fast, safe releases.", tone: d.errors?.length ? "warn" : "manual", lines: d.errors ? [d.errors.length ? `${d.errors.length} recent machine crashes (newest first):` : "No machine crashes logged.", ...d.errors.map(e => e.text), "Push to main deploys in about 3 minutes."] : [PRIVATE, "Push to main deploys in about 3 minutes."] },
-    { name: "Web Design", lead: "Claude", mission: "Calm, modern, phone first.", tone: "manual", lines: ["Not yet verified live: dark mode, iPhone layout."] },
-    { name: "Outreach", lead: "Claude drafts, Founder sends", mission: "Real-person drafts only.", tone: "manual", lines: ["Nothing is sent without the founder's approval."] },
-    { name: "Legal and Privacy", lead: "Claude, Founder decides", mission: "Licences, terms, data protection.", tone: "manual", lines: ["Licences and credits are listed on the About page."] },
-    { name: "Security", lead: "Claude, keys held by Founder", mission: "No secrets in chat or code.", tone: "manual", lines: ["Keys stay with the founder."] },
+const SOURCE: Record<string, string> = { osm: "Tempat gratis (peta)", openactive: "Olahraga dan kegiatan", curated: "Penawaran yang dicek tangan", manual: "Ditambah sendiri", chains: "Toko dan restoran besar", fuel: "Harga BBM" };
+const PATHS: Record<string, string> = { "/": "Halaman depan", other: "Halaman lain", "/radar": "Near you", "/online": "Online", "/map": "Peta", "/explore": "Explore", "/feed": "Feed", "/kids": "Kids", "/fuel": "BBM", "/money": "Uang", "/season": "Musim" };
+const OUTS: Record<string, string> = { "kids-nearest": "Makan anak terdekat", "radar-go": "Tombol Take me there", chain: "Toko dan restoran besar" };
+const CHANNEL: Record<string, string> = { "social-instagram": "Instagram", "social-tiktok": "TikTok", "social-facebook": "Facebook", google: "Google", bing: "Bing", direct: "Langsung", other: "Lainnya", newsletter: "Email" };
+const nice = (s: string, map: Record<string, string>) => map[s] ?? s.replace(/^social-/, "").replace(/-/g, " ").replace(/^./, c => c.toUpperCase());
+const num = (n: number) => n.toLocaleString("id-ID");
+const ago = (s: number) => (s < 90 ? "baru saja" : s < 5400 ? `${Math.round(s / 60)} menit lalu` : s < 129600 ? `${Math.round(s / 3600)} jam lalu` : `${Math.round(s / 86400)} hari lalu`);
+const dayName = (d: string, long = false) => new Date(d + "T12:00:00Z").toLocaleDateString("id-ID", long ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "short" });
+// The brain writes short English lines (the log is public). Here they are put into the owner's words; an unknown line stays as it is.
+const MACHINE_EN: Record<string, string> = { Collector: "collector", "Map Reader": "mapper", "Fuel Pump": "pump", Janitor: "janitor", "Alert Sender": "alerts", Watchtower: "watch", "Office Brain": "brain" };
+const say = (t: string): string => {
+  const R: [RegExp, (m: RegExpExecArray) => string][] = [
+    [/^(\S+) failed: (.*)$/, m => `${nice(m[1], SOURCE)} gagal: ${m[2]}`], [/^(\S+) is running cleanly again$/, m => `${nice(m[1], SOURCE)} normal lagi`],
+    [/^Quiet sources: (.*)$/, m => `Sumber yang diam: ${m[1].split(", ").map(x => nice(x, SOURCE)).join(", ")}`], [/^All sources are reporting again$/, () => "Semua sumber data aktif lagi"],
+    [/^(\d+) curated offers expire/, m => `${m[1]} penawaran habis dalam 3 hari dan perlu dicek ulang`], [/^Curated offers are freshly checked$/, () => "Penawaran cek tangan sudah segar"],
+    [/^(\d+) submissions are waiting/, m => `${m[1]} kiriman menunggu persetujuanmu`], [/^No submissions waiting$/, () => "Tidak ada kiriman yang menunggu"],
+    [/^Fuel load in progress: over ([\d,]+)/, m => `Harga BBM sedang dimuat: sudah lebih dari ${m[1].replace(",", ".")} pom bensin`], [/^Fuel load starting$/, () => "Harga BBM mulai dimuat"], [/^Fuel prices are live for over ([\d,]+)/, m => `Harga BBM aktif untuk lebih dari ${m[1].replace(",", ".")} pom bensin`],
+    [/^Live offers dropped from about (\d+) to (\d+)$/, m => `Penawaran aktif turun dari sekitar ${m[1]} ke ${m[2]}`], [/^Live offer count is stable again$/, () => "Jumlah penawaran stabil lagi"],
+    [/^(.+) (paused|resumed) by/, m => `${WHO[MACHINE_EN[m[1]]]?.name ?? m[1]} ${m[2] === "paused" ? "dijeda" : "dijalankan lagi"} olehmu`], [/^(.+) crashed: (.*)$/, m => `${WHO[MACHINE_EN[m[1]]]?.name ?? m[1]} berhenti karena error: ${m[2]}`],
   ];
-}
-
-// ---- The building. Staff are simple drawn people; Claude and Muse are the AI staff, plus the founder.
-const STAFF: Record<string, { hair: string; shirt: string; hat?: boolean; skin: string }> = {
-  Founder: { hair: "#2b1d14", shirt: "#e9eef6", hat: true, skin: "#c98f68" },
-  Claude: { hair: "#1b2a41", shirt: "#1fc98b", skin: "#f1c9a5" },
-  Muse: { hair: "#4b2a6b", shirt: "#8f6bff", skin: "#e8b790" },
+  for (const [re, f] of R) { const m = re.exec(t); if (m) return f(m); }
+  return t;
 };
-const ROOM_STAFF: Record<string, string[]> = { "CEO Office": ["Founder", "Claude"], "Research and Verification": ["Muse", "Claude"] };
 
-function Person({ who, x }: { who: string; x: number }) {
-  const p = STAFF[who] ?? STAFF.Claude;
+// What a robot says. The numbers are the real ones; only the tone is a joke.
+function lines(id: string, d: Data, now: number, inbox: number): string[] {
+  const m = d.machines.find(x => x.id === id), n = (s: string) => d.health.find(h => h.source === s)?.live ?? 0, left = m ? Math.ceil((m.nextRunAt - now) / 60) : 0;
+  if (m?.paused) return ["Zzz... bangunkan aku nanti", "Mimpi diskon 90 persen..."];
+  if (m?.state === "late") return ["Aduh, aku terlambat!", "Tolong, aku macet!"];
+  const turn = left > 0 ? [`${left} menit lagi giliranku!`] : [];
+  const own: Record<string, string[]> = {
+    brain: [inbox ? `Bos, ada ${inbox} di mejamu!` : "Mejamu bersih, bos!", d.priorities.some(p => p.level === "bad") ? "Ada masalah, cek lantai 1!" : "Semua aman terkendali", "Aku mikir, jadi aku ada"],
+    alerts: ["Ting! Siap kirim kabar", "Aku cuma ganggu yang mau"], collector: [`${num(n("openactive"))} kegiatan kukumpulkan`, "Kardus lagi, kardus lagi..."],
+    mapper: [`${num(n("osm"))} tempat di petaku`, "Nyasar? Tidak pernah."], pump: [`${num(d.fuel.stations)} pom bensin kupantau`, "Aku minumnya diesel"],
+    watch: [d.runs.some(r => r.error && !r.error.includes("429") && r.ran_at > now - 10800) ? "Hmm, ada yang gagal tadi" : "Tidak ada yang mencurigakan", "Aku tidak pernah berkedip"], janitor: ["Yang habis, kusapu!", "Jangan injak, baru dipel!"], claude: ["Kirim pesan, kukerjakan", "Kopi? Aku pakai listrik"],
+  };
+  return [...(own[id] ?? []), ...turn];
+}
+type Cup = { id: string; name: string; have: number; need: number };
+/** Milestones that really happened. A cup once won stays on this phone, also when the busy day leaves the 14-day window. */
+const cupsOf = (d: Data, live: number): Cup[] => {
+  const best = Math.max(0, ...(d.visits ?? []).map(v => v.n)), jobs = d.jobs ?? [];
+  return [
+    { id: "live5", name: "5.000 penawaran di radar", have: live, need: 5000 }, { id: "phone", name: "HP tersambung ke kantor", have: d.pushDevices ?? 0, need: 1 },
+    { id: "day200", name: "200 dilihat dalam sehari", have: best, need: 200 }, { id: "insta", name: "Tamu pertama dari Instagram", have: d.from?.find(f => f.src === "social-instagram")?.n ?? 0, need: 1 },
+    { id: "like", name: "Suka pertama di Feed", have: d.feed?.likes ?? 0, need: 1 }, { id: "talk", name: "Komentar pertama", have: d.feed?.shown ?? 0, need: 1 }, { id: "mail", name: "Pelanggan email pertama", have: d.growth?.subscribers ?? 0, need: 1 },
+    { id: "day500", name: "500 dilihat dalam sehari", have: best, need: 500 }, { id: "jobs", name: "Semua tugasmu selesai", have: jobs.filter(j => j.done).length, need: Math.max(1, jobs.length) }, { id: "live10", name: "10.000 penawaran di radar", have: live, need: 10000 },
+  ];
+};
+const Confetti = () => <div className="ofConf" aria-hidden="true">{Array.from({ length: 46 }, (_, k) => <i key={k} style={{ left: `${(k * 37) % 100}%`, animationDelay: `${(k % 9) * 0.07}s`, animationDuration: `${1.9 + (k % 5) * 0.28}s`, background: ["#e2b558", "#2fc890", "#ff8d85", "#b9a5f2", "#fff"][k % 5], ["--r" as string]: `${(k % 2 ? 1 : -1) * (300 + k * 13)}deg` }} />)}</div>;
+
+/** Fourteen days of visits. Tap a bar to read that day; the last one is today and still growing. */
+function Visits({ days }: { days: { day: string; n: number }[] }) {
+  const [at, setAt] = useState(days.length - 1), top = Math.max(1, ...days.map(d => d.n)), d = days[Math.min(at, days.length - 1)];
+  const a = days.slice(0, 7).reduce((s, x) => s + x.n, 0), b = days.slice(7).reduce((s, x) => s + x.n, 0);
   return (
-    <g transform={`translate(${x} 0)`}><g className="ofPerson">
-      <path d="M-13 62v-9c0-8 6-13 13-13s13 5 13 13v9z" fill={p.shirt} />
-      <circle cx="0" cy="30" r="8.5" fill={p.skin} />
-      <path d="M-9 28c0-8 4-11 9-11s9 3 9 11c-3-3-6-4-9-4s-6 1-9 4z" fill={p.hair} />
-      {p.hat && <><rect x="-9" y="14" width="18" height="6" rx="1.5" fill="#fff" /><circle cx="-6" cy="12" r="5" fill="#fff" /><circle cx="0" cy="10" r="5.5" fill="#fff" /><circle cx="6" cy="12" r="5" fill="#fff" /></>}
-      <circle cx="-3" cy="31" r="1.1" fill="#101828" /><circle cx="3" cy="31" r="1.1" fill="#101828" />
-      <path d="M-2.6 35q2.6 2 5.2 0" fill="none" stroke="#101828" strokeWidth="1.1" strokeLinecap="round" />
-    </g></g>
+    <div className="ofChart">
+      <p className="ofRead"><b>{num(d.n)}</b> dilihat, {at === days.length - 1 ? "hari ini sampai sekarang" : dayName(d.day, true)}</p>
+      <div className="ofBars" role="group" aria-label="Halaman dilihat per hari, 14 hari">{days.map((x, k) => <button key={x.day} type="button" className={k === at ? "on" : ""} aria-label={`${dayName(x.day, true)}: ${x.n}`} aria-pressed={k === at} onClick={() => setAt(k)} onMouseEnter={() => setAt(k)}><i style={{ height: `${Math.max(2, (x.n / top) * 100)}%` }} /></button>)}</div>
+      <div className="ofAxis"><span>{dayName(days[0].day)}</span><span>{dayName(days[7].day)}</span><span>Hari ini</span></div>
+      <p className="ofSmall">7 hari ini {num(b)}, 7 hari sebelumnya {num(a)}. Termasuk kunjungan kita sendiri saat mengetes.</p>
+    </div>
   );
 }
-
-function Scene({ tone, who, wide, day }: { tone: Tone; who: string[]; wide?: boolean; day: boolean }) {
-  const w = wide ? 340 : 160, glow = COLOR[tone];
-  const xs = who.length > 1 ? [w * 0.2, w * 0.8] : [w * 0.22];
-  return (
-    <svg className={"ofScene tone-" + tone} viewBox={`0 0 ${w} 96`} role="img" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
-      <rect width={w} height="96" fill="#12203a" />
-      <rect width={w} height="24" fill={day ? "#2b4d85" : "#1b2d52"} />
-      {[0.12, 0.38, 0.64].map(f => <rect key={f} x={w * f} y="5" width={wide ? 56 : 30} height="13" rx="2" fill={day ? "#8fd0ff" : "#2c4a80"} opacity={day ? ".9" : ".55"} />)}
-      {!day && [0.2, 0.5, 0.75].map(f => <circle key={f} cx={w * f} cy="9" r=".9" fill="#fff" opacity=".8" />)}
-      {Array.from({ length: Math.floor(w / 20) }, (_, i) => <path key={i} d={`M${i * 20} 24V96`} stroke="#1a2c4d" strokeWidth="1" />)}
-      {xs.map((x, i) => <Person key={i} who={who[i] ?? who[0]} x={x} />)}
-      <rect x={w * 0.5 - 20} y="36" width="40" height="24" rx="3" fill="#080f1d" stroke="#3a4f78" />
-      <rect className="ofScreen" x={w * 0.5 - 17} y="39" width="34" height="18" rx="1.5" fill={glow} opacity=".85" />
-      <path d={`M${w * 0.5 - 12} 43h18M${w * 0.5 - 12} 48h12M${w * 0.5 - 12} 52h22`} stroke="#fff" strokeOpacity=".55" strokeWidth="1.4" strokeLinecap="round" />
-      <rect x={w * 0.5 - 4} y="60" width="8" height="4" fill="#3a4f78" />
-      <rect x="8" y="62" width={w - 16} height="14" rx="4" fill="#8a6540" />
-      <rect x="8" y="62" width={w - 16} height="4" rx="2" fill="#a98056" />
-      {who.length < 2 && <g><rect x={w - 34} y="52" width="14" height="12" rx="3" fill="#6b4a2b" /><circle cx={w - 27} cy="46" r="9" fill="#2e9e62" /><circle cx={w - 31} cy="43" r="5" fill="#3cc77b" /></g>}
-      <ellipse cx={w / 2} cy="92" rx={w * 0.45} ry="3" fill="#000" opacity=".25" />
-    </svg>
-  );
-}
-
-
-// ---- Machines. Each one is a real scheduled job; its state comes from the time it last ran.
-function MachineArt({ id, state }: { id: string; state: string }) {
-  const g = state === "working" ? "#1fc98b" : state === "late" ? "#e5484d" : state === "waiting" || state === "paused" ? "#8a97a8" : "#f5b50a";
-  const body = "#1a2c4d", edge = "#3a4f78";
-  return (
-    <svg className={"ofMach st-" + state} viewBox="0 0 120 76" aria-hidden="true">
-      <rect width="120" height="76" rx="10" fill="#0c1629" />
-      <rect x="0" y="66" width="120" height="10" fill="#101d36" />
-      {id === "collector" && <g>
-        <rect x="10" y="48" width="100" height="12" rx="6" fill={body} stroke={edge} />
-        <g className="ofBelt">{[0, 1, 2, 3, 4].map(i => <path key={i} d={`M${16 + i * 22} 54h8`} stroke={edge} strokeWidth="2" strokeLinecap="round" />)}</g>
-        <g className="ofBox"><rect x="18" y="34" width="16" height="14" rx="2" fill="#f5b50a" /><rect x="22" y="38" width="8" height="2" fill="#7a5600" /></g>
-        <g className="ofBox d2"><rect x="18" y="34" width="16" height="14" rx="2" fill="#7fe3bf" /></g>
-        <rect x="84" y="14" width="26" height="34" rx="4" fill={body} stroke={edge} /><circle cx="97" cy="26" r="5" fill={g} className="ofLedFx" />
-      </g>}
-      {id === "mapper" && <g>
-        <path d="M60 62V40" stroke={edge} strokeWidth="4" strokeLinecap="round" />
-        <rect x="42" y="58" width="36" height="8" rx="3" fill={body} stroke={edge} />
-        <g className="ofDish"><ellipse cx="60" cy="30" rx="26" ry="10" fill="#243a66" stroke="#4d6aa6" /><path d="M60 30 82 12" stroke="#7fe3bf" strokeWidth="2.4" strokeLinecap="round" /><circle cx="82" cy="12" r="3" fill={g} /></g>
-        <circle cx="22" cy="20" r="3" fill={g} className="ofPing" /><circle cx="100" cy="46" r="3" fill={g} className="ofPing d2" />
-      </g>}
-      {id === "pump" && <g>
-        <rect x="34" y="16" width="34" height="46" rx="6" fill={body} stroke={edge} />
-        <rect x="40" y="22" width="22" height="12" rx="2" fill="#06121f" /><rect className="ofFill" x="42" y="24" width="18" height="8" rx="1" fill={g} />
-        <path d="M68 30h8c8 0 8 8 8 14v10" fill="none" stroke="#e8b84a" strokeWidth="3.4" strokeLinecap="round" />
-        <rect x="79" y="54" width="10" height="8" rx="2" fill="#e8b84a" />
-        <circle cx="96" cy="58" r="3.4" fill="#f5b50a" className="ofDrop" />
-      </g>}
-      {id === "janitor" && <g>
-        <path d="M28 62 40 24h26l12 38z" fill={body} stroke={edge} /><path d="M36 34h34M33 46h40" stroke={edge} />
-        <g className="ofBroom"><path d="M92 14 74 58" stroke="#a98056" strokeWidth="3.4" strokeLinecap="round" /><path d="M66 58h18l-2 10H68z" fill="#f5b50a" /></g>
-      </g>}
-      {id === "alerts" && <g>
-        <path d="M60 64V28" stroke={edge} strokeWidth="4" /><rect x="46" y="58" width="28" height="8" rx="3" fill={body} stroke={edge} />
-        <circle cx="60" cy="24" r="7" fill={g} />
-        {[0, 1, 2].map(i => <circle key={i} className={"ofWave w" + i} cx="60" cy="24" r="10" fill="none" stroke={g} strokeWidth="1.6" />)}
-      </g>}
-      {id === "watch" && <g>
-        <path d="M44 66 50 30h20l6 36z" fill={body} stroke={edge} /><rect x="46" y="20" width="28" height="12" rx="3" fill="#243a66" stroke="#4d6aa6" />
-        <g className="ofBeam"><path d="M74 26 112 14V38z" fill={g} opacity=".35" /></g><circle cx="60" cy="26" r="3.4" fill={g} />
-      </g>}
-      {id === "brain" && <g>
-        <rect x="36" y="16" width="48" height="44" rx="8" fill={body} stroke={edge} />
-        <rect x="46" y="26" width="28" height="24" rx="4" fill="#06121f" />
-        {[24, 34, 44].map(y => <path key={y} d={`M26 ${y}h10M84 ${y}h10`} stroke={edge} strokeWidth="2" />)}
-        <circle className="ofCore" cx="60" cy="38" r="6" fill={g} />
-        <path className="ofTrace" d="M50 32h6l4 6 4-6h6M50 44h20" fill="none" stroke="#7fe3bf" strokeWidth="1.4" />
-      </g>}
-    </svg>
-  );
-}
-
-const ago = (s: number) => (s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`);
-const MSTATE: Record<string, string> = { paused: "Paused by you", working: "Working now", idle: "Waiting for next run", late: "Late, check it", waiting: "First run pending" };
-
-function Machine({ m, now, fuelPct, onOpen }: { m: Data["machines"][number]; now: number; fuelPct: number | null; onOpen: () => void }) {
-  const left = Math.max(0, m.nextRunAt - now), frac = Math.min(1, Math.max(0, 1 - left / (m.everyMinutes * 60)));
-  const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, "0");
-  return (
-    <button className={"ofMachine st-" + m.state} onClick={onOpen}>
-      <MachineArt id={m.id} state={m.state} />
-      <span className="ofMName"><i className="ofLed" />{m.name}</span>
-      <span className="ofMState">{MSTATE[m.state]}</span>
-      <span className="ofBar"><span style={{ width: `${(m.id === "pump" && fuelPct !== null ? fuelPct : frac * 100).toFixed(0)}%` }} /></span>
-      <span className="ofMNext">{m.paused ? "Not running until you resume" : m.id === "pump" && fuelPct !== null ? "Loading stations" : `Next run in ${mm}:${ss}`}</span>
-    </button>
-  );
-}
-
-function Room({ c, open, onOpen, wide, day, busy }: { c: Card; open: boolean; onOpen: () => void; wide?: boolean; day: boolean; busy: boolean }) {
-  const who = c.staff ?? ROOM_STAFF[c.name] ?? ["Claude"];
-  return (
-    <button className={"ofRoom" + (open ? " on" : "") + (wide ? " wide" : "") + (busy ? " work" : "")} onClick={onOpen} aria-expanded={open}>
-      <Scene tone={c.tone} who={who} wide={wide} day={day} />
-      <span className="ofPlate">
-        <span className="ofLamp" style={{ background: COLOR[c.tone], color: COLOR[c.tone] }} aria-hidden="true" />
-        <b>{c.name}</b>
-      </span>
-      <span className="ofWho">{who.join(" + ")} - {busy ? "machine running" : LABEL[c.tone]}</span>
-      <span className="ofTick" title={c.lines[0]}>{c.lines[0]}</span>
-    </button>
-  );
-}
-
-// What a button on a priority does: start the machine that can fix it, or jump to the review desk.
-const quick = (key: string): { label: string; run?: string } | null =>
-  key.startsWith("src:") || key.startsWith("quality:") || key.startsWith("research:") ? { label: "Run collector", run: "collector" } : key === "community:pending" ? { label: "Review now" } : key === "fuel:state" ? { label: "Run fuel pump", run: "pump" } : null;
+/** A ranked list with a thin bar behind the number: easier to read than a pie. */
+const Rank = ({ rows, none }: { rows: { k: string; n: number }[]; none: string }) => {
+  const top = Math.max(1, ...rows.map(r => r.n));
+  return rows.length ? <ul className="ofRank">{rows.map(r => <li key={r.k}><span>{r.k}</span><b>{num(r.n)}</b>{r.n > 0 && <i style={{ width: `${(r.n / top) * 100}%` }} />}</li>)}</ul> : <p className="ofSmall">{none}</p>;
+};
+const Part = ({ t, side, children }: { t: string; side?: ReactNode; children: ReactNode }) => <section className="ofPart"><header><h3>{t}</h3>{side}</header>{children}</section>;
 
 export function OfficePage() {
   const [token, setToken] = useState(() => { try { return localStorage.getItem("r4l_admin") || ""; } catch { return ""; } });
   const [data, setData] = useState<Data | null>(null);
-  const [err, setErr] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
-  const [clock, setClock] = useState(() => new Date());
-  const [mach, setMach] = useState<string | null>(null);
-  const [subs, setSubs] = useState<Row[]>([]);
-  const [bad, setBad] = useState<Row[]>([]);
-  const [says, setSays] = useState<Row[]>([]); // comments in the Feed waiting for a yes
-  const [armed, setArmed] = useState<number | null>(null);
-  const [note, setNote] = useState("");
-  const [pushOn, setPushOn] = useState<boolean | null>(null);
-  const [pw, setPw] = useState("");
-  const [loadedAt, setLoadedAt] = useState(0);
-  const [done, setDone] = useState<string[]>(() => { try { return (JSON.parse(localStorage.getItem("r4l_office_done") || "[]") as string[]).filter(x => JOBS.some(j => j.id === x)); } catch { return []; } });
-  useEffect(() => { const i = setInterval(() => setClock(new Date()), 1000); return () => clearInterval(i); }, []);
+  const [err, setErr] = useState(""), [note, setNote] = useState(""), [pw, setPw] = useState("");
+  const [floor, setFloor] = useState<FloorId>(() => { const h = location.hash.slice(1); return FLOORS.some(f => f.id === h) ? (h as FloorId) : "3"; });
+  const [tower, setTower] = useState(false);
+  const [who, setWho] = useState<string | null>(null);
+  const [subs, setSubs] = useState<Row[]>([]), [says, setSays] = useState<Row[]>([]), [bad, setBad] = useState<Row[]>([]);
+  const [armed, setArmed] = useState<number | null>(null), [pushOn, setPushOn] = useState<boolean | null>(null);
+  const [started, setStarted] = useState<Record<string, number>>({}); // machines started from here, until their own stamp is newer
+  const [fall, setFall] = useState<Sky["fall"]>(null), [temp, setTemp] = useState<number | null>(null);
+  const [clock, setClock] = useState(() => Math.floor(Date.now() / 1000));
+  const [sound, setSound] = useState(() => { try { return localStorage.getItem("r4l_office_sound") !== "0"; } catch { return true; } });
+  const [party, setParty] = useState(false), [conf, setConf] = useState(0), [lampOff, setLampOff] = useState(false), [love, setLove] = useState(0), [woke, setWoke] = useState(0), [hop, setHop] = useState<string | null>(null);
+  const [turn, setTurn] = useState(0), [quip, setQuip] = useState(0);
+  const [won, setWon] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("r4l_office_cups") || "[]") as string[]; } catch { return []; } });
+  const sheet = useRef<HTMLDivElement>(null), from = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => { const i = setInterval(() => { if (!document.hidden) setClock(Math.floor(Date.now() / 1000)); }, 1000); return () => clearInterval(i); }, []);
+  // The windows show the real sky over London.
+  useEffect(() => { fetch("/api/sky?lat=51.5&lng=-0.1").then(r => (r.ok ? r.json() : null)).then((d: { hours?: SkyHour[] } | null) => { const h = skyAt(d?.hours, Math.floor(Date.now() / 1000)); if (!h) return; setTemp(Math.round(h.c)); setFall(isWet(h) ? (h.s ? "snow" : "rain") : null); }).catch(() => {}); }, []);
+  useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(""), 6000); return () => clearTimeout(t); }, [note]);
+  useEffect(() => { if (who) sheet.current?.focus(); }, [who]);
+  const sing = (t: Tune, p = 0) => { if (sound) play(t, p); };
+  const cheer = () => { setConf(c => c + 1); sing("win"); };
+  // Somebody on the floor says something every few seconds: speaks for four, then a pause.
+  useEffect(() => { const i = setInterval(() => { if (!document.hidden) setTurn(t => t + 1); }, 3400); return () => clearInterval(i); }, []);
+  useEffect(() => { if (!party) return; const t = setTimeout(() => setParty(false), 8200); return () => clearTimeout(t); }, [party]);
+  useEffect(() => { if (!conf) return; const t = setTimeout(() => setConf(0), 3600); return () => clearTimeout(t); }, [conf]);
+
   const api = useCallback((path: string, body?: unknown) => fetch(path, {
     method: body === undefined ? "GET" : "POST", cache: "no-store",
     headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body),
-  }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); return d; }), [token]);
+  }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Gagal"); return d; }), [token]);
   const load = useCallback(() => fetch("/api/office", { headers: token ? { authorization: `Bearer ${token}` } : {}, cache: "no-store" })
-    .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed"); setData(d); setErr(""); setLoadedAt(Math.floor(Date.now() / 1000)); if (d.admin) { setDone(d.jobsDone ?? []); api("/api/admin/submissions").then(x => setSubs(x.submissions ?? [])).catch(() => {}); api("/api/moderation/feed-comments").then(x => setSays(x.comments ?? [])).catch(() => {}); api("/api/admin/items").then(x => setBad((x.items ?? []).filter((i: Row) => i.reportCount > 0))).catch(() => {}); } })
-    .catch(e => setErr(e.message)), [token, api]);
-  // The office refreshes itself every minute while the page is open, and again when you come back to it.
+    .then(async r => {
+      const d = await r.json(); if (!r.ok) throw new Error(d.error || "Gagal"); setData(d); setErr("");
+      if (d.admin) {
+        api("/api/admin/submissions").then(x => setSubs(x.submissions ?? [])).catch(() => {});
+        api("/api/moderation/feed-comments").then(x => setSays(x.comments ?? [])).catch(() => {});
+        api("/api/admin/items").then(x => setBad((x.items ?? []).filter((i: Row) => i.reportCount > 0))).catch(() => {});
+      }
+    }).catch(() => setErr("Office tidak bisa dimuat. Cek internet, lalu tekan Muat ulang.")), [token, api]);
   useEffect(() => {
     load();
-    const i = setInterval(() => { if (!document.hidden) load(); }, 60000);
-    const v = () => { if (!document.hidden) load(); };
+    const i = setInterval(() => { if (!document.hidden) load(); }, 60000), v = () => { if (!document.hidden) load(); };
     document.addEventListener("visibilitychange", v);
     return () => { clearInterval(i); document.removeEventListener("visibilitychange", v); };
   }, [load]);
   useEffect(() => { if ("serviceWorker" in navigator && "PushManager" in window) navigator.serviceWorker.getRegistration().then(r => r?.pushManager.getSubscription()).then(x => setPushOn(!!x)).catch(() => setPushOn(false)); else setPushOn(null); }, [data?.admin]);
-  // Log in inside the Office itself: a Home Screen app keeps its own storage, so logging in on the Admin page in Safari does not carry over.
+
+  // A Home Screen app keeps its own storage, so the login has to happen here and not on another page.
   const login = async () => {
     try {
       const r = await fetch("/api/admin/check", { headers: { authorization: `Bearer ${pw.trim()}` } });
-      if (!r.ok) { setNote(r.status === 429 ? "Too many wrong tries. Wait a while." : "Wrong admin token."); return; }
+      if (!r.ok) { setNote(r.status === 429 ? "Terlalu banyak percobaan. Tunggu sebentar." : "Token salah. Cek lagi, lalu coba sekali lagi."); return; }
       try { localStorage.setItem("r4l_admin", pw.trim()); } catch { /* ignore */ }
-      setToken(pw.trim()); setPw(""); setNote("Logged in.");
-    } catch { setNote("Could not reach the server."); }
+      setToken(pw.trim()); setPw(""); setNote("Selamat datang di Office.");
+    } catch { setNote("Server tidak terjangkau. Cek internet."); }
   };
-  const logout = () => { try { localStorage.removeItem("r4l_admin"); } catch { /* ignore */ } setToken(""); setSubs([]); setBad([]); setNote("Logged out of this device."); };
-  const syncAll = async () => { setNote("Starting every machine..."); for (const id of ["collector", "mapper", "pump", "janitor", "watch", "brain"]) await api("/api/admin/office/run", { id }).catch(() => {}); setNote("All machines started. Refreshing shortly."); setTimeout(() => load(), 6000); };
-  const jump = (id: string) => { setOpen(null); setMach(null); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
-  const act = async (path: string, body: unknown, msg: string, wait = 0) => { try { await api(path, body); setNote(msg); setTimeout(() => load(), wait); } catch (e) { setNote((e as Error).message); } };
-  const review = async (id: number, action: string) => { await act("/api/admin/submission", { id, action }, action === "approve" ? "Published." : "Rejected."); setSubs(subs.filter(x => x.id !== id)); };
-  const say = async (id: number, action: string) => { await act("/api/moderation/feed-comments/review", { id, action }, action === "approve" ? "Comment is live." : "Comment rejected."); setSays(x => x.filter(c => c.id !== id)); };
-  const fixItem = async (id: number, action: string) => { if (action === "delete" && armed !== id) { setArmed(id); return; } setArmed(null); await act("/api/admin/action", { id, action }, action === "delete" ? "Deleted." : "Rechecked."); setBad(bad.filter(x => x.id !== id)); };
+  const logout = () => { try { localStorage.removeItem("r4l_admin"); } catch { /* ignore */ } setToken(""); setSubs([]); setBad([]); setSays([]); setWho(null); setNote("Sudah keluar dari perangkat ini."); };
+  const act = async (path: string, body: unknown, msg: string, wait = 0) => { try { await api(path, body); setNote(msg); setTimeout(load, wait); return true; } catch (e) { setNote((e as Error).message); return false; } };
+  const run = async (id: string) => { setStarted(s => ({ ...s, [id]: Math.floor(Date.now() / 1000) })); if (!(await act("/api/admin/office/run", { id }, `${WHO[id].name} mulai bekerja.`, 6000))) setStarted(s => ({ ...s, [id]: 0 })); };
   const pushToggle = async () => {
     try {
+      // The question must follow the tap at once: iPhones refuse it when something was waited for first.
+      const said = pushOn ? "granted" : await Notification.requestPermission();
       const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
       const cur = await reg.pushManager.getSubscription();
-      if (cur) { await api("/api/admin/office/push", { off: true, endpoint: cur.endpoint }); await cur.unsubscribe(); setPushOn(false); setNote("Phone alerts off on this device."); return; }
-      if ((await Notification.requestPermission()) !== "granted") { setNote("Notifications were not allowed."); return; }
+      if (cur) { await api("/api/admin/office/push", { off: true, endpoint: cur.endpoint }); await cur.unsubscribe(); setPushOn(false); setNote("Alert dimatikan di perangkat ini."); return; }
+      if (said !== "granted") { setNote("Alert diblokir. Di iPhone: Settings, Notifications, R4L Office, Allow Notifications."); return; }
       const key = (await fetch("/api/push/key").then(r => r.json())).key as string;
       const raw = atob(key.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(key.length / 4) * 4, "="));
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) as BufferSource });
-      await api("/api/admin/office/push", { subscription: sub.toJSON() }); setPushOn(true); setNote("Phone alerts on for this device."); load();
+      await api("/api/admin/office/push", { subscription: sub.toJSON() }); setPushOn(true); setNote("Alert menyala di perangkat ini."); load();
     } catch (e) { setNote((e as Error).message); }
   };
-  const tick = (j: string) => { const on = !done.includes(j); const n = on ? [...done, j] : done.filter(x => x !== j); setDone(n); try { localStorage.setItem("r4l_office_done", JSON.stringify(n)); } catch { /* ignore */ } if (data?.admin) api("/api/admin/office/job", { id: j, done: on }).catch(() => {}); };
-  const cards = data ? build(data) : [];
-  const ceo = cards[0], depts = cards.slice(1);
-  const sel = cards.find(c => c.name === open);
-  const live = data?.health.reduce((a, h) => a + h.live, 0) ?? 0;
-  const problems = cards.filter(c => c.tone === "bad").length, looks = cards.filter(c => c.tone === "warn").length;
-  // London hours decide day or night in the windows; the team looks busy while any source ran in the last 10 minutes.
-  const hour = Number(clock.toLocaleTimeString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Europe/London" }));
-  const day = hour >= 7 && hour < 19;
-  const busy = !!data && data.machines.some(m => m.state === "working");
-  const nowSec = Math.floor(clock.getTime() / 1000);
-  const fuelPct = data && data.fuel.loading ? Math.min(95, Math.round((data.fuel.stations / 7500) * 100)) : null;
-  const selM = data?.machines.find(m => m.id === mach);
-  const workingDept = (name: string) => !!data?.machines.some(m => m.dept === name && m.state === "working");
-  useEffect(() => { if (data) document.title = (problems ? `(${problems}) ` : "") + "R4L Office"; }, [data, problems]);
-  const time = clock.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+  const tick = (id: string, done: boolean) => { if (done) cheer(); setData(d => (d ? { ...d, jobs: d.jobs?.map(j => (j.id === id ? { ...j, done } : j)) } : d)); api("/api/admin/office/job", { id, done }).catch(() => { setNote("Centang belum tersimpan. Coba lagi."); load(); }); };
+  const go = (f: FloorId) => { setFloor(f); setTower(false); setWho(null); setNote(""); if (f !== floor) sing("lift"); window.scrollTo({ top: 0 }); try { history.replaceState(null, "", "#" + f); } catch { /* ignore */ } };
+  const step = (n: number) => { const k = FLOORS.findIndex(f => f.id === floor) + n; if (FLOORS[k]) go(FLOORS[k].id); };
+
+  const admin = !!data?.admin, live = data ? data.health.reduce((a, h) => a + h.live, 0) : null;
+  const inbox = subs.length + says.length + bad.length + (data?.shopsWaiting ?? 0);
+  const problems = data?.priorities.filter(p => p.level === "bad") ?? [];
+  const stateOf = (m: Machine): State => (m.paused ? "paused" : (started[m.id] ?? 0) > (m.lastRunAt ?? 0) && clock - started[m.id] < 180 ? "working" : m.state);
+  const workers: Worker[] = (data?.machines ?? []).map(m => ({ id: m.id, name: WHO[m.id]?.name ?? m.name, state: stateOf(m) }));
+  const minute = Math.floor(clock / 60) * 60;
+  const light = useMemo(() => lightAt(minute, 51.5, -0.1), [minute]), vibe = useMemo(() => vibeFor(minute), [minute]);
+  const ldn = (o: Intl.DateTimeFormatOptions) => new Date(clock * 1000).toLocaleString("id-ID", { timeZone: "Europe/London", ...o });
+  const hour = Number(ldn({ hour: "2-digit", hour12: false }));
+  const lampOf = (f: FloorId) => (workers.some(w => WHO[w.id]?.floor === f && w.state === "late") || (f === "1" && problems.length) ? "bad" : f === "3" && inbox ? "ask" : "ok");
+  useEffect(() => { document.title = (inbox ? `(${inbox}) ` : "") + "R4L Office"; }, [inbox]);
+  const F = FLOORS.find(f => f.id === floor)!;
+  const last = data?.log[0];
+  const openJobs = data?.jobs?.filter(j => !j.done) ?? [];
+  const brief: string[] = !data ? [] : [
+    `${num(live ?? 0)} penawaran aktif dan ${num(data.fuel.stations)} pom bensin ada di radar.`,
+    problems.length ? `${problems.length} masalah: ${problems.map(p => say(p.text)).join("; ")}.` : workers.some(w => w.state === "late") ? `Terlambat jalan: ${workers.filter(w => w.state === "late").map(w => w.name).join(", ")}.` : workers.some(w => w.state === "paused") ? `Kamu menjeda ${workers.filter(w => w.state === "paused").map(w => w.name).join(", ")}. Yang lain normal.` : "Semua mesin bekerja normal.",
+    ...(admin ? [inbox ? `${inbox} hal menunggu keputusanmu di bawah.` : "Tidak ada yang menunggu keputusanmu."] : []),
+  ];
+  const cups = data && admin ? cupsOf(data, live ?? 0) : [], fresh = cups.filter(c => c.have >= c.need && !won.includes(c.id)).map(c => c.id).join(",");
+  // A new cup: confetti once, then it stays on the shelf.
+  useEffect(() => { if (!fresh) return; const t = setTimeout(() => { setWon(w => { const n = [...new Set([...w, ...fresh.split(",")])]; try { localStorage.setItem("r4l_office_cups", JSON.stringify(n)); } catch { /* ignore */ } return n; }); setConf(c => c + 1); setNote(fresh.includes(",") ? `${fresh.split(",").length} piala baru di rakmu!` : "Piala baru di rakmu!"); }, 900); return () => clearTimeout(t); }, [fresh]);
+  const has = (c: Cup) => c.have >= c.need || won.includes(c.id);
+  const crew = [...workers.filter(w => WHO[w.id]?.floor === floor).map(w => w.id), ...(floor === "G" ? ["claude"] : [])];
+  const talker = turn % 2 === 0 && crew.length ? crew[(turn / 2) % crew.length] : null, words = talker && data ? lines(talker, data, minute, inbox) : [];
+  const catOn = FLOORS[Math.floor(clock / 3600) % 4].id, catAwake = light === "day" || party || clock - woke < 12;
+  const fun: Fun = { talk: party ? (crew[0] ? { id: crew[0], text: "Goyang, bos!" } : null) : talker && words.length ? { id: talker, text: words[Math.floor(turn / 2 / crew.length) % words.length] } : null, hop, lampOff, party, catOn, catAwake, love,
+    onLamp: () => { setLampOff(!lampOff); sing("click"); }, onCat: () => { setLove(n => n + 1); setWoke(clock); sing("cat"); setNote(love ? "Oyen suka dielus." : "Kamu menemukan Oyen! Tiap jam dia pindah lantai."); } };
+  const scene = { workers, papers: inbox, visits: data?.visits ?? [], live, comments: data?.feed?.shown ?? 0, logged: admin, cups: cups.filter(has).length };
+  const lineOf = (f: FloorId) => { const crew = workers.filter(w => WHO[w.id]?.floor === f), late = crew.filter(w => w.state === "late").length; return late ? `${late} mesin terlambat` : f === "3" ? (admin ? (inbox ? `${inbox} menunggu keputusanmu` : "Tidak ada yang menunggu") : "Masuk dulu") : f === "2" ? (admin && data?.visits ? `${num(data.visits[13].n)} dilihat hari ini` : "Angka setelah masuk") : f === "1" ? `${num(live ?? 0)} penawaran aktif` : `${workers.filter(w => w.state !== "late" && w.state !== "paused").length} dari ${workers.length} mesin normal`; };
+  const selM = data?.machines.find(m => m.id === who), W = who ? WHO[who] : undefined;
+  const open = (id: string) => { if (id === "desk") document.getElementById("ofDesk")?.scrollIntoView({ behavior: "smooth", block: "start" }); else if (id === "live" || id === "feed" || id === "server") document.getElementById("ofPanel")?.scrollIntoView({ behavior: "smooth", block: "start" }); else if (id === "cups") document.getElementById("ofCups")?.scrollIntoView({ behavior: "smooth", block: "start" }); else { setWho(id); setQuip(0); setHop(id); sing("hello", Object.keys(TRIM).indexOf(id)); setTimeout(() => setHop(null), 700); } };
+
   return (
-    <div className={"ofc" + (busy ? " busy" : "")}>
+    <div className={"ofc " + light}>
       <header className="ofTop">
-        <div><div className="ofEyebrow">Radar4Life HQ{busy ? " - team is syncing" : ""}</div><h1>The Office</h1></div>
-        <div className="ofClock" aria-label="London time">{time}<small>London - {day ? "day shift" : "night shift"}</small></div>
+        <div><h1>Radar4Life Office</h1><p>{ldn({ weekday: "long", day: "numeric", month: "long" })}</p></div>
+        <div className="ofClock"><b>{ldn({ hour: "2-digit", minute: "2-digit" }).replace(".", ":")}</b><p>London{temp !== null ? `, ${temp}°` : ""}</p></div>
       </header>
-      <div className="ofBoard" aria-live="polite">
-        <a href="/" target="_blank" rel="noreferrer"><b>{live}</b><span>live offers</span></a>
-        <a href="/fuel" target="_blank" rel="noreferrer"><b>{data ? data.fuel.stations.toLocaleString() : "-"}</b><span>fuel stations</span></a>
-        <button onClick={() => data?.community ? jump("ofReview") : jump("ofMachines")}><b>{data ? (data.community ? data.community.pendingSubmissions : data.machines.filter(m => m.state === "working").length) : "-"}</b><span>{data?.community ? "waiting review" : "machines working"}</span></button>
-        <button className={problems ? "bad" : looks ? "warn" : "ok"} onClick={() => jump("ofBrain")}><b>{problems || looks || "0"}</b><span>{problems ? "problems" : looks ? "to look at" : "problems"}</span></button>
+      <div className="ofMain">
+        <div className="ofStage">
+          <div className="ofRoom" onPointerDown={e => { from.current = { x: e.clientX, y: e.clientY }; }} onPointerUp={e => { const a = from.current; from.current = null; if (a && Math.abs(e.clientX - a.x) > 60 && Math.abs(e.clientY - a.y) < 40) step(e.clientX < a.x ? 1 : -1); }}>
+            {tower ? <OfficeTower floors={FLOORS.map(f => ({ ...f, line: lineOf(f.id) }))} data={scene} sky={{ light, fall }} vibe={vibe} fun={fun} onPick={go} /> : <OfficeFloor key={floor} id={floor} sky={{ light, fall }} vibe={vibe} fun={fun} onOpen={open} data={scene} />}
+          </div>
+          <div className="ofPlay"><button type="button" aria-pressed={tower} onClick={() => setTower(!tower)}>{tower ? "Kembali" : "Seluruh gedung"}</button><button type="button" className="p" disabled={party} onClick={() => { setParty(true); setConf(c => c + 1); sing("party"); }}>{party ? "Pesta!" : "Mulai pesta"}</button><button type="button" aria-pressed={sound} onClick={() => { const n = !sound; setSound(n); if (n) play("hello"); try { localStorage.setItem("r4l_office_sound", n ? "1" : "0"); } catch { /* ignore */ } }}>{sound ? "Suara hidup" : "Suara mati"}</button></div>
+          <nav className="ofLift" aria-label="Lift">{FLOORS.map(f => <button key={f.id} type="button" className={(f.id === floor && !tower ? "on " : "") + lampOf(f.id)} aria-current={f.id === floor ? "page" : undefined} aria-label={`Lantai ${f.id}: ${f.name}${f.id === "3" && inbox ? `, ${inbox} menunggu` : ""}`} onClick={() => go(f.id)}><b>{f.id}</b><span>{f.tab}</span><i>{f.id === "3" && inbox ? inbox : ""}</i></button>)}</nav>
+          {last && !tower && <p className={"ofTicker " + last.level}><i />{say(last.text)}<time>{ago(Math.max(0, clock - last.ts))}</time></p>}
+        </div>
+
+        <main className={"ofPanel" + (tower ? " away" : "")} id="ofPanel" key={floor}>
+          <h2>{F.name}</h2>
+          {err && <div className="ofPart ofErr"><p>{err}</p><button type="button" className="ofBtn" onClick={load}>Muat ulang</button></div>}
+          {!data && !err && <p className="ofSmall">Membuka pintu…</p>}
+
+          {data && !admin && <form className="ofPart ofLogin" onSubmit={e => { e.preventDefault(); login(); }}>
+            <h3>Masuk ke Office</h3><p>Ketik token admin-mu. Token disimpan di perangkat ini saja.</p>
+            <div><input type="password" autoComplete="current-password" name="admintoken" placeholder="Token admin" aria-label="Token admin" value={pw} onChange={e => setPw(e.target.value)} /><button type="submit" className="ofBtn go" disabled={!pw.trim()}>Masuk</button></div>
+          </form>}
+
+          {data && floor === "3" && <>
+            <div className="ofBrief"><p><b>{hour < 11 ? "Selamat pagi." : hour < 15 ? "Selamat siang." : hour < 18 ? "Selamat sore." : "Selamat malam."}</b> {brief.join(" ")}</p></div>
+            {admin && <div id="ofDesk"><Part t="Di mejamu" side={<span className="ofN">{inbox || "Kosong"}</span>}>
+              {!inbox && <p className="ofSmall">Komentar, kiriman, dan laporan pengunjung muncul di sini. HP-mu berbunyi saat ada komentar baru.</p>}
+              {says.map(c => <article className="ofAsk" key={"c" + c.id}><small>Komentar di Feed{c.nick ? `, dari ${c.nick}` : ""}</small><p>{c.body}</p><div><button type="button" className="ofBtn go" onClick={async () => { if (await act("/api/moderation/feed-comments/review", { id: c.id, action: "approve" }, "Komentar sudah tampil.")) { cheer(); setSays(x => x.filter(y => y.id !== c.id)); } }}>Tampilkan</button><button type="button" className="ofBtn" onClick={async () => { if (await act("/api/moderation/feed-comments/review", { id: c.id, action: "reject" }, "Komentar ditolak.")) setSays(x => x.filter(y => y.id !== c.id)); }}>Tolak</button></div></article>)}
+              {subs.map(s => <article className="ofAsk" key={"s" + s.id}><small>Kiriman pengunjung{s.postcode ? `, ${s.postcode}` : s.online ? ", online" : ""}</small><p>{s.title}</p><p className="ofSmall">{[s.place_name, s.value_label].filter(Boolean).join(", ")}{s.source_url && <> <a href={s.source_url} target="_blank" rel="noreferrer">Lihat sumber</a></>}</p><div><button type="button" className="ofBtn go" onClick={async () => { if (await act("/api/admin/submission", { id: s.id, action: "approve" }, "Sudah terbit di radar.")) { cheer(); setSubs(x => x.filter(y => y.id !== s.id)); } }}>Terbitkan</button><button type="button" className="ofBtn" onClick={async () => { if (await act("/api/admin/submission", { id: s.id, action: "reject" }, "Kiriman ditolak.")) setSubs(x => x.filter(y => y.id !== s.id)); }}>Tolak</button></div></article>)}
+              {bad.map(i => <article className="ofAsk" key={"b" + i.id}><small>Dilaporkan {i.reportCount} kali</small><p>{i.title}</p><p className="ofSmall">{i.placeName}</p><div><button type="button" className="ofBtn go" onClick={async () => { if (await act("/api/admin/action", { id: i.id, action: "recheck" }, "Ditandai masih benar.")) setBad(x => x.filter(y => y.id !== i.id)); }}>Masih benar</button><button type="button" className="ofBtn no" onClick={async () => { if (armed !== i.id) { setArmed(i.id); return; } setArmed(null); if (await act("/api/admin/action", { id: i.id, action: "delete" }, "Penawaran dihapus.")) setBad(x => x.filter(y => y.id !== i.id)); }}>{armed === i.id ? "Tekan lagi untuk hapus" : "Hapus"}</button></div></article>)}
+              {!!data.shopsWaiting && <article className="ofAsk"><small>Iklan dari toko</small><p>{data.shopsWaiting} kiriman toko perlu dicek</p><div><a className="ofBtn go" href="/moderation" target="_blank" rel="noreferrer">Buka dan cek</a></div></article>}
+            </Part></div>}
+            {admin && data.jobs && <Part t="Daftar tugasmu" side={<span className="ofN">{openJobs.length} tersisa</span>}><div className="ofJobs">{data.jobs.map(j => <label key={j.id} className={j.done ? "done" : ""}><input type="checkbox" checked={j.done} onChange={e => tick(j.id, e.target.checked)} /><span>{j.text}</span></label>)}</div></Part>}
+            {admin && <div id="ofCups"><Part t="Rak piala" side={<span className="ofN">{cups.filter(has).length} dari {cups.length}</span>}><ul className="ofCups">{cups.map(c => <li key={c.id} className={has(c) ? "won" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3v3a4 4 0 0 1-4 4 5 5 0 0 1-4 3v3h3v3H8v-3h3v-3a5 5 0 0 1-4-3 4 4 0 0 1-4-4V5h3zm0 4H5v1a2 2 0 0 0 1 1.700zm12 0v2.700A2 2 0 0 0 19 8V7z" /></svg><span>{c.name}<small>{has(c) ? "Sudah diraih" : `${num(Math.min(c.have, c.need))} dari ${num(c.need)}`}</small></span></li>)}</ul></Part></div>}
+            {admin && <Part t="Alert di HP" side={<span className={"ofN" + (data.pushDevices ? " good" : "")}>{data.pushDevices ? `${data.pushDevices} perangkat` : "Mati"}</span>}>
+              {pushOn === null ? <><p className="ofSmall">Ini dibuka di browser biasa. Di iPhone, alert hanya jalan dari ikon di Home Screen: tekan Share, Add to Home Screen, lalu buka R4L Office dari ikonnya.</p></>
+                : !data.pushReady ? <p className="ofSmall">Kunci alert belum ada di server.</p>
+                : <><p className="ofSmall">{pushOn ? "Perangkat ini berbunyi untuk komentar baru dan masalah baru, plus ringkasan setiap pagi setelah 07.00." : "Perangkat ini belum berbunyi. Nyalakan untuk komentar baru, masalah, dan ringkasan pagi."}</p><div className="ofRow"><button type="button" className={"ofBtn" + (pushOn ? "" : " go")} onClick={pushToggle}>{pushOn ? "Matikan" : "Nyalakan alert"}</button>{pushOn && <button type="button" className="ofBtn" onClick={() => act("/api/admin/office/test-push", {}, "Alert percobaan dikirim.")}>Kirim percobaan</button>}</div></>}
+            </Part>}
+          </>}
+
+          {data && floor === "2" && admin && <>
+            {data.visits && <Part t="Halaman dilihat, 14 hari"><Visits days={data.visits} /></Part>}
+            <Part t="Datang dari mana" side={<span className="ofN">14 hari</span>}><Rank rows={(data.from ?? []).map(r => ({ k: nice(r.src, CHANNEL), n: r.n }))} none="Belum ada kunjungan dari link kita yang tercatat." /></Part>
+            <Part t="Halaman paling ramai" side={<span className="ofN">7 hari</span>}><Rank rows={(data.growth?.topPages ?? []).map(p => ({ k: PATHS[p.path] ?? p.path, n: p.n }))} none="Belum ada kunjungan minggu ini." /></Part>
+            {data.feed && <Part t="Feed" side={<a href="/feed" target="_blank" rel="noreferrer">Buka Feed</a>}>
+              <div className="ofTrio"><div><b>{num(data.feed.likes)}</b><span>suka</span></div><div><b>{num(data.feed.shown)}</b><span>komentar tampil</span></div><div><b>{num(data.feed.answers.reduce((a, x) => a + x.n, 0))}</b><span>jawaban minggu ini</span></div></div>
+              <p className="ofQ">{data.feed.question}</p><Rank rows={data.feed.answers.map(a => ({ k: a.a, n: a.n }))} none="" />
+            </Part>}
+            <Part t="Dicari tapi tidak ketemu" side={<span className="ofN">7 hari</span>}><Rank rows={(data.misses ?? []).map(m => ({ k: m.q, n: m.n }))} none="Semua pencarian minggu ini menemukan hasil." /></Part>
+            <Part t="Klik ke toko dan penyelenggara" side={<span className="ofN">7 hari</span>}><Rank rows={(data.revenue?.outboundClicksLast7Days ?? []).map(o => ({ k: nice(o.source, { ...SOURCE, ...OUTS }), n: o.n }))} none="Belum ada klik keluar minggu ini." /></Part>
+            <Part t="Yang mengikuti kita"><div className="ofTrio"><div><b>{num(data.growth?.subscribers ?? 0)}</b><span>email</span></div><div><b>{num(data.growth?.pushSubscribers ?? 0)}</b><span>alert pengunjung</span></div><div><b>{num(data.confirmsLast7Days ?? 0)}</b><span>"masih benar"</span></div></div></Part>
+          </>}
+
+          {data && floor === "1" && <>
+            {data.priorities.some(p => p.level !== "ok") && <Part t="Perlu perhatian">{data.priorities.filter(p => p.level !== "ok").map(p => <p key={p.key} className={"ofFlag " + p.level}><i />{say(p.text)}</p>)}</Part>}
+            <Part t="Isi radar" side={<span className="ofN">{num(live ?? 0)} aktif</span>}><Rank rows={[...data.health].sort((a, b) => b.live - a.live).map(h => ({ k: nice(h.source, SOURCE), n: h.live }))} none="Radar kosong." /></Part>
+            <Part t="Harga BBM" side={<a href="/fuel" target="_blank" rel="noreferrer">Buka</a>}><div className="ofTrio"><div><b>{num(data.fuel.stations)}</b><span>pom bensin</span></div><div><b>{num(data.fuel.withE10)}</b><span>harga bensin</span></div><div><b>{num(data.fuel.withB7)}</b><span>harga diesel</span></div></div></Part>
+            {!!data.expiring?.length && <Part t="Habis dalam 3 hari" side={<span className="ofN">{data.expiring.length}</span>}><p className="ofSmall">Sebagian memang selesai di tanggal ini. Sisanya bisa kamu minta Claude cek ulang; yang tidak dicek hilang sendiri supaya radar tetap benar.</p><ul className="ofList">{data.expiring.map(e => <li key={e.id}><span>{e.title}<small>{e.place}</small></span><time>{new Date(e.end * 1000).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Europe/London" })}</time></li>)}</ul></Part>}
+          </>}
+
+          {data && floor === "G" && admin && <button type="button" className="ofBtn go ofWake" disabled={clock - (started.collector ?? 0) < 180} onClick={async () => { sing("win"); for (const id of ["collector", "mapper", "pump", "janitor", "watch", "brain"]) { setStarted(s => ({ ...s, [id]: Math.floor(Date.now() / 1000) })); await api("/api/admin/office/run", { id }).catch(() => {}); } setNote("Semua robot bekerja!"); setTimeout(load, 8000); }}>{clock - (started.collector ?? 0) < 180 ? "Semua sedang bekerja" : "Semua robot, kerja!"}</button>}
+          {data && (floor === "G" || floor === "1") && <Part t={floor === "G" ? "Semua mesin" : "Mesin di lantai ini"}><div className="ofMachines">{data.machines.filter(m => floor === "G" || WHO[m.id]?.floor === floor).map(m => { const s = stateOf(m), left = Math.max(0, m.nextRunAt - clock); return <button key={m.id} type="button" className={"s-" + s} onClick={() => setWho(m.id)}><i /><span><b>{WHO[m.id]?.name ?? m.name}</b><small>{(started[m.id] ?? 0) > (m.lastRunAt ?? 0) && s === "working" ? "Sedang jalan" : STATE_WORD[s] + (m.lastRunAt && s !== "paused" ? `, ${ago(Math.max(0, clock - m.lastRunAt))}` : "")}</small></span><em>{m.paused ? "Berhenti" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</em></button>; })}</div></Part>}
+          {data && floor === "G" && <>
+            <Part t="Catatan kantor"><ul className="ofList log">{data.log.slice(0, 12).map((l, k) => <li key={k} className={l.level}><span><i />{say(l.text)}</span><time>{ago(Math.max(0, clock - l.ts))}</time></li>)}</ul></Part>
+            {admin && <Part t="Pintu keluar masuk"><div className="ofRow"><a className="ofBtn" href="https://dash.cloudflare.com" target="_blank" rel="noreferrer">Cloudflare</a><a className="ofBtn" href="https://github.com" target="_blank" rel="noreferrer">GitHub</a><a className="ofBtn" href="https://search.google.com/search-console" target="_blank" rel="noreferrer">Search Console</a><a className="ofBtn" href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noreferrer">Draft Gmail</a><button type="button" className="ofBtn no" onClick={logout}>Keluar dari perangkat ini</button></div></Part>}
+          </>}
+          {data && !admin && floor === "2" && <p className="ofSmall">Angka pengunjung terlihat setelah kamu masuk.</p>}
+          <p className="ofFoot"><a href="/">Buka radar4life.com</a></p>
+        </main>
       </div>
-      {data && !data.admin && <form className="ofNote" onSubmit={e => { e.preventDefault(); login(); }}><b>Log in to unlock the buttons</b><p>Machines and the log are public numbers only. Your admin token unlocks Run now, Pause, the review desk, phone alerts and private numbers. Type it yourself; it stays on this device.</p>
-        <input type="password" autoComplete="current-password" name="admintoken" placeholder="Admin token" value={pw} onChange={e => setPw(e.target.value)} aria-label="Admin token" /><button type="submit" className="ofOk" disabled={!pw.trim()}>Log in</button></form>}
-      {data?.admin && <div className="ofBar2"><button className="ofOk" onClick={syncAll}>Sync everything now</button><button className="ofNo" onClick={() => load()}>Refresh</button><small>Updated {ago(Math.max(0, nowSec - loadedAt))}</small></div>}
-      {err && <p className="ofErr">{err}</p>}
-      {!data && !err && <p className="ofHint">Opening the doors…</p>}
-      {data && data.priorities.length > 0 && <div className="ofBrain" id="ofBrain"><b>Office Brain: top priorities</b>{data.priorities.map((p, i) => { const a = quick(p.key ?? ""); return <div key={i} className={"ofPri " + p.level}><i /><span>{p.text}</span>{data.admin && a && <button className="ofGo" onClick={() => a.run ? act("/api/admin/office/run", { id: a.run }, `${a.label} started.`, 5000) : document.getElementById("ofReview")?.scrollIntoView({ behavior: "smooth" })}>{a.label}</button>}</div>; })}</div>}
-      {data && data.priorities.length === 0 && <div className="ofBrain calm" id="ofBrain"><b>Office Brain</b><div className="ofPri ok"><i />All clear. Nothing needs attention right now.</div></div>}
-      {ceo && (
-        <>
-          <h2 className="ofFloor" id="ofMachines">Machine room: runs by itself</h2>
-          <div className="ofMGrid">{data!.machines.map(m => <Machine key={m.id} m={m} now={nowSec} fuelPct={m.id === "pump" ? fuelPct : null} onOpen={() => { setOpen(null); setMach(mach === m.id ? null : m.id); }} />)}</div>
-          <h2 className="ofFloor">Top floor</h2>
-          <Room c={ceo} wide day={day} busy={busy} open={open === ceo.name} onOpen={() => { setMach(null); setOpen(open === ceo.name ? null : ceo.name); }} />
-          <h2 className="ofFloor">Departments</h2>
-          <div className="ofGrid">{depts.map(c => <Room key={c.name} c={c} day={day} busy={workingDept(c.name)} open={open === c.name} onOpen={() => { setMach(null); setOpen(open === c.name ? null : c.name); }} />)}</div>
-        </>
-      )}
-      {data?.admin && (<>
-        <h2 className="ofFloor" id="ofReview">Review desk</h2>
-        <div className="ofDesk">
-          {subs.length === 0 && bad.length === 0 && says.length === 0 && <div className="ofLine">Nothing waiting. No submissions and no reported offers.</div>}
-          {subs.map(x => <div key={x.id} className="ofItem"><div>{x.logo && <img src={String(x.logo)} alt="Logo sent" width={48} height={48} style={{ borderRadius: 10, background: "#fff", objectFit: "contain", float: "left", marginRight: 10 }} />}<b>{x.title}</b><small>{x.place_name}, {x.postcode} - {x.category}{x.source_url ? " - " : ""}{x.source_url && <a href={x.source_url} target="_blank" rel="noreferrer">source</a>}</small></div><span><button className="ofOk" onClick={() => review(x.id, "approve")}>Publish</button>{x.logo && <button className="ofNo" onClick={() => review(x.id, "approve_nologo")}>No logo</button>}<button className="ofNo" onClick={() => review(x.id, "reject")}>Reject</button></span></div>)}
-          {says.map(x => <div key={"s" + x.id} className="ofItem"><div><b>{x.body}</b><small>{x.nick || "No name"} - comment on <a href={"/feed/" + String(x.postKey).replace(":", "-")} target="_blank" rel="noreferrer">this post</a></small></div><span><button className="ofOk" onClick={() => say(x.id, "approve")}>Show it</button><button className="ofNo" onClick={() => say(x.id, "reject")}>Reject</button></span></div>)}
-          {bad.map(x => <div key={"b" + x.id} className="ofItem"><div><b>{x.title}</b><small>{x.placeName ?? x.place_name} - reported {x.reportCount} times{x.live ? "" : " (hidden)"}</small></div><span><button className="ofOk" onClick={() => fixItem(x.id, "recheck")}>Still valid</button><button className="ofNo" onClick={() => fixItem(x.id, "delete")}>{armed === x.id ? "Tap again" : "Delete"}</button></span></div>)}
-        </div>
-        <h2 className="ofFloor">Phone alerts</h2>
-        <div className="ofDesk">
-          <div className="ofItem"><div><b>Problems and Radar Pagi</b><small>{pushOn === null ? "On iPhone: add Office to the Home Screen first, then open it from there." : data.pushReady ? `${data.pushDevices ?? 0} device(s) on. Red problems ring once. Morning summary after 07:00 London.` : "Push keys are not set on the server."}</small></div>
-            {pushOn !== null && data.pushReady && <span><button className="ofOk" onClick={pushToggle}>{pushOn ? "Turn off" : "Turn on"}</button>{pushOn && <button className="ofNo" onClick={() => act("/api/admin/office/test-push", {}, "Test alert sent.")}>Test</button>}</span>}</div>
-        </div>
-      </>)}
-      {note && <p className="ofHint" role="status">{note}</p>}
-      {data && data.log.length > 0 && (<>
-        <h2 className="ofFloor">Live log: what the office did</h2>
-        <div className="ofLog">{data.log.slice(0, 12).map((l, i) => <div key={i} className={"ofLogRow " + l.level}><i /><span><b>{l.dept}</b> {l.text}</span><time>{ago(Math.max(0, nowSec - l.ts))}</time></div>)}</div>
-      </>)}
-      <h2 className="ofFloor">Notice board: founder jobs</h2>
-      <div className="ofCork" id="ofCork">
-        {JOBS.map(j => (
-          <label key={j.id} className={"ofNoteCard" + (done.includes(j.id) ? " done" : "")}>
-            <input type="checkbox" checked={done.includes(j.id)} onChange={() => tick(j.id)} /><span>{j.text}</span>
-          </label>
-        ))}
-      </div>
-      <p className="ofFoot">Colours come from live numbers. Grey rooms are manual notes. <a href="/">Back to the website</a></p>
-      {selM && (
-        <div className="ofSheet" role="dialog" aria-label={selM.name}>
-          <div className="ofSheetHead"><b>{selM.name}</b><span>{MSTATE[selM.state]}</span><button onClick={() => setMach(null)} aria-label="Close">Close</button></div>
-          <p>{selM.job}. Belongs to {selM.dept}.</p>
-          <div className="ofLine">{selM.lastRunAt ? `Last ran ${ago(Math.max(0, nowSec - selM.lastRunAt))}` : "No run recorded yet. It records itself after the next scheduled run."}</div>
-          <div className="ofLine">Runs about every {selM.everyMinutes} minutes, with no one pressing a button.</div>
-          {data?.history?.[selM.id]?.length ? <div className="ofLine"><b>Last runs</b>{data.history[selM.id].map((h, i) => <div key={i} className={"ofHist" + (h.error ? " bad" : "")}>{h.source} - {ago(Math.max(0, nowSec - h.ranAt))} - {h.error ? h.error : `${h.fetched} read, ${h.saved} saved`}</div>)}</div> : null}
-          {data?.admin ? <div className="ofCtl"><button className="ofOk" onClick={() => act("/api/admin/office/run", { id: selM.id }, `${selM.name} started. Refreshing in a few seconds.`, 5000)}>Run now</button><button className="ofNo" onClick={() => act("/api/admin/office/pause", { id: selM.id, paused: !selM.paused }, selM.paused ? `${selM.name} resumed.` : `${selM.name} paused.`)}>{selM.paused ? "Resume" : "Pause"}</button></div> : <div className="ofLine">Controls unlock after you log in on the Admin page.</div>}
-        </div>
-      )}
-      {sel && (
-        <div className="ofSheet" role="dialog" aria-label={sel.name}>
-          <div className="ofSheetHead"><b>{sel.name}</b><span><i style={{ background: COLOR[sel.tone] }} />{LABEL[sel.tone]}</span><button onClick={() => setOpen(null)} aria-label="Close">Close</button></div>
-          <p>{sel.mission} Lead: {sel.lead}.</p>
-          {(() => { const a = ACTIONS[sel.name]; if (!a) return null; return (
-            <div className="ofCtl wrap">
-              {a.run?.map(([id, label]) => <button key={label} className="ofOk" disabled={!data?.admin} title={data?.admin ? "" : "Log in first"} onClick={() => act("/api/admin/office/run", { id }, `${label}: started. Refreshing in a few seconds.`, 5000)}>{label}</button>)}
-              {a.test && data?.admin && pushOn && <button className="ofOk" onClick={() => act("/api/admin/office/test-push", {}, "Test alert sent.")}>Send test alert</button>}
-              {a.jump && <button className="ofNo" onClick={() => jump(a.jump![0])}>{a.jump[1]}</button>}
-              {a.links?.map(([u, label]) => <a key={label} className="ofLink" href={u} target="_blank" rel="noreferrer">{label}</a>)}
-              {a.logout && data?.admin && <button className="ofNo" onClick={logout}>Log out of this device</button>}
-            </div>); })()}
-          {!data?.admin && ACTIONS[sel.name]?.run && <div className="ofLine">Log in above to use the green buttons.</div>}
-          {sel.lines.map((l, i) => <div key={i} className="ofLine">{l}</div>)}
-          {sel.trend && sel.trend.length > 1 && <div className="ofTrend" aria-label="Page views per day">{sel.trend.map(t => <span key={t.day} title={`${t.day}: ${t.n}`} style={{ height: `${Math.max(8, Math.round((t.n / Math.max(...sel.trend!.map(x => x.n), 1)) * 100))}%` }} />)}</div>}
-        </div>
-      )}
+
+      {who && <div className="ofShade" onClick={() => setWho(null)} />}
+      {who && <div className="ofSheet" role="dialog" aria-modal="true" aria-label={W?.name ?? "Claude"} tabIndex={-1} ref={sheet} onKeyDown={e => { if (e.key === "Escape") setWho(null); }}>
+        <header><button type="button" className="ofPoke" aria-label="Ajak bicara" onClick={() => { setQuip(q => q + 1); sing("hello", quip); }}><Portrait key={quip} w={workers.find(w => w.id === who) ?? { id: "claude", name: "Claude", state: "idle" }} trim={(TRIM[who] ?? "mint") + " hop"} xmas={vibe === "christmas"} /></button><h3>{W?.name ?? "Claude"}</h3><button type="button" className="ofBtn" onClick={() => setWho(null)}>Tutup</button></header>
+        {data && <p className="ofQuote">{(l => l[quip % l.length])(lines(who, data, clock, inbox))}</p>}
+        {who === "claude" && <><p>Membangun dan memperbaiki website. Claude bekerja saat kamu mengirim pesan di chat, tidak berjalan sendiri di gedung ini.</p>{admin && <p className="ofSmall">{data?.errors?.length ? `Catatan teknis terakhir: ${say(data.errors[0].text)}, ${ago(Math.max(0, clock - data.errors[0].ts))}.` : "Tidak ada error mesin yang tercatat."}</p>}</>}
+        {selM && W && <>
+          <p>{W.does}</p>
+          <p className="ofState"><i className={"s-" + stateOf(selM)} />{STATE_WORD[stateOf(selM)]}{selM.lastRunAt ? `. Terakhir ${ago(Math.max(0, clock - selM.lastRunAt))}` : ""}. Jalan tiap {selM.everyMinutes} menit.</p>
+          {admin ? <div className="ofRow">{who !== "alerts" && <button type="button" className="ofBtn go" onClick={() => run(who)}>Jalankan sekarang</button>}<button type="button" className="ofBtn" onClick={() => act("/api/admin/office/pause", { id: who, paused: !selM.paused }, selM.paused ? `${W.name} bekerja lagi.` : `${W.name} dijeda sampai kamu jalankan lagi.`)}>{selM.paused ? "Lanjutkan" : "Jeda"}</button></div> : <p className="ofSmall">Masuk dulu untuk menjalankan atau menjeda.</p>}
+          {!!data?.history?.[who]?.length && <><h4>Hasil terakhir</h4><ul className="ofList">{data.history[who].map((h, k) => <li key={k}><span>{nice(h.source, SOURCE)}<small>{h.error ? (h.error.includes("429") ? "Server meminta jeda, lanjut di giliran berikutnya" : h.error) : `${num(h.fetched)} dibaca, ${num(h.saved)} disimpan`}</small></span><time>{ago(Math.max(0, clock - h.ranAt))}</time></li>)}</ul></>}
+        </>}
+      </div>}
+      {conf > 0 && <Confetti key={conf} />}
+      <p className={"ofSaid" + (note ? " on" : "")} role="status">{note}</p>
     </div>
   );
 }

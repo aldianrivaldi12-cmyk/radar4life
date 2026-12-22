@@ -972,7 +972,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
             const sub = (b.subscription ?? {}) as Row;
             return (await addPushDevice(env, String(sub.endpoint ?? ""), String(sub.keys?.p256dh ?? ""), String(sub.keys?.auth ?? ""))) ? json({ ok: true }) : json({ error: "Bad subscription" }, 400);
           }
-          if (p === "/api/admin/office/test-push") return json({ ok: true, ...(await pushAdmin(env, "Radar4Life Office", "Phone alerts work.")) });
+          if (p === "/api/admin/office/test-push") return json({ ok: true, ...(await pushAdmin(env, "Radar4Life Office", "Alert di HP-mu berfungsi.")) });
           return json({ error: "Bad request" }, 400);
         }
         if (p === "/api/admin/collect" && req.method === "POST") {

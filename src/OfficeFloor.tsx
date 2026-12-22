@@ -87,7 +87,7 @@ function Cat({ x, y, awake, love, onTap }: { x: number; y: number; awake: boolea
     </g>
   );
 }
-const CAT_AT: Record<FloorId, [number, number]> = { "3": [7.9, 7.4], "2": [3.7, 7.6], "1": [3.5, 7.4], G: [8.2, 6.4] };
+const CAT_AT: Record<FloorId, [number, number]> = { "3": [8.8, 1.6], "2": [8.4, 2], "1": [4.4, 8], G: [8.9, 2.9] };
 /** One line said out loud, above the one who says it. */
 const Bubble = ({ x, y, text }: { x: number; y: number; text: string }) => { const cx = X(x, y), top = Y(x, y) - 112, half = text.length * 4.35 + 14, at = Math.min(478 - half, Math.max(4 + half, cx)); return <g className="bubble" aria-hidden="true"><path d={`M${cx - 7} ${top + 26}l7 10 7-10z`} /><rect x={at - half} y={top} width={half * 2} height="28" rx="12" /><text x={at} y={top + 19.500} textAnchor="middle">{text}</text></g>; };
 

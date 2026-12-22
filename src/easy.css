@@ -350,8 +350,8 @@ html body .rxTag.on>span{background:#e2bd6c;color:#0b1626}html body .rxTag.on i{
 html[data-theme="dark"] .rxWhy i{background:rgba(46,230,168,.13);color:#7df0c6}
 .rxTxt small{color:var(--muted)}
 .hoScope,.hoScope>.rx{display:contents}
-.hoTop .rxDisc{order:1;margin-top:2px}.hoTop .td{order:2}.hoTop .hoSoon{order:3}.hoTop .rxSay{order:4}
-@media(max-width:759px){.hoTop{gap:14px!important}.rxDisc{width:min(86vw,344px)}}
+.hoTop .rxDisc{order:1;margin-top:2px}.hoTop .rxSay{order:2}.hoTop .td{order:3}.hoTop .hoSoon{order:4}
+@media(max-width:759px){.hoTop{gap:14px!important}.rxDisc{width:min(80vw,316px)}}
 @media(min-width:760px){.hoTop{row-gap:16px!important;column-gap:48px!important;align-items:start!important}
 .hoTop>*,.hoTop .rxSay,.hoTop .td,.hoTop .hoSoon{grid-column:1}.hoTop .rxDisc{grid-column:2;grid-row:1/6;align-self:center;justify-self:end;width:min(100%,480px)}}
 .rxWait{padding-bottom:0}.rxNone p{position:absolute;left:18%;right:18%;top:50%;transform:translateY(-50%);margin:0;text-align:center;font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:-.03em;line-height:1.25;color:#fff}
@@ -469,6 +469,21 @@ html[data-theme="dark"] .hz.v-halloween{--h1:#1a1b34;--h2:#231f3f;--h3:#2e274b;-
 html[data-theme="light"][data-vibe]{background:linear-gradient(var(--wash,#dce4ea),#dce4ea 460px) no-repeat #dce4ea}html[data-theme="light"][data-vibe] body{background:none}
 html[data-vibe="christmas"]{--wash:#cfe0dc}html[data-vibe="newyear"]{--wash:#d3dcf0}html[data-vibe="winter"]{--wash:#d2e1ef}html[data-vibe="valentine"]{--wash:#efdbe1}html[data-vibe="spring"]{--wash:#d9ebdd}html[data-vibe="easter"]{--wash:#eeebce}html[data-vibe="summer"]{--wash:#f2ebcf}html[data-vibe="autumn"]{--wash:#ecdfcd}html[data-vibe="halloween"]{--wash:#ddd7ea}html[data-vibe="bonfire"]{--wash:#e8dccf}
 .rxLights.l-valentine circle{fill:#f09db0}.rxLights.l-valentine circle:nth-child(2n){fill:#fff}.rxLights.l-easter circle{fill:#f1cf73}.rxLights.l-easter circle:nth-child(2n){fill:#f0b9c9}.rxLights.l-halloween circle{fill:#ea9440}.rxLights.l-halloween circle:nth-child(2n){fill:#a99cd0}.rxLights.l-bonfire circle{fill:#e2bd6c}.rxLights.l-bonfire circle:nth-child(2n){fill:#ea7a50}
-@media(max-width:759px){.hoTop{grid-template-columns:minmax(0,1fr)}.hoTop>*,.hoTop .rxDisc,.hoTop .td,.hoTop .hoSoon,.hoTop .rxSay{grid-column:1}.hoTop .hoAsk{grid-row:1}.hoTop .rxDisc{grid-row:2}.hoTop>.hz{grid-row:2;align-self:end;position:relative;left:0;margin:0 0 -64px calc(50% - 50vw);height:250px}.hoTop .td{grid-row:3}.hoTop .hoSoon{grid-row:4}.hoTop .rxSay{grid-row:5}}
+@media(max-width:759px){.hoTop{grid-template-columns:minmax(0,1fr)}.hoTop>*,.hoTop .rxDisc,.hoTop .td,.hoTop .hoSoon,.hoTop .rxSay{grid-column:1}.hoTop .hoAsk{grid-row:1}.hoTop .rxDisc{grid-row:2}.hoTop>.hz{grid-row:2;align-self:end;position:relative;left:0;margin:0 0 -64px calc(50% - 50vw);height:250px}.hoTop .rxSay{grid-row:3}.hoTop .td{grid-row:4}.hoTop .hoSoon{grid-row:5}}
 @media(min-width:760px){.hoTop>.hz{bottom:-34px;height:330px}}
 @media(prefers-reduced-motion:reduce){.hz .fw{animation:none}}
+
+/* One answer: what, where, until when, and the way there */
+.rxSay{cursor:default}
+button.rxIn{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;height:auto;min-height:100px}
+.rxTxt b{font-size:18px;-webkit-line-clamp:2}
+.rxTxt .rxWhy{height:auto;max-height:54px}
+.rxWhy i.ask{background:var(--d-t);color:var(--d-j)}
+.rxDo{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;padding:0 9px 9px}
+.rxDo>*{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;border-radius:13px;border:1px solid var(--edge);font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;white-space:nowrap}
+.rxDo a,html[data-theme] body .rxDo a{background:var(--st-ink);border-color:var(--st-ink);color:#fff}
+html[data-theme="dark"] body .rxDo a{background:#e2bd6c;border-color:#e2bd6c;color:#0b1626}
+.rxDo button{background:var(--soft);color:var(--ink)}
+.rxDo small{font-size:12.5px;font-weight:600;color:var(--muted)}
+.rxDo>:only-child{grid-column:1/-1}
+@media(max-width:350px){.rxDo small{display:none}}

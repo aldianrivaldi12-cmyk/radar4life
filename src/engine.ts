@@ -3,7 +3,7 @@
 import { type Item, isFreeWithSpend, isStanding, officialEnd } from "./lib";
 import { openState, openUntil } from "./hours";
 import { NOTICE, runsToday, startedToday, ukClock } from "./today";
-import { freeForAll } from "./priceTag";
+import { forSome, freeForAll } from "./priceTag";
 import { type Light, seasonLift } from "./season";
 import { daypart, matches, parseQuery, relax, score, tasteTotal, type Parsed } from "./smart";
 
@@ -83,6 +83,7 @@ export function scan(items: Item[], o: ScanOpts): Hit[] {
     const open = outdoors(i), why: string[] = [], hours = i.hours || vh.get((i.placeName || "").toLowerCase());
     let s = score(i, o.at, taste, part);
     if (!u.sure) s -= 1.2;
+    if (!o.ask && forSome(i)) s -= 3;
     if (/\b(cocktails?|18\+)/i.test(i.title)) s -= 3; // fine to list, not to lead with
     if (sky && open !== null) s += wet ? (open ? -3 : 1.2) : (open && sky.c >= 8 ? 1 : 0);
     // After dark the park waits for tomorrow, unless it is a planned event.
@@ -104,7 +105,7 @@ export function scan(items: Item[], o: ScanOpts): Hit[] {
 }
 
 /** Boxes of swapped books and the like: always there and nice to find, but never what a radar should shout about. */
-export const SHELF = /book ?(swap|exchange|share)|little (free )?library|telephone box|phone box|book box|phone ?books?|book transformer|\bexchange$|'s library$|community fridge|give box/i;
+export const SHELF = /book ?(swap|exchange|share)|(little|free) (free )?library\b(?!: free)|telephone box|phone box|book box|phone ?books?|book transformer|\bexchange$|'s library$|community fridge|give box/i;
 
 /** How much can be used at each hour, for the bars above the time dial. */
 export function perHour(items: Item[], ms: Moment[], ask?: Parsed, kindText?: (i: Item) => string): number[] {

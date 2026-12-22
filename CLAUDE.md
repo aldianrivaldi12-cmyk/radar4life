@@ -120,9 +120,10 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 ## The radar engine (22 Dec 2026, owner asked for smarter, futuristic, still simple)
 - `src/engine.ts` is the one brain: `usableAt` (can this be used at that hour?), `scan` (rank with reasons), `perHour` (bars), `readAsk` (a plain sentence turns the dial). Home, the bars and the cards all use it: do not judge "open" anywhere else.
 - It never claims: without opening hours a place counts only in the usual hours for its kind and says "Check the hours". A reason is shown only when the data says it. Everything runs on the phone.
+- One steady answer (22 Dec 2026, after studying HappyPlaces, Go Roam and Flighty): the card under the scope says what, where and until when, with "Take me there" and "Another". It never changes by itself; pressing a price only selects it. Offers for some people only (`forSome`: age bands, students, benefits) never lead unless asked for.
 - An exhibition borrows its museum's opening hours. Quoted notes and "||" floors in OpenStreetMap hours are ignored after the first set.
 - Weather is MET Norway through `/api/sky` (10 km squares, at least 3 hours kept, credit in the footer). No forecast means the radar says nothing about weather.
-- The scope is dark on the pale page in both themes: it is the one dark object, keep the rest light. Order on a phone: question, scope, time dial, answer.
+- The scope is dark on the pale page in both themes: it is the one dark object, keep the rest light. Order: question, scope, ONE answer, time dial.
 - Cocktails and other 18+ offers never stand on the radar. Book swaps never count in the bars.
 - Big chains are read box by box (`big: true`, `BOXES` in worker/branches.ts); `branch_sync.n` stays 0 until the whole UK is in, and a chain with n = 0 is never shown at a branch.
 - Test: first line of `scripts/test-engine.ts`; give it saved `/api/items` answers to see real picks.

@@ -15,7 +15,7 @@ import { type Item, type useLocation, isPastDated, isStanding, runsToday, loadSt
 import { Go } from "./Go";
 import { Dial, PriceRadar, SceneLayer, type Scene } from "./PriceRadar";
 import { PICKS, pickHref, takeTurns } from "./choices";
-import { freeForAll, priceTag } from "./priceTag";
+import { forSome, freeForAll, priceTag } from "./priceTag";
 import { KID_DEALS, onDay, ukDate } from "./kids";
 import { STRIP_OVER, gap, split, startOf } from "./sales";
 
@@ -49,15 +49,15 @@ const VENUE = /museum|galler|librar|garden|castle|abbey|cathedral|centre|palace|
 
 // What may stand on the radar: usable at that hour, for everybody, with a price that can be read at a glance. Best first, categories in turn.
 function radarPicks(hits: Hit[], strict: boolean): Item[] {
-  const first = pickBlips(hits, strict);
+  const first = pickBlips(hits, strict, !strict);
   // A quiet hour: offers with a condition may stand there too, the strip below says which.
-  return strict && first.length < 6 ? [...first, ...pickBlips(hits, false).filter(i => !first.some(f => f.id === i.id))] : first;
+  return strict && first.length < 6 ? [...first, ...pickBlips(hits, false, false).filter(i => !first.some(f => f.id === i.id))] : first;
 }
-function pickBlips(hits: Hit[], strict: boolean): Item[] {
+function pickBlips(hits: Hit[], strict: boolean, asked: boolean): Item[] {
   const pic = (i: Item) => (i.ogImageUrl || i.imageUrl ? 1.5 : 0);
-  const ok = hits.filter(({ item: i }) => (i.distanceMiles ?? 99) <= 25 && !SHELF.test(`${i.title} ${i.placeName}`) && !/\b(cocktails?|18\+)/i.test(i.title) && !!priceTag(i.valueLabel, i.title)
+  const ok = hits.filter(({ item: i }) => (i.distanceMiles ?? 99) <= 25 && !SHELF.test(`${i.title} ${i.placeName}`) && !/\b(cocktails?|18\+)/i.test(i.title) && (asked || !forSome(i)) && !!priceTag(i.valueLabel, i.title)
     && (!strict || (freeForAll(i) && (!isStanding(i) || VENUE.test(i.placeName || i.title)))));
-  return takeTurns(groupRepeats(ok.map(h => ({ h, s: h.score + pic(h.item) })).sort((a, b) => b.s - a.s).map(x => x.h.item))).slice(0, 120);
+  return takeTurns(groupRepeats(ok.map(h => ({ h, s: h.score + pic(h.item) + (h.sure ? 2 : 0) })).sort((a, b) => b.s - a.s).map(x => x.h.item))).slice(0, 120);
 }
 /** Cards for an hour or a question: best first, one per place, kinds in turn. */
 function hitCards(hits: Hit[], max: number): Item[] {

@@ -39,10 +39,11 @@ function lay(items: Item[], lat: number, lng: number, reach: number, size: numbe
 }
 
 /** Tries each reach and keeps the one that shows the most prices; between equals, the nearer one. */
-export function planRadar(items: Item[], lat: number, lng: number, size: number, max = 8, asked = false): Plan {
+export function planRadar(items: Item[], lat: number, lng: number, size: number, max = 8, asked = false, must?: Item): Plan {
   let best: Plan = { reach: 1, rings: [], blips: [] };
   for (const reach of [0.5, 1, 2, 5, 10, 25]) {
-    const blips = lay(items, lat, lng, reach, size, max, asked);
+    const blips = lay(must ? [must, ...items.filter(i => i !== must)] : items, lat, lng, reach, size, max, asked);
+    if (must && !blips.some(b => b.item === must)) continue;
     if (blips.length > best.blips.length) best = { reach, rings: RINGS[reach].map(mi => ({ mi, r: reachOf(mi, reach) })), blips };
   }
   return { ...best, blips: [...best.blips].sort((a, b) => a.deg - b.deg) };

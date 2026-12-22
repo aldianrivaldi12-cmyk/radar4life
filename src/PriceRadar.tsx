@@ -1,14 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Pause, Play } from "lucide-react";
-import { type Item, effectiveType } from "./lib";
-import { cat6Of } from "./categories";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronRight, Navigation, Pause, Play, RotateCw } from "lucide-react";
+import { type Item, effectiveType, trackOut } from "./lib";
 import { compassWord } from "./radar";
 import { planRadar } from "./radarMap";
 import { shortTitle } from "./priceTag";
 import { timeLine } from "./timeLine";
 import type { Light, Vibe } from "./season";
 
-const STAY = 4600;
 const calm = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const guess = () => (typeof innerWidth === "undefined" ? 360 : innerWidth >= 760 ? 430 : Math.min(innerWidth - 32, 400));
 
@@ -23,7 +21,7 @@ export function Dial({ rings }: { rings: { mi: number; r: number }[] }) {
   );
 }
 
-/** The radar itself: real prices at their true direction and distance. The beam turns to one after another and the strip below says what it is. */
+/** The radar itself: real prices at their true direction and distance. The beam points at one answer; the card says what, where and until when, and takes you there. */
 /** The sky over the scope at the chosen hour: real daylight for this place, and rain or snow when the forecast says so. The rim carries the season. */
 export type Scene = { light: Light; fall: "rain" | "snow" | null; lights: Vibe };
 export function SceneLayer({ s }: { s: Scene }) {
@@ -42,22 +40,23 @@ export function PriceRadar({ scene, items, why, unsure, asked, lat, lng, me, now
     const on = () => { const w = Math.round(el.clientWidth); if (w > 100) setSize(p => (Math.abs(p - w) > 3 ? w : p)); };
     on(); const o = new ResizeObserver(on); o.observe(el); return () => o.disconnect();
   }, []);
-  const plan = useMemo(() => planRadar(items, lat, lng, size, 8, asked), [items, lat, lng, size, asked]);
-  const { blips } = plan, n = blips.length;
-  const first = useMemo(() => { const s = (i: Item) => (i.ogImageUrl || i.imageUrl ? 2 : 0) - (cat6Of(i) === "food" ? 3 : 0); return blips.reduce((b, x, k) => (s(x.item) > s(blips[b].item) ? k : b), 0); }, [blips]);
-  const [at, setAt] = useState(first);
-  const [stopped, setStopped] = useState(calm), [held, setHeld] = useState(false), [bad, setBad] = useState<number[]>([]);
-  const k = n ? at % n : 0, cur = blips[k];
+  const base = useMemo(() => planRadar(items, lat, lng, size, 8, asked), [items, lat, lng, size, asked]);
+  // The radar rests on its best answer and stays there: a choice that changes by itself is no help. "Another" walks down the whole list,
+  // also past the prices that had no room: then the radar is drawn again around that one.
+  const list = useMemo(() => items.filter(i => base.blips.some(b => b.item === i) || planRadar([i], lat, lng, size, 1, true).blips.length > 0).slice(0, 12), [items, base, lat, lng, size]);
+  const [place, setPlace] = useState(0);
+  const n = list.length, want = n ? list[place % n] : undefined;
+  const plan = useMemo(() => (!want || base.blips.some(b => b.item === want) ? base : planRadar(items, lat, lng, size, 8, asked, want)), [base, want, items, lat, lng, size, asked]);
+  const { blips } = plan;
+  const [stopped, setStopped] = useState(calm), [bad, setBad] = useState<number[]>([]);
+  const k = Math.max(0, blips.findIndex(b => b.item === want)), cur = blips[k];
   // The beam always turns clockwise, like a real one.
   const turn = useRef(0);
   if (cur) { const d = (cur.deg - (turn.current % 360) + 360) % 360; if (d > 0.01 && d < 359.99) turn.current += d; }
-  const paused = stopped || held || n < 2;
-  useEffect(() => { if (paused) return; const t = setTimeout(() => setAt(v => (v + 1) % Math.max(1, n)), STAY); return () => clearTimeout(t); }, [paused, at, n]);
   if (!cur) return null;
   const i = cur.item, url = bad.includes(i.id) ? null : i.ogImageUrl || i.imageUrl;
   return (
-    <section className={"rx scan" + (paused ? " still" : "")} aria-label="Radar: prices around you"
-      onPointerEnter={e => { if (e.pointerType === "mouse") setHeld(true); }} onPointerLeave={() => setHeld(false)} onFocus={e => { if (e.target.matches(":focus-visible")) setHeld(true); }} onBlur={() => setHeld(false)}>
+    <section className={"rx scan" + (stopped ? " still" : "")} aria-label="Radar: prices around you">
       <div className={"rxDisc s-" + scene.light} ref={disc}>
         <span className="rxFace" aria-hidden="true">
           <SceneLayer s={scene} />
@@ -69,19 +68,24 @@ export function PriceRadar({ scene, items, why, unsure, asked, lat, lng, me, now
         <span className="rxMe"><i aria-hidden="true" />{me}</span>
         {blips.map((b, j) => (
           <button key={b.item.id} type="button" className={"rxTag k-" + effectiveType(b.item) + (j === k ? " on" : "") + (unsure.has(b.item.id) ? " soft" : "")} style={{ left: `${50 + b.x * 50}%`, top: `${50 + b.y * 50}%`, animationDelay: `${Math.round(b.r * 380)}ms` }}
-            aria-label={`${b.item.valueLabel}: ${b.item.title}, ${b.item.distanceMiles?.toFixed(1)} miles ${compassWord(b.deg)}`} onClick={() => { setAt(j); onOpen(b.item); }}>
+            aria-label={`${b.item.valueLabel}: ${b.item.title}, ${b.item.distanceMiles?.toFixed(1)} miles ${compassWord(b.deg)}`} aria-pressed={j === k} onClick={() => { const p = list.indexOf(b.item); if (p >= 0) setPlace(p); }}>
             <span>{b.small && <i>{b.small}</i>}{b.big}{b.after && <i>{b.after}</i>}</span>
           </button>
         ))}
-        {n > 1 && <button type="button" className="rxStop" aria-label={stopped ? "Play" : "Pause"} onClick={() => setStopped(s => !s)}>{stopped ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}</button>}
+        {<button type="button" className="rxStop" aria-label={stopped ? "Start the movement" : "Stop the movement"} onClick={() => setStopped(s => !s)}>{stopped ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}</button>}
       </div>
-      <button type="button" className={"rxSay k-" + effectiveType(i)} onClick={() => onOpen(i)}>
-        <span className="rxIn" key={i.id}>
+      <div className={"rxSay k-" + effectiveType(i)}>
+        <button type="button" className="rxIn" key={i.id} onClick={() => onOpen(i)}>
           {url && <img src={url} alt="" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(b => [...b, i.id])} />}
-          <span className="rxTxt"><b>{shortTitle(i)}</b>{shortTitle(i) === i.title && <span>{i.placeName}</span>}<span className="rxWhy"><small>{i.distanceMiles?.toFixed(1)} mi {compassWord(cur.deg)}</small>{(why.get(i.id)?.length ? why.get(i.id)! : [timeLine(i, now)]).slice(0, 2).map(w => <i key={w}>{w}</i>)}</span></span>
+          <span className="rxTxt"><b>{shortTitle(i)}</b>{shortTitle(i) === i.title && <span>{i.placeName}</span>}
+            <span className="rxWhy">{(why.get(i.id)?.length ? why.get(i.id)! : [timeLine(i, now)]).slice(0, 2).map(w => <i key={w} className={/^Check/.test(w) ? "ask" : ""}>{w}</i>)}<small>{i.distanceMiles?.toFixed(1)} mi {compassWord(cur.deg)}</small></span></span>
           <ChevronRight size={20} aria-hidden="true" />
-        </span>
-      </button>
+        </button>
+        <div className="rxDo">
+          <a href={`https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}`} target="_blank" rel="noopener noreferrer" onClick={() => trackOut("radar-go")}><Navigation size={17} aria-hidden="true" />Take me there</a>
+          {n > 1 && <button type="button" onClick={() => setPlace(p => (p + 1) % n)}><RotateCw size={17} aria-hidden="true" />Another <small>{(place % n) + 1} of {n}</small></button>}
+        </div>
+      </div>
     </section>
   );
 }

@@ -3,14 +3,16 @@ import { Baby, ChevronRight, Fuel, Globe, LocateFixed, PiggyBank, Search, Tag, C
 import { Card } from "./Card";
 import { CITIES } from "./cities";
 import { daypart, getTaste, groupRepeats, score, spread } from "./smart";
-import { SHELF, type Hit, type SkyHour, answer, dayText, momentText, moments, nextGood, perHour, readAsk, scan, skyAt, skyText } from "./engine";
+import { SHELF, type Hit, type SkyHour, answer, dayText, isWet, momentText, moments, nextGood, perHour, readAsk, scan, skyAt, skyText } from "./engine";
 import { holidayNote } from "./today";
+import { ComingUp } from "./ComingUp";
+import { lightAt, lightsFor } from "./season";
 import { TimeDial } from "./TimeDial";
 import { kindOf } from "./topics";
 import { useOffers } from "./Pages";
 import { type Item, type useLocation, isPastDated, isStanding, runsToday, loadStats, navigate, peekStats, report, useNow, useRadius, useReported, useSaved } from "./lib";
 import { Go } from "./Go";
-import { Dial, PriceRadar } from "./PriceRadar";
+import { Dial, PriceRadar, SceneLayer, type Scene } from "./PriceRadar";
 import { PICKS, pickHref, takeTurns } from "./choices";
 import { freeForAll, priceTag } from "./priceTag";
 import { KID_DEALS, onDay, ukDate } from "./kids";
@@ -133,7 +135,9 @@ export function HomePage({ geo }: { geo: Geo }) {
   const lastQ = useRef("");
   useEffect(() => { if (slowQ === lastQ.current) return; lastQ.current = slowQ; const a = readAsk(slowQ, ms, local, kindOf); if (a?.step != null) setTurned(a.step); }, [slowQ, ms, local]);
   const counts = useMemo(() => (items ? perHour(local, ms, ask?.parsed, kindOf) : null), [items, local, ms, ask]);
-  const found0 = useMemo(() => answer(local.filter(i => (i.distanceMiles ?? 0) <= Math.max(radius, 10)), { at: m.at, now: tick, sky, taste: getTaste(), ask: ask?.parsed, kindText: kindOf }), [local, m, tick, sky, ask, radius]);
+  const light = lightAt(m.at, loc.lat, loc.lng), hour = skyAt(sky, m.at);
+  const scene: Scene = { light, fall: isWet(hour) ? (hour!.s ? "snow" : "rain") : null, lights: lightsFor(m.at) };
+  const found0 = useMemo(() => answer(local.filter(i => (i.distanceMiles ?? 0) <= Math.max(radius, 10)), { at: m.at, now: tick, sky, taste: getTaste(), ask: ask?.parsed, kindText: kindOf, light }), [local, m, tick, sky, ask, radius, light]);
   const { hits, dropped } = found0, why = useMemo(() => new Map(hits.map(h => [h.item.id, h.why])), [hits]), unsure = useMemo(() => new Set(hits.filter(h => !h.sure).map(h => h.item.id)), [hits]);
   const looking = !!ask || !m.now, soon = !looking && counts ? nextGood(counts) : null;
   const blips = useMemo(() => radarPicks(hits, !ask), [hits, ask]);
@@ -196,11 +200,13 @@ export function HomePage({ geo }: { geo: Geo }) {
           {error && <p className="err" role="alert">{error}</p>}
         </div>
         <div className="hoScope" ref={disc}>
-          {items === null && !err ? <div className="rx rxWait" role="status" aria-label="Looking around you"><div className="rxDisc"><span className="rxFace"><span className="rxBeam" /><Dial rings={[]} /></span></div></div> : shown.current.list.length === 0 ? <div className="rx rxNone"><div className="rxDisc"><span className="rxFace"><Dial rings={[]} /><i className="rxWave" /></span><p>{ask ? "Nothing for this at this hour" : "Little is open at this hour"}</p></div></div> : <PriceRadar key={blipKey} items={shown.current.list} why={why} unsure={unsure} asked={!!ask} lat={loc.lat} lng={loc.lng} me={loc.label === "your location" ? "You" : loc.label} now={now} onOpen={setDetail} />}
+          {items === null && !err ? <div className="rx rxWait" role="status" aria-label="Looking around you"><div className="rxDisc"><span className="rxFace"><span className="rxBeam" /><Dial rings={[]} /></span></div></div> : shown.current.list.length === 0 ? <div className="rx rxNone"><div className={"rxDisc s-" + light}><span className="rxFace"><SceneLayer s={scene} /><Dial rings={[]} /><i className="rxWave" /></span><p>{ask ? "Nothing for this at this hour" : "Little is open at this hour"}</p></div></div> : <PriceRadar key={blipKey} items={shown.current.list} why={why} scene={scene} unsure={unsure} asked={!!ask} lat={loc.lat} lng={loc.lng} me={loc.label === "your location" ? "You" : loc.label} now={now} onOpen={setDetail} />}
           {items !== null && <TimeDial ms={ms} counts={counts} step={step} sky={sky} onStep={setTurned} />}
           {soon !== null && counts && <button type="button" className="hoSoon" onClick={() => setTurned(soon)}><b>{counts[0] ? "It is quiet now." : "Nothing is open now."}</b> {momentText(ms[soon])}: {counts[soon]} to choose from<ChevronRight size={18} aria-hidden="true" /></button>}
         </div>
       </section>
+
+      {chosen && items !== null && <ComingUp items={local} now={tick} onAsk={v => { typed(v); disc.current?.parentElement?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />}
 
       <Doors geo={geo} stats={stats} now={now} />
 

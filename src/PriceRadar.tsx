@@ -6,6 +6,7 @@ import { compassWord } from "./radar";
 import { planRadar } from "./radarMap";
 import { shortTitle } from "./priceTag";
 import { timeLine } from "./timeLine";
+import type { Light, Lights } from "./season";
 
 const STAY = 4600;
 const calm = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -23,7 +24,17 @@ export function Dial({ rings }: { rings: { mi: number; r: number }[] }) {
 }
 
 /** The radar itself: real prices at their true direction and distance. The beam turns to one after another and the strip below says what it is. */
-export function PriceRadar({ items, why, unsure, asked, lat, lng, me, now, onOpen }: { items: Item[]; why: Map<number, string[]>; unsure: Set<number>; /** a question was asked: then many of one kind is the answer, not clutter */ asked: boolean; lat: number; lng: number; me: string; now: number; onOpen: (i: Item) => void }) {
+/** The sky over the scope at the chosen hour: real daylight for this place, and rain or snow when the forecast says so. The rim carries the season. */
+export type Scene = { light: Light; fall: "rain" | "snow" | null; lights: Lights };
+export function SceneLayer({ s }: { s: Scene }) {
+  return <>
+    {s.light === "night" && <i className="rxStars" />}
+    {s.fall && <i className={"rxFall " + s.fall} />}
+    <svg className={"rxLights l-" + s.lights} viewBox="0 0 100 100" aria-hidden="true">{Array.from({ length: 24 }, (_, k) => <circle key={k} cx={50 + Math.sin(k * 15 * Math.PI / 180) * 48.1} cy={50 - Math.cos(k * 15 * Math.PI / 180) * 48.1} r={0.95} style={{ animationDelay: `${(k % 3) * 1.1}s` }} />)}</svg>
+  </>;
+}
+
+export function PriceRadar({ scene, items, why, unsure, asked, lat, lng, me, now, onOpen }: { scene: Scene; items: Item[]; why: Map<number, string[]>; unsure: Set<number>; /** a question was asked: then many of one kind is the answer, not clutter */ asked: boolean; lat: number; lng: number; me: string; now: number; onOpen: (i: Item) => void }) {
   // The room for stickers is measured, not guessed: on a tablet the radar shares the row with the search.
   const disc = useRef<HTMLDivElement>(null), [size, setSize] = useState(guess);
   useLayoutEffect(() => {
@@ -47,8 +58,9 @@ export function PriceRadar({ items, why, unsure, asked, lat, lng, me, now, onOpe
   return (
     <section className={"rx scan" + (paused ? " still" : "")} aria-label="Radar: prices around you"
       onPointerEnter={e => { if (e.pointerType === "mouse") setHeld(true); }} onPointerLeave={() => setHeld(false)} onFocus={e => { if (e.target.matches(":focus-visible")) setHeld(true); }} onBlur={() => setHeld(false)}>
-      <div className="rxDisc" ref={disc}>
+      <div className={"rxDisc s-" + scene.light} ref={disc}>
         <span className="rxFace" aria-hidden="true">
+          <SceneLayer s={scene} />
           <span className="rxBeam" style={{ transform: `rotate(${turn.current}deg)` }} />
           <Dial rings={plan.rings} />
           <i className="rxWave" /><i className="rxSweep" />

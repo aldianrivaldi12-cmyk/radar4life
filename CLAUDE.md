@@ -127,6 +127,12 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Big chains are read box by box (`big: true`, `BOXES` in worker/branches.ts); `branch_sync.n` stays 0 until the whole UK is in, and a chain with n = 0 is never shown at a branch.
 - Test: first line of `scripts/test-engine.ts`; give it saved `/api/items` answers to see real picks.
 
+## Season and coming days (22 Dec 2026, owner asked for a seasonal mood with everything working together)
+- The mood lives on the scope only: daylight from the real sun times for that place and hour, rain or snow only when the forecast says so, and small lights on the rim for the season (`src/season.ts`, `SceneLayer`). The page itself stays calm; no snow on the page, no red and green theme.
+- `MOMENTS` in `src/season.ts` is the one calendar. Add a day only after checking its date; a date set by the moon is "(expected)". It feeds the "Coming up" row, the lift in the engine, and the reason "For Christmas". Next to add: summer 2027 onwards.
+- "N near you" on a day counts real items only (volunteer chores left out). No items: the plain line, and no arrow unless there is a page behind it.
+- Test: first line of `scripts/test-season.ts`. Look at a future date with Playwright `clock.install`.
+
 ## Already set up (checked in his Chrome, 22 Dec 2026; look before listing these as open jobs)
 - Search Console: property `https://radar4life.com/` in the Radar4life.team account, address `search.google.com/u/1/...` (u/0 is his other account). Sitemap sent 19 Dec and again 22 Dec. 10 pages indexed, 55 "discovered, not indexed".
 - Email Routing: hello@radar4life.com goes to the team Gmail, active. Bio links carry `?s=social-...`; the first 7 visits from Instagram came on 22 Dec.

@@ -394,3 +394,44 @@ html[data-theme="dark"] .hoIdeas button{color:#7df0c6}
 .rxTxt .rxWhy small{flex:none;display:block}
 @media(max-width:360px){.rxWhy i+i{display:none}}
 @media(max-width:360px){.hoIdeas button:nth-child(3){display:none}}
+
+/* The living scope: daylight, weather and season on the one dark object. Colours change slowly, nothing blinks. */
+.rxFace{--rx-mid:#12243a;transition:background .6s}
+.rxDisc.s-day .rxFace{background:radial-gradient(circle at 50% 30%,#2f6f86 0,#1b4d66 50%,#0d2b40 100%)}
+.rxDisc.s-dusk .rxFace{background:radial-gradient(circle at 50% 104%,#a06a3c 0,#5b4a5f 34%,#25304f 66%,#0f1b33 100%)}
+.rxDisc .rxMi{background:none;text-shadow:0 0 3px #0b1626,0 0 3px #0b1626,0 1px 5px #0b1626;color:#e3eaf2}
+.rxDisc.s-day .rxMe,.rxDisc.s-dusk .rxMe{text-shadow:0 1px 4px rgba(11,22,38,.8)}
+.rxStars{position:absolute;inset:9%;border-radius:50%;opacity:.75;background-image:radial-gradient(circle,#fff 0 .7px,transparent 1.1px),radial-gradient(circle,#dfe9f5 0 .6px,transparent 1px),radial-gradient(circle,#e2bd6c 0 .7px,transparent 1.1px);background-size:83px 71px,57px 97px,131px 113px;background-position:11px 19px,37px 5px,71px 47px}
+.rxFall{position:absolute;inset:0;border-radius:50%;overflow:hidden}
+.rxFall::before{content:"";position:absolute;inset:-60% -20%;opacity:.4}
+.rxFall::after{content:"";position:absolute;inset:-60% -20%;opacity:0}
+.rxFall.rain::before,.rxFall.rain::after{background-image:linear-gradient(180deg,transparent 0 calc(100% - 15px),rgba(200,226,248,.9) 100%),linear-gradient(180deg,transparent 0 calc(100% - 10px),rgba(200,226,248,.7) 100%);background-size:1.2px 87px,1px 61px;background-position:0 0,0 33px;transform:rotate(11deg)}
+.rxFall.rain::before{opacity:.55;-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 1px,transparent 1px 23px,#000 23px 24px,transparent 24px 61px);mask-image:repeating-linear-gradient(90deg,#000 0 1px,transparent 1px 23px,#000 23px 24px,transparent 24px 61px);animation:rxRain 1.1s linear infinite}
+.rxFall.rain::after{opacity:.38;background-position:0 41px,0 7px;-webkit-mask-image:repeating-linear-gradient(90deg,transparent 0 11px,#000 11px 12px,transparent 12px 47px);mask-image:repeating-linear-gradient(90deg,transparent 0 11px,#000 11px 12px,transparent 12px 47px);animation:rxRain2 1.5s linear infinite}
+.rxFall.snow::before{background-image:radial-gradient(circle,#fff 0 1.3px,transparent 1.8px),radial-gradient(circle,#fff 0 1px,transparent 1.5px);background-size:47px 60px,71px 60px;background-position:0 0,23px 31px;opacity:.75;animation:rxSnow 7s linear infinite}
+@keyframes rxRain{to{background-position:0 87px,0 94px}}
+@keyframes rxRain2{to{background-position:0 128px,0 68px}}
+@keyframes rxSnow{to{translate:9px 60px}}
+.rxLights{position:absolute;inset:0;width:100%;height:100%}
+.rxLights circle{fill:#e2bd6c;opacity:.9}
+.rxLights.l-christmas circle,.rxLights.l-newyear circle{animation:rxGlim 3.3s ease-in-out infinite}
+.rxLights.l-christmas circle:nth-child(3n+1){fill:#74e6bd}.rxLights.l-christmas circle:nth-child(3n+2){fill:#fff}
+.rxLights.l-newyear circle:nth-child(2n){fill:#fff}
+.rxLights.l-winter circle{fill:#c9dbee;opacity:.5}.rxLights.l-spring circle{fill:#f0b9c9}.rxLights.l-spring circle:nth-child(2n){fill:#a9e5c6}.rxLights.l-summer circle{fill:#f1cf73}.rxLights.l-autumn circle{fill:#d08a4a}.rxLights.l-autumn circle:nth-child(2n){fill:#e2bd6c}
+@keyframes rxGlim{0%,100%{opacity:.95}50%{opacity:.35}}
+.rx.still .rxLights circle,.rx.still .rxFall::before,.rx.still .rxFall::after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.rxFall::before,.rxFall::after,.rxLights circle{animation:none!important}}
+
+.cu h2{margin:0 0 12px}
+html body .cu h2{font-size:24px;line-height:1.15;letter-spacing:-.035em;font-weight:800;color:var(--ink)}
+.cu ul{list-style:none;margin:0 -16px;padding:2px 16px 6px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(158px,1fr);gap:10px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:16px}
+.cu ul::-webkit-scrollbar{display:none}
+.cu li{scroll-snap-align:start}
+html body .cu li>*{position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:112px;box-sizing:border-box;padding:13px 14px;border-radius:18px;border:1px solid var(--edge);background:var(--nice);color:var(--ink);font:inherit;text-align:left;text-decoration:none}
+.cu button{cursor:pointer}
+.cu strong{font-family:var(--serif);font-size:22px;font-weight:750;letter-spacing:-.04em;line-height:1.1}
+.cu li:first-child strong{color:#8a6412}html[data-theme="dark"] .cu li:first-child strong{color:#e2bd6c}
+.cu b{margin-top:auto;padding-top:12px;font-size:15px;font-weight:700;line-height:1.25}
+.cu small{font-size:13px;line-height:1.35;color:var(--muted);margin-top:2px}
+.cu svg{position:absolute;right:11px;top:14px;color:var(--muted)}
+@media(min-width:760px){.cu ul{margin:0;padding:0;overflow:visible}}

@@ -1,0 +1,82 @@
+import { useState } from "react";
+import { BadgeCheck, BellPlus, ExternalLink, Newspaper, Share2 } from "lucide-react";
+import { HOURS_26, SALES_OVER, STRIP_OVER, WAITING, endOf, gap, saleIcs, split, startOf, type Kind, type Proof, type Sale } from "./sales";
+import { navigate } from "./lib";
+import { useClock } from "./SaleStrip";
+import "./sales.css";
+
+const dm = (iso: string | number) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" }).format(new Date(typeof iso === "number" ? iso * 1000 : iso));
+const SHARE = "Which winter sales are on, and when the next one starts: https://radar4life.com/sales";
+function remind(s: Sale) {
+  const a = document.createElement("a"), u = URL.createObjectURL(new Blob([saleIcs(s)], { type: "text/calendar;charset=utf-8" }));
+  a.href = u; a.download = "radar4life-sale.ics"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+const ProofTag = ({ proof, src, read }: { proof: Proof; src: string; read?: string }) => (
+  <a className={"slProof " + proof} href={src} target="_blank" rel="noopener noreferrer">
+    {proof === "shop" ? <BadgeCheck size={14} aria-hidden="true" /> : <Newspaper size={14} aria-hidden="true" />}{proof === "shop" ? "Shop's own page" : "Reported"}{read && `, ${dm(read)}`}
+  </a>
+);
+
+const KINDS: [Kind | "all", string][] = [["all", "All"], ["fashion", "Fashion"], ["home", "Home"], ["tech", "Tech"], ["beauty", "Beauty"]];
+
+export function SalesPage() {
+  const now = useClock(1000);
+  const [kind, setKind] = useState<Kind | "all">("all");
+  const fits = (k: Kind[]) => kind === "all" || k.includes(kind);
+  const { live, next } = split(now), first = next[0];
+  const shown = live.filter(s => fits(s.kinds)), wait = WAITING.filter(w => fits(w.kinds)).sort((a, b) => a.day.localeCompare(b.day));
+  const boxing = now < Date.UTC(2026, 11, 27) / 1000;
+  if (now > SALES_OVER) return <div className="sl"><h2>The winter sales are over</h2><p className="slNote">See what is cheap today instead.</p><button type="button" className="slBtn" onClick={() => navigate("/online")}>Online offers</button></div>;
+  return (
+    <div className="sl">
+      <header className="slHero">
+        <p>Winter sales</p>
+        <h2>{first ? <>{first.shop} starts in</> : <>{live.length} sales on now</>}</h2>
+        {first && <>
+          <div className="slClock" role="timer" aria-label={`Starts ${dm(startOf(first))}`}>{gap(startOf(first) - now).map(([n, l]) => <span key={l}><b>{String(n).padStart(2, "0")}</b><small>{l}</small></span>)}</div>
+          <p className="slWhen">Thursday 24 December, 5pm online</p>
+          <p className="slHeroNote">{first.note}</p>
+          <div className="slActs">
+            <button type="button" className="slBtn" onClick={() => remind(first)}><BellPlus size={18} aria-hidden="true" />Remind me</button>
+            <a className="slBtn line" href={first.url} target="_blank" rel="noopener noreferrer">Sale guide<ExternalLink size={16} aria-hidden="true" /></a>
+          </div>
+        </>}
+      </header>
+
+      <div className="slChips" role="group" aria-label="Type of shop">{KINDS.map(([k, l]) => <button type="button" key={k} className={k === kind ? "on" : ""} aria-pressed={k === kind} onClick={() => setKind(k)}>{l}</button>)}</div>
+
+      <section aria-labelledby="slLive">
+        <div className="slHead"><h3 id="slLive"><i aria-hidden="true" />On now</h3><span>{shown.length}</span></div>
+        <ul className="slGrid">{shown.map(s => (
+          <li key={s.id} className="slCard">
+            <b>{s.shop}</b><p>{s.what}</p>
+            {s.note && startOf(s) === 0 && <small>{s.note}</small>}
+            {s.end && <small>Ends {dm(endOf(s))}</small>}
+            <div><ProofTag proof={s.proof} src={s.src} read={s.read} /><a className="slGo" href={s.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${s.shop}`}>Shop<ExternalLink size={14} aria-hidden="true" /></a></div>
+          </li>))}</ul>
+        {!shown.length && <p className="slNote">None that we have checked. Try another type.</p>}
+      </section>
+
+      {wait.length > 0 && now < STRIP_OVER && <section aria-labelledby="slWait">
+        <div className="slHead"><h3 id="slWait">No date yet</h3></div>
+        <p className="slNote">These shops had not given a 2026 date when we looked. This is when they started last year.</p>
+        <ul className="slRows">{wait.map(w => <li key={w.shop}><a href={w.url} target="_blank" rel="noopener noreferrer"><b>{w.shop}</b><span>{w.last}</span><ExternalLink size={15} aria-hidden="true" /></a></li>)}</ul>
+      </section>}
+
+      {boxing && <section aria-labelledby="slOpen">
+        <div className="slHead"><h3 id="slOpen">Who is open on Boxing Day</h3></div>
+        <div className="slTwo">{[true, false].map(o => <div key={String(o)} className={o ? "yes" : "no"}><h4>{o ? "Open" : "Closed"}</h4><ul>{HOURS_26.filter(h => h.open === o).map(h => <li key={h.shop}><b>{h.shop}</b><span>{h.line}</span><ProofTag proof={h.proof} src={h.src} /></li>)}</ul></div>)}</div>
+        <p className="slNote">Saturday 26 December. Hours differ by branch, so check yours before you travel.</p>
+      </section>}
+
+      <section className="slTips" aria-labelledby="slTips">
+        <h3 id="slTips">Before you buy</h3>
+        <p><b>Online, you can usually change your mind.</b> You normally have 14 days after delivery to cancel, sale items included. Personalised and some sealed goods are different. <a href="https://www.gov.uk/accepting-returns-and-giving-refunds" target="_blank" rel="noopener noreferrer">GOV.UK rules</a></p>
+        <p><b>In a shop, ask first.</b> Shops do not have to take back something just because you changed your mind. Faulty goods are covered in a sale too.</p>
+      </section>
+
+      <a className="slBtn wide" href={"https://wa.me/?text=" + encodeURIComponent(SHARE)} target="_blank" rel="noopener noreferrer"><Share2 size={18} aria-hidden="true" />Share on WhatsApp</a>
+      <p className="slNote">No shop paid to be here, and these are not affiliate links. "Reported" means we have not seen it on the shop's own page.</p>
+    </div>
+  );
+}

@@ -1,3 +1,4 @@
+import { SaleStrip } from "./SaleStrip";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BadgePercent, Baby, Bookmark, CalendarHeart, ChevronRight, Fuel, Globe, LayoutList, PiggyBank, Search, Star, Store, Ticket, Utensils, MapPin, Gift } from "lucide-react";
 import { Card, artIds } from "./Card";
@@ -61,7 +62,7 @@ const XMAS = /christmas|xmas|festive|santa|carol|grotto|nativity|winter (market|
 
 // Footer pages, grouped the same way as the footer, so every page is one tap from Home.
 const ALL_PAGES: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string, string]>]> = [
-  ["Save money", [["/savings", "Money help", "Official help, checker first"], ["/money", "All money guides", "Plain-English guides"], ["/social-tariffs", "Social tariffs", "Cheaper bills, check first"], ["/free-help", "Free help", "Advice in person, free"], ["/january", "January Shield", "Beat the January squeeze"], ["/learn", "Learn and borrow", "Borrow, learn, repair"]]],
+  ["Save money", [["/savings", "Money help", "Official help, checker first"], ["/money", "All money guides", "Plain-English guides"], ["/social-tariffs", "Social tariffs", "Cheaper bills, check first"], ["/free-help", "Free help", "Advice in person, free"], ["/sales", "Winter sales", "Who is on, what starts next"], ["/january", "January Shield", "Beat the January squeeze"], ["/learn", "Learn and borrow", "Borrow, learn, repair"]]],
   ["Out and about", [["/free-day", "Your £0 day", "A whole day for £0"], ["/kids", "Kids eat free", "Conditions shown up front"], ["/map?layer=walks", "Walks", "Free routes near you"], ["/map?layer=dogs", "Dog friendly", "Places dogs are welcome"], ["/map?layer=foodbanks", "Food banks", "Food support, with dignity"], ["/game", "Radar Catch", "The game, points just for fun"]]],
   ["Stay in touch", [["/newsletter", "Weekly email", "One email, Fridays"], ["/alerts", "Alerts", "Only what you choose"], ["/ideas", "Ideas", "Tell us what to build"], ["/post", "Post a business offer", "Free to post, moderated"], ["/submit", "Add an offer", "Spotted something? Share it"]]],
   ["About", [["/about", "About", "Why Radar4Life exists"], ["/how-we-are-paid", "How we are paid", "Plain and honest"], ["/venues", "For venues", "Free, featured and spotlight"], ["/contact", "Contact", "Talk to a human"], ["/privacy", "Privacy", "No account, no tracking profile"], ["/terms", "Terms", "The short, fair version"]]],
@@ -205,6 +206,8 @@ export function HomePage({ geo }: { geo: Geo }) {
           ))}
         </div>
       </section>
+
+      <SaleStrip />
 
       <section className="mSec" aria-labelledby="hRail">
         <div className="mSecHead">

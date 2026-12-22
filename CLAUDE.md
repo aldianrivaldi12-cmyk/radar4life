@@ -131,6 +131,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - The mood lives on the scope only: daylight from the real sun times for that place and hour, rain or snow only when the forecast says so, and small lights on the rim for the season (`src/season.ts`, `SceneLayer`). The page itself stays calm; no snow on the page, no red and green theme.
 - `MOMENTS` in `src/season.ts` is the one calendar. Add a day only after checking its date; a date set by the moon is "(expected)". It feeds the "Coming up" row, the lift in the engine, and the reason "For Christmas". Next to add: summer 2027 onwards.
 - "N near you" on a day counts real items only (volunteer chores left out). No items: the plain line, and no arrow unless there is a page behind it.
+- `NOTICE` in `src/today.ts` keeps out announcements that something does not run ("Festive break for group sessions" once led the Christmas answer), and sessions whose feed says cancelled or postponed.
 - Test: first line of `scripts/test-season.ts`. Look at a future date with Playwright `clock.install`.
 
 ## Already set up (checked in his Chrome, 22 Dec 2026; look before listing these as open jobs)

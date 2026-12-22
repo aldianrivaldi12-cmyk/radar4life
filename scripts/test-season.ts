@@ -24,4 +24,8 @@ const ms = moments(now); assert.equal(momentText(ms[readAsk("christmas", ms, [ru
 // The park waits for daylight, a planned event does not
 const park = it({ title: "Winter walk", placeName: "Roundhay Park", hours: "24/7" }), hall = it({ title: "Late museum", placeName: "City Museum", hours: "Mo-Su 10:00-22:00", distanceMiles: 1.2 });
 assert.equal(scan([park, hall], { at: now, now, light: "night" })[0].item, hall);
+// "Festive break for group sessions" is a notice, not something to go to
+import { NOTICE } from "../src/today.ts";
+for (const x of ["Festive break for group sessions 🎄", "No sessions over Christmas", "Yoga (cancelled)"]) assert.ok(NOTICE.test(x), x);
+for (const x of ["Breakthrou'dance FAMILIES", "Tennis: tie-break night", "Christmas Social", "Free breakfast club"]) assert.ok(!NOTICE.test(x), x);
 console.log("season: all ok");

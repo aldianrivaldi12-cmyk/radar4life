@@ -1,5 +1,7 @@
 // "Free" must be true today: reads the days and dates a title itself names, so a Thursday class is never offered on a Tuesday.
 export const startOfToday = (now: number) => now - (now % 86400);
+/** An announcement that something does NOT run, entered by an organiser as if it were a session. */
+export const NOTICE = /\b(christmas|xmas|festive|holiday|winter|summer|easter|half[- ]term) (break|closure|shutdown)\b|\bno (sessions?|class(es)?|training|club) (today|this|on|over|until|between)\b|\b(cancelled|canceled|postponed|not running|closed for)\b/i;
 const WD_MAP: Record<string, number> = { sun: 0, mon: 1, tue: 2, tues: 2, wed: 3, thu: 4, thur: 4, thurs: 4, fri: 5, sat: 6 };
 const parseAmPm = (h: string, m: string | undefined, ap: string) => {
   let hr = Number(h) % 12;

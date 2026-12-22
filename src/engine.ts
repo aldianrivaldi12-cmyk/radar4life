@@ -93,6 +93,7 @@ export function scan(items: Item[], o: ScanOpts): Hit[] {
     if (i.startAt > o.at) why.push(`Starts ${clockText(i.startAt)}`);
     else if (short(i)) why.push(`On until ${clockText(i.endAt)}`);
     else if (until) why.push(`Open until ${until}`);
+    else if (hours?.trim() === "24/7") why.push("Open 24 hours");
     else if (!u.sure) why.push("Check the hours");
     if (end != null && !isStanding(i) && !short(i) && end - o.at < 36 * HOUR) why.push(ukClock(end).date === ukClock(o.at).date ? "Last day" : "Ends the next day");
     if (season.why) why.push(season.why);

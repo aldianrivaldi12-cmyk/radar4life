@@ -130,6 +130,7 @@ export function matches(i: Item, p: Parsed, now: number, kindText: string): bool
   }
   if (p.openNow && !isOpenNow(i, now)) return false;
   const wordMatch = (w: string) => {
+    if (/^(christmas|xmas|festive)$/.test(w)) return /christmas|xmas|festive|santa|carol|grotto|nativity|panto/.test(text);
     if (text.includes(w) || text.includes(stem(w))) return true;
     if (w === "coffee" || w === "cafe" || w === "café") {
       return /\b(coffee|caf[eé]s?|espresso|latte|cappuccino|hot drink|reusable cup|barista|costa|pret|starbucks|nero|gail'?s)\b/i.test(text);

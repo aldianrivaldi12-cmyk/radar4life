@@ -125,14 +125,21 @@ export const PAGE_SEO: Record<string, [string, string]> = {
   "/post": ["Post a free or cheap offer for your business | Radar4Life", "Add a free or low-cost offer in about a minute. Free to post, checked by our team within one working day."],
   "/about": ["About Radar4Life: a free UK radar for free and cheap | Radar4Life", "Who we are, where our data comes from and how we credit our sources."],
   "/how-we-are-paid": ["How Radar4Life is paid | Radar4Life", "Plain answer on how the site earns money and what we never do."],
-  "/feed": ["Community feed of free and cheap offers | Radar4Life", "Offers and events posted by local businesses and the community across the UK."],
+  "/feed": ["Feed: free and cheap finds near you, newest first | Radar4Life", "A daily feed of free and cheap things near you in the UK: like, comment and share what is worth it. No sign-up."],
+  "/season": ["What’s coming up in the UK: Christmas, sales, half term, Easter | Radar4Life", "The next dates to plan for, with free and cheap things near you for each one, and a button to add the day to your calendar."],
   "/best": ["Best free and cheap things near you this week | Radar4Life", "The best free and cheap offers near you right now."],
 };
 
+export function withThreadMeta(res: Response, path: string, title: string, desc: string): Response {
+  const out = withMeta(res, path, `${title} | Radar4Life`, desc), h = new Headers(out.headers);
+  h.set("x-robots-tag", "noindex");
+  return new Response(out.body, { status: out.status, headers: h });
+}
 export function withPageMeta(res: Response, path: string): Response {
   const m = PAGE_SEO[path];
-  if (!m) return res;
-  const [title, desc] = m;
+  return m ? withMeta(res, path, m[0], m[1]) : res;
+}
+function withMeta(res: Response, path: string, title: string, desc: string): Response {
   const url = "https://radar4life.com" + path;
   const out = new HTMLRewriter()
     .on("title", { element(e) { e.setInnerContent(title); } })

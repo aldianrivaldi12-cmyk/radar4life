@@ -2,11 +2,12 @@
 // It never invents: every reason comes from the opening hours, the dates, the forecast, the price label or the distance we hold.
 import { type Item, isFreeWithSpend, isStanding, officialEnd } from "./lib";
 import { openState, openUntil } from "./hours";
-import { runsToday, startedToday, ukClock } from "./today";
-import { freeForAll } from "./priceTag";
+import { NOTICE, runsToday, startedToday, ukClock } from "./today";
+import { forSome, freeForAll } from "./priceTag";
+import { type Light, seasonLift } from "./season";
 import { daypart, matches, parseQuery, relax, score, tasteTotal, type Parsed } from "./smart";
 
-export type SkyHour = { t: number; c: number; mm: number };
+export type SkyHour = { t: number; c: number; mm: number; s?: 1 };
 export type Hit = { item: Item; score: number; sure: boolean; why: string[] };
 export type Moment = { at: number; now: boolean; day: number };
 
@@ -40,7 +41,7 @@ export function outdoors(i: Item): boolean | null {
 }
 export const skyAt = (sky: SkyHour[] | null | undefined, t: number) => sky?.find(h => t >= h.t && t < h.t + HOUR) ?? null;
 export const isWet = (h: SkyHour | null) => !!h && h.mm >= 0.2;
-export const skyText = (h: SkyHour | null) => (h ? `${Math.round(h.c)}°, ${isWet(h) ? "rain" : "dry"}` : "");
+export const skyText = (h: SkyHour | null) => (h ? `${Math.round(h.c)}°, ${isWet(h) ? (h.s ? "snow" : "rain") : "dry"}` : "");
 
 // ---------- can it be used then? ----------
 /** Hours that hold for a kind of place when OpenStreetMap has none: outside these we do not claim it is open. */
@@ -52,7 +53,7 @@ const short = (i: Item) => i.endAt - i.startAt <= 14 * HOUR && i.startAt > 0;
 /** Can somebody use this at that hour? `sure` is false when we hold no opening hours and only the usual ones fit. */
 export function usableAt(i: Item, at: number, venueHours?: Map<string, string>): { ok: boolean; sure: boolean } {
   const no = { ok: false, sure: true };
-  if (i.online || i.endAt <= at + 600) return no;
+  if (i.online || i.endAt <= at + 600 || NOTICE.test(i.title)) return no;
   const same = ukClock(at).date;
   if (i.type === "events" || i.source === "openactive") {
     if (i.startAt > at) return ukClock(i.startAt).date === same && i.startAt - at <= 4 * HOUR ? { ok: true, sure: true } : no;
@@ -72,7 +73,7 @@ export function venueHours(items: Item[]): Map<string, string> {
 }
 
 // ---------- the scan ----------
-export type ScanOpts = { at: number; now: number; sky?: SkyHour[] | null; taste?: Record<string, number>; ask?: Parsed; kindText?: (i: Item) => string };
+export type ScanOpts = { at: number; now: number; sky?: SkyHour[] | null; taste?: Record<string, number>; ask?: Parsed; kindText?: (i: Item) => string; light?: Light };
 export function scan(items: Item[], o: ScanOpts): Hit[] {
   const vh = venueHours(items), part = daypart(o.at).lift, sky = skyAt(o.sky, o.at), wet = isWet(sky), taste = o.taste ?? {}, liked = tasteTotal(taste), out: Hit[] = [];
   for (const i of items) {
@@ -82,15 +83,21 @@ export function scan(items: Item[], o: ScanOpts): Hit[] {
     const open = outdoors(i), why: string[] = [], hours = i.hours || vh.get((i.placeName || "").toLowerCase());
     let s = score(i, o.at, taste, part);
     if (!u.sure) s -= 1.2;
+    if (!o.ask && forSome(i)) s -= 3;
     if (/\b(cocktails?|18\+)/i.test(i.title)) s -= 3; // fine to list, not to lead with
     if (sky && open !== null) s += wet ? (open ? -3 : 1.2) : (open && sky.c >= 8 ? 1 : 0);
+    // After dark the park waits for tomorrow, unless it is a planned event.
+    if (o.light === "night" && open && !short(i)) s -= 2;
+    const season = seasonLift(i, o.at); s += season.s;
     const end = officialEnd(i), until = openUntil(hours, o.at);
     if (i.startAt > o.at) why.push(`Starts ${clockText(i.startAt)}`);
     else if (short(i)) why.push(`On until ${clockText(i.endAt)}`);
     else if (until) why.push(`Open until ${until}`);
+    else if (hours?.trim() === "24/7") why.push("Open 24 hours");
     else if (!u.sure) why.push("Check the hours");
     if (end != null && !isStanding(i) && !short(i) && end - o.at < 36 * HOUR) why.push(ukClock(end).date === ukClock(o.at).date ? "Last day" : "Ends the next day");
-    if (wet && open === false) why.push("Dry indoors"); else if (sky && !wet && open) why.push("Dry outside");
+    if (season.why) why.push(season.why);
+    if (wet && open === false) why.push("Dry indoors"); else if (sky && !wet && open && o.light !== "night") why.push("Dry outside");
     if (liked >= 6 && (taste[i.category] ?? 0) / liked > 0.4) why.push("Your kind of thing");
     if (why.length < 3 && i.type === "free" && !isFreeWithSpend(i) && freeForAll(i)) why.push("Nothing to buy");
     out.push({ item: i, score: s, sure: u.sure, why: why.slice(0, 3) });
@@ -99,7 +106,7 @@ export function scan(items: Item[], o: ScanOpts): Hit[] {
 }
 
 /** Boxes of swapped books and the like: always there and nice to find, but never what a radar should shout about. */
-export const SHELF = /book ?(swap|exchange|share)|little (free )?library|telephone box|phone box|book box|phone ?books?|book transformer|\bexchange$|'s library$|community fridge|give box/i;
+export const SHELF = /book ?(swap|exchange|share)|(little|free) (free )?library\b(?!: free)|telephone box|phone box|book box|phone ?books?|book transformer|\bexchange$|'s library$|community fridge|give box/i;
 
 /** How much can be used at each hour, for the bars above the time dial. */
 export function perHour(items: Item[], ms: Moment[], ask?: Parsed, kindText?: (i: Item) => string): number[] {
@@ -125,6 +132,7 @@ export function readAsk(q: string, ms: Moment[], items?: Item[], kindText?: (i: 
   // A weekend further than the dial reaches stays in the question itself.
   const parsed = p.when && !at.length ? p : { ...p, when: undefined, openNow: false };
   let step: number | null = at.length ? at[0] : null;
+  if (items && !p.when && !p.openNow) { const n = perHour(items, ms, parsed, kindText); if (n[0] === 0) { const k = n.findIndex(x => x > 0); if (k > 0) step = k; } }
   if (items && at.length > 1) { const n = perHour(items, at.map(k => ms[k]), parsed, kindText); step = at[n.indexOf(Math.max(...n))]; }
   return { parsed, labels: p.labels, step };
 }

@@ -105,14 +105,14 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 ## The easy design (22 Dec 2026, owner: "still confusing, not easy, not lively"; check before changing Home or the list)
 - One way to choose: the row in `src/choices.ts` (Everything, Free, Deals, Kids...) is the same on Home and on "Near you", one choice at a time. Do not add a second row of filters or another category menu; extra filters go in the sheet.
 - One number: the count on Home equals the count on the list page (same function, same radius).
-- Four tabs plus "More" (`src/MoreSheet.tsx`). A new page goes in More and the footer, not in the tab bar.
+- Four tabs plus "More": Home, Near you, Feed, Map (Feed is there for good, owner 22 Dec 2026; Online moved to More). A new page goes in More (`src/MoreSheet.tsx`) and the footer, not in the tab bar.
 - The price is the picture: `src/priceTag.ts` splits the offer's own label into a sticker (bronze money off, green free, terracotta clearance, violet dated event: deep lettering on a pale ground). It never adds or works out a figure; "from £24" keeps "From". Test: `node scripts/test-price-tag.ts`.
 - The radar is the hero (`src/PriceRadar.tsx`, `src/radarMap.ts`): real prices at their true compass direction and true distance, at most 8, none covering another, never moved to make room. It is the one bold thing on the page; keep everything around it quiet. Test: see the first line of `scripts/test-radar-map.ts`.
 - Expensive means restraint (22 Dec 2026, owner asked "does it feel expensive, professional, like a giant?"): colours only from the logo (ink #0b1626, forest #006c4d, mint, gold #c69a3f), no bright blocks, no glow, one soft shadow (`--lift`), fine detail such as the watch-dial radar. Ink is the only button colour in light, gold in dark.
 - Home opens with the place. Without a saved place it asks for one and says which city is shown meanwhile.
 - "Today" on Home shows only what can be used today; an empty day says so. Food never leads (`takeTurns`).
 - Page headers are light: the page's name with its picture beside it, no dark block. Styles live in `src/easy.css`, loaded last.
-- Before creating a file or a class, check the name is free (`ls src`, grep the CSS). On 22 Dec three clashes happened (`picks.ts`, `Spotlight.tsx`, class `ph`); the last one turned photo cards dark.
+- Before creating a file or a class, check the name is free (`ls src`, grep the CSS), helper words such as "foot", "big" and "hero" too (index.css styles `.big` on its own). On 22 Dec four clashes happened (`picks.ts`, `Spotlight.tsx`, classes `foot` and `ph`); the last one turned photo cards dark.
 - Outside photos are blocked in the sandbox, so also render once with stand-in photos before calling a card design done, and never send those as real.
 - Every search word we suggest must find something: "swimming" found nothing until `stem()` was added in `src/smart.ts`.
 - Costco pumps are for members only: say so on the fuel card and never use them as "cheapest" on Home.
@@ -120,12 +120,33 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 ## The radar engine (22 Dec 2026, owner asked for smarter, futuristic, still simple)
 - `src/engine.ts` is the one brain: `usableAt` (can this be used at that hour?), `scan` (rank with reasons), `perHour` (bars), `readAsk` (a plain sentence turns the dial). Home, the bars and the cards all use it: do not judge "open" anywhere else.
 - It never claims: without opening hours a place counts only in the usual hours for its kind and says "Check the hours". A reason is shown only when the data says it. Everything runs on the phone.
+- One steady answer (22 Dec 2026, after studying HappyPlaces, Go Roam and Flighty): the card under the scope says what, where and until when, with "Take me there" and "Another". It never changes by itself; pressing a price only selects it. Offers for some people only (`forSome`: age bands, students, benefits) never lead unless asked for.
 - An exhibition borrows its museum's opening hours. Quoted notes and "||" floors in OpenStreetMap hours are ignored after the first set.
 - Weather is MET Norway through `/api/sky` (10 km squares, at least 3 hours kept, credit in the footer). No forecast means the radar says nothing about weather.
-- The scope is dark on the pale page in both themes: it is the one dark object, keep the rest light. Order on a phone: question, scope, time dial, answer.
+- The scope is dark on the pale page in both themes: it is the one dark object, keep the rest light. Order: question, scope, ONE answer, time dial.
 - Cocktails and other 18+ offers never stand on the radar. Book swaps never count in the bars.
 - Big chains are read box by box (`big: true`, `BOXES` in worker/branches.ts); `branch_sync.n` stays 0 until the whole UK is in, and a chain with n = 0 is never shown at a branch.
 - Test: first line of `scripts/test-engine.ts`; give it saved `/api/items` answers to see real picks.
+
+## Season and coming days (22 Dec 2026, owner asked for a seasonal mood with everything working together)
+- The whole site has the mood (22 Dec 2026, he asked for it on the page too, not only on the radar): `vibeFor` picks the look of the day (seasons plus Christmas, New Year, Valentine's, Easter, Halloween, Bonfire Night). It drives the drawn horizon under the radar and at the foot of every page (`src/Horizon.tsx`, our own shapes), a soft tint at the top of the page (`--wash`) and the lights on the rim. Daylight, rain and snow stay TRUE: real sun times, real forecast, never decoration. Cards, buttons and text keep the calm look, so it stays expensive. New look: add it to `Vibe`, `vibeFor`, `scene()` and the colours for light AND dark, then render all looks on phone and desktop.
+- `MOMENTS` in `src/season.ts` is the one calendar. Add a day only after checking its date; a date set by the moon is "(expected)". It feeds the "Coming up" row, the lift in the engine, and the reason "For Christmas". Next to add: summer 2027 onwards.
+- "N near you" on a day counts real items only (volunteer chores left out). No items: the plain line, and no arrow unless there is a page behind it.
+- `NOTICE` in `src/today.ts` keeps out announcements that something does not run ("Festive break for group sessions" once led the Christmas answer), and sessions whose feed says cancelled or postponed.
+- Test: first line of `scripts/test-season.ts`. Look at a future date with Playwright `clock.install`.
+
+## The Feed (22 Dec 2026, owner: "like Reddit, one of our main features, as strong as other feed apps")
+- Files: `src/feed.ts` (what may stand there, order), `src/talk.ts` (weekly question, addresses; shared with the Worker), `src/Feed.tsx` (Feed and one post), `src/SeasonPage.tsx` (`/season`), `src/feed.css`. The old server list sorted by distance only: in Leeds the fifth post was a swim 26 miles away. Test: first line of `scripts/test-feed.ts`; give it saved lists to read the real order.
+- Order: the radar's judgement plus news, votes on a log scale, season; kinds take turns, timetables thinly spread, food and age tickets never first, a new order each day, the same order on Back. Never for sale.
+- Every post has its own address `/feed/item-<id>` with a share card and comments (noindex). Share always shares OUR address, never the shop's.
+- Votes in the Feed are the same Hot/Cold votes as on the cards (`heat`). A post without votes says "Like", never 0. "Most liked" appears only when somebody has voted. No invented votes, comments or people, ever.
+- LAW: visitors comment and vote on posts WE publish, they do not start posts. That is the exemption in Schedule 1, paragraph 4 of the Online Safety Act 2023. Open posting (photos, own threads, private messages) needs an illegal content risk assessment first: ask the owner before building it. "Add a find" goes to /submit, where we check and publish it.
+- Every comment waits for a yes in the Office review desk (`/office`), which rings his phone. Until 22 Dec 2026 no page could approve a comment. When you add something that waits for approval, build the approving screen in the same change.
+- More life in it (22 Dec 2026, owner: "I want it better still"): a post without a photo gets `src/Poster.tsx`, its own price large on our radar with a gold line in the TRUE direction (only 1 of 17 checked local offers in Leeds has a photo, none in Hull); every second one, so there is a rhythm. Never a stock photo.
+- Stories (`src/Stories.tsx`, `decks` and `dailyFive` in feed.ts): round doors above the Feed, tap or swipe, they never move by themselves and they END. Today's five is judged as at 11:00, so it stays the same all day. No streaks, no guilt.
+- The weekly question has four ready answers (`answersOf`), one tap, stored in `feed_votes` as `poll:<week>`; results show only after answering. Write four short, neutral answers for every new question.
+- `/season` turns through the year: a tap on a day changes scene, tint, countdown and list.
+- Season on other sites (Time Out, Visit London, Fever, Londonist): the brand stays the same, one scene on top, a page of its own for the season, day filters, and the end date on the picture. `/season` follows that; a new day goes into `MOMENTS`.
 
 ## Already set up (checked in his Chrome, 22 Dec 2026; look before listing these as open jobs)
 - Search Console: property `https://radar4life.com/` in the Radar4life.team account, address `search.google.com/u/1/...` (u/0 is his other account). Sitemap sent 19 Dec and again 22 Dec. 10 pages indexed, 55 "discovered, not indexed".

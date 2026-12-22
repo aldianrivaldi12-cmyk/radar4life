@@ -1,18 +1,21 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Baby, ChevronRight, Fuel, Globe, LocateFixed, PiggyBank, Search, Tag, CalendarHeart } from "lucide-react";
 import { Card } from "./Card";
 import { CITIES } from "./cities";
-import { daypart, getTaste, groupRepeats, score, spread } from "./smart";
-import { SHELF, type Hit, type SkyHour, answer, dayText, momentText, moments, nextGood, perHour, readAsk, scan, skyAt, skyText } from "./engine";
+import { daypart, getTaste, groupRepeats, matches, score, spread } from "./smart";
+import { SHELF, type Hit, type SkyHour, answer, dayText, isWet, momentText, moments, nextGood, perHour, readAsk, scan, skyAt, skyText } from "./engine";
 import { holidayNote } from "./today";
+import { ComingUp } from "./ComingUp";
+import { dayLine, lightAt, vibeFor } from "./season";
+import { Horizon } from "./Horizon";
 import { TimeDial } from "./TimeDial";
 import { kindOf } from "./topics";
 import { useOffers } from "./Pages";
 import { type Item, type useLocation, isPastDated, isStanding, runsToday, loadStats, navigate, peekStats, report, useNow, useRadius, useReported, useSaved } from "./lib";
 import { Go } from "./Go";
-import { Dial, PriceRadar } from "./PriceRadar";
+import { Dial, PriceRadar, SceneLayer, type Scene } from "./PriceRadar";
 import { PICKS, pickHref, takeTurns } from "./choices";
-import { freeForAll, priceTag } from "./priceTag";
+import { forSome, freeForAll, priceTag } from "./priceTag";
 import { KID_DEALS, onDay, ukDate } from "./kids";
 import { STRIP_OVER, gap, split, startOf } from "./sales";
 
@@ -46,15 +49,15 @@ const VENUE = /museum|galler|librar|garden|castle|abbey|cathedral|centre|palace|
 
 // What may stand on the radar: usable at that hour, for everybody, with a price that can be read at a glance. Best first, categories in turn.
 function radarPicks(hits: Hit[], strict: boolean): Item[] {
-  const first = pickBlips(hits, strict);
+  const first = pickBlips(hits, strict, !strict);
   // A quiet hour: offers with a condition may stand there too, the strip below says which.
-  return strict && first.length < 6 ? [...first, ...pickBlips(hits, false).filter(i => !first.some(f => f.id === i.id))] : first;
+  return strict && first.length < 6 ? [...first, ...pickBlips(hits, false, false).filter(i => !first.some(f => f.id === i.id))] : first;
 }
-function pickBlips(hits: Hit[], strict: boolean): Item[] {
+function pickBlips(hits: Hit[], strict: boolean, asked: boolean): Item[] {
   const pic = (i: Item) => (i.ogImageUrl || i.imageUrl ? 1.5 : 0);
-  const ok = hits.filter(({ item: i }) => (i.distanceMiles ?? 99) <= 25 && !SHELF.test(`${i.title} ${i.placeName}`) && !/\b(cocktails?|18\+)/i.test(i.title) && !!priceTag(i.valueLabel, i.title)
+  const ok = hits.filter(({ item: i }) => (i.distanceMiles ?? 99) <= 25 && !SHELF.test(`${i.title} ${i.placeName}`) && !/\b(cocktails?|18\+)/i.test(i.title) && (asked || !forSome(i)) && !!priceTag(i.valueLabel, i.title)
     && (!strict || (freeForAll(i) && (!isStanding(i) || VENUE.test(i.placeName || i.title)))));
-  return takeTurns(groupRepeats(ok.map(h => ({ h, s: h.score + pic(h.item) })).sort((a, b) => b.s - a.s).map(x => x.h.item))).slice(0, 120);
+  return takeTurns(groupRepeats(ok.map(h => ({ h, s: h.score + pic(h.item) + (h.sure ? 2 : 0) })).sort((a, b) => b.s - a.s).map(x => x.h.item))).slice(0, 120);
 }
 /** Cards for an hour or a question: best first, one per place, kinds in turn. */
 function hitCards(hits: Hit[], max: number): Item[] {
@@ -127,13 +130,19 @@ export function HomePage({ geo }: { geo: Geo }) {
   const [slowQ, setSlowQ] = useState("");
   useEffect(() => { if (!q.trim()) { setSlowQ(""); return; } const t = setTimeout(() => setSlowQ(q), 380); return () => clearTimeout(t); }, [q]);
   const ask = useMemo(() => readAsk(slowQ, ms), [slowQ, ms]);
-  const step = Math.min(turned, ms.length - 1), slowStep = useDeferredValue(step), m = ms[Math.min(slowStep, ms.length - 1)];
+  const step = Math.min(turned, ms.length - 1);
+  // While the dial is moving only the sky follows; the prices are read again when it rests, so they never flicker away.
+  const [rest, setRest] = useState(0);
+  useEffect(() => { if (rest === step) return; const t = setTimeout(() => setRest(step), 200); return () => clearTimeout(t); }, [step, rest]);
+  const m = ms[Math.min(rest, ms.length - 1)], live = ms[step];
   const local = useMemo(() => (items ?? []).filter(i => !i.online), [items]);
   const typed = (v: string) => { setQ(v); if (!v.trim()) setTurned(0); };
   const lastQ = useRef("");
   useEffect(() => { if (slowQ === lastQ.current) return; lastQ.current = slowQ; const a = readAsk(slowQ, ms, local, kindOf); if (a?.step != null) setTurned(a.step); }, [slowQ, ms, local]);
   const counts = useMemo(() => (items ? perHour(local, ms, ask?.parsed, kindOf) : null), [items, local, ms, ask]);
-  const found0 = useMemo(() => answer(local.filter(i => (i.distanceMiles ?? 0) <= Math.max(radius, 10)), { at: m.at, now: tick, sky, taste: getTaste(), ask: ask?.parsed, kindText: kindOf }), [local, m, tick, sky, ask, radius]);
+  const light = lightAt(m.at, loc.lat, loc.lng), hour = skyAt(sky, live.at);
+  const scene: Scene = { light: lightAt(live.at, loc.lat, loc.lng), fall: isWet(hour) ? (hour!.s ? "snow" : "rain") : null, lights: vibeFor(live.at) };
+  const found0 = useMemo(() => answer(local.filter(i => (i.distanceMiles ?? 0) <= Math.max(radius, 10)), { at: m.at, now: tick, sky, taste: getTaste(), ask: ask?.parsed, kindText: kindOf, light }), [local, m, tick, sky, ask, radius, light]);
   const { hits, dropped } = found0, why = useMemo(() => new Map(hits.map(h => [h.item.id, h.why])), [hits]), unsure = useMemo(() => new Set(hits.filter(h => !h.sure).map(h => h.item.id)), [hits]);
   const looking = !!ask || !m.now, soon = !looking && counts ? nextGood(counts) : null;
   const blips = useMemo(() => radarPicks(hits, !ask), [hits, ask]);
@@ -145,6 +154,8 @@ export function HomePage({ geo }: { geo: Geo }) {
   const choice = options.find(p => p.id === pick) ?? PICKS[0];
   const found = useMemo(() => near.filter(choice.test), [near, choice]);
   const then = useMemo(() => (looking ? hitCards(hits, 8) : []), [looking, hits]), thenN = useMemo(() => (looking ? groupRepeats(hits.map(h => h.item)).length : 0), [looking, hits]);
+  // Everything that fits the question, whatever the hour.
+  const total = useMemo(() => (ask ? groupRepeats(local.filter(i => (i.distanceMiles ?? 0) <= Math.max(radius, 10) && !isPastDated(i, tick) && matches(i, ask.parsed, tick, kindOf(i)))).length : 0), [ask, local, radius, tick]);
   const ideas = useMemo(() => (items && chosen ? EXAMPLES.filter(e => { const a = readAsk(e, ms, local, kindOf)!; return scan(local, { at: ms[a.step ?? 0].at, now: tick, ask: a.parsed, kindText: kindOf }).length > 0; }).slice(0, 3) : []), [items, chosen, local, ms, tick]);
   const list = useMemo(() => {
     const l = pickHomeCards(found, now);
@@ -174,15 +185,17 @@ export function HomePage({ geo }: { geo: Geo }) {
   return (
     <div className="ho">
       <section className="hoTop">
+        <Horizon vibe={scene.lights} fall={scene.fall} />
         <div className="hoAsk">
           <h1>{chosen ? <>Free and cheap {here} {ms[step].day === 0 ? "today" : ms[step].day === 1 ? "tomorrow" : `on ${dayText(ms[step])}`}</> : <>Find what’s free and cheap near you</>}</h1>
+          {chosen && <p className="hoDay">{dayLine(tick, loc.lat, loc.lng)}</p>}
           {chosen ? (
 <>
             <form className="hoFind" role="search" onSubmit={e => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); disc.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}>
               <Search size={20} aria-hidden="true" /><input aria-label="Ask the radar" placeholder="Ask: kids tomorrow, indoors" enterKeyHint="search" value={q} onChange={e => typed(e.target.value)} />
               {q ? <button type="button" onClick={() => typed("")}>Clear</button> : null}
             </form>
-            {ask ? <p className="hoRead" role="status">{ask.labels.length > 0 && <span>{ask.labels.map(l => <i key={l}>{l}</i>)}</span>}{hits.length === 0 ? counts?.some(n => n > 0) ? `Nothing at this hour. The bars below show when.` : "No match near you. Try fewer words." : `${thenN} found${dropped ? `, without “${dropped}”` : ""}`}</p>
+            {ask ? <p className="hoRead" role="status">{ask.labels.length > 0 && <span>{ask.labels.map(l => <i key={l}>{l}</i>)}</span>}{hits.length === 0 ? counts?.some(n => n > 0) ? `Nothing at this hour. The bars below show when.` : "No match near you. Try fewer words." : total > thenN && !dropped ? `${thenN} at this hour, ${total} in all` : `${thenN} found${dropped ? `, without “${dropped}”` : ""}`}</p>
               : ideas.length > 0 && <p className="hoIdeas">{ideas.map(e => <button key={e} type="button" onClick={() => typed(e)}>{e}</button>)}</p>}
           </>
           ) : <>
@@ -196,11 +209,13 @@ export function HomePage({ geo }: { geo: Geo }) {
           {error && <p className="err" role="alert">{error}</p>}
         </div>
         <div className="hoScope" ref={disc}>
-          {items === null && !err ? <div className="rx rxWait" role="status" aria-label="Looking around you"><div className="rxDisc"><span className="rxFace"><span className="rxBeam" /><Dial rings={[]} /></span></div></div> : shown.current.list.length === 0 ? <div className="rx rxNone"><div className="rxDisc"><span className="rxFace"><Dial rings={[]} /><i className="rxWave" /></span><p>{ask ? "Nothing for this at this hour" : "Little is open at this hour"}</p></div></div> : <PriceRadar key={blipKey} items={shown.current.list} why={why} unsure={unsure} asked={!!ask} lat={loc.lat} lng={loc.lng} me={loc.label === "your location" ? "You" : loc.label} now={now} onOpen={setDetail} />}
+          {items === null && !err ? <div className="rx rxWait" role="status" aria-label="Looking around you"><div className="rxDisc"><span className="rxFace"><span className="rxBeam" /><Dial rings={[]} /></span></div></div> : shown.current.list.length === 0 ? <div className="rx rxNone"><div className={"rxDisc s-" + scene.light}><span className="rxFace"><SceneLayer s={scene} /><Dial rings={[]} /><i className="rxWave" /></span><p>{ask ? "Nothing for this at this hour" : "Little is open at this hour"}</p></div></div> : <PriceRadar key={blipKey} items={shown.current.list} why={why} scene={scene} unsure={unsure} asked={!!ask} lat={loc.lat} lng={loc.lng} me={loc.label === "your location" ? "You" : loc.label} now={now} onOpen={setDetail} />}
           {items !== null && <TimeDial ms={ms} counts={counts} step={step} sky={sky} onStep={setTurned} />}
           {soon !== null && counts && <button type="button" className="hoSoon" onClick={() => setTurned(soon)}><b>{counts[0] ? "It is quiet now." : "Nothing is open now."}</b> {momentText(ms[soon])}: {counts[soon]} to choose from<ChevronRight size={18} aria-hidden="true" /></button>}
         </div>
       </section>
+
+      {chosen && items !== null && <ComingUp items={local} now={tick} onAsk={v => { setTurned(0); typed(v); disc.current?.parentElement?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />}
 
       <Doors geo={geo} stats={stats} now={now} />
 

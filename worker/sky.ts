@@ -4,16 +4,17 @@
 import { now, type Env } from "./index";
 
 export const SKY_SCHEMA = [`CREATE TABLE IF NOT EXISTS sky_cells (k TEXT PRIMARY KEY, data TEXT NOT NULL, exp INTEGER NOT NULL, modified TEXT, seen INTEGER NOT NULL DEFAULT 0)`];
-export type SkyHour = { t: number; c: number; mm: number };
+export type SkyHour = { t: number; c: number; mm: number; /** snow or sleet, as the forecast itself calls it */ s?: 1 };
 const UA = "radar4life.com/1.0 hello@radar4life.com", LEAST = 3 * 3600;
 
 export function toHours(j: any, from: number): SkyHour[] {
   const out: SkyHour[] = [];
   for (const x of j?.properties?.timeseries ?? []) {
     const t = Date.parse(x?.time) / 1000, c = Number(x?.data?.instant?.details?.air_temperature), one = x?.data?.next_1_hours, six = x?.data?.next_6_hours;
+    const snow = /snow|sleet/.test(String((one ?? six)?.summary?.symbol_code ?? "")) ? { s: 1 as const } : {};
     if (!Number.isFinite(t) || !Number.isFinite(c) || t < from - 3600 || t > from + 4 * 86400 + 3600) continue;
-    if (one) { const mm = Number(one.details?.precipitation_amount ?? 0); out.push({ t, c: Math.round(c), mm: Math.round(mm * 10) / 10 }); }
-    else if (six) { const mm = Number(six.details?.precipitation_amount ?? 0) / 6; for (let h = 0; h < 6; h++) out.push({ t: t + h * 3600, c: Math.round(c), mm: Math.round(mm * 10) / 10 }); } // later days come per six hours
+    if (one) { const mm = Number(one.details?.precipitation_amount ?? 0); out.push({ t, c: Math.round(c), mm: Math.round(mm * 10) / 10, ...snow }); }
+    else if (six) { const mm = Number(six.details?.precipitation_amount ?? 0) / 6; for (let h = 0; h < 6; h++) out.push({ t: t + h * 3600, c: Math.round(c), mm: Math.round(mm * 10) / 10, ...snow }); } // later days come per six hours
   }
   return out;
 }

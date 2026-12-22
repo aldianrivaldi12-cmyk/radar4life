@@ -19,7 +19,7 @@ export function WelcomeJoin({ path }: { path: string }) {
       tick = 0;
       if (dismissed || flag("r4l_joined")) return;
       if (Date.now() - t0 < MIN_SECONDS * 1000) { tick = window.setTimeout(check, 1000); return; }
-      const passed = [...document.querySelectorAll(".fdCard")].filter(c => c.getBoundingClientRect().bottom < 0).length;
+      const passed = [...document.querySelectorAll(".fxPost")].filter(c => c.getBoundingClientRect().bottom < 0).length;
       if (passed >= CARDS_PASSED) setShow(true);
     };
     const onScroll = () => { if (!tick) tick = window.setTimeout(check, 400); };

@@ -1,3 +1,4 @@
+import { NOTICE } from "../src/today.ts";
 import type { Env } from "./index";
 import type { Candidate } from "./collector";
 import { saveSport } from "./sport";
@@ -91,7 +92,7 @@ export function parseItem(feed: string, id: string, data: any, maxPrice?: number
   const postcode = str(loc?.address?.postalCode).toUpperCase() || null;
   const lat = Number(loc?.geo?.latitude), lng = Number(loc?.geo?.longitude);
   const hasGeo = Number.isFinite(lat) && Number.isFinite(lng) && lat >= UK.minLat && lat <= UK.maxLat && lng >= UK.minLng && lng <= UK.maxLng;
-  if (!title || !place || (!hasGeo && !postcode)) return null;
+  if (!title || !place || (!hasGeo && !postcode) || NOTICE.test(title) || /cancel|postpone/i.test(str(data.eventStatus))) return null;
   const url = [str(data.url), str(base.url)].find(u => /^https:\/\//.test(u)) ?? null;
   const family = /\b(kids?|child(ren)?|famil(y|ies)|toddlers?|babies|baby|junior|youth)\b/i.test(title) ? 1 : 0;
 
@@ -287,7 +288,7 @@ export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candida
   // so here the SAME title, venue and start time (ignoring case, spaces and punctuation) is kept once. The first feed in OA_FEEDS wins.
   const sq = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
   const seen = new Set<string>();
-  const uniq = out.filter(c => { const k = `${sq(c.title)}|${sq(c.placeName)}|${c.startAt}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  const uniq = out.filter(c => { if (NOTICE.test(c.title)) return false; const k = `${sq(c.title)}|${sq(c.placeName)}|${c.startAt}`; if (seen.has(k)) return false; seen.add(k); return true; });
   out.length = 0; out.push(...uniq);
   if (errors.length && out.length === 0) throw new Error(errors.join("; "));
   try { await saveSport(env, out, nowSec); } catch { /* the map layer is extra: never stop the collector for it */ }

@@ -1,8 +1,10 @@
+import { Horizon } from "./Horizon";
+import { vibeFor } from "./season";
 import { NextDoors } from "./PageHome";
 import { lookFor } from "./looks";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { SOCIAL } from "./social";
-import { Bookmark, CalendarClock, Globe, LayoutGrid, List, Map as MapIcon, Sun, Moon, House } from "lucide-react";
+import { Bookmark, CalendarClock, MessagesSquare, LayoutGrid, List, Map as MapIcon, Sun, Moon, House } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
 import { CITIES, cityFor, cityTopic, TOPIC_TEXT } from "./cities";
 import { HomePage } from "./Home";
@@ -25,7 +27,7 @@ import "./tidy.css";
 import "./polish.css";
 import "./easy.css";
 import { Go } from "./Go";
-import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
+import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, SeasonPage, ThreadPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
 
 function ThemeButton() {
   const [t, setT] = useState<Theme>(getTheme);
@@ -37,15 +39,16 @@ function ThemeButton() {
   );
 }
 
-// Four places to go and one menu. Everything else lives in "More" and in the footer.
-const TABS = [["/", House, "Home"], ["/radar", List, "Near you"], ["/map", MapIcon, "Map"], ["/online", Globe, "Online"]] as const;
-const DESK = [["/", "Home"], ["/radar", "Near you"], ["/map", "Map"], ["/online", "Online"], ["/fuel", "Petrol"], ["/savings", "Money help"], ["/feed", "Feed"]] as const;
+// Four places to go and one menu (Feed in the middle, 22 Dec 2026: it is one of the site's main reasons to come back). Everything else lives in "More" and in the footer.
+const TABS = [["/", House, "Home"], ["/radar", List, "Near you"], ["/feed", MessagesSquare, "Feed"], ["/map", MapIcon, "Map"]] as const;
+const DESK = [["/", "Home"], ["/radar", "Near you"], ["/feed", "Feed"], ["/map", "Map"], ["/online", "Online"], ["/fuel", "Petrol"], ["/savings", "Money help"]] as const;
 
 const TITLES: Record<string, string> = {
   "/": "Radar4Life — Free and cheap, checked today",
   "/radar": "Live Radar near you | Radar4Life",
   "/map": "Map of free and cheap offers | Radar4Life",
-  "/feed": "Community Feed | Radar4Life",
+  "/feed": "Feed: free and cheap finds near you | Radar4Life",
+  "/season": "What’s coming up: Christmas, sales, half term and more | Radar4Life",
   "/online": "Online offers & codes | Radar4Life",
   "/explore": "Explore 6 categories | Radar4Life",
   "/savings": "Savings Finder & Money help | Radar4Life",
@@ -98,6 +101,7 @@ export default function App() {
   // "Use my location" on a city page of the Kids guide leaves the city, so the phone's own place is shown.
   const geo = spot ? { ...real, loc: { lat: spot.lat, lng: spot.lng, label: spot.name }, shareGps: () => { real.shareGps(); if (kidCity) navigate("/kids"); } } : real;
   useEffect(() => {
+    if (path.startsWith("/feed/")) return; // a post names itself
     if (city) document.title = ct ? `${TOPIC_TEXT[ct.topic].h1(city.name)} | Radar4Life` : `Free and cheap things in ${city.name} today | Radar4Life`;
     else if (kids) document.title = kidCity ? `Kids eat free in ${kidCity.name} | Radar4Life` : TITLES["/kids"];
     else document.title = TITLES[path] ?? "Page not found | Radar4Life";
@@ -125,9 +129,12 @@ export default function App() {
   const isTabOn = (p: string) => {
     if (p === "/") return path === "/";
     if (p === "/radar") return path === "/radar" || city !== null;
+    if (p === "/feed") return path === "/feed" || path.startsWith("/feed/");
     if (p === "/savings") return path === "/savings" || path === "/money";
     return path === p;
   };
+  const vibe = vibeFor(Date.now() / 1000);
+  useEffect(() => { document.documentElement.dataset.vibe = vibe; }, [vibe]);
   const [radius] = useRadius();
   const [locOpen, setLocOpen] = useState(false);
   const [more, setMore] = useState(false);
@@ -159,6 +166,8 @@ export default function App() {
         : path === "/ideas" ? <IdeasPage />
         : path === "/map" ? <MapPage key={path} geo={geo} />
         : path === "/feed" ? <FeedPage key={path} geo={geo} />
+        : path.startsWith("/feed/") ? <ThreadPage key={path} geo={geo} path={path} />
+        : path === "/season" ? <SeasonPage geo={geo} />
         : path === "/online" ? <OnlinePage key={path} />
         : path === "/saved" ? <SavedPage geo={geo} />
         : path === "/alerts" ? <AlertsPage geo={geo} />
@@ -189,6 +198,7 @@ export default function App() {
       </main>
       <NextDoors path={path} />
       <WelcomeJoin path={path} />
+      <Horizon vibe={vibe} foot />
       <footer className="foot">
         <nav aria-label="Save money"><b>Save money</b>
           <Go to="/savings" go={go}>Money help</Go>

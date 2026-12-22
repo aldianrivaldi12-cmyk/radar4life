@@ -3,7 +3,7 @@ import { Baby, ChevronRight, Fuel, Globe, LocateFixed, PiggyBank, Search, Tag, C
 import { Card } from "./Card";
 import { CITIES } from "./cities";
 import { daypart, getTaste, groupRepeats, matches, score, spread } from "./smart";
-import { SHELF, type Hit, type SkyHour, answer, dayText, isWet, momentText, moments, nextGood, perHour, readAsk, scan, skyAt, skyText } from "./engine";
+import { isShelf, type Hit, type SkyHour, answer, dayText, isWet, momentText, moments, nextGood, perHour, readAsk, scan, skyAt, skyText } from "./engine";
 import { holidayNote } from "./today";
 import { ComingUp } from "./ComingUp";
 import { dayLine, lightAt, vibeFor } from "./season";
@@ -11,13 +11,15 @@ import { Horizon } from "./Horizon";
 import { TimeDial } from "./TimeDial";
 import { kindOf } from "./topics";
 import { useOffers } from "./Pages";
-import { type Item, type useLocation, isPastDated, isStanding, runsToday, loadStats, navigate, peekStats, report, useNow, useRadius, useReported, useSaved } from "./lib";
+import { type Item, type useLocation, cachedOnline, fetchOnline, isPastDated, isStanding, runsToday, loadStats, navigate, peekStats, report, useNow, useRadius, useReported, useSaved } from "./lib";
 import { Go } from "./Go";
 import { Dial, PriceRadar, SceneLayer, type Scene } from "./PriceRadar";
 import { PICKS, pickHref, takeTurns } from "./choices";
 import { forSome, freeForAll, priceTag } from "./priceTag";
 import { KID_DEALS, onDay, ukDate } from "./kids";
-import { STRIP_OVER, gap, split, startOf } from "./sales";
+import { STRIP_OVER, split } from "./sales";
+import { shelves } from "./steals";
+import { Shelf, ShelfWait, ShopsRow } from "./ShopWindow";
 
 type Geo = ReturnType<typeof useLocation>;
 type Stats = { total: number; online: number; local: number; lastChecked?: number | null; byCategory6?: Record<string, { local: number; online: number }> };
@@ -25,7 +27,7 @@ const placeChosen = () => { try { return !!localStorage.getItem("r4l_loc"); } ca
 
 // Group duplicate titles per area and avoid repeating the same venue in the first Home cards.
 function pickHomeCards(items: Item[], now: number): Item[] {
-  const ok = items.filter(i => !i.online && !isPastDated(i, now) && runsToday(i, now) && i.endAt > now + 600 && !SHELF.test(`${i.title} ${i.placeName}`));
+  const ok = items.filter(i => !i.online && !isPastDated(i, now) && runsToday(i, now) && i.endAt > now + 600 && !isShelf(i));
   const grouped = groupRepeats(ok);
   const taste = getTaste(), lift = daypart(now).lift;
   const ranked = grouped.map(i => [i, score(i, now, taste, lift)] as const).sort((a, b) => b[1] - a[1]).map(x => x[0]);
@@ -41,7 +43,8 @@ function pickHomeCards(items: Item[], now: number): Item[] {
     unique.push(i);
   }
   const wide = spread(unique), group = (i: Item) => /\bgroups?\b/i.test(i.title); // group bookings suit few people, so they come last
-  return takeTurns([...wide.filter(i => !group(i)), ...wide.filter(group)]).slice(0, 8);
+  const few = (i: Item) => group(i) || forSome(i); // under-2s, students and groups are few people: they never open the list
+  return [...takeTurns(wide.filter(i => !few(i))), ...takeTurns(wide.filter(few))].slice(0, 8);
 }
 
 // A shelf of swapped books is a nice find, not a headline: only real venues go on the radar.
@@ -55,14 +58,14 @@ function radarPicks(hits: Hit[], strict: boolean): Item[] {
 }
 function pickBlips(hits: Hit[], strict: boolean, asked: boolean): Item[] {
   const pic = (i: Item) => (i.ogImageUrl || i.imageUrl ? 1.5 : 0);
-  const ok = hits.filter(({ item: i }) => (i.distanceMiles ?? 99) <= 25 && !SHELF.test(`${i.title} ${i.placeName}`) && !/\b(cocktails?|18\+)/i.test(i.title) && (asked || !forSome(i)) && !!priceTag(i.valueLabel, i.title)
+  const ok = hits.filter(({ item: i }) => (i.distanceMiles ?? 99) <= 25 && !isShelf(i) && !/\b(cocktails?|18\+)/i.test(i.title) && (asked || !forSome(i)) && !!priceTag(i.valueLabel, i.title)
     && (!strict || (freeForAll(i) && (!isStanding(i) || VENUE.test(i.placeName || i.title)))));
   return takeTurns(groupRepeats(ok.map(h => ({ h, s: h.score + pic(h.item) + (h.sure ? 2 : 0) })).sort((a, b) => b.s - a.s).map(x => x.h.item))).slice(0, 120);
 }
 /** Cards for an hour or a question: best first, one per place, kinds in turn. */
 function hitCards(hits: Hit[], max: number): Item[] {
   const seen = new Set<string>(), out: Item[] = [];
-  for (const i of groupRepeats(hits.map(h => h.item))) { const k = `${i.placeName}|${i.type === "events" ? i.title : ""}`.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(i); } }
+  for (const i of groupRepeats(hits.map(h => h.item).filter(i => !isShelf(i)))) { const k = `${i.placeName}|${i.type === "events" ? i.title : ""}`.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(i); } }
   return takeTurns(out.slice(0, 60)).slice(0, max);
 }
 /** The hourly forecast for this area. Without it the radar works the same and says nothing about the weather. */
@@ -81,7 +84,7 @@ type Pump = { pence: number; brand?: string; name: string; miles?: number };
 const CHAINS = /\b(asda|tesco|sainsbury'?s?|morrisons|shell|bp|esso|texaco|jet|gulf|costco|murco|applegreen|harvest energy|co-?op)\b/i;
 const pumpName = (p: Pump) => { const m = CHAINS.exec(`${p.brand ?? ""} ${p.name}`)?.[0]; const s = (m ?? p.brand ?? p.name).toLowerCase(); return s === "bp" ? "BP" : s.replace(/(^|\s)\w/g, c => c.toUpperCase()); };
 
-/** Six doors that already hold an answer: today's cheapest pump open to everyone (Costco needs a membership), how many sales are on. A door without a figure says what is behind it. */
+/** The other ways to save, each with its real answer already on it: which pump, which sale, which restaurants. */
 function Doors({ geo, stats, now }: { geo: Geo; stats: Stats | null; now: number }) {
   const { loc } = geo;
   const [pump, setPump] = useState<Pump | null>(null);
@@ -90,20 +93,19 @@ function Doors({ geo, stats, now }: { geo: Geo; stats: Stats | null; now: number
     fetch(`/api/fuel?lat=${loc.lat}&lng=${loc.lng}&fuel=e10&radius=8`).then(r => (r.ok ? r.json() : null)).then((d: { stations?: Pump[] } | null) => { const s = d?.stations?.find(x => !/costco/i.test(`${x.brand ?? ""} ${x.name}`)); if (live && s) setPump(s); }).catch(() => { /* the door then opens the full page */ });
     return () => { live = false; };
   }, [loc.lat, loc.lng]);
-  const today = ukDate(now * 1000), kidsN = new Set(KID_DEALS.filter(d => onDay(d, today)).map(d => d.place)).size;
-  const sale = split(now), nx = sale.next.find(s => !s.dayOnly), g = nx ? gap(startOf(nx) - now) : null;
+  const today = ukDate(now * 1000), kids = [...new Set(KID_DEALS.filter(d => d.price === "Free" && onDay(d, today)).map(d => d.place))];
+  const sale = split(now), deep = sale.live.map(x => ({ shop: x.shop, p: Number(/(\d+)%/.exec(x.what)?.[1] ?? 0) })).filter(x => x.p).sort((a, b) => b.p - a.p);
   const money = stats?.byCategory6?.money, moneyN = money ? money.local + money.online : 0;
-  const rows: [string, typeof Fuel, string, string, string, string][] = [
-    ["/fuel", Fuel, "fuel", "Cheap petrol", pump ? `${pump.pence.toFixed(1)}p` : "", pump ? `${pumpName(pump)}${pump.miles != null ? `, ${pump.miles.toFixed(1)} miles` : ""}` : "Official prices near you"],
-    ...(now < STRIP_OVER ? [["/sales", Tag, "sale", "Winter sales", `${sale.live.length} on now`, nx && g ? `${nx.shop} in ${g[0][0]} ${g[0][1]}` : "Shop by shop"] as [string, typeof Fuel, string, string, string, string]] : []),
-    ["/kids", Baby, "kids", "Kids eat free", kidsN ? `${kidsN} chains` : "", kidsN ? "Taking part today" : "Which places, which days"],
-    ["/free-day", CalendarHeart, "day", "A day out for", "£0", "We plan it for you"],
-    ["/savings", PiggyBank, "money", "Money help", moneyN ? `${moneyN} ways` : "", "Bills, grants, discounts"],
-    ["/online", Globe, "net", "Online offers", stats ? String(stats.online) : "", "Codes, samples, sales"],
+  const rows: [string, typeof Fuel, string, string, string][] = [
+    ["/fuel", Fuel, "fuel", pump ? `Petrol for ${pump.pence.toFixed(1)}p a litre` : "Cheapest petrol near you", pump ? `${pumpName(pump)}${pump.miles != null ? `, ${pump.miles.toFixed(1)} miles away` : ""}. Official prices.` : "Official prices, every station"],
+    ...(now < STRIP_OVER && deep.length > 1 ? [["/sales", Tag, "sale", `Winter sales up to ${deep[0].p}% off`, `${deep.slice(0, 3).map(x => x.shop).join(", ")} and ${sale.live.length - Math.min(3, deep.length)} more on now`] as [string, typeof Fuel, string, string, string]] : []),
+    ["/kids", Baby, "kids", "Kids eat free today", kids.length > 3 ? `${kids.slice(0, 3).join(", ")} and ${kids.length - 3} more` : "Which places, which days"],
+    ["/free-day", CalendarHeart, "day", "A whole day out for £0", "Pick a day, we plan the route"],
+    ["/savings", PiggyBank, "money", "Pay less on your bills", moneyN ? `${moneyN} ways: broadband, water, council tax, grants` : "Broadband, water, council tax, grants"],
   ];
-  return <div className="hoDoors">{rows.map(([to, Icon, id, name, big, line]) => (
-    <Go key={to} to={to} go={navigate} data-d={id}><Icon size={22} aria-hidden="true" /><b>{name}</b>{big && <strong>{big}</strong>}<small>{line}</small></Go>
-  ))}</div>;
+  return <section className="hw" aria-labelledby="hwT"><div className="hoHead"><h2 id="hwT">More ways to pay less</h2></div><div className="hwList">{rows.map(([to, Icon, id, name, line]) => (
+    <Go key={to} to={to} go={navigate} data-d={id}><span className="hwIcon"><Icon size={24} aria-hidden="true" /></span><span><b>{name}</b><small>{line}</small></span><ChevronRight size={20} aria-hidden="true" /></Go>
+  ))}</div></section>;
 }
 
 export function HomePage({ geo }: { geo: Geo }) {
@@ -113,6 +115,9 @@ export function HomePage({ geo }: { geo: Geo }) {
   const { items, err, retry } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `home,${loc.lat},${loc.lng},${radius}`);
   const [stats, setStats] = useState<Stats | null>(peekStats as () => Stats | null);
   useEffect(() => { void loadStats().then(d => { if (d) setStats(d as Stats); }); }, []);
+  // The shop window: online offers and the shops around you, chosen again every five minutes at most.
+  const [online, setOnline] = useState<Item[] | null>(cachedOnline), [noOnline, setNoOnline] = useState(false);
+  useEffect(() => { fetchOnline().then(setOnline).catch(() => setNoOnline(true)); }, []);
   const saved = useSaved(), reported = useReported();
   const [detail, setDetail] = useState<Item | null>(null);
   const [q, setQ] = useState(""), [turned, setTurned] = useState(0), [pc, setPc] = useState(""), [pick, setPick] = useState("all");
@@ -136,6 +141,7 @@ export function HomePage({ geo }: { geo: Geo }) {
   useEffect(() => { if (rest === step) return; const t = setTimeout(() => setRest(step), 200); return () => clearTimeout(t); }, [step, rest]);
   const m = ms[Math.min(rest, ms.length - 1)], live = ms[step];
   const local = useMemo(() => (items ?? []).filter(i => !i.online), [items]);
+  const shelf = useMemo(() => (online ? shelves(online, local, tick) : null), [online, local, tick]);
   const typed = (v: string) => { setQ(v); if (!v.trim()) setTurned(0); };
   const lastQ = useRef("");
   useEffect(() => { if (slowQ === lastQ.current) return; lastQ.current = slowQ; const a = readAsk(slowQ, ms, local, kindOf); if (a?.step != null) setTurned(a.step); }, [slowQ, ms, local]);
@@ -147,6 +153,9 @@ export function HomePage({ geo }: { geo: Geo }) {
   const looking = !!ask || !m.now, soon = !looking && counts ? nextGood(counts) : null;
   const blips = useMemo(() => radarPicks(hits, !ask), [hits, ask]);
   const blipKey = `${loc.lat},${loc.lng},${blips.slice(0, 40).map(i => i.id).join()}`;
+  // Late in the evening the radar would open on an empty dial. It then turns itself, once, to the next hour with something on, and the headline says which day that is.
+  const helped = useRef(false);
+  useEffect(() => { if (helped.current || !items || !counts) return; helped.current = true; if (!ask && turned === 0 && soon !== null && blips.length === 0) setTurned(soon); }, [items, counts, ask, turned, soon, blips]);
   // The clock ticks every 30 seconds; the radar is only drawn again when its offers or your place change.
   const shown = useRef<{ key: string; list: Item[] }>({ key: "", list: [] });
   if (shown.current.key !== blipKey) shown.current = { key: blipKey, list: blips };
@@ -208,6 +217,7 @@ export function HomePage({ geo }: { geo: Geo }) {
           </>}
           {error && <p className="err" role="alert">{error}</p>}
         </div>
+        <div className="twHero">{shelf ? <Shelf id="twBest" title="Best offers right now" side={{ to: "/online", text: "See all" }} items={shelf.best} now={now} onOpen={setDetail} /> : !noOnline && <ShelfWait title="Best offers right now" />}</div>
         <div className="hoScope" ref={disc}>
           {items === null && !err ? <div className="rx rxWait" role="status" aria-label="Looking around you"><div className="rxDisc"><span className="rxFace"><span className="rxBeam" /><Dial rings={[]} /></span></div></div> : shown.current.list.length === 0 ? <div className="rx rxNone"><div className={"rxDisc s-" + scene.light}><span className="rxFace"><SceneLayer s={scene} /><Dial rings={[]} /><i className="rxWave" /></span><p>{ask ? "Nothing for this at this hour" : "Little is open at this hour"}</p></div></div> : <PriceRadar key={blipKey} items={shown.current.list} why={why} scene={scene} unsure={unsure} asked={!!ask} lat={loc.lat} lng={loc.lng} me={loc.label === "your location" ? "You" : loc.label} now={now} onOpen={setDetail} />}
           {items !== null && <TimeDial ms={ms} counts={counts} step={step} sky={sky} onStep={setTurned} />}
@@ -216,6 +226,10 @@ export function HomePage({ geo }: { geo: Geo }) {
       </section>
 
       {chosen && items !== null && <ComingUp items={local} now={tick} onAsk={v => { setTurned(0); typed(v); disc.current?.parentElement?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />}
+
+      {shelf && <Shelf id="twLast" title="Ending soon" items={shelf.last} now={now} onOpen={setDetail} />}
+      {shelf && <Shelf id="twCodes" title="Codes to copy" items={shelf.codes} now={now} onOpen={setDetail} />}
+      {shelf && <ShopsRow shops={shelf.shops} total={online!.length} />}
 
       <Doors geo={geo} stats={stats} now={now} />
 

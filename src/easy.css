@@ -487,3 +487,49 @@ html[data-theme="dark"] body .rxDo a{background:#e2bd6c;border-color:#e2bd6c;col
 .rxDo small{font-size:12.5px;font-weight:600;color:var(--muted)}
 .rxDo>:only-child{grid-column:1/-1}
 @media(max-width:350px){.rxDo small{display:none}}
+
+/* The shop window (23 Dec 2026): real offers as tickets, the shop's own photo or a deep colour with the figure large */
+.twShelf{min-width:0}.twHero{min-width:0}
+.twShelf .hoHead a{flex:none;font-size:15px;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;padding:8px 0}
+.twRow{list-style:none;margin:0 -16px;padding:2px 16px 14px;display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:16px}.twRow::-webkit-scrollbar{display:none}
+.tw{--f:#006c4d;--t:#fff;flex:none;width:214px;scroll-snap-align:start;display:flex;flex-direction:column;background:var(--nice);border:1px solid var(--edge);border-radius:20px;box-shadow:var(--lift);padding:7px}
+.tw.l-off{--f:#a8391f}.tw.l-code{--f:#0b1626;--t:#f0cd80}.tw.l-price{--f:#c69a3f;--t:#0b1626}.tw.l-food{--f:#7c5714}
+html[data-theme="dark"] .tw.l-code{--f:#e2bd6c;--t:#0b1626}
+.twOpen{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.twTop{position:relative;display:block;height:132px;border-radius:14px;overflow:hidden;background:var(--f);color:var(--t)}
+.twTop img{width:100%;height:100%;object-fit:cover;display:block}
+.twArc{position:absolute;right:-46px;top:-46px;width:170px;height:170px;border-radius:50%;opacity:.2;background:repeating-radial-gradient(circle,currentColor 0 1.5px,transparent 1.5px 21px)}
+.twFig{position:absolute;left:14px;right:12px;bottom:13px;display:flex;flex-direction:column;align-items:flex-start}
+.twFig b{font-family:var(--serif);font-weight:800;font-size:58px;line-height:.92;letter-spacing:-.055em;font-variant-numeric:tabular-nums;white-space:nowrap}.twFig b[data-len="m"]{font-size:46px}.twFig b[data-len="l"]{font-size:33px;letter-spacing:-.04em}
+.twFig i{font-style:normal;font-size:15px;font-weight:650;line-height:1.2;overflow-wrap:anywhere}.twFig s{font-size:17px;font-weight:600;opacity:.86;margin-top:3px;text-decoration-thickness:1.5px}
+.pic .twFig{left:8px;right:auto;bottom:8px;max-width:calc(100% - 16px);background:var(--f);border-radius:11px;padding:7px 11px 8px;flex-flow:row wrap;align-items:baseline;gap:0 6px}
+.pic .twFig b,.pic .twFig b[data-len]{font-size:27px;line-height:1}.pic .twFig i{font-size:13.5px}.pic .twFig s{font-size:14px;margin:0}
+.twShop{display:flex;align-items:center;gap:8px;margin:11px 5px 0;font-size:14px;font-weight:650;color:var(--muted);white-space:nowrap;overflow:hidden}
+.twShop em{margin-left:auto;font-style:normal;font-size:12px;border:1px solid var(--edge);border-radius:6px;padding:1px 6px}
+.twMark{flex:none;width:26px;height:26px;border-radius:8px;object-fit:contain;background:#fff;box-shadow:0 0 0 1px var(--edge)}.twMark.no{display:grid;place-items:center;background:var(--f,#0b1626);color:var(--t,#fff);font-size:11.5px;font-weight:800;letter-spacing:-.02em}
+.twWhat{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:6px 5px 0;min-height:42px;font-size:16px;font-weight:650;line-height:1.3;letter-spacing:-.012em;color:var(--ink)}
+.twFoot{display:flex;align-items:center;gap:6px;min-height:44px;margin:auto 5px 0;font-size:14px;color:var(--muted)}.twFoot.soon{color:#a8391f;font-weight:700}html[data-theme="dark"] .twFoot.soon{color:#ffb39e}
+.twCode{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:auto;padding:0 12px;border:1.5px dashed #b58a32;border-radius:12px;background:#fbf4e2;color:#0b1626;font:inherit;cursor:pointer;overflow:hidden}
+.twWhat+*,.twOpen+.twCode{margin-top:auto}.twOpen{padding-bottom:9px}.twOpen+.twFoot{border-top:1px dashed var(--edge)}
+.twCode b{font-size:15px;font-weight:800;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}.twCode span{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:700}.twCode.ok{background:#dff2e9;border-color:#0b7a56}.twCode:active{transform:scale(.98)}
+.tw.wait{height:262px}.tw.wait .twTop{background:var(--soft)}
+.twShops{list-style:none;margin:0 -16px;padding:2px 16px 14px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.twShops::-webkit-scrollbar{display:none}
+.twShops a{display:flex;flex-direction:column;align-items:center;width:84px;text-align:center;color:var(--ink);text-decoration:none}.twShops .twMark{width:62px;height:62px;border-radius:18px;box-shadow:0 0 0 1px var(--edge),var(--lift)}.tw .twMark.no{display:none}.twShops li:has(.no){order:1}.twShops .twMark.no{font-size:21px;--f:#fff;--t:#0b1626}
+.twShops b{font-size:14px;font-weight:650;line-height:1.2;margin-top:8px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.twShops small{font-size:13px;color:var(--muted)}
+.hwList{display:grid;gap:8px}
+html body .hwList a{display:flex;align-items:center;gap:13px;min-height:72px;padding:10px 14px 10px 10px;border-radius:18px;background:var(--nice);border:1px solid var(--edge);box-shadow:var(--lift);color:var(--ink);text-decoration:none}
+.hwList a>span:nth-child(2){flex:1;min-width:0}.hwList b{display:block;font-size:17px;font-weight:700;line-height:1.25;letter-spacing:-.015em}.hwList small{display:block;font-size:14px;line-height:1.35;color:var(--muted);margin-top:2px}.hwList a>svg{flex:none;color:var(--muted)}
+.hwIcon{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:13px;background:#006c4d;color:#fff}[data-d="fuel"] .hwIcon{background:#0b1626;color:#f0cd80}[data-d="sale"] .hwIcon{background:#a8391f}[data-d="kids"] .hwIcon{background:#c69a3f;color:#0b1626}[data-d="money"] .hwIcon{background:#7c5714}html[data-theme="dark"] [data-d="fuel"] .hwIcon{background:#e2bd6c;color:#0b1626}
+@media(max-width:759px){.hoTop .twHero{grid-row:2;position:relative;z-index:1}.hoTop .rxDisc{grid-row:3}.hoTop>.hz{grid-row:3}.hoTop .rxSay{grid-row:4}.hoTop .td{grid-row:5}.hoTop .hoSoon{grid-row:6}}
+@media(min-width:760px){.hoTop>.twHero{grid-column:1/-1;grid-row:8;margin-top:22px;position:relative;z-index:1}.tw{width:232px}.hwList{grid-template-columns:repeat(2,minmax(0,1fr))}.hwList a:first-child{grid-column:1/-1}.twRow,.twShops{margin-inline:0;padding-inline:2px}}
+.cuHead,.twNav{display:flex;align-items:center;justify-content:space-between;gap:8px}.cuHead{margin-bottom:12px}html body .cuHead h2{margin:0}html body .cuHead a{font-size:15px;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;padding:8px 0}
+.twNav button{display:none;place-items:center;width:42px;height:42px;border-radius:12px;border:1px solid var(--edge);background:var(--nice);color:var(--ink);cursor:pointer}@media(min-width:760px) and (hover:hover){.twNav button{display:grid}.twNav a{margin-right:8px}}
+/* Coming up: the days left on a calendar leaf, the day and what is behind it beside it */
+.cu ul{grid-auto-columns:minmax(238px,1fr)}
+html body .cu li>*{flex-direction:row;align-items:center;gap:12px;min-height:80px;padding:8px 12px 8px 8px}
+.cu li strong,.cu li:first-child strong,html[data-theme="dark"] .cu li:first-child strong{flex:none;display:grid;place-content:center;justify-items:center;width:64px;height:64px;border-radius:13px;background:#0b1626;color:#fff;font-size:31px;font-weight:800;line-height:.95}
+.cu li strong i{font-family:var(--sans,Manrope,sans-serif);font-weight:700;font-size:13px;line-height:1.1;font-style:normal;letter-spacing:0;text-align:center}
+.cu li[data-m] strong{background:#0b1626}.cu li:first-child strong,html[data-theme="dark"] .cu li:first-child strong{background:#006c4d}html[data-theme="dark"] .cu li strong{background:#e2bd6c;color:#0b1626}
+.cu li span{min-width:0;text-align:left}.cu li b{display:block;font-size:16.5px;line-height:1.25;margin:0}.cu li small{display:block;font-size:14px;line-height:1.3;margin-top:2px}
+.cu,.cu ul{min-width:0}@media(min-width:760px){.cu ul{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));margin-inline:0;padding-inline:2px;overflow:visible}.cu li{max-width:none}}@media(min-width:1100px){.cu ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.twShelf .hoHead a,.cuHead a{display:inline-flex;align-items:center;min-height:42px}

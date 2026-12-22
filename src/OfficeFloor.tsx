@@ -71,7 +71,7 @@ export const Portrait = ({ w, trim, xmas }: { w: Worker; trim: string; xmas: boo
 // eslint-disable-next-line
 export const TRIM: Record<string, string> = { brain: "gold", alerts: "violet", checker: "violet", collector: "mint", mapper: "sky", pump: "gold", watch: "sky", claude: "mint", janitor: "violet" };
 /** Where a robot strolls while it waits, in floor squares. Chosen so nobody walks through a table. */
-const STROLL: Record<string, [number, number]> = { brain: [2.4, 0], alerts: [2.1, 0], collector: [0, 0.4], mapper: [-1.7, 0], pump: [-0.9, 0], checker: [-1.3, 0], watch: [0, 1.4], claude: [0, 1.5], janitor: [-2.7, 0] };
+const STROLL: Record<string, [number, number]> = { brain: [2.4, 0], alerts: [2.1, 0], collector: [0.5, 0], mapper: [-1.7, 0], pump: [-0.9, 0], checker: [-1.3, 0], watch: [0, 1.4], claude: [0, 1.5], janitor: [-2.7, 0] };
 const stroll = (w: Worker, k: number) => { const [a, b] = STROLL[w.id] ?? [0, 0]; return w.state === "idle" ? { className: "stroll", style: { "--sx": `${(a - b) * U}px`, "--sy": `${((a + b) * U) / 2}px`, animationDelay: `${-k * 4.3}s` } as CSSProperties } : {}; };
 
 /** Oyen, the office cat. He is only decoration, sleeps when it is dark, and sits on another floor every hour. */
@@ -88,7 +88,7 @@ function Cat({ x, y, awake, love, onTap }: { x: number; y: number; awake: boolea
     </g>
   );
 }
-const CAT_AT: Record<FloorId, [number, number]> = { "3": [8.8, 1.6], "2": [8.4, 2], "1": [0.95, 7.6], G: [8.9, 2.9] };
+const CAT_AT: Record<FloorId, [number, number]> = { "3": [8.8, 1.6], "2": [8.4, 2], "1": [0.95, 8], G: [8.9, 2.9] };
 /** One line said out loud, above the one who says it. */
 const Bubble = ({ x, y, text }: { x: number; y: number; text: string }) => { const cx = X(x, y), top = Y(x, y) - 112, half = text.length * 4.35 + 14, at = Math.min(478 - half, Math.max(4 + half, cx)); return <g className="bubble" aria-hidden="true"><path d={`M${cx - 7} ${top + 26}l7 10 7-10z`} /><rect x={at - half} y={top} width={half * 2} height="28" rx="12" /><text x={at} y={top + 19.500} textAnchor="middle">{text}</text></g>; };
 

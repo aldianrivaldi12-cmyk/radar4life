@@ -6,7 +6,7 @@ import { cat6Of } from "./categories";
 import { ask, hook, opener, share, signs } from "./hooks";
 
 // What we send out: five offers each morning, and single new ones during the day. Used by the Worker (choosing, Telegram) and the Office (picture, WhatsApp text).
-const QUIET = /\b(tena|incontinence|period|dog|cat|puppy|kitten|pets?|litter|felix|adventuros|railcard|partner vouchers?|meerkat)\b/i;
+const QUIET = /\b(tena|incontinence|period|dog|cat|puppy|kitten|pets?|litter|felix|adventuros|railcard|partner vouchers?|meerkat|members?)\b/i;
 /** "Sale up to 50% off" names no thing: the figure has already said it. */
 export const bare = (i: Item) => !/[a-z]{4,}/i.test(i.title.replace(/\(.*?\)/g, "").replace(/\b(winter|summer|sale|save|saving|clearance|extra|most|items?|price|half|less|with|from|your|first|order|everything|offer|code)\b/gi, " "));
 const kind = (i: Item) => (bare(i) ? "sale" : /\bveg(etables)?\b/i.test(i.title) ? "veg" : /\bsamples?\b/i.test(i.title) ? "sample" : `#${i.id}`);

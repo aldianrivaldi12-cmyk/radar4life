@@ -1,7 +1,7 @@
 import type { Env } from "./index";
 import { allowedByRobots, judge, type Verdict } from "./sweep.ts";
 import { decide } from "./decide.ts";
-import { sniff } from "./sniff.ts";
+import { quietPage, sniff } from "./sniff.ts";
 
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -78,7 +78,7 @@ export async function checkOffers(env: Env, pages = PAGES, nose = true): Promise
       else if (d.hide) { put++; out.push(env.DB.prepare("UPDATE items SET hidden=4 WHERE id=? AND hidden=0").bind(r.id)); }
     }
     // The page is open anyway: is there something on it that we do not have? Only on pages of online offers that we could really read.
-    if (nose && room > 0 && page?.status === 200 && !moved && rows[0].online) {
+    if (nose && room > 0 && !quietPage(url) && page?.status === 200 && !moved && rows[0].online) {
       const mine = (await env.DB.prepare("SELECT title, value_label label FROM items WHERE hidden=0 AND end_at>? AND place_name=?").bind(t, rows[0].place_name).all<{ title: string; label: string }>()).results ?? [];
       for (const f of sniff(page.text, mine)) { if (room-- <= 0) break; out.push(env.DB.prepare("INSERT OR IGNORE INTO finds (shop,url,line,figure,category,at) VALUES (?,?,?,?,?,?)").bind(rows[0].place_name, url, f.line, f.figure, rows[0].category, t)); }
     }

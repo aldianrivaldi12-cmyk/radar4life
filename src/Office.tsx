@@ -111,6 +111,9 @@ function Broadcast({ air, api, now, onDone, onTest, onReload, say }: { air: NonN
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { const c = cv.current; if (!c || tab.id === "poll") return; void (sp ? drawDay(c, sp, p!.items, now, tall) : p && p.items.length > 1 ? drawFive(c, p.items, day, now, tall, landedTitle(p.items.length)) : p ? drawStar(c, p.items[0], day, now, tall) : tab.id === "five" ? drawFive(c, air.items, day, now, tall) : drawStar(c, star, day, now, tall)); }, [shown, day, tall, tab.id, star?.id]);
   const ready = tab.id === "poll" ? "" : sp ? special(sp, p!.items, day, "wa", now) : p ? landed(p.items, day, "wa", now) : tab.id === "five" ? morning(air.items, day, "wa", now) : single(star, day, "wa", now), text = mine[key] ?? ready;
+  const [gone, setGone] = useState("");
+  // The page falls asleep the moment WhatsApp opens, so the text is copied at once, inside the tap itself.
+  const grab = (s: string) => { const t = document.createElement("textarea"); t.value = s; t.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px"; document.body.append(t); t.focus(); t.setSelectionRange(0, s.length); let ok = false; try { ok = document.execCommand("copy"); } catch { /* not here */ } t.remove(); if (!ok) navigator.clipboard?.writeText(s).catch(() => say("Teks belum tersalin. Pakai tombol Salin teks.")); };
   const copy = (s: string) => navigator.clipboard.writeText(s), told = (s: string, what: string) => copy(s).then(() => say(`${what} tersalin.`), () => say("Tidak bisa menyalin di sini."));
   const send = async () => {
     const f = cv.current && await asFile(cv.current, `radar4life-${day}-${tab.id}.png`); if (!f) { say("Gambar belum siap. Coba lagi."); return; }
@@ -120,17 +123,23 @@ function Broadcast({ air, api, now, onDone, onTest, onReload, say }: { air: NonN
   const left = tabs.filter(t => t.sent === false).length, sentTg = p ? p.tgAt : air.tgAt;
   return <>
     {!five && <p className="ofSmall">Penyiar memilih 5 penawaran setiap pagi jam 07.00. Posting temuan baru dan hari spesial muncul di sini juga.</p>}
-    {left > 0 && <p className="ofSmall"><b>{left} posting</b> siap untuk WhatsApp.</p>}
     <div className="ofTabs" role="group" aria-label="Posting hari ini">{tabs.map(t => <button key={t.id} type="button" aria-pressed={t.id === tab.id} onClick={() => setWant(t.id)}>{t.name}{t.sent && <span aria-label="sudah dikirim"> ✓</span>}</button>)}</div>
     {tab.id === "poll" ? <div className="ofPoll">
       <p className="ofSmall">Pertanyaan minggu ini. Di channel: tekan +, pilih Poll, lalu tempel satu per satu.</p>
       {[askOf(week), ...answersOf(week)].map((s, n) => <button key={s} type="button" onClick={() => told(s, n ? "Jawaban" : "Pertanyaan")}><small>{n ? n : "?"}</small><span>{s}</span><em>Salin</em></button>)}
     </div> : <>
-      <canvas ref={cv} className="ofAir" role="img" aria-label={`Gambar posting: ${tab.name}`} />
-      <div className="ofRow"><button type="button" className="ofBtn go" onClick={send}>Kirim ke WhatsApp</button>{tab.id === "star" && <button type="button" className="ofBtn" onClick={() => setAt(at + 1)}>Ganti penawaran</button>}<button type="button" className="ofBtn" aria-pressed={tall} onClick={() => setTall(!tall)}>{tall ? "Ukuran biasa" : "Ukuran Story"}</button></div>
+      {tab.sent ? <p className="ofWaOk">Sudah terkirim ke WhatsApp. <button type="button" className="ofLinkB" onClick={() => { setWant(tab.id); setGone(""); onDone(p ?? null, false); }}>Belum? Batalkan</button></p> : <div className="ofWa">
+        <a className={"ofBtn ofBig" + (gone === key ? "" : " go")} href={WHATSAPP} rel="noreferrer" onClick={() => { grab(text); setGone(key); }}>{gone === key ? "Buka channel lagi" : "Salin dan buka channel"}</a>
+        <p className="ofSmall">Di WhatsApp: tahan kolom tulis, tekan <b>Paste</b>, lalu kirim. Gambar kecil dari link muncul sendiri.</p>
+        {gone === key && (tab.sent === null ? <button type="button" className="ofBtn go ofBig" onClick={() => setGone("")}>Selesai</button> : <button type="button" className="ofBtn go ofBig" onClick={() => { setGone(""); setWant(""); onDone(p ?? null, true); say(left > 1 ? `Tercatat. Masih ada ${left - 1} posting.` : "Tercatat. Semua posting hari ini sudah terkirim."); }}>{left > 1 ? "Sudah terkirim, lanjut berikutnya" : "Sudah terkirim"}</button>)}
+      </div>}
+      {tab.id === "star" && <div className="ofRow"><button type="button" className="ofBtn" onClick={() => setAt(at + 1)}>Ganti penawaran</button></div>}
       <textarea className="ofPost" aria-label="Teks kiriman, boleh diubah" rows={9} value={text} onChange={e => setMine({ ...mine, [key]: e.target.value })} />
-      <div className="ofRow"><button type="button" className="ofBtn" onClick={() => told(text, "Teks")}>Salin teks</button>{mine[key] != null && mine[key] !== ready && <button type="button" className="ofBtn" onClick={() => setMine(({ [key]: _, ...rest }) => rest)}>Teks awal</button>}<a className="ofBtn" href={WHATSAPP} target="_blank" rel="noreferrer">Buka channel</a></div>
-      {tab.sent !== null && <label className="ofSent"><input type="checkbox" checked={tab.sent} onChange={e => { setWant(tab.id); onDone(p ?? null, e.target.checked); }} /><span>{tab.sent ? "Sudah kukirim ke WhatsApp" : "Centang kalau sudah dikirim"}</span></label>}
+      <div className="ofRow"><button type="button" className="ofBtn" onClick={() => told(text, "Teks")}>Salin teks</button>{mine[key] != null && mine[key] !== ready && <button type="button" className="ofBtn" onClick={() => setMine(({ [key]: _, ...rest }) => rest)}>Teks awal</button>}</div>
+      <details className="ofMore"><summary>Pakai gambar besar</summary>
+        <canvas ref={cv} className="ofAir" role="img" aria-label={`Gambar posting: ${tab.name}`} />
+        <div className="ofRow"><button type="button" className="ofBtn" onClick={send}>Bagikan gambar</button><button type="button" className="ofBtn" aria-pressed={tall} onClick={() => setTall(!tall)}>{tall ? "Ukuran biasa" : "Ukuran Story"}</button></div>
+        <p className="ofSmall">Pilih Save Image, lalu di channel tekan + dan pilih fotonya. Teksnya sudah tersalin untuk ditempel di bawah foto.</p></details>
     </>}
     <Telegram api={api} state={air.telegram} sent={tab.sent === null ? null : !!sentTg} onTest={onTest} onReload={onReload} say={say} />
   </>;
@@ -179,6 +188,7 @@ export function OfficePage() {
   const [data, setData] = useState<Data | null>(null);
   const [err, setErr] = useState(""), [note, setNote] = useState(""), [pw, setPw] = useState("");
   const [floor, setFloor] = useState<FloorId>(() => { const h = location.hash.slice(1); return FLOORS.some(f => f.id === h) ? (h as FloorId) : "3"; });
+  const sendCard = useRef<HTMLDivElement>(null), wantsSend = useRef(location.hash === "#kirim");
   const [tower, setTower] = useState(false);
   const [who, setWho] = useState<string | null>(null);
   const [subs, setSubs] = useState<Row[]>([]), [says, setSays] = useState<Row[]>([]), [bad, setBad] = useState<Row[]>([]);
@@ -196,6 +206,9 @@ export function OfficePage() {
   useEffect(() => { fetch("/api/sky?lat=51.5&lng=-0.1").then(r => (r.ok ? r.json() : null)).then((d: { hours?: SkyHour[] } | null) => { const h = skyAt(d?.hours, Math.floor(Date.now() / 1000)); if (!h) return; setTemp(Math.round(h.c)); setFall(isWet(h) ? (h.s ? "snow" : "rain") : null); }).catch(() => {}); }, []);
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(""), 6000); return () => clearTimeout(t); }, [note]);
   useEffect(() => { if (who) sheet.current?.focus(); }, [who]);
+  // The bell on the phone ("Posting baru siap") opens the sending card itself, also when the Office was already open.
+  useEffect(() => { const h = () => { if (location.hash === "#kirim") { wantsSend.current = true; setTower(false); setFloor("3"); setData(d => (d ? { ...d } : d)); } }; window.addEventListener("hashchange", h); return () => window.removeEventListener("hashchange", h); }, []);
+  useEffect(() => { if (wantsSend.current && sendCard.current) { wantsSend.current = false; sendCard.current.scrollIntoView({ block: "start" }); } }, [data, floor]);
   const sing = (t: Tune, p = 0) => { if (sound) play(t, p); };
   const cheer = () => { setConf(c => c + 1); sing("win"); };
   // Somebody on the floor says something every few seconds: speaks for four, then a pause.
@@ -323,10 +336,10 @@ export function OfficePage() {
               {data.finds?.map(f => <Find key={"f" + f.id} f={f} onAnswer={async (use, title) => { if (await act("/api/admin/office/find", { id: f.id, use, title }, use ? "Sudah tayang di radar." : "Dibuang.")) { if (use) cheer(); setData(d => (d ? { ...d, finds: d.finds?.filter(x => x.id !== f.id) } : d)); } }} />)}
               {!!data.shopsWaiting && <article className="ofAsk"><small>Iklan dari toko</small><p>{data.shopsWaiting} kiriman toko perlu dicek</p><div><a className="ofBtn go" href="/moderation" target="_blank" rel="noreferrer">Buka dan cek</a></div></article>}
             </Part></div>}
-            {admin && data.air && <Part t="Kiriman hari ini" side={<span className="ofN">{data.air.made || data.air.posts.length ? `${(data.air.made ? 1 : 0) + data.air.posts.length} posting` : "Jam 07.00"}</span>}><Broadcast air={data.air} api={api} now={minute} say={setNote} onReload={load} onTest={() => act("/api/admin/office/test-telegram", {}, "Pesan percobaan terkirim ke Telegram.")} onDone={(post, done) => {
+            {admin && data.air && <div ref={sendCard} id="ofKirim"><Part t="Kiriman hari ini" side={<span className="ofN">{data.air.made || data.air.posts.length ? `${(data.air.made ? 1 : 0) + data.air.posts.length} posting` : "Jam 07.00"}</span>}><Broadcast air={data.air} api={api} now={minute} say={setNote} onReload={load} onTest={() => act("/api/admin/office/test-telegram", {}, "Pesan percobaan terkirim ke Telegram.")} onDone={(post, done) => {
               if (done) cheer(); const at = done ? clock : null;
               setData(d => (d?.air ? { ...d, air: post ? { ...d.air, posts: d.air.posts.map(x => (x.id === post.id ? { ...x, waAt: at } : x)) } : { ...d.air, waAt: at } } : d)); api("/api/admin/office/aired", { id: post?.id ?? 0, done }).catch(() => load());
-            }} /></Part>}
+            }} /></Part></div>}
             {admin && data.jobs && <Part t="Daftar tugasmu" side={<span className="ofN">{openJobs.length} tersisa</span>}><div className="ofJobs">{data.jobs.map(j => <label key={j.id} className={j.done ? "done" : ""}><input type="checkbox" checked={j.done} onChange={e => tick(j.id, e.target.checked)} /><span>{j.text}</span></label>)}</div></Part>}
             {admin && <div id="ofCups"><Part t="Rak piala" side={<span className="ofN">{cups.filter(has).length} dari {cups.length}</span>}><ul className="ofCups">{cups.map(c => <li key={c.id} className={has(c) ? "won" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3v3a4 4 0 0 1-4 4 5 5 0 0 1-4 3v3h3v3H8v-3h3v-3a5 5 0 0 1-4-3 4 4 0 0 1-4-4V5h3zm0 4H5v1a2 2 0 0 0 1 1.700zm12 0v2.700A2 2 0 0 0 19 8V7z" /></svg><span>{c.name}<small>{has(c) ? "Sudah diraih" : `${num(Math.min(c.have, c.need))} dari ${num(c.need)}`}</small></span></li>)}</ul></Part></div>}
             {admin && <Part t="Alert di HP" side={<span className={"ofN" + (data.pushDevices ? " good" : "")}>{data.pushDevices ? `${data.pushDevices} perangkat` : "Mati"}</span>}>

@@ -403,7 +403,7 @@ const handler = {
       await guard(env, "alerts", () => notifyAll(env), bad);
       const nose = !(await isPaused(env, "sniffer"));
       await guard(env, "checker", async () => { await checkOffers(env, undefined, nose); if (nose) await stamp(env, "sniffer"); }, bad);
-      await guard(env, "speaker", () => air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#3", `r4l-post-${Math.floor(Date.now() / 1000)}`)), bad);
+      await guard(env, "speaker", () => air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#kirim", `r4l-post-${Math.floor(Date.now() / 1000)}`)), bad);
     })());
   },
 };
@@ -967,7 +967,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
                 else if (id === "alerts") await notifyAll(env);
                 else if (id === "watch") await watchSources(env);
                 else if (id === "checker" || id === "sniffer") { const nose = !(await isPaused(env, "sniffer")); await checkOffers(env, undefined, nose); if (nose) await stamp(env, "sniffer"); await stamp(env, "checker"); return; }
-                else if (id === "speaker") await air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#3", `r4l-post-${Math.floor(Date.now() / 1000)}`));
+                else if (id === "speaker") await air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#kirim", `r4l-post-${Math.floor(Date.now() / 1000)}`));
                 else if (id === "brain") { await officeTick(env); return; }
                 await stamp(env, id);
               } catch (e) { Sentry.captureException(e); }

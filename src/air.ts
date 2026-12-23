@@ -10,7 +10,7 @@ import { ask, hook, opener, share, signs } from "./hooks";
 // What we send out: five offers each morning, and single new ones during the day. Used by the Worker (choosing, Telegram) and the Office (picture, WhatsApp text).
 const QUIET = /\b(tena|incontinence|period|dog|cat|puppy|kitten|pets?|litter|felix|adventuros|railcard|partner vouchers?|meerkat|members?)\b/i;
 /** "Sale up to 50% off" names no thing: the figure has already said it. */
-export const bare = (i: Item) => !/[a-z]{4,}/i.test(i.title.replace(/\(.*?\)/g, "").replace(/\b(winter|summer|sale|save|saving|clearance|extra|most|items?|price|half|less|with|from|your|first|order|everything|offer|code)\b/gi, " "));
+export const bare = (i: Item) => !/\b(first|when you|spend|over £|members?)\b/i.test(i.title) && !/[a-z]{4,}/i.test(i.title.replace(/\(.*?\)/g, "").replace(/\b(winter|summer|sale|save|saving|clearance|extra|most|items?|price|half|less|with|from|your|first|order|everything|offer|code)\b/gi, " "));
 const kind = (i: Item) => (bare(i) ? "sale" : /\bveg(etables)?\b/i.test(i.title) ? "veg" : /\bsamples?\b/i.test(i.title) ? "sample" : `#${i.id}`);
 const mix = (id: number, day: string) => { let h = 2166136261; for (const c of `${id}:${day}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h ^ (h >>> 13)) >>> 0) % 1000 / 1000; };
 /** From Christmas Day on, "Christmas veg 1p" is yesterday's news. */

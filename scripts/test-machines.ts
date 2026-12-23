@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { quietPage, sniff } from "../worker/sniff.ts";
 import { AIR_SCHEMA, air, dayFive, dayPosts, telegramFind, telegramReady, telegramState, telegramUse } from "../worker/speaker.ts";
 import { BOXES, boxOf, openBoxes } from "../worker/ukgrid.ts";
-import { figure, five, forTheDay, landed, special, maySend, morning, single, starOf } from "../src/air";
+import { bare, figure, five, forTheDay, landed, special, maySend, morning, single, starOf } from "../src/air";
 import { ALL_DAY_POSTS } from "../src/dayPosts";
 import { signs } from "../src/hooks";
 import type { Item } from "../src/lib";
@@ -28,6 +28,8 @@ assert.deepEqual(sniff(["Get £5 off your first three deliveries with Student Be
 assert.ok(quietPage("https://turtlebay.co.uk/bay-club-terms") && quietPage("https://www.zizzi.co.uk/offers/partners/kids-pass") && !quietPage("https://www.ikea.com/gb/en/food/"));
 
 // ---- speaker
+// "50% off your first box": the condition once fell out of the post and "50% off" stood there alone (23 December 2026).
+for (const [title, keep] of [["50% off your first box", true], ["10% off first order", true], ["Winter sale: up to 50% off", false]] as const) assert.equal(!bare({ title } as Item), keep, title);
 let clock = Date.parse("2026-12-23T06:30:00Z") / 1000; const RealDate = Date;
 globalThis.Date = class extends RealDate { constructor(...a: []) { super(...(a.length ? a : [clock * 1000] as never)); } static now() { return clock * 1000; } } as never;
 const db = new DatabaseSync(":memory:"); db.exec("CREATE TABLE office_state (k TEXT PRIMARY KEY, v TEXT)"); db.exec("CREATE TABLE items (id INTEGER PRIMARY KEY, title TEXT, place_name TEXT, value_label TEXT, category TEXT, type TEXT, source TEXT, online INT, hidden INT, start_at INT, end_at INT, official_end_at INT, checked_at INT, created_at INT)"); for (const s of AIR_SCHEMA) db.exec(s);

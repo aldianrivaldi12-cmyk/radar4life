@@ -126,7 +126,7 @@ export const PAGE_SEO: Record<string, [string, string]> = {
   "/about": ["About Radar4Life: a free UK radar for free and cheap | Radar4Life", "Who we are, where our data comes from and how we credit our sources."],
   "/how-we-are-paid": ["How Radar4Life is paid | Radar4Life", "Plain answer on how the site earns money and what we never do."],
   "/feed": ["Feed: free and cheap finds near you, newest first | Radar4Life", "A daily feed of free and cheap things near you in the UK: like, comment and share what is worth it. No sign-up."],
-  "/how-it-works": ["How Radar4Life works: find free and cheap things near you | Radar4Life", "Five short steps to try: say where you are, read the radar, turn the time, know your card, or just ask. Free to use, no account."],
+  "/how-it-works": ["What is Radar4Life? A guide to finding free and cheap things near you", "What Radar4Life is, how to use it in five short steps you can try, and what you get. Free to use, no account, all over the UK."],
   "/season": ["What’s coming up in the UK: Christmas, sales, half term, Easter | Radar4Life", "The next dates to plan for, with free and cheap things near you for each one, and a button to add the day to your calendar."],
   "/best": ["Best free and cheap things near you this week | Radar4Life", "The best free and cheap offers near you right now."],
 };

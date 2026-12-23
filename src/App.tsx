@@ -48,7 +48,7 @@ const TITLES: Record<string, string> = {
   "/radar": "Live Radar near you | Radar4Life",
   "/map": "Map of free and cheap offers | Radar4Life",
   "/feed": "Feed: free and cheap finds near you | Radar4Life",
-  "/how-it-works": "How Radar4Life works | Radar4Life",
+  "/how-it-works": "Guide: what Radar4Life is and how to use it | Radar4Life",
   "/season": "What’s coming up: Christmas, sales, half term and more | Radar4Life",
   "/online": "Online offers & codes | Radar4Life",
   "/explore": "Explore 6 categories | Radar4Life",
@@ -228,7 +228,7 @@ export default function App() {
           <a className="goL" href="/box-kit">Free box for websites</a>
         </nav>
         <nav aria-label="About"><b>About</b>
-          <Go to="/how-it-works" go={go}>How it works</Go>
+          <Go to="/how-it-works" go={go}>Guide</Go>
           <Go to="/about" go={go}>About</Go>
           <Go to="/how-we-are-paid" go={go}>How we are paid</Go>
           <Go to="/venues" go={go}>For venues</Go>

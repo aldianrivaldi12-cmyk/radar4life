@@ -9,7 +9,7 @@ import { holidayNote } from "./today";
 import { ComingUp } from "./ComingUp";
 import { dayLine, lightAt, vibeFor } from "./season";
 import { Horizon } from "./Horizon";
-import { Street } from "./Street";
+import { Guide } from "./Guide";
 import { TimeDial } from "./TimeDial";
 import { kindOf } from "./topics";
 import { useOffers } from "./Pages";
@@ -122,8 +122,8 @@ export function HomePage({ geo }: { geo: Geo }) {
   useEffect(() => { fetchOnline().then(setOnline).catch(() => setNoOnline(true)); }, []);
   const saved = useSaved(), reported = useReported();
   const [detail, setDetail] = useState<Item | null>(null);
-  // The street says what this website is. Whoever has seen it can put it away; "How it works" in More keeps it.
-  const [intro, setIntro] = useState(() => { try { return localStorage.getItem("r4l_street") !== "off"; } catch { return true; } });
+  // The guide says what this website is and how to use it. Whoever knows can put it away; "Guide" in More keeps it.
+  const [intro, setIntro] = useState(() => { try { return localStorage.getItem("r4l_guide") !== "off"; } catch { return true; } });
   const [q, setQ] = useState(""), [turned, setTurned] = useState(0), [pc, setPc] = useState(""), [pick, setPick] = useState("all");
   // A first visit has no place yet: we ask for it before anything else and say which city is shown meanwhile.
   const [chosen, setChosen] = useState(placeChosen);
@@ -197,7 +197,7 @@ export function HomePage({ geo }: { geo: Geo }) {
 
   return (
     <div className="ho">
-      {intro && <Street local={local} online={shelf?.best ?? []} light={lightAt(tick, loc.lat, loc.lng)} vibe={vibeFor(tick)} place={loc.label === "your location" ? "You" : loc.label} onOpen={setDetail} onClose={() => { setIntro(false); try { localStorage.setItem("r4l_street", "off"); } catch { /* private mode */ } }} />}
+      {intro && <Guide local={local} best={shelf?.best ?? []} onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
       <section className="hoTop">
         <Horizon vibe={scene.lights} fall={scene.fall} />
         <div className="hoAsk">

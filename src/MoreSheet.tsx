@@ -5,7 +5,7 @@ import { SALES_OVER } from "./sales";
 
 type Row = [string, LucideIcon, string, string];
 const GROUPS: [string, Row[]][] = [
-  ["Yours", [["/how-it-works", CircleHelp, "How it works", "Five steps you can try"], ["/season", CalendarDays, "What’s coming up", "Christmas, sales, half term"], ["/saved", Bookmark, "Saved", "Offers you kept"], ["/alerts", Bell, "Alerts", "Hear about new ones"]]],
+  ["Yours", [["/how-it-works", CircleHelp, "Guide", "What it is, how to use it"], ["/season", CalendarDays, "What’s coming up", "Christmas, sales, half term"], ["/saved", Bookmark, "Saved", "Offers you kept"], ["/alerts", Bell, "Alerts", "Hear about new ones"]]],
   ["Save money", [["/online", Globe, "Online offers", "Codes, samples, sales"], ["/fuel", Fuel, "Cheapest petrol", "Official prices near you"], ["/kids", Baby, "Kids eat free", "Which days, which places"], ["/savings", PiggyBank, "Money help", "Bills, grants, discounts"], ["/sales", Tag, "Winter sales", "Who is on, who is next"], ["/free-day", CalendarHeart, "A day out for £0", "We plan it for you"]]],
   ["Join in", [["/submit", Plus, "Add a find", "Seen it free? Send it in"], ["/newsletter", Mail, "Weekly email", "The best, every Friday"], ["/ideas", Lightbulb, "Ideas", "Tell us what to build"], ["/game", Gamepad2, "Radar Catch", "A game, just for fun"], ["/post", Store, "Post your offer", "Free for businesses"]]],
 ];

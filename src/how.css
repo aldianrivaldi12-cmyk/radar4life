@@ -1,11 +1,10 @@
 .how{display:grid;gap:26px;padding-top:8px;min-width:0}.how>*{min-width:0}
 html body .howHead h1{margin:0;font-size:clamp(31px,8.8vw,56px);line-height:1.05;letter-spacing:-.042em;font-weight:700;color:var(--ink);text-wrap:balance}.howHead p{max-width:44ch;margin:10px 0 0;font-size:17px;line-height:1.45;color:var(--muted)}
-.how .sr{margin-bottom:0}.how .srGo{display:none}
-.howShown{margin:-10px 4px 0;font-size:16px;color:var(--ink)}.howShown a{color:var(--ink);font-weight:700}
+.howWhat p{max-width:60ch;margin:8px 0 14px;font-size:17px;line-height:1.45;color:var(--muted)}.how .gdFinds a{background:var(--nice);border:1px solid var(--edge);box-shadow:var(--lift)}html body .how .howUse{margin-bottom:-12px}
 .howSteps{display:grid;gap:18px;margin:0;padding:0;list-style:none;counter-reset:h}
 .howSteps>li{counter-increment:h;display:grid;gap:16px;padding:20px;border:1px solid var(--edge);border-radius:26px;background:var(--nice);box-shadow:var(--lift);min-width:0}
 .howSay{position:relative;padding-left:52px}.howSay::before{content:counter(h);position:absolute;left:0;top:-2px;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#0b1626;color:#f0cd80;font-size:19px;font-weight:800}
-html body .how h2{margin:0;font-size:24px;line-height:1.12;letter-spacing:-.03em;font-weight:750;color:var(--ink)}.howSay p{margin:6px 0 0;font-size:16px;line-height:1.45;color:var(--muted)}
+html body .how :is(h2,.howSay h3){margin:0;font-size:24px;line-height:1.12;letter-spacing:-.03em;font-weight:750;color:var(--ink)}.howSay p{margin:6px 0 0;font-size:16px;line-height:1.45;color:var(--muted)}
 .howTry{display:grid;gap:12px;min-width:0}.howTry .hoFind{box-shadow:none}.howNow{margin:0;min-height:1.45em;font-size:16px;line-height:1.45;color:var(--ink)}
 .howChips{display:flex;flex-wrap:wrap;gap:8px}.howChips button{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 15px;border:1px solid var(--edge);border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;font-size:15px;font-weight:650;cursor:pointer}.howChips button[aria-pressed=true]{background:#0b1626;color:#fff}
 .howRadar{justify-items:center}.howRadar .howNow{justify-self:stretch;min-height:4.4em}
@@ -25,3 +24,4 @@ html[data-theme="dark"] :is(.howGain svg,.howKeep a svg:first-child){color:#7fe3
 @media(min-width:760px){.howSteps>li{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:40px;padding:30px;align-items:center}.howGain ul,.howKeep>div{grid-template-columns:repeat(3,minmax(0,1fr))}.howEnd .hoAll{width:auto;min-width:280px}.how{gap:34px}}
 @media(max-width:350px){.howGain ul,.howNums{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.howBeam{transition:none}}
+@media(min-width:760px){.how .gdFinds{grid-template-columns:repeat(4,minmax(0,1fr))}}

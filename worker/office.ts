@@ -40,7 +40,7 @@ const getState = async (env: Env, k: string) => (await env.DB.prepare("SELECT v 
 // The owner's own list. It lives here and not in the page, because the page's code can be read by anybody.
 const JOBS: [string, string][] = [
   ["wa-first", "Kirim 5 pilihan pertama ke WhatsApp Channel (kartu Kiriman hari ini di atas)"],
-  ["telegram", "Telegram: jadikan bot admin di channel Telegram-mu, lalu tekan Cari channel di kartu Kiriman hari ini"],
+  ["telegram", "Telegram: channel dan bot sudah siap. Tekan Cari channel di kartu Kiriman hari ini, lalu Pakai"],
   ["haf-mail", "Baca 2 draft email HAF (Brighton dan Leicester) di Gmail, lalu kirim kalau cocok"],
   ["givefood", "Baca draft email Give Food di Gmail, lalu kirim sendiri"],
   ["beehiiv", "Sebelum 3 Januari: putuskan paket beehiiv, masa cobanya habis"],

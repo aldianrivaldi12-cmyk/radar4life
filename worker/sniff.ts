@@ -5,9 +5,11 @@ import { facts, pageText } from "./sweep.ts";
   It only proposes. A line comes word for word from the shop's page and is published only after the owner presses "Pakai" in the Office.
 */
 const OFFER = /\b(?:(?:up to |extra |save (?:up to )?|get )?\d{1,2}% off|save (?:up to )?\d{1,2}%|half price|(?:save|get) (?:up to )?£\d+(?: off)?|£\d+(?:\.\d\d)? off|\d for \d|\d for £\d+(?:\.\d\d)?|buy (?:one|1),? get (?:one|1) (?:free|half price)|two for one|free (?:entry|sample|samples|delivery on|gift with|tickets?))\b/i;
-const NOT = /\b(apr|interest|credit|finance|insurance|cookie|terms|conditions|exclud|refer a friend|gift card|wine|gin|beer|vodka|whisk|spirits?|champagne|prosecco|18\+|vape|bet|casino|loan|sign in|log in|basket|javascript|was this|subscribe|newsletter|expired|ended|black friday|cyber monday)\b/i;
+const NOT = /\b(apr|interest|credit|finance|insurance|cookie|terms|conditions|exclud|refer a friend|gift card|wine|gin|beer|vodka|whisk|spirits?|champagne|prosecco|18\+|only applies|applies to|vape|bet|casino|loan|sign in|log in|basket|javascript|was this|subscribe|newsletter|expired|ended|black friday|cyber monday)\b/i;
 const PLAIN = new Set("shop now offer offers sale save extra with from when your first order over spend selected online store only this that full price half code free items item more all off get the and for buy view see discover find deals deal new our you use until ends today".split(" "));
 const words = (s: string) => [...new Set(s.toLowerCase().replace(/[^a-z' ]/g, " ").split(/\s+/).filter(w => w.length > 3 && !PLAIN.has(w)))];
+
+const tidy = (s: string) => s.replace(/^(get|extra) /i, "").replace(/^./, c => c.toUpperCase()).slice(0, 30);
 
 export type Find = { line: string; figure: string };
 export function sniff(html: string, known: { title: string; label: string }[], max = 2): Find[] {
@@ -19,8 +21,10 @@ export function sniff(html: string, known: { title: string; label: string }[], m
     const w = words(line.replace(m[0], " ")), f = facts(line, "");
     if (!w.length || w.length > 14) continue; // "Up to 50% off" alone does not say what
     const key = line.toLowerCase().replace(/[^a-z0-9£%]/g, ""); if (seen.has(key)) continue; seen.add(key);
+    // The same offer told twice on one page ("2 for £17 on mugs", then again in the small print) is one find.
+    if (out.some(o => o.figure.toLowerCase() === tidy(m[0]).toLowerCase() && words(o.line).some(x => w.includes(x)))) continue;
     if (have.some(h => (f.length ? f.some(x => h.f.includes(x)) : true) && h.w.some(x => w.includes(x)))) continue;
-    out.push({ line, figure: m[0].replace(/^(get|extra) /i, "").replace(/^./, c => c.toUpperCase()).slice(0, 30) });
+    out.push({ line, figure: tidy(m[0]) });
   }
   return out.slice(0, max);
 }

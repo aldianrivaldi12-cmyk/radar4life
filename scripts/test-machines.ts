@@ -20,6 +20,8 @@ const page = `<nav><a>Up to 50% off sofas</a></nav><main><h2>Up to 40% off selec
 const got = sniff(page, [{ title: "3 for 2 toys", label: "3 for 2" }], 9);
 assert.deepEqual(got.map(g => g.line), ["Up to 40% off selected lamps", "Save £25 on coffee machines", "Half price winter coats"]);
 assert.equal(got[0].figure, "Up to 40% off"); assert.equal(sniff(page, [], 2).length, 2);
+// Card Factory, 23 December 2026: one offer stood in the list twice, with broken quotation marks.
+assert.deepEqual(sniff("<p>2 for £17 on selected personalised mugs</p><p>Only applies to products marked with &ldquo;Personalised Mugs: 2 for £17&rdquo;</p><p>Personalised mugs, 2 for £17 this week</p><p>&ldquo;Big&rdquo; balloons 20% off</p>", [], 9).map(g => g.line), ["2 for £17 on selected personalised mugs", "\"Big\" balloons 20% off"]);
 
 // ---- speaker
 let clock = Date.parse("2026-12-23T06:30:00Z") / 1000; const RealDate = Date;

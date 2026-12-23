@@ -37,7 +37,7 @@ export function allowedByRobots(txt: string, path: string, bot = BOT): boolean {
 export function pageText(html: string): string {
   return html
     .replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ")
-    .replace(/&pound;|&#163;|&#xa3;/gi, "£").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&#0?37;/g, "%")
+    .replace(/&pound;|&#163;|&#xa3;/gi, "£").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&#0?37;/g, "%").replace(/&(?:l|r)?dquo;|&quot;|&#(?:34|8220|8221);/gi, "\"").replace(/&(?:l|r)squo;|&apos;|&#(?:0?39|8216|8217);|&#x27;/gi, "'").replace(/&(?:n|m)dash;|&#(?:8211|8212);/gi, "-")
     .replace(/\s+/g, " ").trim();
 }
 

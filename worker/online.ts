@@ -9,7 +9,7 @@ import type { Candidate } from "./collector";
 */
 type Row = {
   title: string; brand: string; kind: "free" | "coupons" | "deals" | "clearance"; category: Candidate["category"];
-  label: string; url: string; until?: string; checked: string; website?: string; days?: number;
+  label: string; url: string; until?: string; checked: string; website?: string; days?: number; was?: string;
 };
 
 const ROWS: Row[] = [
@@ -51,7 +51,7 @@ const ROWS: Row[] = [
   { title: "Offer code GIFTWELL", brand: "Boots", kind: "coupons", category: "beauty", label: "Code GIFTWELL", url: "https://www.boots.com/offers", checked: "2026-12-05", days: 7 },
   { title: "Iceland Turkey Breast Joint 800g half price", brand: "Iceland", kind: "deals", category: "supermarket", label: "£6.50, was £13", url: "https://www.iceland.co.uk/offers", checked: "2026-12-05", days: 7 },
   { title: "BILLY bookcase £25 (was £35), in store", brand: "IKEA", kind: "deals", category: "home", label: "£25, was £35", url: "https://www.ikea.com/gb/en/offers/", until: "2026-12-20", checked: "2026-12-05", days: 7 },
-  { title: "£20 voucher with a real Christmas tree", brand: "IKEA", kind: "deals", category: "home", label: "£20 voucher", url: "https://www.ikea.com/gb/en/offers/", checked: "2026-12-05", days: 7 },
+  { title: "£20 voucher when you buy a real Christmas tree, select stores, while stocks last", brand: "IKEA", kind: "deals", category: "home", label: "£20 voucher", url: "https://www.ikea.com/gb/en/offers/", checked: "2026-12-20", days: 5, was: "£20 voucher with a real Christmas tree" },
   { title: "30% off selected Superdry", brand: "M&S", kind: "deals", category: "fashion", label: "30% off", url: "https://www.marksandspencer.com/c/offers", checked: "2026-12-05", days: 7 },
   { title: "2 for £30 on selected Regatta fleeces", brand: "M&S", kind: "deals", category: "fashion", label: "2 for £30", url: "https://www.marksandspencer.com/c/offers", checked: "2026-12-05", days: 7 },
   { title: "Up to 60% off clothing sale", brand: "New Look", kind: "clearance", category: "fashion", label: "Up to 60% off", url: "https://www.newlook.com/uk/sale", checked: "2026-12-05", days: 7 },
@@ -309,7 +309,7 @@ export function onlineOffers(nowSec: number): Candidate[] {
     const end = officialEndAt ?? checked + SAFETY_DAYS * DAY;
     if (end <= nowSec) continue;
     out.push({
-      extId: `curated:${r.brand}:${r.title}`.slice(0, 190),
+      extId: `curated:${r.brand}:${r.was ?? r.title}`.slice(0, 190), // `was` keeps the stored row when a title is put right
       type: r.kind, category: r.category, title: r.title, placeName: r.brand, startAt: checked, endAt: end,
       officialEndAt, recheckAt,
       valueLabel: r.label, sourceUrl: r.url, website: r.website, online: true, checkedAt: checked,

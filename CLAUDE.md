@@ -47,6 +47,8 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 4. Say plainly what was NOT verified (feeds cannot be fetched from the sandbox shell; check D1 after deploy).
 5. When the owner points out a repeated mistake: fix it, then add the rule here so it cannot repeat.
 
+6. The stored key of an online offer is its shop and title. To put a title right, keep the old one in `was: "..."` (worker/online.ts), or the site shows the offer twice (23 Dec 2026). A title says what must be bought and "select stores, while stocks last" when the shop says it.
+
 ## Reliability and speed rules (learned 21 Dec 2026)
 - Never share a promise between requests in the Worker (module-level `??= somePromise`): a visitor's finished request leaves it dead and every later call fails with 500. Keep plain values only. `ensureSchema` reads one version row; tables are only rebuilt when the definitions change.
 - The map library (over 1 MB) and secondary pages load on demand through `src/lazyPages.ts`. Do not import a page directly in App.tsx and do not warm the map on other pages.

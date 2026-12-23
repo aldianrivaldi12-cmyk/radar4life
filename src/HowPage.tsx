@@ -29,7 +29,7 @@ const ROOMS: [string, LucideIcon, string, string][] = [
   ["/season", CalendarDays, "What’s coming up", "Christmas, sales, half term"], ["/feed", MessagesSquare, "Feed", "New finds, votes and comments"], ["/alerts", Bell, "Alerts", "Hear about new ones near you"],
 ];
 const FOR: [string, string, string][] = [
-  ["The kids are bored", "See what is free for families", "/radar?tag=family"], ["You want to go out, but money is tight", "Get a whole day for £0", "/free-day"], ["You are about to buy something", "Look for a code or a sale first", "/online"],
+  ["The kids are bored", "See what is free for families", "/radar?tag=family"], ["Going out on a small budget", "Get a whole day for £0", "/free-day"], ["You are about to buy something", "Look for a code or a sale first", "/online"],
   ["The tank is empty", "Find the cheapest pump near you", "/fuel"], ["The bills are too high", "See the help you may be owed", "/savings"],
 ];
 const GAINS: [LucideIcon, string, string][] = [

@@ -12,13 +12,14 @@ import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
 import { SKY_SCHEMA, skyFor } from "./sky";
 import { CHECK_SCHEMA, answerFind, checkOffers } from "./checker";
-import { AIR_SCHEMA, air, dayFive, dayPosts, londonNow, telegramFind, telegramReady, telegramState, telegramUse, testTelegram } from "./speaker";
+import { AIR_SCHEMA, air, cardFor, dayFive, dayPosts, londonNow, telegramFind, telegramReady, telegramState, telegramUse, testTelegram } from "./speaker";
 import { readBranchItemId } from "./chains";
 import { BRANCH_SCHEMA, branchItemsById, nearBranches, nearestBranches, syncBranches } from "./branches";
 import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
 import { KID_CHAINS, ukDate } from "../src/kids.ts";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
+import { draw } from "./draw";
 import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, isPaused, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
 import { FOLDER_PAGES, KIDS_ROUTES, SEO_ROUTES, type SeoItem, PAGE_SEO, dropFromSitemap, seoCity, seoPath, seoTopic, withKids, withPageMeta, withThreadMeta, withSeo } from "./seo";
@@ -318,8 +319,23 @@ async function seoItems(env: Env, path: string): Promise<SeoItem[]> {
   return (await env.DB.prepare(`SELECT ${cols} FROM items WHERE ${live} ORDER BY start_at ASC LIMIT 12`).bind(t, todayStart).all<SeoItem>()).results;
 }
 
-const handler = {
-  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+const CARD_REF = /^(day-\d{4}-\d\d-\d\d|post-\d{1,9})(-wide)?\.png$/;
+/** GET /api/card/post-7.png and post-7-wide.png: the picture of a channel post. Only posts that exist, drawn once and then kept by the cache. */
+async function serveCard(req: Request, env: Env, ctx: ExecutionContext, name: string): Promise<Response> {
+  const m = CARD_REF.exec(name); if (!m) return new Response(null, { status: 404 });
+  const cache = (caches as unknown as { default: Cache }).default, key = new Request(`${new URL(req.url).origin}/api/card/${name}`), hit = await cache.match(key); if (hit) return hit;
+  await ensureSchema(env); const w = await cardFor(env, dto, m[1]); if (!w) return new Response(null, { status: 404, headers: { "cache-control": "public, max-age=300" } });
+  const res = new Response((await draw(env, w.card, !!m[2])) as unknown as BodyInit, { headers: { "content-type": "image/png", "cache-control": "public, max-age=21600", "x-content-type-options": "nosniff" } });
+  ctx.waitUntil(cache.put(key, res.clone())); return res;
+}
+/** A link from a channel post ("?c=post-7") shows that post's picture when an app previews it. */
+function withCard(res: Response, u: URL): Response {
+  const c = u.searchParams.get("c"); if (!c || !CARD_REF.test(`${c}.png`) || !(res.headers.get("content-type") ?? "").includes("html")) return res;
+  const at = `https://radar4life.com/api/card/${c}-wide.png`;
+  return new HTMLRewriter().on('meta[property="og:image"], meta[name="twitter:image"]', { element(e) { e.setAttribute("content", at); } }).on("head", { element(e) { e.append('<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/>', { html: true }); } }).transform(res);
+}
+
+async function pages(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const u = new URL(req.url);
     if (u.pathname.startsWith("/api/")) return withHeaders(await route(req, env, ctx));
     const path = seoPath(u.pathname);
@@ -376,7 +392,10 @@ const handler = {
     if (!seo && req.method === "GET" && PAGE_SEO[path] && res.status === 200) return htmlFresh(withPageMeta(res, path));
     if (!seo || res.status !== 200) return htmlFresh(res);
     try { return htmlFresh(withSeo(res, path, await seoItems(env, path))); } catch (e) { Sentry.captureException(e); return htmlFresh(res); }
-  },
+}
+
+const handler = {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> { return withCard(await pages(req, env, ctx), new URL(req.url)); },
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     const bad = (e: unknown) => { Sentry.captureException(e); };
     if (event.cron === "7,22,37,52 * * * *") {
@@ -403,7 +422,7 @@ const handler = {
       await guard(env, "alerts", () => notifyAll(env), bad);
       const nose = !(await isPaused(env, "sniffer"));
       await guard(env, "checker", async () => { await checkOffers(env, undefined, nose); if (nose) await stamp(env, "sniffer"); }, bad);
-      await guard(env, "speaker", () => air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#kirim", `r4l-post-${Math.floor(Date.now() / 1000)}`)), bad);
+      await guard(env, "speaker", () => air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#kirim", `r4l-post-${Math.floor(Date.now() / 1000)}`), c => draw(env, c)), bad);
     })());
   },
 };
@@ -755,6 +774,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         return json({ ok: true });
       }
       if (p.startsWith("/api/img/") && req.method === "GET") return serveImage(req, env, ctx, p.slice(9));
+      if (p.startsWith("/api/card/") && req.method === "GET") return serveCard(req, env, ctx, p.slice(10));
       if (p.startsWith("/api/brand/") && req.method === "GET") return serveBrand(req, env, ctx, p.slice(11));
       if (p.startsWith("/api/logo/") && req.method === "GET") {
         const id = Number(p.slice(10));
@@ -967,7 +987,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
                 else if (id === "alerts") await notifyAll(env);
                 else if (id === "watch") await watchSources(env);
                 else if (id === "checker" || id === "sniffer") { const nose = !(await isPaused(env, "sniffer")); await checkOffers(env, undefined, nose); if (nose) await stamp(env, "sniffer"); await stamp(env, "checker"); return; }
-                else if (id === "speaker") await air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#kirim", `r4l-post-${Math.floor(Date.now() / 1000)}`));
+                else if (id === "speaker") await air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#kirim", `r4l-post-${Math.floor(Date.now() / 1000)}`), c => draw(env, c));
                 else if (id === "brain") { await officeTick(env); return; }
                 await stamp(env, id);
               } catch (e) { Sentry.captureException(e); }

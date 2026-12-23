@@ -159,7 +159,7 @@ body{margin:0;background:var(--ink);color:var(--say);-webkit-text-size-adjust:10
 }
 @media(prefers-reduced-motion:reduce){.ofc *{animation:none!important;transition:none!important}}
 
-.ofAir{display:block;width:100%;height:auto;border-radius:14px;max-height:70vh;object-fit:contain}
+.ofAir[hidden]{display:none}.ofAir:not([hidden]){display:block;width:100%;height:auto;border-radius:14px;max-height:70vh;object-fit:contain}
 .ofLinkB{background:none;border:0;padding:8px 0;color:var(--mint)!important;text-decoration:underline;font-size:14px!important;cursor:pointer}
 .ofAsk textarea{display:block;width:100%;margin:6px 0;padding:10px 12px;border-radius:12px;border:1px solid #3a4f70;background:var(--ink);color:var(--say);font:inherit;font-size:16px;line-height:1.35;resize:vertical}
 .ofTabs{display:flex;overflow-x:auto;scrollbar-width:none;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ink)}.ofTabs button{flex:1 0 auto;padding:0 14px;white-space:nowrap;min-height:42px;border:0;border-radius:10px;background:none;color:var(--say);font:inherit;font-weight:650;cursor:pointer}.ofTabs button[aria-pressed=true]{background:#24395a;color:#fff}

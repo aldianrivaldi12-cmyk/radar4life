@@ -1,0 +1,36 @@
+import { Resvg, initWasm } from "@resvg/resvg-wasm";
+import wasm from "@resvg/resvg-wasm/index_bg.wasm";
+import bold from "./art/bold.ttf";
+import text from "./art/text.ttf";
+import poster from "./art/poster.ttf";
+import { shopOf } from "../src/air";
+import { brandDomain } from "./brand";
+import { cardSvg, personOf, wideSvg, type Card, type Pic } from "./card";
+import { CHAINS } from "./chains";
+import { fetchImageSafely, hostIsBlocked, loadBlocked } from "./imgproxy";
+import type { Env } from "./index";
+
+/* Turns a card into a PNG inside the Worker (paid plan: about half a second of computing per picture). No outside service. */
+let ready = false; // a plain value, never a shared promise: see "Reliability and speed rules" in CLAUDE.md
+const b64 = (b: ArrayBuffer | Uint8Array) => Buffer.from(b as Uint8Array).toString("base64");
+/** The shop's own icon, only PNG or JPEG (the drawing library reads nothing else). Without one the card shows the shop's initials. */
+async function logosOf(env: Env, c: Card): Promise<Map<number, Pic>> {
+  const out = new Map<number, Pic>(), blocked = await loadBlocked(env).catch(() => new Set<string>());
+  await Promise.all(c.items.slice(0, 5).map(async i => {
+    const site = CHAINS.find(x => x.name.toLowerCase() === shopOf(i).toLowerCase())?.site, tries = [...new Set([brandDomain(i.sourceUrl, i.website), brandDomain(site)].filter((d): d is string => !!d))];
+    // The offer may link to a side address (groceries.morrisons.com): then any address that begins with the shop's own name will do.
+    const name = shopOf(i).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40), rows = (await env.DB.prepare(`SELECT domain, icon_url FROM brand_logo WHERE icon_url IS NOT NULL AND (domain IN (${tries.map(() => "?").join(",") || "''"}) OR (? <> '' AND domain LIKE ? || '%'))`).bind(...tries, name.length > 3 ? name : "", name).all<{ domain: string; icon_url: string }>().catch(() => null))?.results ?? [];
+    for (const { domain: d, icon_url: url } of rows.sort((a, b) => (tries.indexOf(a.domain) + 1 || 9) - (tries.indexOf(b.domain) + 1 || 9)).slice(0, 4)) {
+      if (hostIsBlocked(d, blocked)) continue;
+      const got = await fetchImageSafely(url, h => hostIsBlocked(h, blocked), fetch, { logo: true, accept: "image/png,image/jpeg" }); if (got.ok && /^image\/(png|jpeg)$/.test(got.mime)) { out.set(i.id, { data: b64(got.bytes), mime: got.mime }); return; }
+    }
+  }));
+  return out;
+}
+export async function draw(env: Env, c: Card, wide = false): Promise<Uint8Array> {
+  const who = personOf(c.seed), part = async (f: string) => { const r = await env.ASSETS.fetch(new Request(`https://radar4life.com/people/${f}`)); if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/")) throw new Error(`Picture part missing: ${f}`); return b64(await r.arrayBuffer()); };
+  const [rgb, mask, logos] = await Promise.all([part(`${who}.jpg`), part(`${who}-m.png`), logosOf(env, c)]);
+  if (!ready) { try { await initWasm(wasm); } catch (e) { if (!/already/i.test(String(e))) throw e; } ready = true; }
+  const r = new Resvg((wide ? wideSvg : cardSvg)(c, { person: { rgb, mask }, logos }), { font: { fontBuffers: [bold, text, poster].map(f => new Uint8Array(f)), loadSystemFonts: false } as never });
+  try { const img = r.render(); try { return img.asPng().slice(); } finally { img.free(); } } finally { r.free(); }
+}

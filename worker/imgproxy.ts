@@ -154,7 +154,7 @@ export async function fetchImageSafely(
   start: string,
   isBlocked: (host: string) => boolean | Promise<boolean>,
   fetchFn: typeof fetch = fetch,
-  opts: { logo?: boolean } = {},
+  opts: { logo?: boolean; accept?: string } = {},
 ): Promise<FetchResult> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), IMG_TIMEOUT_MS);
@@ -167,7 +167,7 @@ export async function fetchImageSafely(
         method: "GET",
         redirect: "manual",
         signal: ctrl.signal,
-        headers: { "user-agent": UA, accept: "image/avif,image/webp,image/jpeg,image/png,image/gif;q=0.8", "accept-language": "en-GB,en;q=0.8" },
+        headers: { "user-agent": UA, accept: opts.accept ?? "image/avif,image/webp,image/jpeg,image/png,image/gif;q=0.8", "accept-language": "en-GB,en;q=0.8" },
       });
       if (res.status >= 300 && res.status < 400) {
         const loc = res.headers.get("location");

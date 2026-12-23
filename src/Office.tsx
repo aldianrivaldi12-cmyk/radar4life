@@ -110,13 +110,15 @@ function Broadcast({ air, api, now, onDone, onTest, onReload, say }: { air: NonN
   const [want, setWant] = useState(""), tab = tabs.find(t => t.id === want) ?? tabs.find(t => t.sent === false) ?? tabs[0], p = tab.post, sp = plan(p), key = `${day}:${tab.id}:${tab.id === "star" ? star?.id : ""}`, shown = (p?.items ?? air.items).map(i => i.id).join();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { const c = cv.current; if (!c || tab.id === "poll") return; void (sp ? drawDay(c, sp, p!.items, now, tall) : p && p.items.length > 1 ? drawFive(c, p.items, day, now, tall, landedTitle(p.items.length)) : p ? drawStar(c, p.items[0], day, now, tall) : tab.id === "five" ? drawFive(c, air.items, day, now, tall) : drawStar(c, star, day, now, tall)); }, [shown, day, tall, tab.id, star?.id]);
-  const ready = tab.id === "poll" ? "" : sp ? special(sp, p!.items, day, "wa", now) : p ? landed(p.items, day, "wa", now) : tab.id === "five" ? morning(air.items, day, "wa", now) : single(star, day, "wa", now), text = mine[key] ?? ready;
+  const ready = tab.id === "poll" ? "" : sp ? special(sp, p!.items, day, "wa", now, `post-${p!.id}`) : p ? landed(p.items, day, "wa", now, `post-${p.id}`) : tab.id === "five" ? morning(air.items, day, "wa", now) : single(star, day, "wa", now), text = mine[key] ?? ready;
   const [gone, setGone] = useState("");
   // The page falls asleep the moment WhatsApp opens, so the text is copied at once, inside the tap itself.
   const grab = (s: string) => { const t = document.createElement("textarea"); t.value = s; t.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px"; document.body.append(t); t.focus(); t.setSelectionRange(0, s.length); let ok = false; try { ok = document.execCommand("copy"); } catch { /* not here */ } t.remove(); if (!ok) navigator.clipboard?.writeText(s).catch(() => say("Teks belum tersalin. Pakai tombol Salin teks.")); };
   const copy = (s: string) => navigator.clipboard.writeText(s), told = (s: string, what: string) => copy(s).then(() => say(`${what} tersalin.`), () => say("Tidak bisa menyalin di sini."));
+  // The same picture Telegram gets, made by our server. The star and the tall size are still drawn here on the phone.
+  const shot = tall || tab.id === "star" || tab.id === "poll" ? "" : `/api/card/${p ? `post-${p.id}` : `day-${day}`}.png`;
   const send = async () => {
-    const f = cv.current && await asFile(cv.current, `radar4life-${day}-${tab.id}.png`); if (!f) { say("Gambar belum siap. Coba lagi."); return; }
+    const f = shot ? await fetch(shot).then(async r => (r.ok ? new File([await r.blob()], `radar4life-${day}-${tab.id}.png`, { type: "image/png" }) : null)).catch(() => null) : cv.current && await asFile(cv.current, `radar4life-${day}-${tab.id}.png`); if (!f) { say("Gambar belum siap. Coba lagi."); return; }
     try { await copy(text); } catch { /* the text can be copied with its own button */ }
     try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], text }); say("Teks juga sudah tersalin. Kalau belum ikut, tinggal tempel."); } else { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); say("Gambar tersimpan dan teks tersalin."); } } catch { /* the share sheet was closed */ }
   };
@@ -130,14 +132,15 @@ function Broadcast({ air, api, now, onDone, onTest, onReload, say }: { air: NonN
     </div> : <>
       {tab.sent ? <p className="ofWaOk">Sudah terkirim ke WhatsApp. <button type="button" className="ofLinkB" onClick={() => { setWant(tab.id); setGone(""); onDone(p ?? null, false); }}>Belum? Batalkan</button></p> : <div className="ofWa">
         <a className={"ofBtn ofBig" + (gone === key ? "" : " go")} href={WHATSAPP} rel="noreferrer" onClick={() => { grab(text); setGone(key); }}>{gone === key ? "Buka channel lagi" : "Salin dan buka channel"}</a>
-        <p className="ofSmall">Di WhatsApp: tahan kolom tulis, tekan <b>Paste</b>, lalu kirim. Gambar kecil dari link muncul sendiri.</p>
+        <p className="ofSmall">Di WhatsApp: tahan kolom tulis, tekan <b>Paste</b>, lalu kirim. Gambarnya muncul sendiri dari link.</p>
         {gone === key && (tab.sent === null ? <button type="button" className="ofBtn go ofBig" onClick={() => setGone("")}>Selesai</button> : <button type="button" className="ofBtn go ofBig" onClick={() => { setGone(""); setWant(""); onDone(p ?? null, true); say(left > 1 ? `Tercatat. Masih ada ${left - 1} posting.` : "Tercatat. Semua posting hari ini sudah terkirim."); }}>{left > 1 ? "Sudah terkirim, lanjut berikutnya" : "Sudah terkirim"}</button>)}
       </div>}
       {tab.id === "star" && <div className="ofRow"><button type="button" className="ofBtn" onClick={() => setAt(at + 1)}>Ganti penawaran</button></div>}
       <textarea className="ofPost" aria-label="Teks kiriman, boleh diubah" rows={9} value={text} onChange={e => setMine({ ...mine, [key]: e.target.value })} />
       <div className="ofRow"><button type="button" className="ofBtn" onClick={() => told(text, "Teks")}>Salin teks</button>{mine[key] != null && mine[key] !== ready && <button type="button" className="ofBtn" onClick={() => setMine(({ [key]: _, ...rest }) => rest)}>Teks awal</button>}</div>
       <details className="ofMore"><summary>Pakai gambar besar</summary>
-        <canvas ref={cv} className="ofAir" role="img" aria-label={`Gambar posting: ${tab.name}`} />
+        {shot && <img className="ofAir" src={shot} alt={`Gambar posting: ${tab.name}`} loading="lazy" width={1080} height={1350} />}
+        <canvas ref={cv} hidden={!!shot} className="ofAir" role="img" aria-label={`Gambar posting: ${tab.name}`} />
         <div className="ofRow"><button type="button" className="ofBtn" onClick={send}>Bagikan gambar</button><button type="button" className="ofBtn" aria-pressed={tall} onClick={() => setTall(!tall)}>{tall ? "Ukuran biasa" : "Ukuran Story"}</button></div>
         <p className="ofSmall">Pilih Save Image, lalu di channel tekan + dan pilih fotonya. Teksnya sudah tersalin untuk ditempel di bawah foto.</p></details>
     </>}

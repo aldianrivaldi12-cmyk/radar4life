@@ -37,7 +37,8 @@ export type Style = "wa" | "tg" | "plain";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const bold = (s: string, st: Style) => (st === "tg" ? `<b>${esc(s)}</b>` : st === "wa" ? `*${s.replace(/\*/g, "")}*` : s);
 const say = (s: string, st: Style) => (st === "tg" ? esc(s) : s);
-const link = (path: string, st: Style) => `https://radar4life.com${path}?s=social-${st === "tg" ? "telegram" : st === "wa" ? "whatsapp" : "instagram"}`;
+/** `ref` ("post-7") tells our server which picture the link shows when WhatsApp or another app previews it. Telegram gets the picture itself. */
+const link = (path: string, st: Style, ref = "") => `https://radar4life.com${path}?s=social-${st === "tg" ? "telegram" : st === "wa" ? "whatsapp" : "instagram"}${ref && st === "wa" ? `&c=${ref}` : ""}`;
 /** What stands under the bold line: the offer in its own words, then the code and the last day. */
 const detail = (i: Item, st: Style, now: number) => {
   const c = codeOf(i), e = endWords(i, now), title = bare(i) ? "" : what(i).replace(/\s*\(was £[\d.,]+\)/, "");
@@ -46,15 +47,15 @@ const detail = (i: Item, st: Style, now: number) => {
 const head = (i: Item, st: Style) => bold(`${shopOf(i)}: ${figure(i)}`, st);
 export const morning = (items: Item[], day: string, st: Style, now: number) => {
   const s = signs(items, day);
-  return `${bold(opener(day, items.length), st)} 🎯\n\n${items.map((i, n) => { const d = detail(i, st, now); return `${s[n]} ${head(i, st)}${d ? `\n${d}` : ""}`; }).join("\n\n")}\n\n${say(ask(day), st)}\n\nEach one checked on the shop's own page.\n${st === "plain" ? "More at radar4life.com, link in bio" : `More near you: ${link("/", st)}`}`;
+  return `${bold(opener(day, items.length), st)} 🎯\n\n${items.map((i, n) => { const d = detail(i, st, now); return `${s[n]} ${head(i, st)}${d ? `\n${d}` : ""}`; }).join("\n\n")}\n\n${say(ask(day), st)}\n\nEach one checked on the shop's own page.\n${st === "plain" ? "More at radar4life.com, link in bio" : `More near you: ${link("/", st, `day-${day}`)}`}`;
 };
 /** One offer, one hook, one link: the post people forward. */
-export const single = (i: Item, day: string, st: Style, now: number) => { const h = hook(i, day), d = detail(i, st, now); return `${bold(h.line, st)} ${h.emoji}\n\n${head(i, st)}${d ? `\n${d}` : ""}\n\n${st === "plain" ? "radar4life.com, link in bio" : `${bare(i) ? "See what's in the sale" : "Grab it here"}: ${link(`/feed/item-${i.id}`, st)}`}\n\n${say(share(i, day), st)}`; };
+export const single = (i: Item, day: string, st: Style, now: number, ref = "") => { const h = hook(i, day), d = detail(i, st, now); return `${bold(h.line, st)} ${h.emoji}\n\n${head(i, st)}${d ? `\n${d}` : ""}\n\n${st === "plain" ? "radar4life.com, link in bio" : `${bare(i) ? "See what's in the sale" : "Grab it here"}: ${link(`/feed/item-${i.id}`, st, ref)}`}\n\n${say(share(i, day), st)}`; };
 /** What one sweep brought: one find gets the single post, two or three stand together. */
-export const landed = (items: Item[], day: string, st: Style, now: number) => {
-  if (items.length === 1) return single(items[0], day, st, now);
+export const landed = (items: Item[], day: string, st: Style, now: number, ref = "") => {
+  if (items.length === 1) return single(items[0], day, st, now, ref);
   const s = signs(items, day);
-  return `${bold(landedTitle(items.length), st)} 📡\n\n${items.map((i, n) => { const d = detail(i, st, now); return `${s[n]} ${head(i, st)}${d ? `\n${d}` : ""}`; }).join("\n\n")}\n\n${say(ask(day), st)}\n\n${st === "plain" ? "More at radar4life.com, link in bio" : `More finds: ${link("/online", st)}`}`;
+  return `${bold(landedTitle(items.length), st)} 📡\n\n${items.map((i, n) => { const d = detail(i, st, now); return `${s[n]} ${head(i, st)}${d ? `\n${d}` : ""}`; }).join("\n\n")}\n\n${say(ask(day), st)}\n\n${st === "plain" ? "More at radar4life.com, link in bio" : `More finds: ${link("/online", st, ref)}`}`;
 };
 export const landedTitle = (n: number) => `Just landed: ${n} new finds`;
 /** Up to three offers that belong to a special day; sale days carry their list instead of single offers. */
@@ -63,9 +64,9 @@ export function forTheDay(items: Item[], p: DayPost, now: number): Item[] {
   const fit = p.key.startsWith("christmas-") ? ok : words && !["christmas", "boxing", "newyear"].includes(p.moment) ? ok.filter(i => words.test(i.title) || (["valentine", "mothers"].includes(p.moment) && /\b(flowers?|bouquets?|cards?|gifts?|candles?|chocolates?)\b/i.test(i.title) && !/^free\b/i.test(i.title))) : [];
   return fit.sort((a, b) => Number(bare(a)) - Number(bare(b)) || Number(cat6Of(a) === "food") - Number(cat6Of(b) === "food") || pull(b) - pull(a)).filter(i => { const k = i.placeName.toLowerCase(), v = kind(i); if (shops.has(k) || shops.has(v)) return false; shops.add(k); shops.add(v); return true; }).slice(0, 3);
 }
-export const special = (p: DayPost, items: Item[], day: string, st: Style, now: number) => {
+export const special = (p: DayPost, items: Item[], day: string, st: Style, now: number, ref = "") => {
   const s = signs(items, day);
-  return `${bold(p.hook, st)} ${p.emoji}\n\n${p.lines.filter(l => items.length || !l.endsWith(":")).map(l => say(l, st)).join("\n")}${items.map((i, n) => { const d = detail(i, st, now); return `\n\n${s[n]} ${head(i, st)}${d ? `\n${d}` : ""}`; }).join("")}\n\n${st === "plain" ? "radar4life.com, link in bio" : `${p.go}: ${link(p.to, st)}`}`;
+  return `${bold(p.hook, st)} ${p.emoji}\n\n${p.lines.filter(l => items.length || !l.endsWith(":")).map(l => say(l, st)).join("\n")}${items.map((i, n) => { const d = detail(i, st, now); return `\n\n${s[n]} ${head(i, st)}${d ? `\n${d}` : ""}`; }).join("")}\n\n${st === "plain" ? "radar4life.com, link in bio" : `${p.go}: ${link(p.to, st, ref)}`}`;
 };
 /** The star of the day: the strongest of the five that says what it is about. */
 export const starOf = (items: Item[]): Item | undefined => [...items].sort((a, b) => Number(bare(a)) - Number(bare(b)) || Number(cat6Of(a) === "food") - Number(cat6Of(b) === "food") || pull(b) - pull(a))[0];

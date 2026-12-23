@@ -4,6 +4,7 @@ import { figure, five, forTheDay, landed, maySend, morning, shopOf, special } fr
 import { CHANNEL_RULES as RULE } from "../src/channelRules";
 import { dayPost, dayPostByKey } from "../src/dayPosts";
 import { pull } from "../src/steals";
+import type { Card } from "./card";
 
 /*
   The speaker. Its rules are locked in src/channelRules.ts (owner, 23 December 2026).
@@ -14,6 +15,8 @@ import { pull } from "../src/steals";
 export const AIR_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS air_day (day TEXT PRIMARY KEY, ids TEXT NOT NULL, at INTEGER NOT NULL, tg_at INTEGER, wa_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS air_post (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL UNIQUE, ids TEXT NOT NULL, at INTEGER NOT NULL, tg_at INTEGER, wa_at INTEGER)`,
+  // One line for every message in the Telegram channel; pic = 1 when it carries its picture.
+  `CREATE TABLE IF NOT EXISTS air_pic (ref TEXT PRIMARY KEY, msg INTEGER NOT NULL, pic INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS air_item (item_id INTEGER PRIMARY KEY, at INTEGER NOT NULL, how TEXT NOT NULL)`,
 ];
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -29,16 +32,50 @@ const chatOf = async (env: Env): Promise<Chat | null> => {
   return v ? (JSON.parse(v) as Chat) : null;
 };
 export const telegramReady = async (env: Env) => !!env.TELEGRAM_TOKEN && !!(await chatOf(env));
-async function tg<T>(env: Env, method: string, body: Row): Promise<T> {
-  const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+async function tg<T>(env: Env, method: string, body: Row | FormData): Promise<T> {
+  const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/${method}`, { method: "POST", ...(body instanceof FormData ? { body } : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), signal: AbortSignal.timeout(30000) });
   const d = (await r.json().catch(() => ({}))) as { result?: T; description?: string };
   // The address holds the key, so only Telegram's own words go into an error.
   if (!r.ok) throw new Error(`Telegram: ${d.description ?? r.status}`.slice(0, 120));
   return d.result as T;
 }
-async function telegram(env: Env, html: string): Promise<void> {
+/** Draws a card (worker/draw.ts). Handed in, so the tests run without the drawing library. */
+export type Paint = (c: Card) => Promise<Uint8Array>;
+/** Telegram allows 1024 letters under a picture, counted without our tags. */
+const fits = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&(?:amp|lt|gt);/g, "x").length <= 1024;
+const asPhoto = (b: Uint8Array) => new Blob([b as unknown as BlobPart], { type: "image/png" });
+/** With its picture whenever there is one; a picture that cannot be drawn never stops the post, `repaint` adds it later. */
+async function telegram(env: Env, html: string, ref = "", card?: Card, paint?: Paint): Promise<void> {
   const c = await chatOf(env); if (!c) throw new Error("Telegram: no channel yet");
-  await tg(env, "sendMessage", { chat_id: c.id, text: html, parse_mode: "HTML" });
+  let sent: { message_id: number } | null = null, pic = 0;
+  if (card && paint && fits(html)) {
+    const png = await paint(card).catch(e => { console.error("card", ref, String(e)); return null; });
+    if (png) { const f = new FormData(); f.set("chat_id", c.id); f.set("caption", html); f.set("parse_mode", "HTML"); f.set("photo", asPhoto(png), "radar4life.png"); sent = await tg<{ message_id: number }>(env, "sendPhoto", f); pic = 1; }
+  }
+  sent ??= await tg<{ message_id: number }>(env, "sendMessage", { chat_id: c.id, text: html, parse_mode: "HTML" });
+  if (ref && sent?.message_id) await env.DB.prepare("INSERT OR REPLACE INTO air_pic (ref,msg,pic,tries,at) VALUES (?,?,?,0,?)").bind(ref, sent.message_id, pic, secs()).run().catch(() => {});
+}
+/** What the picture of a post shows. The person and the colour change from post to post and from day to day. */
+export async function cardFor(env: Env, toItem: ToItem, ref: string): Promise<{ card: Card; html: string } | null> {
+  const day = /^day-(\d{4}-\d\d-\d\d)$/.exec(ref)?.[1], id = Number(/^post-(\d{1,9})$/.exec(ref)?.[1] ?? 0), t = secs(), turn = (d: string) => Math.floor(Date.parse(d + "T12:00:00Z") / 864e5) * 3;
+  if (day) { const { items } = await dayFive(env, toItem, day); return items.length ? { card: { kind: "five", items, day, now: t, seed: turn(day) }, html: morning(items, day, "tg", t) } : null; }
+  const row = id ? await env.DB.prepare("SELECT day FROM air_post WHERE id=?").bind(id).first<{ day: string }>() : null, p = row && (await dayPosts(env, toItem, row.day)).find(x => x.id === id); if (!row || !p) return null;
+  const plan = p.kind === "day" ? dayPostByKey(p.key) : undefined, seed = turn(row.day) + 1 + p.id;
+  if (p.kind === "day" && !plan) return null;
+  return plan ? { card: { kind: "day", items: p.items, day: row.day, now: t, seed, hook: plan.hook, lines: plan.lines, go: plan.go }, html: special(plan, p.items, row.day, "tg", t) }
+    : { card: { kind: p.items.length === 1 ? "star" : "new", items: p.items, day: row.day, now: t, seed }, html: landed(p.items, row.day, "tg", t) };
+}
+/** Posts of the last two days that went out as bare text get their picture afterwards, three tries at most. */
+async function repaint(env: Env, toItem: ToItem, paint: Paint): Promise<void> {
+  const c = await chatOf(env); if (!c) return;
+  for (const r of (await env.DB.prepare("SELECT ref, msg FROM air_pic WHERE pic=0 AND tries<3 AND at>? ORDER BY msg LIMIT 3").bind(secs() - 2 * 86400).all<{ ref: string; msg: number }>()).results ?? []) {
+    await env.DB.prepare("UPDATE air_pic SET tries=tries+1 WHERE ref=?").bind(r.ref).run();
+    try {
+      const w = await cardFor(env, toItem, r.ref); if (!w || !fits(w.html)) continue; const png = await paint(w.card), f = new FormData();
+      f.set("chat_id", c.id); f.set("message_id", String(r.msg)); f.set("media", JSON.stringify({ type: "photo", media: "attach://pic", caption: w.html, parse_mode: "HTML" })); f.set("pic", asPhoto(png), "radar4life.png");
+      await tg(env, "editMessageMedia", f); await env.DB.prepare("UPDATE air_pic SET pic=1 WHERE ref=?").bind(r.ref).run();
+    } catch (e) { console.error("repaint", r.ref, String(e)); }
+  }
 }
 /** For the Office: is there a bot, which channel, and nothing secret. */
 export async function telegramState(env: Env) { const c = env.TELEGRAM_TOKEN ? await chatOf(env) : null; return { bot: !!env.TELEGRAM_TOKEN, channel: c ? { name: c.name, user: c.user ?? null } : null }; }
@@ -76,13 +113,14 @@ export async function dayPosts(env: Env, toItem: ToItem, day = londonNow().day):
 }
 const remember = (env: Env, items: Item[], how: string, t: number) => items.map(i => env.DB.prepare("INSERT INTO air_item (item_id,at,how) VALUES (?,?,?) ON CONFLICT(item_id) DO UPDATE SET at=excluded.at, how=excluded.how").bind(i.id, t, how));
 /** Sends once and only once: written down first, taken back when Telegram says no. */
-async function once(env: Env, table: "air_day" | "air_post", where: "day" | "id", v: string | number, html: string) {
+async function once(env: Env, toItem: ToItem, table: "air_day" | "air_post", where: "day" | "id", v: string | number, paint?: Paint) {
+  const ref = `${where === "day" ? "day" : "post"}-${v}`, w = await cardFor(env, toItem, ref); if (!w) return;
   const own = await env.DB.prepare(`UPDATE ${table} SET tg_at=? WHERE ${where}=? AND tg_at IS NULL`).bind(secs(), v).run();
   if (!own.meta.changes) return;
-  try { await telegram(env, html); } catch (e) { await env.DB.prepare(`UPDATE ${table} SET tg_at=NULL WHERE ${where}=?`).bind(v).run(); throw e; }
+  try { await telegram(env, w.html, ref, w.card, paint); } catch (e) { await env.DB.prepare(`UPDATE ${table} SET tg_at=NULL WHERE ${where}=?`).bind(v).run(); throw e; }
 }
 /** `ring` tells the owner's phone that a post lies ready for WhatsApp. */
-export async function air(env: Env, toItem: ToItem, ring: (title: string, body: string) => Promise<unknown> = async () => {}): Promise<void> {
+export async function air(env: Env, toItem: ToItem, ring: (title: string, body: string) => Promise<unknown> = async () => {}, paint?: Paint): Promise<void> {
   const { day, min } = londonNow(), t = secs();
   if (min < RULE.chooseFrom) return;
   if (!(await env.DB.prepare("SELECT 1 FROM air_day WHERE day=?").bind(day).first())) {
@@ -93,7 +131,8 @@ export async function air(env: Env, toItem: ToItem, ring: (title: string, body: 
   }
   if (min < RULE.sendFrom || min > RULE.sendUntil) return;
   const ready = await telegramReady(env), today = await dayFive(env, toItem, day);
-  if (ready && !today.tgAt && today.items.length >= 3) { await once(env, "air_day", "day", day, morning(today.items, day, "tg", t)); return; }
+  if (ready && !today.tgAt && today.items.length >= 3) { await once(env, toItem, "air_day", "day", day, paint); return; }
+  if (ready && paint) await repaint(env, toItem, paint);
 
   // A special day: its own post, at noon.
   const plan = RULE.specialDays ? dayPost(day) : undefined;
@@ -113,9 +152,6 @@ export async function air(env: Env, toItem: ToItem, ring: (title: string, body: 
     }
   }
   if (!ready) return;
-  for (const p of (await dayPosts(env, toItem, day)).filter(p => !p.tgAt).reverse()) {
-    const plan = p.kind === "day" ? dayPostByKey(p.key) : undefined;
-    await once(env, "air_post", "id", p.id, plan ? special(plan, p.items, day, "tg", t) : landed(p.items, day, "tg", t));
-  }
+  for (const p of (await dayPosts(env, toItem, day)).filter(p => !p.tgAt).reverse()) await once(env, toItem, "air_post", "id", p.id, paint);
 }
 export const testTelegram = (env: Env) => telegram(env, "<b>Radar4Life</b>\nThe line is open.");

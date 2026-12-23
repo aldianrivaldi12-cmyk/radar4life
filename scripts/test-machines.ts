@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { quietPage, sniff } from "../worker/sniff.ts";
 import { AIR_SCHEMA, air, dayFive, dayPosts, telegramFind, telegramReady, telegramState, telegramUse } from "../worker/speaker.ts";
+import { PEOPLE, THINGS, cardSvg, starOf as onCard, type Card } from "../worker/card.ts";
 import { BOXES, boxOf, openBoxes } from "../worker/ukgrid.ts";
 import { bare, figure, five, forTheDay, landed, special, maySend, morning, single, starOf } from "../src/air";
 import { ALL_DAY_POSTS } from "../src/dayPosts";
@@ -68,4 +69,12 @@ assert.equal(photos.length, sent.length, "a picture with every post"); assert.ok
 brush = "broken"; const n1 = sent.length; clock = Date.parse("2026-12-26T09:00:00Z") / 1000; for (const k of [1, 2, 3, 4, 5, 6]) db.prepare("UPDATE items SET checked_at=? WHERE id=?").run(clock - 60, k); await go(); assert.equal(sent.length, n1 + 1, "the post goes out all the same"); assert.equal(photos.length, sent.length - 1);
 brush = "ok"; await go(); assert.equal(edits.length, 1); assert.ok(edits[0].startsWith(`${100 + sent.length} <b>`) && edits[0].endsWith(sent.at(-1)!.slice(-60))); await go(); assert.equal(edits.length, 1, "only once");
 console.log("sniffer and speaker: all ok");
+{ // The pictures: people and other things take turns, one offer alone never stands beside something that could be the product.
+  const it = (title: string, placeName: string) => ({ id: 1, title, placeName, valueLabel: "", category: "" }) as unknown as Item, c = (kind: Card["kind"], seed: number, items: Item[] = []): Card => ({ kind, seed, items, day: "2026-12-23", now: 0 });
+  for (const kind of ["five", "new", "star", "day"] as const) for (let n = 0; n < 60; n++) assert.equal(onCard(c(kind, n)) in PEOPLE, n % 2 === 0);
+  for (let n = 1; n < 60; n += 2) assert.match(onCard(c("star", n, [it("Monday cinema tickets from £4.50", "ODEON")])), /^corgi/);
+  assert.equal(onCard(c("new", 3, [it("Monday cinema tickets from £4.50", "ODEON"), it("1p veg", "Aldi")])), "popcorn"); assert.equal(onCard(c("new", 3, [it("20% off railcards", "Trainline")])), "case"); assert.ok(!THINGS[onCard(c("new", 3, [it("Travel suitcase, half price", "Argos")]))].theme);
+  { const i = { ...it("16-25 Railcard: a third off rail fares", "Railcard"), valueLabel: "⅓ off", website: "", sourceUrl: "https://www.16-25railcard.co.uk/", tags: "" } as unknown as Item, art = { person: { rgb: "", mask: "" }, logos: new Map() }; for (const kind of ["new", "star"] as const) { const s = cardSvg(c(kind, 2, [i]), art); assert.match(s, />1\/3/); assert.doesNotMatch(s, /[½⅓⅔¼¾]/); } }
+  for (const k of [...Object.keys(PEOPLE), ...Object.keys(THINGS)]) for (const f of [`${k}.jpg`, `${k}-m.png`]) assert.ok(readFileSync(`public/people/${f}`).length > 5000, f);
+}
 if (process.argv[2]) { globalThis.Date = RealDate; const l = JSON.parse(readFileSync(process.argv[2], "utf8")).items as Item[], t = Date.now() / 1000, used = new Set<number>(); for (const day of ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"]) { const f = five(l, day, t, used); console.log("\n" + day); for (const i of f) { used.add(i.id); console.log("  ", i.placeName, "|", figure(i), "|", i.title); } } for (const p of ALL_DAY_POSTS.slice(0, 4)) { const at = Date.parse(p.day + "T12:00:00Z") / 1000, seen = l.map(i => ({ ...i, checkedAt: at - 3600 })); console.log("\n== " + p.day + "\n" + special(p, forTheDay(seen, p, at), p.day, "wa", at)); } console.log("\n== sweep\n" + landed(five(l, "2026-12-24", t).slice(0, 3), "2026-12-24", "wa", t)); const show = five(l, "2026-12-23", t); console.log("\n" + morning(show, "2026-12-23", "wa", t)); for (const x of show) console.log("\n--\n" + single(x, "2026-12-23", "wa", t)); console.log("\nstar:", starOf(show)?.title); }

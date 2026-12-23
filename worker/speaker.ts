@@ -58,7 +58,7 @@ async function telegram(env: Env, html: string, ref = "", card?: Card, paint?: P
 /** What the picture of a post shows. The person and the colour change from post to post and from day to day. */
 export async function cardFor(env: Env, toItem: ToItem, ref: string): Promise<{ card: Card; html: string } | null> {
   const day = /^day-(\d{4}-\d\d-\d\d)$/.exec(ref)?.[1], id = Number(/^post-(\d{1,9})$/.exec(ref)?.[1] ?? 0), t = secs(), turn = (d: string) => Math.floor(Date.parse(d + "T12:00:00Z") / 864e5) * 3;
-  if (day) { const { items } = await dayFive(env, toItem, day); return items.length ? { card: { kind: "five", items, day, now: t, seed: turn(day) }, html: morning(items, day, "tg", t) } : null; }
+  if (day) { const { items } = await dayFive(env, toItem, day); return items.length ? { card: { kind: "five", items, day, now: t, seed: turn(day) + 1 }, html: morning(items, day, "tg", t) } : null; }
   const row = id ? await env.DB.prepare("SELECT day FROM air_post WHERE id=?").bind(id).first<{ day: string }>() : null, p = row && (await dayPosts(env, toItem, row.day)).find(x => x.id === id); if (!row || !p) return null;
   const plan = p.kind === "day" ? dayPostByKey(p.key) : undefined, seed = turn(row.day) + 1 + p.id;
   if (p.kind === "day" && !plan) return null;

@@ -7,24 +7,33 @@ import WIDTHS from "./art/widths.json";
   The picture that goes with every Telegram post (owner, 23 December 2026: "it is out, but there is not one photo").
   The look he chose for the guide: a real person before a giant word, our radar rings, real offers below with the shop's own icon.
   The people are models (Unsplash licence, credit in the footer). Never the shop's share picture: it often shows something else than the offer.
+  Not only people (owner, 23 December 2026: "mix it, not people every time"): every second picture shows a thing or a dog instead.
   This file only writes the drawing (SVG). `worker/draw.ts` turns it into a PNG.
 */
 const W = 1080, H = 1350;
 export const PEOPLE: Record<string, { w: number; h: number; /** how tall it stands */ tall: number; /** centre of the body, 0 to 1 */ mid?: number }> = {
   hoodie: { w: 749, h: 900, tall: 1.06 }, inside: { w: 647, h: 652, tall: 0.98 }, for: { w: 640, h: 749, tall: 1.22 }, wow: { w: 769, h: 900, tall: 1.04 }, why: { w: 680, h: 632, tall: 0.98 }, jump: { w: 353, h: 900, tall: 1.12 }, how: { w: 560, h: 605, tall: 1.04 },
 };
+/** Things and animals. `on`: grounds (numbers in GROUND) they stand out from. `float`: hangs in the room, otherwise it stands on the white panel. `theme`: only shown when an offer is about it. */
+export const THINGS: Record<string, { w: number; h: number; tall: number; on: number[]; float?: boolean; theme?: RegExp }> = {
+  corgi: { w: 585, h: 900, tall: 1, on: [2, 1] }, gift: { w: 867, h: 860, tall: 0.8, on: [0, 2, 1], float: true }, corgi2: { w: 629, h: 541, tall: 0.8, on: [1, 2] }, gifts: { w: 1038, h: 560, tall: 0.7, on: [0, 1, 3], float: true },
+  popcorn: { w: 666, h: 900, tall: 0.92, on: [2, 1], theme: /\b(cinemas?|odeon|vue|cineworld|movies?|films?)\b/i }, case: { w: 546, h: 900, tall: 1, on: [0, 2, 1], theme: /\b(hotels?|railcards?|trains?|flights?|holidays?|travel|getaways?)\b/i },
+};
 const GROUND = ["#ffd073", "#b9ead4", "#a9dcf0", "#f8dfc8"], INK = "#0b1626";
 const CHIP: Record<Look, [string, string]> = { free: ["#006c4d", "#ffffff"], code: [INK, "#f0cd80"], off: ["#a8391f", "#ffffff"], price: ["#c69a3f", INK], food: ["#7c5714", "#ffffff"] };
 export type Pic = { data: string; mime: string };
-export type Card = { kind: "five" | "new" | "star" | "day"; items: Item[]; day: string; now: number; /** any steady number: picks the person and the colour */ seed: number; /** a special day: its words */ hook?: string; lines?: string[]; go?: string };
+export type Card = { kind: "five" | "new" | "star" | "day"; items: Item[]; day: string; now: number; /** any steady number: picks the person or thing, and the colour */ seed: number; /** a special day: its words */ hook?: string; lines?: string[]; go?: string };
 export type Art = { person: { rgb: string; mask: string }; logos: Map<number, Pic> };
 
-const x = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** Our three letterings have no ready-made fractions; unwritten they left an empty box on the Railcard offer. */
+const PARTS: Record<string, string> = { "½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4" };
+const plain = (s: string) => s.replace(/(\d?)([½⅓⅔¼¾])/g, (_, d: string, p: string) => (d ? d + " " : "") + PARTS[p]);
+const x = (s: string) => plain(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 type Font = keyof typeof WIDTHS;
 const FAMILY: Record<Font, string> = { bold: "R4L Bold", text: "R4L Text", poster: "R4L Poster" };
 /** The poster letters stand so close that a word space needs help. */
 const AIR = 0.11;
-const wide = (s: string, f: Font, px: number) => ([...s].reduce((n, c) => n + ((WIDTHS[f] as Record<string, number>)[c] ?? 600), 0) / 1000 + (f === "poster" ? AIR * (s.split(" ").length - 1) : 0)) * px;
+const wide = (s: string, f: Font, px: number): number => ([...(s = plain(s))].reduce((n, c) => n + ((WIDTHS[f] as Record<string, number>)[c] ?? 600), 0) / 1000 + (f === "poster" ? AIR * (s.split(" ").length - 1) : 0)) * px;
 const fit = (s: string, f: Font, max: number, px: number, least: number) => { let p = px; while (p > least && wide(s, f, p) > max) p -= 1; return p; };
 const text = (s: string, at: number, y: number, f: Font, px: number, fill: string, more = "") => `<text x="${at.toFixed(1)}" y="${y.toFixed(1)}" font-family="${FAMILY[f]}" font-size="${px}" fill="${fill}"${f === "poster" && s.includes(" ") ? ` word-spacing="${(AIR * px).toFixed(1)}"` : ""} ${more}>${x(s)}</text>`;
 /** Breaks into at most `n` lines; what does not fit ends in "…". */
@@ -37,7 +46,7 @@ export function wrap(s: string, f: Font, px: number, max: number, n: number): st
 const mark = (at: number, y: number, s: number) => `<g transform="translate(${at} ${y}) scale(${s / 64})" fill="none" stroke-linecap="round"><circle cx="32" cy="32" r="32" fill="${INK}"/><path d="M56.730 32A24.730 24.730 0 1 1 28.250 7.560" transform="translate(4.500 4.500) scale(.86)" stroke="#fff" stroke-width="3.600"/><path d="M48 32A16 16 0 1 1 32.900 16.030" transform="translate(4.500 4.500) scale(.86)" stroke="#1aa377" stroke-width="4"/><circle cx="32" cy="32" r="6.250" stroke="#7fe3bf" stroke-width="3"/><path d="M46.550 8.730l2.030 5.230 5.240 2.040-5.240 2.040-2.030 5.230-2.040-5.230-5.240-2.040 5.240-2.040z" transform="translate(4.500 4.500) scale(.86)" fill="#e2b558"/></g>`;
 /** The giant word: one or two lines, as large as the room allows; one line wins unless two are much larger. */
 function giant(word: string, top: number, room: number, max = W - 96, at = W / 2, anchor = "middle"): { svg: string; end: number; /** height of one line of capitals */ high: number } {
-  const w = word.toUpperCase().replace(/[^\x20-\x7e£’'×½]/g, ""), parts = w.split(" "); let best = { px: 0, rows: [w] };
+  const w = plain(word).toUpperCase().replace(/[^\x20-\x7e£’'×]/g, ""), parts = w.split(" "); let best = { px: 0, rows: [w] };
   for (let k = parts.length; k >= 1; k--) { const rows = [parts.slice(0, k).join(" "), parts.slice(k).join(" ")].filter(Boolean), px = Math.min(...rows.map(r => max / wide(r, "poster", 1)), room / (rows.length * 0.76), 420); if (px > best.px * (best.px ? 1.45 : 1)) best = { px, rows }; }
   const cap = 0.686, step = best.px * 0.76; return { svg: best.rows.map((r, n) => text(r, at, top + best.px * cap + n * step, "poster", Math.floor(best.px), INK, `text-anchor="${anchor}"`)).join(""), end: top + best.px * cap + (best.rows.length - 1) * step, high: best.px * cap };
 }
@@ -64,9 +73,19 @@ function row(i: Item, art: Art, now: number, y: number, h: number): string {
   for (const l of two) { ty += tp + 6; out += text(l, tx, ty, "text", tp, "#3f4c5f"); } if (note && big) { ty += tp + 8; out += text(note, tx, ty, "bold", tp - 1, "#a8391f"); }
   return out + chip(i, W - 72, y + 11, h - 22, cw);
 }
-const groundOf = (seed: number) => GROUND[((seed % GROUND.length) + GROUND.length) % GROUND.length];
+const turn = <T,>(list: T[], n: number): T => list[((n % list.length) + list.length) % list.length];
+const groundOf = (c: Card) => { const t = THINGS[starOf(c)]; return t ? GROUND[turn(t.on, c.seed >> 1)] : turn(GROUND, c.seed); };
 const short = (day: string) => new Date(day + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
-export const personOf = (seed: number) => { const k = Object.keys(PEOPLE); return k[((seed % k.length) + k.length) % k.length]; };
+/**
+  Who or what stands in the picture: people and things take turns. A suitcase or popcorn only beside other offers and only when one of them is about it:
+  alone it would look like the thing on offer.
+*/
+export function starOf(c: Card): string {
+  const n = c.seed >> 1; if (c.seed % 2 === 0) return turn(Object.keys(PEOPLE), n);
+  const themed = c.kind === "new" ? Object.keys(THINGS).find(k => THINGS[k].theme && c.items.some(i => THINGS[k].theme!.test(`${shopOf(i)} ${i.title}`) && !/luggage|suitcase/i.test(i.title))) : undefined;
+  // One offer alone: only the dogs, a present beside it would look like part of the deal. Five offers leave little room: the wide ones.
+  return themed ?? turn(c.kind === "star" ? ["corgi2", "corgi"] : c.kind === "five" ? ["corgi2", "gifts"] : ["corgi", "gift", "corgi2", "gifts"], n);
+}
 
 /** What stands there in giant letters. */
 function wordOf(c: Card): string {
@@ -76,13 +95,13 @@ function wordOf(c: Card): string {
 const person = (art: Art, px: number, y0: number, pw: number, tall: number) => `<mask id="who" maskUnits="userSpaceOnUse" x="${px}" y="${y0}" width="${pw}" height="${tall}"><image href="data:image/png;base64,${art.person.mask}" x="${px}" y="${y0}" width="${pw}" height="${tall}" preserveAspectRatio="none"/></mask><image href="data:image/jpeg;base64,${art.person.rgb}" x="${px}" y="${y0}" width="${pw}" height="${tall}" preserveAspectRatio="none" mask="url(#who)"/>`;
 
 export function cardSvg(c: Card, art: Art): string {
-  const n = c.items.length, i = c.items[0], who = personOf(c.seed), p = PEOPLE[who], bg = groundOf(c.seed), list = c.kind !== "star" && n > 0;
+  const n = c.items.length, i = c.items[0], who = starOf(c), thing = THINGS[who], p = thing ?? PEOPLE[who], bg = groundOf(c), list = c.kind !== "star" && n > 0;
   const code = i && codeOf(i), end = i && endWords(i, c.now);
   // The white panel takes the room its text needs; the person and the word share the rest.
   const rh = n > 3 ? 112 : 150, said = c.kind === "star" ? wrap(told(i), "text", 40, W - 176, 3) : c.kind === "day" && !n ? (c.lines ?? []).flatMap(l => wrap(l, "text", 38, W - 176, 4)) : [];
   const ph = list ? n * rh + 24 : c.kind === "star" ? 172 + said.length * 50 + (code || end ? 122 : 34) : 60 + said.length * 52 + 70, py = H - 40 - ph, top = 136;
   const word = wordOf(c);
-  const room = Math.min(330, (py - top) * 0.54), g = giant(word, top, room), tall = Math.min(py + 26 - g.end + g.high * 0.3, p.h * 1.12), pw = tall * p.w / p.h, right = c.seed % 2 === 0 && pw < 640, mid = pw > 700 || c.kind === "star" ? W / 2 : right ? W * 0.58 : W * 0.42, px = Math.max(-20, Math.min(W - pw + 20, mid - pw / 2)), y0 = py + 26 - tall;
+  const room = Math.min(330, (py - top) * 0.54), g = giant(word, top, room), tall = thing ? Math.min((py - g.end) * (thing.float ? 0.94 : 1) + (thing.float ? 0 : g.high * 0.22), p.h * 1.3, 900 * p.h / p.w) : Math.min(py + 26 - g.end + g.high * 0.3, p.h * 1.12), pw = tall * p.w / p.h, right = c.seed % 2 === 0 && pw < 640, mid = thing || pw > 700 || c.kind === "star" ? W / 2 : right ? W * 0.58 : W * 0.42, px = Math.max(-20, Math.min(W - pw + 20, mid - pw / 2)), y0 = thing ? (thing.float ? (g.end + py - tall) / 2 : py + 8 - tall) : py + 26 - tall;
   const rings = [150, 260, 370, 480, 590, 700].map(r => `<circle cx="${mid}" cy="${py - 190}" r="${r}"/>`).join("");
   let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${bg}"/><g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3">${rings}</g><path d="M${mid} ${py - 190}L${mid + 420} ${py - 830}A765 765 0 0 1 ${mid + 740} ${py - 380}Z" fill="#fff" fill-opacity=".3"/>`;
   out += mark(48, 40, 64) + text("Radar4Life", 126, 85, "bold", 36, INK) + text(short(c.day), W - 48, 84, "bold", 30, INK, `text-anchor="end"`) + g.svg;
@@ -98,9 +117,9 @@ export function cardSvg(c: Card, art: Art): string {
 
 /** The wide one (1200 by 630): what WhatsApp and other apps show under our link. */
 export function wideSvg(c: Card, art: Art): string {
-  const w = 1200, h = 630, p = PEOPLE[personOf(c.seed)], room = 660, list = c.kind !== "star", i = c.items[0], g = giant(wordOf(c), 122, 236, room, 48, "start");
-  const tall = Math.min(h * 0.94 * Math.min(p.tall, 1.02), 470 * p.h / p.w), pw = tall * p.w / p.h, mid = 960, px = Math.min(w - pw + 24, mid - pw / 2), y0 = h - tall + 6;
-  let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${groundOf(c.seed)}"/><g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3">${[130, 220, 310, 400, 490, 580].map(r => `<circle cx="${mid}" cy="350" r="${r}"/>`).join("")}</g>`;
+  const w = 1200, h = 630, thing = THINGS[starOf(c)], p = thing ?? PEOPLE[starOf(c)], room = 660, list = c.kind !== "star", i = c.items[0], g = giant(wordOf(c), 122, 236, room, 48, "start");
+  const tall = Math.min(h * 0.94 * Math.min(p.tall, 1.02), 470 * p.h / p.w), pw = tall * p.w / p.h, mid = 960, px = Math.min(w - pw + 24, mid - pw / 2), y0 = thing ? (thing.float ? (h - tall) / 2 : h - tall - 14) : h - tall + 6;
+  let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${groundOf(c)}"/><g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3">${[130, 220, 310, 400, 490, 580].map(r => `<circle cx="${mid}" cy="350" r="${r}"/>`).join("")}</g>`;
   out += mark(48, 36, 58) + text("Radar4Life", 120, 77, "bold", 33, INK) + person(art, px, y0, pw, tall) + g.svg; const y = Math.max(g.end + 34, 372), ph = h - 40 - y;
   if (list && c.items.length) {
     out += `<rect x="40" y="${y}" width="${room + 16}" height="${ph}" rx="34" fill="#fff"/>`; const n = Math.min(c.items.length, 5), s = Math.min(100, ph - 86, (room - 40 - (n - 1) * 16) / n); c.items.slice(0, n).forEach((it, k) => { out += logo(it, art, 66 + k * (s + 18), y + 24, s); });

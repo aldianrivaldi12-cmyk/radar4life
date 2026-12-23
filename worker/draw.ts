@@ -5,7 +5,7 @@ import text from "./art/text.ttf";
 import poster from "./art/poster.ttf";
 import { shopOf } from "../src/air";
 import { brandDomain } from "./brand";
-import { cardSvg, personOf, wideSvg, type Card, type Pic } from "./card";
+import { cardSvg, starOf, wideSvg, type Card, type Pic } from "./card";
 import { CHAINS } from "./chains";
 import { fetchImageSafely, hostIsBlocked, loadBlocked } from "./imgproxy";
 import type { Env } from "./index";
@@ -28,7 +28,7 @@ async function logosOf(env: Env, c: Card): Promise<Map<number, Pic>> {
   return out;
 }
 export async function draw(env: Env, c: Card, wide = false): Promise<Uint8Array> {
-  const who = personOf(c.seed), part = async (f: string) => { const r = await env.ASSETS.fetch(new Request(`https://radar4life.com/people/${f}`)); if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/")) throw new Error(`Picture part missing: ${f}`); return b64(await r.arrayBuffer()); };
+  const who = starOf(c), part = async (f: string) => { const r = await env.ASSETS.fetch(new Request(`https://radar4life.com/people/${f}`)); if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/")) throw new Error(`Picture part missing: ${f}`); return b64(await r.arrayBuffer()); };
   const [rgb, mask, logos] = await Promise.all([part(`${who}.jpg`), part(`${who}-m.png`), logosOf(env, c)]);
   if (!ready) { try { await initWasm(wasm); } catch (e) { if (!/already/i.test(String(e))) throw e; } ready = true; }
   const r = new Resvg((wide ? wideSvg : cardSvg)(c, { person: { rgb, mask }, logos }), { font: { fontBuffers: [bold, text, poster].map(f => new Uint8Array(f)), loadSystemFonts: false } as never });

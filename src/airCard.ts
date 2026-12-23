@@ -2,6 +2,7 @@ import type { Item } from "./lib";
 import { codeOf, endWords, face, what, type Look } from "./steals";
 import { bare, dayText, shopOf } from "./air";
 import { hook, opener, signs } from "./hooks";
+import type { DayPost } from "./dayPosts";
 
 // The picture that goes with the morning five, drawn on the phone itself: our own colours and shapes, real offers, no photos of others.
 const COLOUR: Record<Look, [string, string]> = { free: ["#006c4d", "#ffffff"], code: ["#0b1626", "#f0cd80"], off: ["#a8391f", "#ffffff"], price: ["#c69a3f", "#0b1626"], food: ["#7c5714", "#ffffff"] };
@@ -25,14 +26,14 @@ function mark(c: C, x: number, y: number, s: number) { // our rings and the gold
   c.fillStyle = "#e2b558"; c.beginPath(); [[46.55, 8.73], [48.58, 13.96], [53.82, 16], [48.58, 18.04], [46.55, 23.27], [44.51, 18.04], [39.27, 16], [44.51, 13.96]].forEach(([a, b], n) => (n ? c.lineTo(x + a * k, y + b * k) : c.moveTo(x + a * k, y + b * k))); c.fill();
 }
 /** Draws the card. `tall` is the 9:16 size for stories, with room above and below for the app's own buttons. */
-export async function drawFive(cv: HTMLCanvasElement, items: Item[], day: string, now: number, tall = false): Promise<void> {
+export async function drawFive(cv: HTMLCanvasElement, items: Item[], day: string, now: number, tall = false, name?: string): Promise<void> {
   try { await Promise.all([700, 800].map(w => document.fonts.load(`${w} 60px ${FONT}`))); } catch { /* the phone's own letters then */ }
   const W = 1080, H = tall ? 1920 : 1350, top = tall ? 250 : 64, c = cv.getContext("2d")!; cv.width = W; cv.height = H;
   c.fillStyle = "#0b1626"; c.fillRect(0, 0, W, H);
   c.strokeStyle = "#7fe3bf"; c.lineWidth = 2; for (let r = 90; r < 900; r += 90) { c.globalAlpha = 0.17 * (1 - r / 950); c.beginPath(); c.arc(W - 70, top + 40, r, 0, Math.PI * 2); c.stroke(); } c.globalAlpha = 1;
   mark(c, 60, top, 74); c.fillStyle = "#fff"; c.textBaseline = "alphabetic"; font(c, 40, 700); c.fillText("Radar4Life", 150, top + 51);
-  font(c, 84, 800); c.letterSpacing = "-3px"; const title = opener(day, items.length); { const p = fit(c, title, W - 120, 84, 800, 48); font(c, p, 800); } c.fillText(title, 60, top + 176); c.letterSpacing = "0px"; font(c, 36, 600); c.fillStyle = "#e2b558"; c.fillText(dayText(day), 62, top + 232);
-  const y0 = top + 268, foot = tall ? H - 330 : H - 92, gap = 16, h = Math.min(tall ? 214 : 200, (foot - y0 - gap * (items.length - 1) - 14) / items.length);
+  font(c, 84, 800); c.letterSpacing = "-3px"; const title = name ?? opener(day, items.length); { const p = fit(c, title, W - 120, 84, 800, 48); font(c, p, 800); } c.fillText(title, 60, top + 176); c.letterSpacing = "0px"; font(c, 36, 600); c.fillStyle = "#e2b558"; c.fillText(dayText(day), 62, top + 232);
+  const y0 = top + 268, foot = tall ? H - 330 : H - 92, gap = 16, h = Math.min(items.length < 4 ? 250 : tall ? 214 : 200, (foot - y0 - gap * (items.length - 1) - 14) / items.length);
   const sign = signs(items, day);
   items.forEach((i, n) => {
     const y = y0 + n * (h + gap), f = face(i), [bg, ink] = COLOUR[f.look], code = codeOf(i), end = endWords(i, now), bw = 292;
@@ -67,5 +68,29 @@ export async function drawStar(cv: HTMLCanvasElement, i: Item, day: string, now:
   // The figure takes all the room between the hook and the white card.
   const small = f.was ? `was ${f.was}` : f.tag.post, pre = f.tag.pre, room = by - Math.max(y, top + 520), size = fit(c, f.tag.big, W - 130, Math.min(300, room * 0.72), 800, 90); c.fillStyle = ink; let fy = by - 56 - (small ? 66 : 0) - (/[pgyj]/.test(f.tag.big) ? size * 0.13 : 0);
   if (small) { fit(c, small, W - 130, 54, 700, 30); c.fillText(small, 66, by - 48); } font(c, size, 800); c.letterSpacing = "-8px"; c.fillText(f.tag.big, 54, fy); c.letterSpacing = "0px"; if (pre) { fy -= size * 0.74 + 24; font(c, 54, 700); c.fillText(pre, 66, fy); }
+}
+/** A special day: its hook and sign, what we have to say, and up to three offers. */
+export async function drawDay(cv: HTMLCanvasElement, p: DayPost, items: Item[], now: number, tall = false): Promise<void> {
+  try { await Promise.all([700, 800].map(w => document.fonts.load(`${w} 60px ${FONT}`))); } catch { /* the phone's own letters then */ }
+  const W = 1080, H = tall ? 1920 : 1350, top = tall ? 250 : 64, end = tall ? H - 330 : H - 64, c = cv.getContext("2d")!; cv.width = W; cv.height = H;
+  c.fillStyle = "#04513a"; c.fillRect(0, 0, W, H); const ex = W - 235, ey = top + 250; c.strokeStyle = "#e2b558"; c.lineWidth = 3;
+  for (let r = 160; r < 1300; r += 100) { c.globalAlpha = Math.max(0.05, 0.3 - r / 3600); c.beginPath(); c.arc(ex, ey, r, 0, Math.PI * 2); c.stroke(); } c.globalAlpha = 1;
+  mark(c, 60, top, 74); c.fillStyle = "#fff"; c.textBaseline = "alphabetic"; font(c, 40, 700); c.fillText("Radar4Life", 150, top + 51);
+  c.save(); c.translate(ex, ey); c.rotate(0.08); c.font = `230px ${EMOJI}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(p.emoji, 0, 0); c.restore();
+  const few = items.length > 0; const body = p.lines.filter(l => few || !l.endsWith(":")); c.fillStyle = "#fff"; let size = few ? 84 : 104; font(c, size, 800); while (size > 64 && lines(c, p.hook, few ? 660 : 640, 9).length > (few ? 3 : 4)) { size -= 4; font(c, size, 800); } c.letterSpacing = "-3px"; let y = top + (few ? 200 : 230);
+  for (const l of lines(c, p.hook, few ? 660 : 640, 5)) { c.fillText(l, 60, y); y += size * 1.02; } c.letterSpacing = "0px"; y = Math.max(y, ey + (few ? 190 : 250));
+  font(c, few ? 38 : 46, 500); c.fillStyle = "#d9ebe3"; for (const s of body) { for (const l of lines(c, s, W - 130, 5)) { y += few ? 50 : 62; c.fillText(l, 62, y); } y += few ? 4 : 20; }
+  if (few) {
+    const gap = 16, room = end - 100 - y - 40; while (items.length > 1 && (room - gap * (items.length - 1)) / items.length < 150) items = items.slice(0, -1); const h = Math.min(190, (room - gap * (items.length - 1)) / items.length), sign = signs(items, p.day); let ry = y + 40;
+    items.forEach((i, n) => {
+      const f = face(i), [bg, ink] = COLOUR[f.look], code = codeOf(i), last = endWords(i, now), low = /[pgyj]/.test(f.tag.big) ? 0.86 : 0.74, bw = 292; c.fillStyle = "#fff"; box(c, 48, ry, W - 96, h, 30); c.fill(); c.fillStyle = bg; box(c, 60, ry + 12, bw, h - 24, 22); c.fill();
+      const small = [f.tag.pre, f.was ? `was ${f.was}` : f.tag.post].filter(Boolean), px = fit(c, f.tag.big, bw - 40, Math.min(84, (h - 44 - small.length * 32) / low), 800, 30); c.fillStyle = ink; let ty = ry + h / 2 - (px * low + small.length * 32) / 2;
+      if (f.tag.pre) { fit(c, f.tag.pre, bw - 40, 25, 650, 17); c.fillText(f.tag.pre, 80, ty + 20); ty += 32; } font(c, px, 800); c.letterSpacing = "-3px"; c.fillText(f.tag.big, 78, ty + px * 0.74); c.letterSpacing = "0px"; ty += px * low; const post = f.was ? `was ${f.was}` : f.tag.post; if (post) { fit(c, post, bw - 40, 25, 650, 17); c.fillText(post, 80, ty + 28); }
+      const x = 60 + bw + 30, wide = W - 76 - x - 104; c.font = `70px ${EMOJI}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(sign[n], W - 118, ry + h / 2 + 4); c.textAlign = "left"; c.textBaseline = "alphabetic";
+      const more = code ? `Code ${code}` : last; let ly = ry + h / 2 - (more ? 34 : 8); c.fillStyle = "#0b1626"; fit(c, shopOf(i), wide, 36, 800, 24); c.fillText(shopOf(i), x, ly); font(c, 27, 500); c.fillStyle = "#3f4c5f"; ly += 38; c.fillText(lines(c, told(i), wide, 1)[0], x, ly); if (more) { ly += 38; font(c, 27, 750); c.fillStyle = "#a8391f"; c.fillText(more, x, ly); }
+      ry += h + gap;
+    });
+  }
+  font(c, 40, 800); c.fillStyle = "#f0cd80"; c.fillText("radar4life.com", 60, end - 6); if (!few) { font(c, 34, 600); c.fillStyle = "#d9ebe3"; c.fillText(p.go, W - 60 - c.measureText(p.go).width, end - 8); }
 }
 export const asFile = (cv: HTMLCanvasElement, name: string) => new Promise<File | null>(ok => cv.toBlob(b => ok(b ? new File([b], name, { type: "image/png" }) : null), "image/png"));

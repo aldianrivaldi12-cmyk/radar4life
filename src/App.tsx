@@ -27,7 +27,7 @@ import "./tidy.css";
 import "./polish.css";
 import "./easy.css";
 import { Go } from "./Go";
-import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, SeasonPage, ThreadPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
+import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, HowPage, SeasonPage, ThreadPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
 
 function ThemeButton() {
   const [t, setT] = useState<Theme>(getTheme);
@@ -48,6 +48,7 @@ const TITLES: Record<string, string> = {
   "/radar": "Live Radar near you | Radar4Life",
   "/map": "Map of free and cheap offers | Radar4Life",
   "/feed": "Feed: free and cheap finds near you | Radar4Life",
+  "/how-it-works": "How Radar4Life works | Radar4Life",
   "/season": "What’s coming up: Christmas, sales, half term and more | Radar4Life",
   "/online": "Online offers & codes | Radar4Life",
   "/explore": "Explore 6 categories | Radar4Life",
@@ -167,6 +168,7 @@ export default function App() {
         : path === "/map" ? <MapPage key={path} geo={geo} />
         : path === "/feed" ? <FeedPage key={path} geo={geo} />
         : path.startsWith("/feed/") ? <ThreadPage key={path} geo={geo} path={path} />
+        : path === "/how-it-works" ? <HowPage geo={geo} />
         : path === "/season" ? <SeasonPage geo={geo} />
         : path === "/online" ? <OnlinePage key={path} />
         : path === "/saved" ? <SavedPage geo={geo} />
@@ -226,6 +228,7 @@ export default function App() {
           <a className="goL" href="/box-kit">Free box for websites</a>
         </nav>
         <nav aria-label="About"><b>About</b>
+          <Go to="/how-it-works" go={go}>How it works</Go>
           <Go to="/about" go={go}>About</Go>
           <Go to="/how-we-are-paid" go={go}>How we are paid</Go>
           <Go to="/venues" go={go}>For venues</Go>

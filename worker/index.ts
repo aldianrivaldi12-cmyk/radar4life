@@ -12,7 +12,7 @@ import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
 import { SKY_SCHEMA, skyFor } from "./sky";
 import { CHECK_SCHEMA, answerFind, checkOffers } from "./checker";
-import { AIR_SCHEMA, air, dayFive, londonNow, telegramReady, testTelegram } from "./speaker";
+import { AIR_SCHEMA, air, dayFive, dayPosts, londonNow, telegramFind, telegramReady, telegramState, telegramUse, testTelegram } from "./speaker";
 import { readBranchItemId } from "./chains";
 import { BRANCH_SCHEMA, branchItemsById, nearBranches, nearestBranches, syncBranches } from "./branches";
 import { SPORT_SCHEMA, sportTile } from "./sport";
@@ -403,7 +403,7 @@ const handler = {
       await guard(env, "alerts", () => notifyAll(env), bad);
       const nose = !(await isPaused(env, "sniffer"));
       await guard(env, "checker", async () => { await checkOffers(env, undefined, nose); if (nose) await stamp(env, "sniffer"); }, bad);
-      await guard(env, "speaker", () => air(env, dto), bad);
+      await guard(env, "speaker", () => air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#3", `r4l-post-${Math.floor(Date.now() / 1000)}`)), bad);
     })());
   },
 };
@@ -663,7 +663,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       if (p === "/api/office" && req.method === "GET") {
         // Public numbers for everyone; private counts only with a valid admin token.
         const admin = req.headers.has("authorization") && (await isAdmin(req, env));
-        return new Response(JSON.stringify({ ...(await officeFeed(env, admin)), ...(admin ? { air: { ...(await dayFive(env, dto)), telegram: telegramReady(env) } } : {}) }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+        return new Response(JSON.stringify({ ...(await officeFeed(env, admin)), ...(admin ? { air: { ...(await dayFive(env, dto)), posts: await dayPosts(env, dto), telegram: await telegramState(env) } } : {}) }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
       }
       if (p === "/api/stats" && req.method === "GET") {
         // Public counts for the Explore page. Same "live" rules as the radar, and a session repeated through the day counts once; cached for a minute so busy days stay cheap.
@@ -967,7 +967,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
                 else if (id === "alerts") await notifyAll(env);
                 else if (id === "watch") await watchSources(env);
                 else if (id === "checker" || id === "sniffer") { const nose = !(await isPaused(env, "sniffer")); await checkOffers(env, undefined, nose); if (nose) await stamp(env, "sniffer"); await stamp(env, "checker"); return; }
-                else if (id === "speaker") await air(env, dto);
+                else if (id === "speaker") await air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#3", `r4l-post-${Math.floor(Date.now() / 1000)}`));
                 else if (id === "brain") { await officeTick(env); return; }
                 await stamp(env, id);
               } catch (e) { Sentry.captureException(e); }
@@ -982,8 +982,10 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
             return (await addPushDevice(env, String(sub.endpoint ?? ""), String(sub.keys?.p256dh ?? ""), String(sub.keys?.auth ?? ""))) ? json({ ok: true }) : json({ error: "Bad subscription" }, 400);
           }
           if (p === "/api/admin/office/find") return (await answerFind(env, Number(b.id), !!b.use, String(b.title ?? ""))) ? json({ ok: true }) : json({ error: "Not found" }, 404);
-          if (p === "/api/admin/office/aired") { await env.DB.prepare("UPDATE air_day SET wa_at=? WHERE day=?").bind(b.done ? now() : null, londonNow().day).run(); return json({ ok: true }); }
-          if (p === "/api/admin/office/test-telegram") { if (!telegramReady(env)) return json({ error: "Telegram belum tersambung." }, 400); await testTelegram(env); return json({ ok: true }); }
+          if (p === "/api/admin/office/aired") { const at = b.done ? now() : null, post = Number(b.id); if (post > 0) await env.DB.prepare("UPDATE air_post SET wa_at=? WHERE id=?").bind(at, post).run(); else await env.DB.prepare("UPDATE air_day SET wa_at=? WHERE day=?").bind(at, londonNow().day).run(); return json({ ok: true }); }
+          if (p === "/api/admin/office/telegram-find") { if (!env.TELEGRAM_TOKEN) return json({ error: "Token bot belum ada di Cloudflare." }, 400); try { return json(await telegramFind(env)); } catch (e) { return json({ error: (e as Error).message }, 400); } }
+          if (p === "/api/admin/office/telegram-use") return (await telegramUse(env, id)) ? json({ ok: true }) : json({ error: "Channel itu tidak ditemukan lagi." }, 400);
+          if (p === "/api/admin/office/test-telegram") { if (!(await telegramReady(env))) return json({ error: "Telegram belum tersambung." }, 400); await testTelegram(env); return json({ ok: true }); }
           if (p === "/api/admin/office/test-push") return json({ ok: true, ...(await pushAdmin(env, "Radar4Life Office", "Alert di HP-mu berfungsi.")) });
           return json({ error: "Bad request" }, 400);
         }

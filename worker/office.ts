@@ -40,7 +40,7 @@ const getState = async (env: Env, k: string) => (await env.DB.prepare("SELECT v 
 // The owner's own list. It lives here and not in the page, because the page's code can be read by anybody.
 const JOBS: [string, string][] = [
   ["wa-first", "Kirim 5 pilihan pertama ke WhatsApp Channel (kartu Kiriman hari ini di atas)"],
-  ["telegram", "Telegram otomatis: buat channel dan bot di @BotFather, jadikan bot admin, lalu simpan TELEGRAM_TOKEN dan TELEGRAM_CHAT di Cloudflare sebagai Secret"],
+  ["telegram", "Telegram: jadikan bot admin di channel Telegram-mu, lalu tekan Cari channel di kartu Kiriman hari ini"],
   ["haf-mail", "Baca 2 draft email HAF (Brighton dan Leicester) di Gmail, lalu kirim kalau cocok"],
   ["givefood", "Baca draft email Give Food di Gmail, lalu kirim sendiri"],
   ["beehiiv", "Sebelum 3 Januari: putuskan paket beehiiv, masa cobanya habis"],
@@ -78,14 +78,14 @@ export async function guard(env: Env, id: string, f: () => Promise<unknown>, onE
 }
 
 // Push to the owner's own devices (the ones added on the Office page). Dead devices are removed.
-export async function pushAdmin(env: Env, title: string, body: string) {
+export async function pushAdmin(env: Env, title: string, body: string, url = "/office", tag = "r4l-office") {
   if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return { sent: 0, devices: 0 };
   const rows = (await env.DB.prepare("SELECT endpoint,p256dh,auth FROM office_push").all<{ endpoint: string; p256dh: string; auth: string }>()).results ?? [];
   let sent = 0;
   for (const r of rows) {
     const sub: PushSubscription = { endpoint: r.endpoint, expirationTime: null, keys: { p256dh: r.p256dh, auth: r.auth } };
     try {
-      const payload = await buildPushPayload({ data: JSON.stringify({ title, body, url: "/office", tag: "r4l-office" }), options: { ttl: 6 * 3600, urgency: "normal" } }, sub,
+      const payload = await buildPushPayload({ data: JSON.stringify({ title, body, url, tag }), options: { ttl: 6 * 3600, urgency: "normal" } }, sub,
         { subject: env.VAPID_SUBJECT || "mailto:hello@radar4life.com", publicKey: env.VAPID_PUBLIC, privateKey: env.VAPID_PRIVATE });
       const res = await fetch(r.endpoint, payload as RequestInit);
       if (res.status === 404 || res.status === 410) await env.DB.prepare("DELETE FROM office_push WHERE endpoint=?").bind(r.endpoint).run();

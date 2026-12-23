@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { OfficeFloor, OfficeTower, Portrait, STATE_WORD, TRIM, type FloorId, type Fun, type Sky, type State, type Worker } from "./OfficeFloor";
 import { isWet, skyAt, type SkyHour } from "./engine";
 import { lightAt, vibeFor } from "./season";
-import { morning, single, starOf } from "./air";
-import { asFile, drawFive, drawStar } from "./airCard";
+import { landed, landedTitle, morning, single, special, starOf } from "./air";
+import { asFile, drawDay, drawFive, drawStar } from "./airCard";
+import { dayPostByKey } from "./dayPosts";
 import { answersOf, askOf, weekKey } from "./talk";
 import { WHATSAPP } from "./channel";
 import type { Item } from "./lib";
@@ -14,6 +15,7 @@ import "./office.css";
 // Written in Indonesian for the owner. Nothing here is invented: people move only when their machine really ran.
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 type Machine = { id: string; name: string; everyMinutes: number; lastRunAt: number | null; nextRunAt: number; paused: boolean; state: State };
+type AirPost = { id: number; kind: "new" | "day"; key: string; items: Item[]; at: number; tgAt: number | null; waAt: number | null };
 type Data = {
   at: number; admin: boolean; machines: Machine[];
   health: { source: string; live: number; lastCleanRunAgoHours: number | null }[];
@@ -24,7 +26,7 @@ type Data = {
   research: { curatedLive: number; curatedExpiringIn3Days: number };
   jobs?: { id: string; text: string; done: boolean }[]; visits?: { day: string; n: number }[]; from?: { src: string; n: number }[];
   feed?: { waiting: number; shown: number; likes: number; question: string; answers: { a: string; n: number }[] };
-  finds?: { id: number; shop: string; url: string; line: string; figure: string }[]; air?: { items: Item[]; tgAt: number | null; waAt: number | null; made: boolean; telegram: boolean };
+  finds?: { id: number; shop: string; url: string; line: string; figure: string }[]; air?: { items: Item[]; tgAt: number | null; waAt: number | null; made: boolean; posts: AirPost[]; telegram: { bot: boolean; channel: { name: string; user: string | null } | null } };
   shopsWaiting?: number; checks?: { n: number; seen: number; blind: number; other: number; at: number | null }; look?: { id: number; title: string; place: string; url: string; hidden: number; verdict: string; note: string | null }[]; expiring?: { id: number; title: string; place: string; end: number }[]; misses?: { q: string; n: number }[]; confirmsLast7Days?: number;
   pushDevices?: number; pushReady?: boolean; errors?: { ts: number; text: string }[]; community?: { pendingSubmissions: number; reportsLast7Days: number };
   growth?: { subscribers: number; pushSubscribers: number; topPages: { path: string; n: number }[] }; revenue?: { outboundClicksLast7Days: { source: string; n: number }[] };
@@ -97,34 +99,54 @@ const cupsOf = (d: Data, live: number): Cup[] => {
     { id: "day500", name: "500 dilihat dalam sehari", have: best, need: 500 }, { id: "jobs", name: "Semua tugasmu selesai", have: jobs.filter(j => j.done).length, need: Math.max(1, jobs.length) }, { id: "live10", name: "10.000 penawaran di radar", have: live, need: 10000 },
   ];
 };
-/** What goes to the channels today: the star, the five and the question of the week, each with its picture and its text. WhatsApp has no door for programs, so this one press stays with the owner. */
-function Broadcast({ air, now, onDone, onTest, say }: { air: NonNullable<Data["air"]>; now: number; onDone: (done: boolean) => void; onTest: () => void; say: (t: string) => void }) {
-  const cv = useRef<HTMLCanvasElement>(null), [tall, setTall] = useState(false), [tab, setTab] = useState<"star" | "five" | "poll">("five"), [at, setAt] = useState(0), [mine, setMine] = useState<Record<string, string>>({}), day = useMemo(() => new Date(now * 1000).toLocaleDateString("en-CA", { timeZone: "Europe/London" }), [now]);
-  const items = useMemo(() => { const s = starOf(air.items); return s ? [s, ...air.items.filter(i => i !== s)] : []; }, [air.items]), star = items[at % Math.max(1, items.length)], ids = air.items.map(i => i.id).join(), week = weekKey(now), key = `${day}:${tab}:${tab === "star" ? star?.id : ""}`;
+/** What goes to the channels today: every post the speaker made, each with its picture and its text. Telegram sends by itself; WhatsApp has no door for programs, so that one press stays with the owner. */
+type Tab = { id: string; name: string; sent: boolean | null; post?: AirPost };
+type Api = (path: string, body?: unknown) => Promise<unknown>;
+function Broadcast({ air, api, now, onDone, onTest, onReload, say }: { air: NonNullable<Data["air"]>; api: Api; now: number; onDone: (post: AirPost | null, done: boolean) => void; onTest: () => void; onReload: () => void; say: (t: string) => void }) {
+  const cv = useRef<HTMLCanvasElement>(null), [tall, setTall] = useState(false), [at, setAt] = useState(0), [mine, setMine] = useState<Record<string, string>>({}), day = useMemo(() => new Date(now * 1000).toLocaleDateString("en-CA", { timeZone: "Europe/London" }), [now]);
+  const plan = (p?: AirPost) => (p?.kind === "day" ? dayPostByKey(p.key) : undefined), five = air.made && air.items.length > 0, week = weekKey(now);
+  const items = useMemo(() => { const s = starOf(air.items); return s ? [s, ...air.items.filter(i => i !== s)] : []; }, [air.items]), star = items[at % Math.max(1, items.length)];
+  const tabs: Tab[] = [...air.posts.map(p => ({ id: `p${p.id}`, name: plan(p) ? `${plan(p)!.emoji} Hari spesial` : p.items.length > 1 ? `📡 ${p.items.length} temuan baru` : `📡 ${p.items[0].placeName.split(",")[0]}`, sent: !!p.waAt, post: p })), ...(five ? [{ id: "five", name: "5 pilihan", sent: !!air.waAt }, { id: "star", name: "Bintang", sent: null }] : []), { id: "poll", name: "Polling", sent: null }];
+  const [want, setWant] = useState(""), tab = tabs.find(t => t.id === want) ?? tabs.find(t => t.sent === false) ?? tabs[0], p = tab.post, sp = plan(p), key = `${day}:${tab.id}:${tab.id === "star" ? star?.id : ""}`, shown = (p?.items ?? air.items).map(i => i.id).join();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!cv.current || !star || tab === "poll") return; void (tab === "five" ? drawFive(cv.current, air.items, day, now, tall) : drawStar(cv.current, star, day, now, tall)); }, [ids, day, tall, tab, star?.id]);
-  if (!air.made || !star) return <p className="ofSmall">Penyiar memilih 5 penawaran setiap pagi jam 07.00. Gambar dan teksnya muncul di sini.</p>;
-  const ready = tab === "five" ? morning(air.items, day, "wa", now) : single(star, day, "wa", now), text = mine[key] ?? ready;
+  useEffect(() => { const c = cv.current; if (!c || tab.id === "poll") return; void (sp ? drawDay(c, sp, p!.items, now, tall) : p && p.items.length > 1 ? drawFive(c, p.items, day, now, tall, landedTitle(p.items.length)) : p ? drawStar(c, p.items[0], day, now, tall) : tab.id === "five" ? drawFive(c, air.items, day, now, tall) : drawStar(c, star, day, now, tall)); }, [shown, day, tall, tab.id, star?.id]);
+  const ready = tab.id === "poll" ? "" : sp ? special(sp, p!.items, day, "wa", now) : p ? landed(p.items, day, "wa", now) : tab.id === "five" ? morning(air.items, day, "wa", now) : single(star, day, "wa", now), text = mine[key] ?? ready;
   const copy = (s: string) => navigator.clipboard.writeText(s), told = (s: string, what: string) => copy(s).then(() => say(`${what} tersalin.`), () => say("Tidak bisa menyalin di sini."));
   const send = async () => {
-    const f = cv.current && await asFile(cv.current, `radar4life-${day}-${tab}.png`); if (!f) { say("Gambar belum siap. Coba lagi."); return; }
+    const f = cv.current && await asFile(cv.current, `radar4life-${day}-${tab.id}.png`); if (!f) { say("Gambar belum siap. Coba lagi."); return; }
     try { await copy(text); } catch { /* the text can be copied with its own button */ }
     try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], text }); say("Teks juga sudah tersalin. Kalau belum ikut, tinggal tempel."); } else { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); say("Gambar tersimpan dan teks tersalin."); } } catch { /* the share sheet was closed */ }
   };
+  const left = tabs.filter(t => t.sent === false).length, sentTg = p ? p.tgAt : air.tgAt;
   return <>
-    <div className="ofTabs" role="group" aria-label="Jenis kiriman">{([["five", "5 pilihan"], ["star", "Bintang"], ["poll", "Polling"]] as const).map(([k, t]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
-    {tab === "poll" ? <div className="ofPoll">
+    {!five && <p className="ofSmall">Penyiar memilih 5 penawaran setiap pagi jam 07.00. Posting temuan baru dan hari spesial muncul di sini juga.</p>}
+    {left > 0 && <p className="ofSmall"><b>{left} posting</b> siap untuk WhatsApp.</p>}
+    <div className="ofTabs" role="group" aria-label="Posting hari ini">{tabs.map(t => <button key={t.id} type="button" aria-pressed={t.id === tab.id} onClick={() => setWant(t.id)}>{t.name}{t.sent && <span aria-label="sudah dikirim"> ✓</span>}</button>)}</div>
+    {tab.id === "poll" ? <div className="ofPoll">
       <p className="ofSmall">Pertanyaan minggu ini. Di channel: tekan +, pilih Poll, lalu tempel satu per satu.</p>
       {[askOf(week), ...answersOf(week)].map((s, n) => <button key={s} type="button" onClick={() => told(s, n ? "Jawaban" : "Pertanyaan")}><small>{n ? n : "?"}</small><span>{s}</span><em>Salin</em></button>)}
     </div> : <>
-      <canvas ref={cv} className="ofAir" role="img" aria-label={tab === "five" ? "Gambar 5 pilihan hari ini" : `Gambar ${star.placeName}`} />
-      <div className="ofRow"><button type="button" className="ofBtn go" onClick={send}>Kirim ke WhatsApp</button>{tab === "star" && <button type="button" className="ofBtn" onClick={() => setAt(at + 1)}>Ganti penawaran</button>}<button type="button" className="ofBtn" aria-pressed={tall} onClick={() => setTall(!tall)}>{tall ? "Ukuran biasa" : "Ukuran Story"}</button></div>
+      <canvas ref={cv} className="ofAir" role="img" aria-label={`Gambar posting: ${tab.name}`} />
+      <div className="ofRow"><button type="button" className="ofBtn go" onClick={send}>Kirim ke WhatsApp</button>{tab.id === "star" && <button type="button" className="ofBtn" onClick={() => setAt(at + 1)}>Ganti penawaran</button>}<button type="button" className="ofBtn" aria-pressed={tall} onClick={() => setTall(!tall)}>{tall ? "Ukuran biasa" : "Ukuran Story"}</button></div>
       <textarea className="ofPost" aria-label="Teks kiriman, boleh diubah" rows={9} value={text} onChange={e => setMine({ ...mine, [key]: e.target.value })} />
       <div className="ofRow"><button type="button" className="ofBtn" onClick={() => told(text, "Teks")}>Salin teks</button>{mine[key] != null && mine[key] !== ready && <button type="button" className="ofBtn" onClick={() => setMine(({ [key]: _, ...rest }) => rest)}>Teks awal</button>}<a className="ofBtn" href={WHATSAPP} target="_blank" rel="noreferrer">Buka channel</a></div>
+      {tab.sent !== null && <label className="ofSent"><input type="checkbox" checked={tab.sent} onChange={e => { setWant(tab.id); onDone(p ?? null, e.target.checked); }} /><span>{tab.sent ? "Sudah kukirim ke WhatsApp" : "Centang kalau sudah dikirim"}</span></label>}
     </>}
-    <label className="ofSent"><input type="checkbox" checked={!!air.waAt} onChange={e => onDone(e.target.checked)} /><span>{air.waAt ? "Sudah kukirim ke WhatsApp hari ini" : "Centang kalau sudah dikirim"}</span></label>
-    <p className="ofSmall">Telegram: {air.telegram ? (air.tgAt ? "sudah terkirim sendiri pagi ini." : "tersambung, terkirim sendiri jam 08.00.") : "belum tersambung."}{air.telegram && <> <button type="button" className="ofLinkB" onClick={onTest}>Kirim pesan percobaan</button></>}</p>
+    <Telegram api={api} state={air.telegram} sent={tab.sent === null ? null : !!sentTg} onTest={onTest} onReload={onReload} say={say} />
   </>;
+}
+/** Telegram goes by itself once the bot knows its channel. The bot finds it; the owner says it is ours. */
+function Telegram({ api, state, sent, onTest, onReload, say }: { api: Api; state: NonNullable<Data["air"]>["telegram"]; sent: boolean | null; onTest: () => void; onReload: () => void; say: (t: string) => void }) {
+  const [look, setLook] = useState<{ bot: string; found: { id: string; name: string; user?: string }[] } | null>(null), [busy, setBusy] = useState(false);
+  if (state.channel) return <p className="ofSmall">Telegram: tersambung ke <b>{state.channel.name}</b>, semua posting terkirim sendiri.{sent ? " Yang ini sudah terkirim." : ""} <button type="button" className="ofLinkB" onClick={onTest}>Kirim pesan percobaan</button></p>;
+  if (!state.bot) return <p className="ofSmall">Telegram: belum tersambung.</p>;
+  const find = async () => { setBusy(true); try { setLook((await api("/api/admin/office/telegram-find", {})) as NonNullable<typeof look>); } catch (e) { say(e instanceof Error ? e.message : "Gagal mencari."); } setBusy(false); };
+  const use = async (id: string) => { try { await api("/api/admin/office/telegram-use", { id }); say("Telegram tersambung. Mulai sekarang terkirim sendiri."); onReload(); } catch (e) { say(e instanceof Error ? e.message : "Gagal menyimpan."); } };
+  return <div className="ofTg"><b>Sambungkan Telegram</b>
+    {!look ? <p className="ofSmall">Bot sudah ada. Jadikan bot admin di channel Telegram-mu, lalu tekan tombol ini.</p>
+      : look.found.length ? <><p className="ofSmall">Yang mana channel kita?</p>{look.found.map(c => <button key={c.id} type="button" className="ofBtn go" onClick={() => use(c.id)}>Pakai {c.name}{c.user ? ` (@${c.user})` : ""}</button>)}</>
+      : <p className="ofSmall">Belum ketemu. Di Telegram: buka channel, Administrators, Add Admin, pilih <b>@{look.bot}</b>, izinkan Post Messages. Lalu cari lagi.</p>}
+    <button type="button" className="ofBtn" disabled={busy} onClick={find}>{busy ? "Mencari..." : look ? "Cari lagi" : "Cari channel"}</button></div>;
 }
 function Find({ f, onAnswer }: { f: NonNullable<Data["finds"]>[number]; onAnswer: (use: boolean, title: string) => void }) {
   const [t, setT] = useState(f.line);
@@ -301,7 +323,10 @@ export function OfficePage() {
               {data.finds?.map(f => <Find key={"f" + f.id} f={f} onAnswer={async (use, title) => { if (await act("/api/admin/office/find", { id: f.id, use, title }, use ? "Sudah tayang di radar." : "Dibuang.")) { if (use) cheer(); setData(d => (d ? { ...d, finds: d.finds?.filter(x => x.id !== f.id) } : d)); } }} />)}
               {!!data.shopsWaiting && <article className="ofAsk"><small>Iklan dari toko</small><p>{data.shopsWaiting} kiriman toko perlu dicek</p><div><a className="ofBtn go" href="/moderation" target="_blank" rel="noreferrer">Buka dan cek</a></div></article>}
             </Part></div>}
-            {admin && data.air && <Part t="Kiriman hari ini" side={<span className={"ofN" + (data.air.waAt ? " good" : "")}>{data.air.waAt ? "Terkirim" : data.air.made ? "Siap" : "Jam 07.00"}</span>}><Broadcast air={data.air} now={minute} say={setNote} onTest={() => act("/api/admin/office/test-telegram", {}, "Pesan percobaan terkirim ke Telegram.")} onDone={done => { if (done) cheer(); setData(d => (d?.air ? { ...d, air: { ...d.air, waAt: done ? clock : null } } : d)); api("/api/admin/office/aired", { done }).catch(() => load()); }} /></Part>}
+            {admin && data.air && <Part t="Kiriman hari ini" side={<span className="ofN">{data.air.made || data.air.posts.length ? `${(data.air.made ? 1 : 0) + data.air.posts.length} posting` : "Jam 07.00"}</span>}><Broadcast air={data.air} api={api} now={minute} say={setNote} onReload={load} onTest={() => act("/api/admin/office/test-telegram", {}, "Pesan percobaan terkirim ke Telegram.")} onDone={(post, done) => {
+              if (done) cheer(); const at = done ? clock : null;
+              setData(d => (d?.air ? { ...d, air: post ? { ...d.air, posts: d.air.posts.map(x => (x.id === post.id ? { ...x, waAt: at } : x)) } : { ...d.air, waAt: at } } : d)); api("/api/admin/office/aired", { id: post?.id ?? 0, done }).catch(() => load());
+            }} /></Part>}
             {admin && data.jobs && <Part t="Daftar tugasmu" side={<span className="ofN">{openJobs.length} tersisa</span>}><div className="ofJobs">{data.jobs.map(j => <label key={j.id} className={j.done ? "done" : ""}><input type="checkbox" checked={j.done} onChange={e => tick(j.id, e.target.checked)} /><span>{j.text}</span></label>)}</div></Part>}
             {admin && <div id="ofCups"><Part t="Rak piala" side={<span className="ofN">{cups.filter(has).length} dari {cups.length}</span>}><ul className="ofCups">{cups.map(c => <li key={c.id} className={has(c) ? "won" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3v3a4 4 0 0 1-4 4 5 5 0 0 1-4 3v3h3v3H8v-3h3v-3a5 5 0 0 1-4-3 4 4 0 0 1-4-4V5h3zm0 4H5v1a2 2 0 0 0 1 1.700zm12 0v2.700A2 2 0 0 0 19 8V7z" /></svg><span>{c.name}<small>{has(c) ? "Sudah diraih" : `${num(Math.min(c.have, c.need))} dari ${num(c.need)}`}</small></span></li>)}</ul></Part></div>}
             {admin && <Part t="Alert di HP" side={<span className={"ofN" + (data.pushDevices ? " good" : "")}>{data.pushDevices ? `${data.pushDevices} perangkat` : "Mati"}</span>}>

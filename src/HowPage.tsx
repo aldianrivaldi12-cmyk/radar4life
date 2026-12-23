@@ -58,14 +58,14 @@ export function HowPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [pc, setPc] = useState(""), name = loc.label === "your location" ? "you" : loc.label;
   return (
     <div className="how">
-      <Tour items={local} lat={loc.lat} lng={loc.lng} level={1} />
-      <section className="howSec" aria-labelledby="gInside"><header><div><h2 id="gInside">What’s inside</h2><p>Twelve ways to spend less.</p></div><img src="/guide/map.webp" alt="" width="360" height="280" loading="lazy" /></header>
+      <Tour items={local} level={1} />
+      <section className="howSec" aria-labelledby="gInside"><header className="c-inside"><div><h2 id="gInside">What’s inside</h2><p>Twelve ways to spend less.</p></div><img src="/guide/inside.webp" alt="" loading="lazy" /></header>
         <ul className="howRooms">{ROOMS.map(([to, Icon, a, x]) => <li key={to}><Go to={to} go={navigate}><Icon size={22} aria-hidden="true" /><b>{a}</b><small>{x}</small></Go></li>)}</ul></section>
-      <section className="howSec" aria-labelledby="gFor"><header><div><h2 id="gFor">What it’s for</h2><p>Spending less on normal life.</p></div><img src="/guide/pound.webp" alt="" width="360" height="280" loading="lazy" /></header>
+      <section className="howSec" aria-labelledby="gFor"><header className="c-for"><div><h2 id="gFor">What it’s for</h2><p>Spending less on normal life.</p></div><img src="/guide/for.webp" alt="" loading="lazy" /></header>
         <ul className="howFor">{FOR.map(([a, x, to]) => <li key={to}><Go to={to} go={navigate}><span><b>{a}</b><small>{x}</small></span><ChevronRight size={20} aria-hidden="true" /></Go></li>)}</ul></section>
-      <section className="howSec" aria-labelledby="gWhy"><header><div><h2 id="gWhy">Why you’ll like it</h2><p>Six things we stand by.</p></div><img src="/guide/tick.webp" alt="" width="360" height="280" loading="lazy" /></header>
+      <section className="howSec" aria-labelledby="gWhy"><header className="c-why"><div><h2 id="gWhy">Why you’ll like it</h2><p>Six things we stand by.</p></div><img src="/guide/why.webp" alt="" loading="lazy" /></header>
         <ul className="howGains">{GAINS.map(([Icon, a, x]) => <li key={a}><Icon size={24} aria-hidden="true" /><b>{a}</b><span>{x}</span></li>)}</ul></section>
-      <section className="howSec" aria-labelledby="gHow"><header><div><h2 id="gHow">How to use it</h2><p>Five steps. Try them here.</p></div><img src="/guide/near.webp" alt="" width="360" height="280" loading="lazy" /></header>
+      <section className="howSec" aria-labelledby="gHow"><header className="c-how"><div><h2 id="gHow">How to use it</h2><p>Five steps. Try them here.</p></div><img src="/guide/how.webp" alt="" loading="lazy" /></header>
       <ol className="howSteps">
         <li><div className="howSay"><h3>Say where you are</h3><p>A postcode is enough.</p></div>
           <div className="howTry">

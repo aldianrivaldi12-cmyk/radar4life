@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BadgeCheck, Bell, Bookmark, ChevronRight, HeartHandshake, LocateFixed, MessageCircle, UserX } from "lucide-react";
+import { Baby, BadgeCheck, Bell, Bookmark, CalendarDays, CalendarHeart, ChevronRight, Dumbbell, Fuel, Globe, HandCoins, HeartHandshake, Landmark, LocateFixed, type LucideIcon, Map as MapIcon, MapPin, MessageCircle, MessagesSquare, PiggyBank, Radar, Route, UserX } from "lucide-react";
 import { Go } from "./Go";
-import { Finds, Story } from "./Guide";
+import { Tour } from "./Tour";
 import { Dial } from "./PriceRadar";
 import { TimeDial } from "./TimeDial";
 import { TagText } from "./PriceTile";
@@ -18,10 +18,24 @@ import { type Item, type useLocation, cachedOnline, fetchOnline, formatCheckedDa
 import "./how.css";
 
 /*
-  The full guide: what it is, then five short steps, each with the real thing to try, on the visitor's own offers. Nothing here is an example price.
+  The full guide in four chapters: what is inside, what it is for, what is good about it, how to use it (five steps with the real thing to try, on the visitor's own offers). Nothing here is an example price.
 */
 const ASKS = ["Kids tomorrow", "Under £5", "Museums this weekend", "Swimming", "Free outdoors"];
-const GAINS: [typeof Bell, string][] = [[UserX, "Free, no account"], [BadgeCheck, "Every offer has a checked date"], [HeartHandshake, "Nobody pays to be first"]];
+// Chapter 1: every room of the site, in the words of the menu. Chapter 2: the moments people come for. Chapter 3: only what is true today.
+const ROOMS: [string, LucideIcon, string, string][] = [
+  ["/radar", Radar, "Near you", "Free and cheap things around you, nearest first"], ["/online", Globe, "Online offers", "Codes, free samples and sales"], ["/kids", Baby, "Kids eat free", "Which days, which places"],
+  ["/radar?cat=places", Landmark, "Places to visit", "Museums, galleries, gardens"], ["/radar?cat=sessions", Dumbbell, "Classes and sport", "Swims, runs, yoga, up to £5"], ["/fuel", Fuel, "Cheapest petrol", "Official prices at the pumps"],
+  ["/savings", PiggyBank, "Money help", "Bills, grants and discounts"], ["/map", MapIcon, "Map", "Walks, toilets, food banks"], ["/free-day", CalendarHeart, "A day out for £0", "We plan the day for you"],
+  ["/season", CalendarDays, "What’s coming up", "Christmas, sales, half term"], ["/feed", MessagesSquare, "Feed", "New finds, votes and comments"], ["/alerts", Bell, "Alerts", "Hear about new ones near you"],
+];
+const FOR: [string, string, string][] = [
+  ["The kids are bored", "See what is free for families", "/radar?tag=family"], ["You want to go out, but money is tight", "Get a whole day for £0", "/free-day"], ["You are about to buy something", "Look for a code or a sale first", "/online"],
+  ["The tank is empty", "Find the cheapest pump near you", "/fuel"], ["The bills are too high", "See the help you may be owed", "/savings"],
+];
+const GAINS: [LucideIcon, string, string][] = [
+  [UserX, "Free, no account", "Open it and look. What you save stays on your phone."], [BadgeCheck, "Checked, with the date", "You see when we last looked, and where it comes from."], [HeartHandshake, "Nobody pays to be first", "Price, distance and time decide. Paid listings say so."],
+  [MapPin, "Your own town first", "It starts where you are, anywhere in the UK."], [Route, "One place, not ten apps", "Days out, shops, meals, petrol and bills together."], [HandCoins, "Old offers leave", "An offer that has ended goes away by itself."],
+];
 const PARTS: [string, string][] = [
   ["The price", "The big sticker is what you pay or save. If you must buy something first, the card says so."],
   ["What and where", "The offer in plain words, and the place that gives it."],
@@ -44,9 +58,14 @@ export function HowPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [pc, setPc] = useState(""), name = loc.label === "your location" ? "you" : loc.label;
   return (
     <div className="how">
-      <header className="howHead"><h1>We find what’s free or cheap near you.</h1><Story /></header>
-      <section className="howWhat" aria-labelledby="howW"><h2 id="howW">What’s inside</h2><Finds /></section>
-      <h2 className="howUse">Try it</h2>
+      <Tour items={local} lat={loc.lat} lng={loc.lng} level={1} />
+      <section className="howSec" aria-labelledby="gInside"><header><div><h2 id="gInside">What’s inside</h2><p>Twelve ways to spend less.</p></div><img src="/guide/map.webp" alt="" width="360" height="280" loading="lazy" /></header>
+        <ul className="howRooms">{ROOMS.map(([to, Icon, a, x]) => <li key={to}><Go to={to} go={navigate}><Icon size={22} aria-hidden="true" /><b>{a}</b><small>{x}</small></Go></li>)}</ul></section>
+      <section className="howSec" aria-labelledby="gFor"><header><div><h2 id="gFor">What it’s for</h2><p>Spending less on normal life.</p></div><img src="/guide/pound.webp" alt="" width="360" height="280" loading="lazy" /></header>
+        <ul className="howFor">{FOR.map(([a, x, to]) => <li key={to}><Go to={to} go={navigate}><span><b>{a}</b><small>{x}</small></span><ChevronRight size={20} aria-hidden="true" /></Go></li>)}</ul></section>
+      <section className="howSec" aria-labelledby="gWhy"><header><div><h2 id="gWhy">Why you’ll like it</h2><p>Six things we stand by.</p></div><img src="/guide/tick.webp" alt="" width="360" height="280" loading="lazy" /></header>
+        <ul className="howGains">{GAINS.map(([Icon, a, x]) => <li key={a}><Icon size={24} aria-hidden="true" /><b>{a}</b><span>{x}</span></li>)}</ul></section>
+      <section className="howSec" aria-labelledby="gHow"><header><div><h2 id="gHow">How to use it</h2><p>Five steps. Try them here.</p></div><img src="/guide/near.webp" alt="" width="360" height="280" loading="lazy" /></header>
       <ol className="howSteps">
         <li><div className="howSay"><h3>Say where you are</h3><p>A postcode is enough.</p></div>
           <div className="howTry">
@@ -70,7 +89,7 @@ export function HowPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         <li><div className="howSay"><h3>Or just ask</h3><p>In your own words.</p></div>
           <div className="howTry"><div className="howChips ask">{ASKS.map(a => <button key={a} type="button" onClick={() => navigate(`/radar?q=${encodeURIComponent(a)}`)}>“{a}”</button>)}</div><p className="howNow">Tap one to see the answer around {name}.</p></div></li>
       </ol>
-      <section className="howGain" aria-labelledby="howG"><h2 id="howG">What you get</h2><ul>{GAINS.map(([Icon, a]) => <li key={a}><Icon size={26} aria-hidden="true" /><b>{a}</b></li>)}</ul></section>
+      </section>
       <section className="howKeep" aria-labelledby="howK"><h2 id="howK">Let the good ones come to you</h2>
         <div><Go to="/saved" go={navigate}><Bookmark size={22} aria-hidden="true" /><span><b>Save</b><small>Tap the ribbon on a card</small></span><ChevronRight size={18} aria-hidden="true" /></Go>
           <Go to="/alerts" go={navigate}><Bell size={22} aria-hidden="true" /><span><b>Alerts</b><small>Hear about new ones near you</small></span><ChevronRight size={18} aria-hidden="true" /></Go>

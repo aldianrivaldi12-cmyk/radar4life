@@ -110,6 +110,7 @@ function Doors({ geo, stats, now }: { geo: Geo; stats: Stats | null; now: number
   ))}</div></section>;
 }
 
+const NONE: Item[] = [];
 export function HomePage({ geo }: { geo: Geo }) {
   const { loc, shareGps, lookupPostcode, setPlace, busy, error } = geo;
   const now = useNow();
@@ -197,7 +198,7 @@ export function HomePage({ geo }: { geo: Geo }) {
 
   return (
     <div className="ho">
-      {intro && <Guide onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
+      {intro && <Guide items={items ?? NONE} lat={loc.lat} lng={loc.lng} onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
       <section className="hoTop">
         <Horizon vibe={scene.lights} fall={scene.fall} />
         <div className="hoAsk">

@@ -1,13 +1,3 @@
-/* The guide at the top of Home: one line, three moving pictures, one link. Calm on purpose; the pictures bring the colour. */
-.gd{position:relative;display:grid;gap:16px;padding:22px 18px 12px;border:1px solid var(--edge);border-radius:26px;background:var(--nice);box-shadow:var(--lift);min-width:0}
-.gdTop{padding-right:46px}html body .gd h2{margin:0;max-width:15ch;font-size:clamp(26px,7.4vw,42px);line-height:1.06;letter-spacing:-.04em;font-weight:750;color:var(--ink);text-wrap:balance}
-.gdX{position:absolute;right:12px;top:12px;display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);cursor:pointer}
-.an{position:relative;display:block;width:100%;aspect-ratio:1}.an>*{position:absolute;inset:0;display:block;width:100%;height:100%}
-.gdStory{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}.gdStory li{display:grid;justify-items:center;gap:12px;min-width:0}
-.gdStory .an{width:min(100%,92px)}.gdStory b{position:relative;padding-bottom:9px;font-size:16px;line-height:1.2;font-weight:700;letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
-.gdStory b::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;background:var(--gold);transform:scaleX(0);transition:transform .5s cubic-bezier(.3,1,.4,1)}.gdStory .on b::after{transform:none}
-html body .gdMore{display:inline-flex;align-items:center;justify-self:center;gap:4px;min-height:44px;margin-top:-8px;color:var(--ink);font-size:16px;font-weight:650;text-decoration:none}
-.gdFinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}.gdFinds a{display:grid;justify-items:center;gap:10px;height:100%;padding:14px 6px 13px;border:1px solid var(--edge);border-radius:20px;background:var(--nice);box-shadow:var(--lift);color:var(--ink);text-decoration:none}.gdFinds .an{width:min(100%,64px)}.gdFinds b{font-size:15px;line-height:1.2;white-space:nowrap}
-@media(min-width:760px){.gd{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);grid-template-rows:1fr auto;gap:4px 40px;padding:32px 64px 28px 36px;align-items:center}.gdTop{align-self:end;padding:0}.gd .gdStory{grid-column:2;grid-row:1/3}.gdStory .an{width:min(100%,128px)}.gdStory b{font-size:18px}html body .gdMore{justify-self:start;align-self:start;margin-top:8px}.gdFinds a{padding:22px 10px 20px}.gdFinds .an{width:84px}.gdFinds b{font-size:17px}}
-@media(max-width:350px){.gdStory b{font-size:14.5px}.gdFinds b{font-size:13px}.gdFinds a{padding-inline:3px}}
-@media(prefers-reduced-motion:reduce){.gdStory b::after{transition:none}}
+.gd{position:relative;display:grid;gap:4px;min-width:0}
+.gdX{position:absolute;z-index:3;right:12px;top:12px;display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:50%;background:rgba(11,22,38,.07);color:#0b1626;cursor:pointer}html[data-theme="dark"] .gdX{background:rgba(255,255,255,.12);color:#fff}
+html body .gdMore{display:inline-flex;align-items:center;justify-self:center;gap:4px;min-height:44px;color:var(--ink);font-size:16px;font-weight:650;text-decoration:none}

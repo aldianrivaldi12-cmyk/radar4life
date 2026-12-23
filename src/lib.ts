@@ -1,3 +1,4 @@
+import { officialEnd } from "./ends";
 import { runsToday, startOfToday, startedToday } from "./today";
 export { runsToday, startOfToday } from "./today";
 import { flushSync } from "react-dom";
@@ -119,8 +120,7 @@ export function useNow() {
 // Map-data places (libraries, museums, fridges) are always there: their stored end date is only a freshness window, never a real deadline.
 export const isStanding = (i: { source: string }) => i.source === "osm";
 // Official end date only: never show a fabricated "Ends" countdown for ongoing offers without a stated end date.
-export const officialEnd = (i: { source: string; endAt: number; officialEndAt?: number | null }): number | null =>
-  i.officialEndAt !== undefined ? i.officialEndAt : (i.source === "curated" || i.source === "osm" ? null : i.endAt);
+export { officialEnd } from "./ends";
 export const formatCheckedDate = (t: number) =>
   t > 0 ? "Checked " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" }) : "";
 export const formatUpdatedDate = (t: number) =>

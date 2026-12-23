@@ -179,3 +179,14 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - It never opens a page that robots.txt closes, and it says who it is (Radar4LifeBot). Results stand in the Office on floor 1. After a deploy read `SELECT verdict, note, COUNT(*) FROM offer_check GROUP BY 1,2`.
 - `save()` keeps the later of our own date and the checker's date, as long as title, label and address are the same.
 - Tests: first line of `scripts/test-checker.ts` (whole machine, real SQLite, pretend shops) and `node scripts/test-offer-check.ts`.
+
+## Channels and the three newest machines (23 Dec 2026, owner: "every sweep should post to the channel by itself" and "in the creative style WhatsApp channels have")
+- WhatsApp Channel "Radar4Life: UK deals and freebies": address in `src/channel.ts` (his own account, made 22 Dec 2026; "Free Food UK" is the other site's channel, never post there). WhatsApp has no official door for programs and bans automated accounts: never build or run anything that posts there by itself, not by browser either. The Office (floor 3, "Kiriman hari ini") makes picture and text, he sends with one tap.
+- Telegram has an official door: `worker/speaker.ts` sends the five at 08:00 and up to five new offers a day after sweeps, 08:00 to 20:30, once `TELEGRAM_TOKEN` and `TELEGRAM_CHAT` are Secrets in Cloudflare (he adds them himself).
+- Style, read from MoneySavingExpert's channel (282k followers): one bold hook, ONE emoji, two short lines, the last day, one link, about two posts a day, picture first. Words in `src/hooks.ts`, posts in `src/air.ts`, pictures in `src/airCard.ts` (drawn on his phone, no photos of others). Each of the five has its own emoji so followers can answer with it.
+- A hook never promises more than every offer it can stand above: "costs you nothing" only when nothing must be bought. After changing `HOOKS`, read the hook for every live offer before shipping.
+- What may go out (`maySend`): seen on the shop's own page in the last 4 days, sums that work out (`sumsRight`), not for pets, packs or partner vouchers, weekday offers on their day only, no "Christmas" after 24 December. Fewer than 3 such offers: silence.
+- The sniffer (`worker/sniff.ts`) proposes offers from pages the checker has open anyway. Nothing goes live without his "Pakai".
+- Map boxes that are too slow are cut in four (`worker/ukgrid.ts`, ids like "7.2", "!7" means cut).
+- Test: first line of `scripts/test-machines.ts` (give it a saved online list to read the coming days) and `scripts/test-checker.ts`. When drawing test pages in the sandbox set `<meta charset=utf-8>`, or "£" breaks and the filters look wrong.
+- First live run of the checker (23 Dec 2026, 00:01): Asda, Decathlon, Schuh, HMV, TK Maxx and McDonald's do not let our robot read their pages. That is their choice: no disguise, no detour. Those offers need a person every three weeks; the rest the checker does.

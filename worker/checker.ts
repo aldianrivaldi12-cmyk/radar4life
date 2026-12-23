@@ -1,6 +1,7 @@
 import type { Env } from "./index";
 import { allowedByRobots, judge, type Verdict } from "./sweep.ts";
 import { decide } from "./decide.ts";
+import { sniff } from "./sniff.ts";
 
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -13,6 +14,7 @@ const now = () => Math.floor(Date.now() / 1000);
 */
 export const CHECK_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS offer_check (item_id INTEGER PRIMARY KEY, at INTEGER NOT NULL, verdict TEXT NOT NULL, ok_at INTEGER, bad INTEGER NOT NULL DEFAULT 0, bad_at INTEGER, note TEXT)`,
+  `CREATE TABLE IF NOT EXISTS finds (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT NOT NULL, url TEXT NOT NULL, line TEXT NOT NULL, figure TEXT NOT NULL, category TEXT NOT NULL, at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'new', item_id INTEGER, UNIQUE (shop, line))`,
   `CREATE TABLE IF NOT EXISTS robots (host TEXT PRIMARY KEY, txt TEXT NOT NULL, at INTEGER NOT NULL)`,
 ];
 const UA = "Radar4LifeBot/1.0 (+https://radar4life.com)", DAY = 86400, PAGES = 6;
@@ -40,11 +42,12 @@ async function mayRead(env: Env, u: URL): Promise<boolean | null> {
   return allowedByRobots(txt, u.pathname + u.search);
 }
 
-type Row = { id: number; title: string; value_label: string; source_url: string; hidden: number; ok_at: number | null; bad: number | null; bad_at: number | null };
-export async function checkOffers(env: Env, pages = PAGES): Promise<{ pages: number; seen: number; put: number }> {
+type Row = { id: number; title: string; value_label: string; source_url: string; place_name: string; category: string; online: number; hidden: number; ok_at: number | null; bad: number | null; bad_at: number | null };
+const MAX_WAITING = 12; // the owner reads these on his phone
+export async function checkOffers(env: Env, pages = PAGES, nose = true): Promise<{ pages: number; seen: number; put: number }> {
   const t = now();
   const due = (await env.DB.prepare(
-    `SELECT i.id, i.title, i.value_label, i.source_url, i.hidden, c.ok_at, c.bad, c.bad_at FROM items i LEFT JOIN offer_check c ON c.item_id=i.id
+    `SELECT i.id, i.title, i.value_label, i.source_url, i.place_name, i.category, i.online, i.hidden, c.ok_at, c.bad, c.bad_at FROM items i LEFT JOIN offer_check c ON c.item_id=i.id
      WHERE i.source='curated' AND i.hidden IN (0,4) AND i.end_at>? AND i.source_url LIKE 'https://%' AND (c.at IS NULL OR c.at<?) ORDER BY COALESCE(c.at,0), i.checked_at LIMIT 80`
   ).bind(t, t - 23 * 3600).all<Row>()).results ?? [];
   const byPage = new Map<string, Row[]>(), hosts = new Set<string>();
@@ -55,6 +58,9 @@ export async function checkOffers(env: Env, pages = PAGES): Promise<{ pages: num
     hosts.add(host); byPage.set(r.source_url, [r]);
   }
   let seen = 0, put = 0;
+  const waiting = nose ? (await env.DB.prepare("SELECT COUNT(*) n FROM finds WHERE status='new'").first<{ n: number }>())?.n ?? 0 : MAX_WAITING;
+  let room = MAX_WAITING - waiting;
+  if (nose) await env.DB.prepare("DELETE FROM finds WHERE (status='new' AND at<?) OR (status='no' AND at<?)").bind(t - 5 * DAY, t - 60 * DAY).run();
   await Promise.all([...byPage].map(async ([url, rows]) => {
     const u = new URL(url), open = await mayRead(env, u), page = open ? await get(url, 1500000) : null;
     // Sent on to another shop's address, or to the front page: that is not the page we checked.
@@ -68,10 +74,27 @@ export async function checkOffers(env: Env, pages = PAGES): Promise<{ pages: num
       const d = decide(j.verdict, r, t);
       out.push(env.DB.prepare("INSERT INTO offer_check (item_id,at,verdict,ok_at,bad,bad_at,note) VALUES (?,?,?,?,?,?,?) ON CONFLICT(item_id) DO UPDATE SET at=excluded.at, verdict=excluded.verdict, ok_at=COALESCE(excluded.ok_at,ok_at), bad=excluded.bad, bad_at=excluded.bad_at, note=excluded.note")
         .bind(r.id, t, j.verdict, j.verdict === "seen" ? t : null, d.bad, d.badAt, j.note.slice(0, 80) || null));
-      if (j.verdict === "seen") { seen++; out.push(env.DB.prepare("UPDATE items SET checked_at=?, hidden=0 WHERE id=? AND hidden IN (0,4)").bind(t, r.id)); }
+      if (j.verdict === "seen") { seen++; out.push(env.DB.prepare("UPDATE items SET checked_at=?1, hidden=0, end_at=CASE WHEN official_end_at IS NULL AND id IN (SELECT item_id FROM finds WHERE status='used') THEN ?1+21*86400 ELSE end_at END WHERE id=?2 AND hidden IN (0,4)").bind(t, r.id)); }
       else if (d.hide) { put++; out.push(env.DB.prepare("UPDATE items SET hidden=4 WHERE id=? AND hidden=0").bind(r.id)); }
+    }
+    // The page is open anyway: is there something on it that we do not have? Only on pages of online offers that we could really read.
+    if (nose && room > 0 && page?.status === 200 && !moved && rows[0].online) {
+      const mine = (await env.DB.prepare("SELECT title, value_label label FROM items WHERE hidden=0 AND end_at>? AND place_name=?").bind(t, rows[0].place_name).all<{ title: string; label: string }>()).results ?? [];
+      for (const f of sniff(page.text, mine)) { if (room-- <= 0) break; out.push(env.DB.prepare("INSERT OR IGNORE INTO finds (shop,url,line,figure,category,at) VALUES (?,?,?,?,?,?)").bind(rows[0].place_name, url, f.line, f.figure, rows[0].category, t)); }
     }
     if (out.length) await env.DB.batch(out);
   }));
   return { pages: byPage.size, seen, put };
+}
+
+/** The owner said yes or no to a proposal. Yes: it goes on the radar as an offer we checked, and the checker looks after it from then on. */
+export async function answerFind(env: Env, id: number, use: boolean, title: string): Promise<boolean> {
+  const t = now(), f = await env.DB.prepare("SELECT * FROM finds WHERE id=? AND status='new'").bind(id).first<{ shop: string; url: string; line: string; figure: string; category: string }>();
+  if (!f) return false;
+  if (!use) { await env.DB.prepare("UPDATE finds SET status='no', at=? WHERE id=?").bind(t, id).run(); return true; }
+  const name = (title.replace(/\s+/g, " ").trim() || f.line).slice(0, 140);
+  const r = await env.DB.prepare(`INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,official_end_at,recheck_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online)
+    VALUES (?,?,?,?,'-',0,0,?,?,NULL,?,?,0,'curated',?,?,0,0,?,1)`).bind(/^free/i.test(f.figure) ? "free" : /\bcode\b/i.test(name) ? "coupons" : "deals", f.category, name, f.shop, t, t + 21 * DAY, t + 14 * DAY, f.figure, f.url, t, t).run();
+  await env.DB.prepare("UPDATE finds SET status='used', at=?, item_id=? WHERE id=?").bind(t, r.meta.last_row_id, id).run();
+  return true;
 }

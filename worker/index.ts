@@ -11,14 +11,15 @@ import { dropRepeats } from "./repeats";
 import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
 import { SKY_SCHEMA, skyFor } from "./sky";
-import { CHECK_SCHEMA, checkOffers } from "./checker";
+import { CHECK_SCHEMA, answerFind, checkOffers } from "./checker";
+import { AIR_SCHEMA, air, dayFive, londonNow, telegramReady, testTelegram } from "./speaker";
 import { readBranchItemId } from "./chains";
 import { BRANCH_SCHEMA, branchItemsById, nearBranches, nearestBranches, syncBranches } from "./branches";
 import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
 import { KID_CHAINS, ukDate } from "../src/kids.ts";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
-import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
+import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, isPaused, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
 import { FOLDER_PAGES, KIDS_ROUTES, SEO_ROUTES, type SeoItem, PAGE_SEO, dropFromSitemap, seoCity, seoPath, seoTopic, withKids, withPageMeta, withThreadMeta, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
@@ -29,7 +30,9 @@ import { FEED_MIGRATIONS, FEED_SCHEMA, answerPoll, feedTalk, getFeed, listFeedCo
 import { OG_MIGRATIONS, OG_SCHEMA, backfillOgImages, resolveOgImageCached } from "./og";
 import { IMG_SCHEMA, imgProxyPath, manageImgBlock, serveImage } from "./imgproxy";
 
-export interface Env { DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; PIXABAY_KEY?: string; PIXABAY_VIDEO_KEY?: string;
+export interface Env {
+  TELEGRAM_TOKEN?: string; TELEGRAM_CHAT?: string; // the speaker's official door to the Telegram channel; without them it stays silent there
+  DB: D1Database; ASSETS: Fetcher; ADMIN_TOKEN?: string; TICKETMASTER_KEY?: string; PIXABAY_KEY?: string; PIXABAY_VIDEO_KEY?: string;
   TICKTS_ON?: string;
   OVERPASS_URL?: string;
   SENTRY_DSN?: string;
@@ -70,7 +73,7 @@ const SCHEMA = [
   ...OA_SCHEMA,
   ...FUEL_SCHEMA,
   ...KIDS_SCHEMA,
-  ...SKY_SCHEMA, ...CHECK_SCHEMA,
+  ...SKY_SCHEMA, ...CHECK_SCHEMA, ...AIR_SCHEMA,
   ...BRANCH_SCHEMA,
   ...SPORT_SCHEMA,
   ...OFFICE_SCHEMA,
@@ -398,7 +401,9 @@ const handler = {
       await guard(env, "collector", () => runCollectors(env), bad);
       await guard(env, "watch", () => watchSources(env), bad);
       await guard(env, "alerts", () => notifyAll(env), bad);
-      await guard(env, "checker", () => checkOffers(env), bad);
+      const nose = !(await isPaused(env, "sniffer"));
+      await guard(env, "checker", async () => { await checkOffers(env, undefined, nose); if (nose) await stamp(env, "sniffer"); }, bad);
+      await guard(env, "speaker", () => air(env, dto), bad);
     })());
   },
 };
@@ -658,7 +663,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       if (p === "/api/office" && req.method === "GET") {
         // Public numbers for everyone; private counts only with a valid admin token.
         const admin = req.headers.has("authorization") && (await isAdmin(req, env));
-        return new Response(JSON.stringify(await officeFeed(env, admin)), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+        return new Response(JSON.stringify({ ...(await officeFeed(env, admin)), ...(admin ? { air: { ...(await dayFive(env, dto)), telegram: telegramReady(env) } } : {}) }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
       }
       if (p === "/api/stats" && req.method === "GET") {
         // Public counts for the Explore page. Same "live" rules as the radar, and a session repeated through the day counts once; cached for a minute so busy days stay cheap.
@@ -961,7 +966,8 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
                 else if (id === "janitor") await cleanup(env);
                 else if (id === "alerts") await notifyAll(env);
                 else if (id === "watch") await watchSources(env);
-                else if (id === "checker") await checkOffers(env);
+                else if (id === "checker" || id === "sniffer") { const nose = !(await isPaused(env, "sniffer")); await checkOffers(env, undefined, nose); if (nose) await stamp(env, "sniffer"); await stamp(env, "checker"); return; }
+                else if (id === "speaker") await air(env, dto);
                 else if (id === "brain") { await officeTick(env); return; }
                 await stamp(env, id);
               } catch (e) { Sentry.captureException(e); }
@@ -975,6 +981,9 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
             const sub = (b.subscription ?? {}) as Row;
             return (await addPushDevice(env, String(sub.endpoint ?? ""), String(sub.keys?.p256dh ?? ""), String(sub.keys?.auth ?? ""))) ? json({ ok: true }) : json({ error: "Bad subscription" }, 400);
           }
+          if (p === "/api/admin/office/find") return (await answerFind(env, Number(b.id), !!b.use, String(b.title ?? ""))) ? json({ ok: true }) : json({ error: "Not found" }, 404);
+          if (p === "/api/admin/office/aired") { await env.DB.prepare("UPDATE air_day SET wa_at=? WHERE day=?").bind(b.done ? now() : null, londonNow().day).run(); return json({ ok: true }); }
+          if (p === "/api/admin/office/test-telegram") { if (!telegramReady(env)) return json({ error: "Telegram belum tersambung." }, 400); await testTelegram(env); return json({ ok: true }); }
           if (p === "/api/admin/office/test-push") return json({ ok: true, ...(await pushAdmin(env, "Radar4Life Office", "Alert di HP-mu berfungsi.")) });
           return json({ error: "Bad request" }, 400);
         }

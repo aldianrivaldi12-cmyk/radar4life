@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Baby, ChevronRight, Fuel, Globe, LocateFixed, PiggyBank, Search, Tag, CalendarHeart } from "lucide-react";
+import { Baby, ChevronRight, Fuel, Globe, LocateFixed, PiggyBank, Search, Tag, CalendarHeart, MessageCircle } from "lucide-react";
+import { WHATSAPP } from "./channel";
 import { Card } from "./Card";
 import { CITIES } from "./cities";
 import { daypart, getTaste, groupRepeats, matches, score, spread } from "./smart";
@@ -217,7 +218,7 @@ export function HomePage({ geo }: { geo: Geo }) {
           </>}
           {error && <p className="err" role="alert">{error}</p>}
         </div>
-        <div className="twHero">{shelf ? <Shelf id="twBest" title="Best offers right now" side={{ to: "/online", text: "See all" }} items={shelf.best} now={now} onOpen={setDetail} /> : !noOnline && <ShelfWait title="Best offers right now" />}</div>
+        <div className="twHero">{shelf ? <Shelf id="twBest" title="Best offers right now" note="Each one checked on the shop’s own page." side={{ to: "/online", text: "See all" }} items={shelf.best} now={now} onOpen={setDetail} /> : !noOnline && <ShelfWait title="Best offers right now" />}</div>
         <div className="hoScope" ref={disc}>
           {items === null && !err ? <div className="rx rxWait" role="status" aria-label="Looking around you"><div className="rxDisc"><span className="rxFace"><span className="rxBeam" /><Dial rings={[]} /></span></div></div> : shown.current.list.length === 0 ? <div className="rx rxNone"><div className={"rxDisc s-" + scene.light}><span className="rxFace"><SceneLayer s={scene} /><Dial rings={[]} /><i className="rxWave" /></span><p>{ask ? "Nothing for this at this hour" : "Little is open at this hour"}</p></div></div> : <PriceRadar key={blipKey} items={shown.current.list} why={why} scene={scene} unsure={unsure} asked={!!ask} lat={loc.lat} lng={loc.lng} me={loc.label === "your location" ? "You" : loc.label} now={now} onOpen={setDetail} />}
           {items !== null && <TimeDial ms={ms} counts={counts} step={step} sky={sky} onStep={setTurned} />}
@@ -230,6 +231,8 @@ export function HomePage({ geo }: { geo: Geo }) {
       {shelf && <Shelf id="twLast" title="Ending soon" items={shelf.last} now={now} onOpen={setDetail} />}
       {shelf && <Shelf id="twCodes" title="Codes to copy" items={shelf.codes} now={now} onOpen={setDetail} />}
       {shelf && <ShopsRow shops={shelf.shops} total={online!.length} />}
+
+      {shelf && <a className="hoWa" href={WHATSAPP} target="_blank" rel="noopener noreferrer"><MessageCircle size={24} aria-hidden="true" /><span><b>Our best finds, on WhatsApp</b><small>Follow the channel with one tap. Leave any time.</small></span><ChevronRight size={18} aria-hidden="true" /></a>}
 
       <Doors geo={geo} stats={stats} now={now} />
 

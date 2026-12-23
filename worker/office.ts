@@ -23,6 +23,8 @@ export const MACHINES: Machine[] = [
   { id: "janitor", name: "Janitor", job: "Removes expired and reported offers", every: 30, minutes: [0, 30], dept: "Quality" },
   { id: "alerts", name: "Alert Sender", job: "Sends nearby alerts to people who asked for them", every: 30, minutes: [0, 30], dept: "Growth and SEO" },
   { id: "checker", name: "Checker", job: "Opens the shops' own pages and looks whether our offers still stand", every: 30, minutes: [0, 30], dept: "Research and Verification" },
+  { id: "sniffer", name: "Sniffer", job: "Looks for new offers on the pages the checker opens", every: 30, minutes: [0, 30], dept: "Research and Verification" },
+  { id: "speaker", name: "Speaker", job: "Chooses five offers each morning and sends them out", every: 30, minutes: [0, 30], dept: "Growth and SEO" },
   { id: "watch", name: "Watchtower", job: "Warns the team when a source goes quiet", every: 30, minutes: [0, 30], dept: "Security" },
   { id: "brain", name: "Office Brain", job: "Checks everything, writes the log, picks priorities", every: 15, minutes: [7, 22, 37, 52], dept: "CEO Office" },
 ];
@@ -37,6 +39,8 @@ const getState = async (env: Env, k: string) => (await env.DB.prepare("SELECT v 
 
 // The owner's own list. It lives here and not in the page, because the page's code can be read by anybody.
 const JOBS: [string, string][] = [
+  ["wa-first", "Kirim 5 pilihan pertama ke WhatsApp Channel (kartu Kiriman hari ini di atas)"],
+  ["telegram", "Telegram otomatis: buat channel dan bot di @BotFather, jadikan bot admin, lalu simpan TELEGRAM_TOKEN dan TELEGRAM_CHAT di Cloudflare sebagai Secret"],
   ["haf-mail", "Baca 2 draft email HAF (Brighton dan Leicester) di Gmail, lalu kirim kalau cocok"],
   ["givefood", "Baca draft email Give Food di Gmail, lalu kirim sendiri"],
   ["beehiiv", "Sebelum 3 Januari: putuskan paket beehiiv, masa cobanya habis"],
@@ -182,7 +186,7 @@ export async function officeTick(env: Env) {
   const today = ldn({}, "en-CA"), hour = Number(ldn({ hour: "2-digit", hour12: false }));
   if (hour >= 7 && hour < 12 && (await getState(env, "summary")) !== today) {
     const bad = evs.filter(e => !("clear" in e) && e.level === "bad").length;
-    const r = await pushAdmin(env, "Radar Pagi", `${total} penawaran aktif, ${p} menunggu kamu, ${bad} masalah.`).catch(() => ({ devices: 0 }));
+    const r = await pushAdmin(env, "Radar Pagi", `${total} penawaran aktif, ${p + ((await env.DB.prepare("SELECT COUNT(*) n FROM finds WHERE status='new'").first<{ n: number }>().catch(() => null))?.n ?? 0)} menunggu kamu, ${bad} masalah.${(await env.DB.prepare("SELECT 1 x FROM air_day WHERE day=?").bind(today).first().catch(() => null)) ? " 5 pilihan hari ini siap dikirim di Office." : ""}`).catch(() => ({ devices: 0 }));
     if (r.devices > 0) await setState(env, "summary", today);
   }
   await stamp(env, "brain");
@@ -256,6 +260,7 @@ export async function officeFeed(env: Env, admin: boolean) {
       one("SELECT SUM(v=1) up FROM heat"),
       one("SELECT COUNT(*) n FROM business_posts WHERE status='pending'"),
     ]);
+    out.finds = (await env.DB.prepare("SELECT id, shop, url, line, figure FROM finds WHERE status='new' ORDER BY at DESC, id LIMIT 12").all<Row>().catch(() => ({ results: [] as Row[] }))).results ?? [];
     const day = (k: number) => new Date(Date.now() - k * 86400e3).toISOString().slice(0, 10), of = new Map((visits.results ?? []).map(r => [String(r.day), Number(r.n)]));
     out.visits = Array.from({ length: 14 }, (_, k) => ({ day: day(13 - k), n: of.get(day(13 - k)) ?? 0 }));
     out.from = from.results ?? [];

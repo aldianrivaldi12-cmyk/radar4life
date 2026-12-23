@@ -1,4 +1,5 @@
-import { type Item, officialEnd } from "./lib";
+import type { Item } from "./lib";
+import { officialEnd } from "./ends";
 import { cat6Of } from "./categories";
 import { forSome, priceTag, type Tag } from "./priceTag";
 
@@ -26,6 +27,11 @@ const stale = (i: Item, now: number) => now - i.checkedAt > (wasNow(i) && offici
 const pct = (s: string) => Number(/(\d{1,2})\s?(?:%|per ?cent)/i.exec(s)?.[1] ?? 0);
 const pounds = (s: string) => Number(s.replace(/[£,]/g, ""));
 
+/** "Save 77%" beside "£6.50, was £14.99" is a sum that does not work out: such an offer is not shown large and never sent. */
+export function sumsRight(i: Pick<Item, "title" | "valueLabel">): boolean {
+  const w = wasNow(i), s = `${i.title} ${i.valueLabel}`, p = pct(s); if (!w || !p || /up to/i.test(s)) return true;
+  return Math.abs(p - (1 - pounds(w.now) / pounds(w.was)) * 100) <= 3;
+}
 /** How strong an offer is, 0 to 100. Only for the order, never shown. */
 export function pull(i: Pick<Item, "title" | "valueLabel" | "type">): number {
   const s = `${i.valueLabel} ${i.title}`, w = wasNow(i), p = pct(s);
@@ -44,7 +50,7 @@ export function pull(i: Pick<Item, "title" | "valueLabel" | "type">): number {
 const place = (i: Item) => i.placeName.split(",")[0].toLowerCase().replace(/\b(foodhall|western road|online)\b.*/, "").trim();
 /** Everybody can have it, it is about money, and we looked at it within the last three weeks. */
 export const mayStand = (i: Item, now: number) => i.type !== "events" && i.source !== "osm" && i.source !== "openactive" && !["bills", "services", "community"].includes(i.category) && !stale(i, now) && i.endAt > now + 3600 && i.startAt <= now
-  && !YOUTH.test(`${i.title} ${i.valueLabel}`) && !forSome(i) && !ADULT.test(i.title) && !!(priceTag(i.valueLabel, i.title) || codeOf(i));
+  && !YOUTH.test(`${i.title} ${i.valueLabel}`) && !forSome(i) && !ADULT.test(i.title) && sumsRight(i) && !!(priceTag(i.valueLabel, i.title) || codeOf(i));
 const onePer = (l: Item[]) => { const seen = new Set<string>(); return l.filter(i => { const k = place(i); if (seen.has(k)) return false; seen.add(k); return true; }); };
 
 /** "Christmas veg 1p" stands at four supermarkets and a free sample is a free sample: one of each is enough. */

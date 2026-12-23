@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { OfficeFloor, OfficeTower, Portrait, STATE_WORD, TRIM, type FloorId, type Fun, type Sky, type State, type Worker } from "./OfficeFloor";
 import { isWet, skyAt, type SkyHour } from "./engine";
 import { lightAt, vibeFor } from "./season";
+import { morning, single, starOf } from "./air";
+import { asFile, drawFive, drawStar } from "./airCard";
+import { answersOf, askOf, weekKey } from "./talk";
+import { WHATSAPP } from "./channel";
+import type { Item } from "./lib";
 import { play, type Tune } from "./officeFun";
 import "./office.css";
 
@@ -19,6 +24,7 @@ type Data = {
   research: { curatedLive: number; curatedExpiringIn3Days: number };
   jobs?: { id: string; text: string; done: boolean }[]; visits?: { day: string; n: number }[]; from?: { src: string; n: number }[];
   feed?: { waiting: number; shown: number; likes: number; question: string; answers: { a: string; n: number }[] };
+  finds?: { id: number; shop: string; url: string; line: string; figure: string }[]; air?: { items: Item[]; tgAt: number | null; waAt: number | null; made: boolean; telegram: boolean };
   shopsWaiting?: number; checks?: { n: number; seen: number; blind: number; other: number; at: number | null }; look?: { id: number; title: string; place: string; url: string; hidden: number; verdict: string; note: string | null }[]; expiring?: { id: number; title: string; place: string; end: number }[]; misses?: { q: string; n: number }[]; confirmsLast7Days?: number;
   pushDevices?: number; pushReady?: boolean; errors?: { ts: number; text: string }[]; community?: { pendingSubmissions: number; reportsLast7Days: number };
   growth?: { subscribers: number; pushSubscribers: number; topPages: { path: string; n: number }[] }; revenue?: { outboundClicksLast7Days: { source: string; n: number }[] };
@@ -34,19 +40,21 @@ const WHO: Record<string, { name: string; does: string; floor: FloorId }> = {
   mapper: { name: "Pembaca peta", does: "Membaca tempat gratis dari OpenStreetMap dan daftar yang sudah kita cek.", floor: "1" },
   pump: { name: "Pompa BBM", does: "Mengambil harga bensin dan diesel seluruh UK.", floor: "1" },
   checker: { name: "Pemeriksa", does: "Membuka halaman resmi toko dan melihat apakah penawaran kita masih benar. Yang masih benar dapat tanggal cek baru. Yang dua kali terbukti hilang disimpan dulu.", floor: "1" },
+  sniffer: { name: "Pengendus", does: "Mencari penawaran baru di halaman yang sedang dibuka Pemeriksa, lalu menaruhnya di mejamu. Tidak ada yang terbit tanpa kamu.", floor: "3" },
+  speaker: { name: "Penyiar", does: "Tiap pagi jam 07.00 memilih 5 penawaran. Ke Telegram ia kirim sendiri. Untuk WhatsApp, gambar dan teksnya siap di lantai 3.", floor: "2" },
   watch: { name: "Penjaga", does: "Berteriak kalau ada sumber data yang diam.", floor: "G" },
   janitor: { name: "Pembersih", does: "Membuang penawaran yang habis atau dilaporkan.", floor: "G" },
 };
 const SOURCE: Record<string, string> = { osm: "Tempat gratis (peta)", openactive: "Olahraga dan kegiatan", curated: "Penawaran yang dicek tangan", manual: "Ditambah sendiri", chains: "Toko dan restoran besar", fuel: "Harga BBM" };
 const PATHS: Record<string, string> = { "/": "Halaman depan", other: "Halaman lain", "/radar": "Near you", "/online": "Online", "/map": "Peta", "/explore": "Explore", "/feed": "Feed", "/kids": "Kids", "/fuel": "BBM", "/money": "Uang", "/season": "Musim" };
 const OUTS: Record<string, string> = { "kids-nearest": "Makan anak terdekat", "radar-go": "Tombol Take me there", chain: "Toko dan restoran besar" };
-const CHANNEL: Record<string, string> = { "social-instagram": "Instagram", "social-tiktok": "TikTok", "social-facebook": "Facebook", google: "Google", bing: "Bing", direct: "Langsung", other: "Lainnya", newsletter: "Email" };
+const CHANNEL: Record<string, string> = { "social-instagram": "Instagram", "social-tiktok": "TikTok", "social-facebook": "Facebook", "social-whatsapp": "WhatsApp", "social-telegram": "Telegram", google: "Google", bing: "Bing", direct: "Langsung", other: "Lainnya", newsletter: "Email" };
 const nice = (s: string, map: Record<string, string>) => map[s] ?? s.replace(/^social-/, "").replace(/-/g, " ").replace(/^./, c => c.toUpperCase());
 const num = (n: number) => n.toLocaleString("id-ID");
 const ago = (s: number) => (s < 90 ? "baru saja" : s < 5400 ? `${Math.round(s / 60)} menit lalu` : s < 129600 ? `${Math.round(s / 3600)} jam lalu` : `${Math.round(s / 86400)} hari lalu`);
 const dayName = (d: string, long = false) => new Date(d + "T12:00:00Z").toLocaleDateString("id-ID", long ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "short" });
 // The brain writes short English lines (the log is public). Here they are put into the owner's words; an unknown line stays as it is.
-const MACHINE_EN: Record<string, string> = { Collector: "collector", "Map Reader": "mapper", "Fuel Pump": "pump", Janitor: "janitor", "Alert Sender": "alerts", Watchtower: "watch", Checker: "checker", "Office Brain": "brain" };
+const MACHINE_EN: Record<string, string> = { Collector: "collector", "Map Reader": "mapper", "Fuel Pump": "pump", Janitor: "janitor", "Alert Sender": "alerts", Watchtower: "watch", Checker: "checker", Sniffer: "sniffer", Speaker: "speaker", "Office Brain": "brain" };
 const say = (t: string): string => {
   const R: [RegExp, (m: RegExpExecArray) => string][] = [
     [/^(\S+) failed: (.*)$/, m => `${nice(m[1], SOURCE)} gagal: ${m[2]}`], [/^(\S+) is running cleanly again$/, m => `${nice(m[1], SOURCE)} normal lagi`],
@@ -72,6 +80,8 @@ function lines(id: string, d: Data, now: number, inbox: number): string[] {
     alerts: ["Ting! Siap kirim kabar", "Aku cuma ganggu yang mau"], collector: [`${num(n("openactive"))} kegiatan kukumpulkan`, "Kardus lagi, kardus lagi..."],
     mapper: [`${num(n("osm"))} tempat di petaku`, "Nyasar? Tidak pernah."], pump: [`${num(d.fuel.stations)} pom bensin kupantau`, "Aku minumnya diesel"],
     checker: [d.checks?.n ? `${num(d.checks.seen ?? 0)} masih benar, bos!` : "Kaca pembesarku siap", "Hmm, coba kulihat lagi..."],
+    sniffer: [d.finds?.length ? `${d.finds.length} temuan di mejamu!` : "Snif, snif... belum ada", "Aku cium bau diskon!"],
+    speaker: [d.air?.tgAt ? "5 pilihan sudah mengudara!" : d.air?.made ? "5 pilihan siap, bos!" : "Mic test, satu, dua...", "Halo, halo, Inggris Raya!"],
     watch: [d.runs.some(r => r.error && !r.error.includes("429") && r.ran_at > now - 10800) ? "Hmm, ada yang gagal tadi" : "Tidak ada yang mencurigakan", "Aku tidak pernah berkedip"], janitor: ["Yang habis, kusapu!", "Jangan injak, baru dipel!"], claude: ["Kirim pesan, kukerjakan", "Kopi? Aku pakai listrik"],
   };
   return [...(own[id] ?? []), ...turn];
@@ -87,6 +97,39 @@ const cupsOf = (d: Data, live: number): Cup[] => {
     { id: "day500", name: "500 dilihat dalam sehari", have: best, need: 500 }, { id: "jobs", name: "Semua tugasmu selesai", have: jobs.filter(j => j.done).length, need: Math.max(1, jobs.length) }, { id: "live10", name: "10.000 penawaran di radar", have: live, need: 10000 },
   ];
 };
+/** What goes to the channels today: the star, the five and the question of the week, each with its picture and its text. WhatsApp has no door for programs, so this one press stays with the owner. */
+function Broadcast({ air, now, onDone, onTest, say }: { air: NonNullable<Data["air"]>; now: number; onDone: (done: boolean) => void; onTest: () => void; say: (t: string) => void }) {
+  const cv = useRef<HTMLCanvasElement>(null), [tall, setTall] = useState(false), [tab, setTab] = useState<"star" | "five" | "poll">("five"), [at, setAt] = useState(0), [mine, setMine] = useState<Record<string, string>>({}), day = useMemo(() => new Date(now * 1000).toLocaleDateString("en-CA", { timeZone: "Europe/London" }), [now]);
+  const items = useMemo(() => { const s = starOf(air.items); return s ? [s, ...air.items.filter(i => i !== s)] : []; }, [air.items]), star = items[at % Math.max(1, items.length)], ids = air.items.map(i => i.id).join(), week = weekKey(now), key = `${day}:${tab}:${tab === "star" ? star?.id : ""}`;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!cv.current || !star || tab === "poll") return; void (tab === "five" ? drawFive(cv.current, air.items, day, now, tall) : drawStar(cv.current, star, day, now, tall)); }, [ids, day, tall, tab, star?.id]);
+  if (!air.made || !star) return <p className="ofSmall">Penyiar memilih 5 penawaran setiap pagi jam 07.00. Gambar dan teksnya muncul di sini.</p>;
+  const ready = tab === "five" ? morning(air.items, day, "wa", now) : single(star, day, "wa", now), text = mine[key] ?? ready;
+  const copy = (s: string) => navigator.clipboard.writeText(s), told = (s: string, what: string) => copy(s).then(() => say(`${what} tersalin.`), () => say("Tidak bisa menyalin di sini."));
+  const send = async () => {
+    const f = cv.current && await asFile(cv.current, `radar4life-${day}-${tab}.png`); if (!f) { say("Gambar belum siap. Coba lagi."); return; }
+    try { await copy(text); } catch { /* the text can be copied with its own button */ }
+    try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], text }); say("Teks juga sudah tersalin. Kalau belum ikut, tinggal tempel."); } else { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); say("Gambar tersimpan dan teks tersalin."); } } catch { /* the share sheet was closed */ }
+  };
+  return <>
+    <div className="ofTabs" role="group" aria-label="Jenis kiriman">{([["five", "5 pilihan"], ["star", "Bintang"], ["poll", "Polling"]] as const).map(([k, t]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
+    {tab === "poll" ? <div className="ofPoll">
+      <p className="ofSmall">Pertanyaan minggu ini. Di channel: tekan +, pilih Poll, lalu tempel satu per satu.</p>
+      {[askOf(week), ...answersOf(week)].map((s, n) => <button key={s} type="button" onClick={() => told(s, n ? "Jawaban" : "Pertanyaan")}><small>{n ? n : "?"}</small><span>{s}</span><em>Salin</em></button>)}
+    </div> : <>
+      <canvas ref={cv} className="ofAir" role="img" aria-label={tab === "five" ? "Gambar 5 pilihan hari ini" : `Gambar ${star.placeName}`} />
+      <div className="ofRow"><button type="button" className="ofBtn go" onClick={send}>Kirim ke WhatsApp</button>{tab === "star" && <button type="button" className="ofBtn" onClick={() => setAt(at + 1)}>Ganti penawaran</button>}<button type="button" className="ofBtn" aria-pressed={tall} onClick={() => setTall(!tall)}>{tall ? "Ukuran biasa" : "Ukuran Story"}</button></div>
+      <textarea className="ofPost" aria-label="Teks kiriman, boleh diubah" rows={9} value={text} onChange={e => setMine({ ...mine, [key]: e.target.value })} />
+      <div className="ofRow"><button type="button" className="ofBtn" onClick={() => told(text, "Teks")}>Salin teks</button>{mine[key] != null && mine[key] !== ready && <button type="button" className="ofBtn" onClick={() => setMine(({ [key]: _, ...rest }) => rest)}>Teks awal</button>}<a className="ofBtn" href={WHATSAPP} target="_blank" rel="noreferrer">Buka channel</a></div>
+    </>}
+    <label className="ofSent"><input type="checkbox" checked={!!air.waAt} onChange={e => onDone(e.target.checked)} /><span>{air.waAt ? "Sudah kukirim ke WhatsApp hari ini" : "Centang kalau sudah dikirim"}</span></label>
+    <p className="ofSmall">Telegram: {air.telegram ? (air.tgAt ? "sudah terkirim sendiri pagi ini." : "tersambung, terkirim sendiri jam 08.00.") : "belum tersambung."}{air.telegram && <> <button type="button" className="ofLinkB" onClick={onTest}>Kirim pesan percobaan</button></>}</p>
+  </>;
+}
+function Find({ f, onAnswer }: { f: NonNullable<Data["finds"]>[number]; onAnswer: (use: boolean, title: string) => void }) {
+  const [t, setT] = useState(f.line);
+  return <article className="ofAsk"><small>Temuan baru di {f.shop}</small><textarea aria-label="Judul penawaran" rows={2} maxLength={140} value={t} onChange={e => setT(e.target.value)} /><p className="ofSmall">Angka besar: {f.figure}. <a href={f.url} target="_blank" rel="noreferrer">Lihat di tokonya</a></p><div><button type="button" className="ofBtn go" disabled={!t.trim()} onClick={() => onAnswer(true, t)}>Pakai</button><button type="button" className="ofBtn" onClick={() => onAnswer(false, "")}>Buang</button></div></article>;
+}
 const Confetti = () => <div className="ofConf" aria-hidden="true">{Array.from({ length: 46 }, (_, k) => <i key={k} style={{ left: `${(k * 37) % 100}%`, animationDelay: `${(k % 9) * 0.07}s`, animationDuration: `${1.9 + (k % 5) * 0.28}s`, background: ["#e2b558", "#2fc890", "#ff8d85", "#b9a5f2", "#fff"][k % 5], ["--r" as string]: `${(k % 2 ? 1 : -1) * (300 + k * 13)}deg` }} />)}</div>;
 
 /** Fourteen days of visits. Tap a bar to read that day; the last one is today and still growing. */
@@ -190,7 +233,7 @@ export function OfficePage() {
   const step = (n: number) => { const k = FLOORS.findIndex(f => f.id === floor) + n; if (FLOORS[k]) go(FLOORS[k].id); };
 
   const admin = !!data?.admin, live = data ? data.health.reduce((a, h) => a + h.live, 0) : null;
-  const inbox = subs.length + says.length + bad.length + (data?.shopsWaiting ?? 0);
+  const inbox = subs.length + says.length + bad.length + (data?.shopsWaiting ?? 0) + (data?.finds?.length ?? 0);
   const problems = data?.priorities.filter(p => p.level === "bad") ?? [];
   const stateOf = (m: Machine): State => (m.paused ? "paused" : (started[m.id] ?? 0) > (m.lastRunAt ?? 0) && clock - started[m.id] < 180 ? "working" : m.state);
   const workers: Worker[] = (data?.machines ?? []).map(m => ({ id: m.id, name: WHO[m.id]?.name ?? m.name, state: stateOf(m) }));
@@ -255,8 +298,10 @@ export function OfficePage() {
               {says.map(c => <article className="ofAsk" key={"c" + c.id}><small>Komentar di Feed{c.nick ? `, dari ${c.nick}` : ""}</small><p>{c.body}</p><div><button type="button" className="ofBtn go" onClick={async () => { if (await act("/api/moderation/feed-comments/review", { id: c.id, action: "approve" }, "Komentar sudah tampil.")) { cheer(); setSays(x => x.filter(y => y.id !== c.id)); } }}>Tampilkan</button><button type="button" className="ofBtn" onClick={async () => { if (await act("/api/moderation/feed-comments/review", { id: c.id, action: "reject" }, "Komentar ditolak.")) setSays(x => x.filter(y => y.id !== c.id)); }}>Tolak</button></div></article>)}
               {subs.map(s => <article className="ofAsk" key={"s" + s.id}><small>Kiriman pengunjung{s.postcode ? `, ${s.postcode}` : s.online ? ", online" : ""}</small><p>{s.title}</p><p className="ofSmall">{[s.place_name, s.value_label].filter(Boolean).join(", ")}{s.source_url && <> <a href={s.source_url} target="_blank" rel="noreferrer">Lihat sumber</a></>}</p><div><button type="button" className="ofBtn go" onClick={async () => { if (await act("/api/admin/submission", { id: s.id, action: "approve" }, "Sudah terbit di radar.")) { cheer(); setSubs(x => x.filter(y => y.id !== s.id)); } }}>Terbitkan</button><button type="button" className="ofBtn" onClick={async () => { if (await act("/api/admin/submission", { id: s.id, action: "reject" }, "Kiriman ditolak.")) setSubs(x => x.filter(y => y.id !== s.id)); }}>Tolak</button></div></article>)}
               {bad.map(i => <article className="ofAsk" key={"b" + i.id}><small>Dilaporkan {i.reportCount} kali</small><p>{i.title}</p><p className="ofSmall">{i.placeName}</p><div><button type="button" className="ofBtn go" onClick={async () => { if (await act("/api/admin/action", { id: i.id, action: "recheck" }, "Ditandai masih benar.")) setBad(x => x.filter(y => y.id !== i.id)); }}>Masih benar</button><button type="button" className="ofBtn no" onClick={async () => { if (armed !== i.id) { setArmed(i.id); return; } setArmed(null); if (await act("/api/admin/action", { id: i.id, action: "delete" }, "Penawaran dihapus.")) setBad(x => x.filter(y => y.id !== i.id)); }}>{armed === i.id ? "Tekan lagi untuk hapus" : "Hapus"}</button></div></article>)}
+              {data.finds?.map(f => <Find key={"f" + f.id} f={f} onAnswer={async (use, title) => { if (await act("/api/admin/office/find", { id: f.id, use, title }, use ? "Sudah tayang di radar." : "Dibuang.")) { if (use) cheer(); setData(d => (d ? { ...d, finds: d.finds?.filter(x => x.id !== f.id) } : d)); } }} />)}
               {!!data.shopsWaiting && <article className="ofAsk"><small>Iklan dari toko</small><p>{data.shopsWaiting} kiriman toko perlu dicek</p><div><a className="ofBtn go" href="/moderation" target="_blank" rel="noreferrer">Buka dan cek</a></div></article>}
             </Part></div>}
+            {admin && data.air && <Part t="Kiriman hari ini" side={<span className={"ofN" + (data.air.waAt ? " good" : "")}>{data.air.waAt ? "Terkirim" : data.air.made ? "Siap" : "Jam 07.00"}</span>}><Broadcast air={data.air} now={minute} say={setNote} onTest={() => act("/api/admin/office/test-telegram", {}, "Pesan percobaan terkirim ke Telegram.")} onDone={done => { if (done) cheer(); setData(d => (d?.air ? { ...d, air: { ...d.air, waAt: done ? clock : null } } : d)); api("/api/admin/office/aired", { done }).catch(() => load()); }} /></Part>}
             {admin && data.jobs && <Part t="Daftar tugasmu" side={<span className="ofN">{openJobs.length} tersisa</span>}><div className="ofJobs">{data.jobs.map(j => <label key={j.id} className={j.done ? "done" : ""}><input type="checkbox" checked={j.done} onChange={e => tick(j.id, e.target.checked)} /><span>{j.text}</span></label>)}</div></Part>}
             {admin && <div id="ofCups"><Part t="Rak piala" side={<span className="ofN">{cups.filter(has).length} dari {cups.length}</span>}><ul className="ofCups">{cups.map(c => <li key={c.id} className={has(c) ? "won" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3v3a4 4 0 0 1-4 4 5 5 0 0 1-4 3v3h3v3H8v-3h3v-3a5 5 0 0 1-4-3 4 4 0 0 1-4-4V5h3zm0 4H5v1a2 2 0 0 0 1 1.700zm12 0v2.700A2 2 0 0 0 19 8V7z" /></svg><span>{c.name}<small>{has(c) ? "Sudah diraih" : `${num(Math.min(c.have, c.need))} dari ${num(c.need)}`}</small></span></li>)}</ul></Part></div>}
             {admin && <Part t="Alert di HP" side={<span className={"ofN" + (data.pushDevices ? " good" : "")}>{data.pushDevices ? `${data.pushDevices} perangkat` : "Mati"}</span>}>
@@ -288,7 +333,7 @@ export function OfficePage() {
             {!!data.expiring?.length && <Part t="Habis dalam 3 hari" side={<span className="ofN">{data.expiring.length}</span>}><p className="ofSmall">Sebagian memang selesai di tanggal ini. Sisanya bisa kamu minta Claude cek ulang; yang tidak dicek hilang sendiri supaya radar tetap benar.</p><ul className="ofList">{data.expiring.map(e => <li key={e.id}><span>{e.title}<small>{e.place}</small></span><time>{new Date(e.end * 1000).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Europe/London" })}</time></li>)}</ul></Part>}
           </>}
 
-          {data && floor === "G" && admin && <button type="button" className="ofBtn go ofWake" disabled={clock - (started.collector ?? 0) < 180} onClick={async () => { sing("win"); for (const id of ["collector", "mapper", "pump", "checker", "janitor", "watch", "brain"]) { setStarted(s => ({ ...s, [id]: Math.floor(Date.now() / 1000) })); await api("/api/admin/office/run", { id }).catch(() => {}); } setNote("Semua robot bekerja!"); setTimeout(load, 8000); }}>{clock - (started.collector ?? 0) < 180 ? "Semua sedang bekerja" : "Semua robot, kerja!"}</button>}
+          {data && floor === "G" && admin && <button type="button" className="ofBtn go ofWake" disabled={clock - (started.collector ?? 0) < 180} onClick={async () => { sing("win"); for (const id of ["collector", "mapper", "pump", "checker", "speaker", "janitor", "watch", "brain"]) { setStarted(s => ({ ...s, [id]: Math.floor(Date.now() / 1000) })); await api("/api/admin/office/run", { id }).catch(() => {}); } setNote("Semua robot bekerja!"); setTimeout(load, 8000); }}>{clock - (started.collector ?? 0) < 180 ? "Semua sedang bekerja" : "Semua robot, kerja!"}</button>}
           {data && (floor === "G" || floor === "1") && <Part t={floor === "G" ? "Semua mesin" : "Mesin di lantai ini"}><div className="ofMachines">{data.machines.filter(m => floor === "G" || WHO[m.id]?.floor === floor).map(m => { const s = stateOf(m), left = Math.max(0, m.nextRunAt - clock); return <button key={m.id} type="button" className={"s-" + s} onClick={() => setWho(m.id)}><i /><span><b>{WHO[m.id]?.name ?? m.name}</b><small>{(started[m.id] ?? 0) > (m.lastRunAt ?? 0) && s === "working" ? "Sedang jalan" : STATE_WORD[s] + (m.lastRunAt && s !== "paused" ? `, ${ago(Math.max(0, clock - m.lastRunAt))}` : "")}</small></span><em>{m.paused ? "Berhenti" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</em></button>; })}</div></Part>}
           {data && floor === "G" && <>
             <Part t="Catatan kantor"><ul className="ofList log">{data.log.slice(0, 12).map((l, k) => <li key={k} className={l.level}><span><i />{say(l.text)}</span><time>{ago(Math.max(0, clock - l.ts))}</time></li>)}</ul></Part>

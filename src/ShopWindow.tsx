@@ -29,10 +29,10 @@ function Ticket({ item, now, onOpen }: { item: Item; now: number; onOpen: (i: It
     </li>
   );
 }
-export function Shelf({ id, title, side, items, now, onOpen }: { id: string; title: string; side?: { to: string; text: string }; items: Item[]; now: number; onOpen: (i: Item) => void }) {
+export function Shelf({ id, title, note, side, items, now, onOpen }: { id: string; title: string; note?: string; side?: { to: string; text: string }; items: Item[]; now: number; onOpen: (i: Item) => void }) {
   const row = useRef<HTMLUListElement>(null), go = (d: number) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.8, behavior: "smooth" });
   if (items.length < 2) return null;
-  return <section className="twShelf" aria-labelledby={id}><div className="hoHead"><h2 id={id}>{title}</h2><div className="twNav">{side && <Go to={side.to} go={navigate}>{side.text}</Go>}<button type="button" aria-label={`${title}: back`} onClick={() => go(-1)}><ChevronLeft size={20} aria-hidden="true" /></button><button type="button" aria-label={`${title}: more`} onClick={() => go(1)}><ChevronRight size={20} aria-hidden="true" /></button></div></div><ul className="twRow" ref={row}>{items.map(i => <Ticket key={i.id} item={i} now={now} onOpen={onOpen} />)}</ul></section>;
+  return <section className="twShelf" aria-labelledby={id}><div className="hoHead"><h2 id={id}>{title}</h2><div className="twNav">{side && <Go to={side.to} go={navigate}>{side.text}</Go>}<button type="button" aria-label={`${title}: back`} onClick={() => go(-1)}><ChevronLeft size={20} aria-hidden="true" /></button><button type="button" aria-label={`${title}: more`} onClick={() => go(1)}><ChevronRight size={20} aria-hidden="true" /></button></div></div>{note && <p className="twNote">{note}</p>}<ul className="twRow" ref={row}>{items.map(i => <Ticket key={i.id} item={i} now={now} onOpen={onOpen} />)}</ul></section>;
 }
 export function ShopsRow({ shops, total }: { shops: Shelves["shops"]; total: number }) {
   if (shops.length < 6) return null;

@@ -1,5 +1,7 @@
 import { type Env, now } from "./index";
 import { CHAINS, KIDS_NOT_AT, type Chain, type LiveOffer, branchItemId, liveOffers, readBranchItemId } from "./chains";
+import { BOXES, boxOf, openBoxes } from "./ukgrid.ts";
+export { BOXES };
 
 /* Where the branches are: OpenStreetMap, one chain at a time, kept in D1 and read again once a month (the public Overpass servers ask for light use). */
 export const BRANCH_SCHEMA = [
@@ -13,13 +15,7 @@ const UA = "Radar4Life/1.0 (hello@radar4life.com)";
 // The Britain and Ireland server first (small and quick), then the main one, which is often full. private.coffee answers with an error page since the autumn of 2026.
 const ENDPOINTS = ["https://overpass.atownsend.org.uk/api/interpreter", "https://overpass-api.de/api/interpreter"];
 const MONTH = 30 * 86400, RETRY = 25 * 60;
-// The UK in boxes of south, west, north, east: small where most people live, so no box holds more than a few hundred shops. They meet without overlap.
-export const BOXES: [number, number, number, number][] = [
-  [49.8, -6.5, 51.1, -3], [49.8, -3, 51.1, -1], [49.8, -1, 51.1, 1.85], [51.1, -6.5, 52.2, -2.8], [51.1, -2.8, 52.2, -1.2], [51.1, -1.2, 51.5, 0], [51.5, -1.2, 52.2, 0], [51.1, 0, 52.2, 1.85],
-  [52.2, -6.5, 53, -2.4], [52.2, -2.4, 53, -1.4], [52.2, -1.4, 53, 1.85], [53, -5.35, 53.9, -2.5], [53, -2.5, 53.9, -1.8], [53, -1.8, 53.9, -1], [53, -1, 53.9, 1.85],
-  [53.9, -5.35, 55.3, -2], [53.9, -2, 55.3, 1.85], [53.9, -8.7, 55.3, -5.35], [55.3, -8.7, 56.2, -3.6], [55.3, -3.6, 56.2, 1.85], [56.2, -8.7, 60.95, 1.85],
-];
-const PER_RUN = 7; // boxes in one run
+const PER_RUN = 9; // boxes in one run
 const clean = (v: unknown, n = 80) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
 
 /** A rough outline is enough: Great Britain, and Northern Ireland without Donegal and the counties south of the border. */
@@ -75,20 +71,26 @@ const saveRows = async (env: Env, chain: string, rows: BranchRow[], seen: number
 /** One run's worth of boxes for a big chain. True when the whole country is in. Two failures in a row end the run: the server is busy. */
 async function readBoxes(env: Env, c: Chain, t: number): Promise<{ all: boolean; n: number; error: string | null }> {
   const held = await env.DB.prepare("SELECT round, done FROM branch_round WHERE chain=?").bind(c.key).first<{ round: number; done: string }>();
-  const fresh = !held || held.round < t - 5 * 86400, round = fresh ? t : held.round, done = new Set(fresh ? [] : held.done.split(",").filter(Boolean).map(Number));
+  const fresh = !held || held.round < t - 5 * 86400, round = fresh ? t : held.round, done = new Set<string>(fresh ? [] : held.done.split(",").filter(Boolean));
+  const keep = () => env.DB.prepare("INSERT OR REPLACE INTO branch_round (chain,round,done) VALUES (?,?,?)").bind(c.key, round, [...done].join(",")).run();
   const until = Date.now() + 150_000; // a run also has other work to do
   let bad = 0, error: string | null = null;
-  for (const k of BOXES.map((_, j) => j).filter(j => !done.has(j)).slice(0, PER_RUN)) {
+  for (const k of openBoxes(done).slice(0, PER_RUN)) {
     if (Date.now() > until) break;
     try {
-      await saveRows(env, c.key, oneEach((await askMap(env, c, BOXES[k], true)).map(el => toBranch(el, c)).filter((x): x is BranchRow => !!x)), round);
+      await saveRows(env, c.key, oneEach((await askMap(env, c, boxOf(k), true)).map(el => toBranch(el, c)).filter((x): x is BranchRow => !!x)), round);
       done.add(k); bad = 0;
-      await env.DB.prepare("INSERT OR REPLACE INTO branch_round (chain,round,done) VALUES (?,?,?)").bind(c.key, round, [...done].join(",")).run();
-    } catch (e) { error = `box ${k}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 260); if (++bad >= 2) break; }
+      await keep();
+    } catch (e) {
+      error = `box ${k}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 260);
+      // Too slow is a matter of size: next time in four pieces. A refusal is not: then the server is busy and we come back later.
+      if (/timed out|timeout|aborted/i.test(error) && k.split(".").length < 3) { done.add("!" + k); await keep(); }
+      if (++bad >= 2) break;
+    }
   }
-  const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM branches WHERE chain=? AND seen>=?").bind(c.key, round).first<{ n: number }>())?.n ?? 0, all = done.size === BOXES.length;
+  const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM branches WHERE chain=? AND seen>=?").bind(c.key, round).first<{ n: number }>())?.n ?? 0, rest = openBoxes(done).length, all = rest === 0;
   if (all) { await env.DB.batch([env.DB.prepare("DELETE FROM branches WHERE chain=? AND seen<?").bind(c.key, round), env.DB.prepare("DELETE FROM branch_round WHERE chain=?").bind(c.key)]); }
-  return { all, n, error: all ? null : error ?? `${done.size} of ${BOXES.length} boxes in` };
+  return { all, n, error: all ? null : error ?? `${rest} boxes to go` };
 }
 
 /** Reads the branches of the chains that are due, `n` at a time. */

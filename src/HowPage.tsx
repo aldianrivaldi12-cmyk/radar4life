@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BadgeCheck, Bell, Bookmark, ChevronRight, HandCoins, HeartHandshake, LocateFixed, Map as MapIcon, MessageCircle, Route, UserX } from "lucide-react";
+import { BadgeCheck, Bell, Bookmark, ChevronRight, HeartHandshake, LocateFixed, MessageCircle, UserX } from "lucide-react";
 import { Go } from "./Go";
-import { Finds } from "./Guide";
+import { Finds, Story } from "./Guide";
 import { Dial } from "./PriceRadar";
 import { TimeDial } from "./TimeDial";
 import { TagText } from "./PriceTile";
@@ -21,16 +21,9 @@ import "./how.css";
   The full guide: what it is, then five short steps, each with the real thing to try, on the visitor's own offers. Nothing here is an example price.
 */
 const ASKS = ["Kids tomorrow", "Under £5", "Museums this weekend", "Swimming", "Free outdoors"];
-const GAINS: [typeof Bell, string, string][] = [
-  [HandCoins, "It costs you nothing", "No price, no trial, no card details."],
-  [UserX, "No account needed", "Open it and look. What you save stays on your own phone."],
-  [BadgeCheck, "Every offer has a date", "You see when we last checked it, and where it comes from."],
-  [HeartHandshake, "Nobody pays to be first", "The order follows price, distance and time. A paid listing always says so."],
-  [Route, "One place, not ten apps", "Days out, shops, kids’ meals, petrol, swims and bills together."],
-  [MapIcon, "All of the UK", "Your own town first, and online offers for everybody."],
-];
+const GAINS: [typeof Bell, string][] = [[UserX, "Free, no account"], [BadgeCheck, "Every offer has a checked date"], [HeartHandshake, "Nobody pays to be first"]];
 const PARTS: [string, string][] = [
-  ["The price", "The big sticker is what you pay or save. “Free” means £0. If you must buy something first, the card says so."],
+  ["The price", "The big sticker is what you pay or save. If you must buy something first, the card says so."],
   ["What and where", "The offer in plain words, and the place that gives it."],
   ["How far", "Miles from the place you gave us, in a straight line."],
   ["Checked", "The day we last looked at it. Old offers leave by themselves."],
@@ -51,33 +44,33 @@ export function HowPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [pc, setPc] = useState(""), name = loc.label === "your location" ? "you" : loc.label;
   return (
     <div className="how">
-      <header className="howHead"><h1>Your guide to Radar4Life</h1><p>What it is, how to use it and what you get. You can try every step right here.</p></header>
-      <section className="howWhat" aria-labelledby="howW"><h2 id="howW">What is it?</h2><p>A free website that finds what is free or cheap near you, and online. We look at shops, museums, sports centres and official lists all over the UK, and put what we find on one radar. You can find:</p><Finds local={local} best={best} /></section>
-      <h2 className="howUse">How do I use it?</h2>
+      <header className="howHead"><h1>We find what’s free or cheap near you.</h1><Story /></header>
+      <section className="howWhat" aria-labelledby="howW"><h2 id="howW">What’s inside</h2><Finds /></section>
+      <h2 className="howUse">Try it</h2>
       <ol className="howSteps">
-        <li><div className="howSay"><h3>Say where you are</h3><p>A postcode is enough. You can change it at any time, for a holiday or a visit to friends.</p></div>
+        <li><div className="howSay"><h3>Say where you are</h3><p>A postcode is enough.</p></div>
           <div className="howTry">
             <form className="hoFind" onSubmit={e => { e.preventDefault(); if (pc.trim()) void lookupPostcode(pc.trim()); }}><input aria-label="Your postcode" placeholder="Your postcode" autoComplete="postal-code" enterKeyHint="go" value={pc} onChange={e => setPc(e.target.value)} /><button type="submit" disabled={busy || !pc.trim()}>{busy ? "Looking…" : "Try it"}</button></form>
             <div className="howChips"><button type="button" onClick={shareGps} disabled={busy}><LocateFixed size={16} aria-hidden="true" />Use my location</button>{CITIES.slice(0, 5).map(c => <button key={c.slug} type="button" aria-pressed={loc.label === c.name} onClick={() => setPlace(c.lat, c.lng, c.name)}>{c.name}</button>)}</div>
             <p className="howNow" role="status">{error || `Now looking around ${name}.`}</p>
           </div></li>
-        <li><div className="howSay"><h3>Read the radar</h3><p>You are in the middle and north is up. Each sticker is a real price, in the direction where you would walk or drive. Tap one.</p></div>
+        <li><div className="howSay"><h3>Read the radar</h3><p>You are in the middle. Tap a price.</p></div>
           <div className="howTry howRadar">
             <div className="howDisc"><Dial rings={[{ mi: 0, r: 0.4 }, { mi: 1, r: 0.72 }]} />{b && <i className="howBeam" style={{ transform: `rotate(${b.deg}deg)` }} aria-hidden="true" />}<span className="howMe" aria-hidden="true" />
               {blips.map((x, k) => <button key={x.item.id} type="button" className={x === b ? "on" : ""} style={{ left: `${50 + x.x * 50}%`, top: `${50 + x.y * 50}%` }} aria-pressed={x === b} onClick={() => setPick(k)}>{x.small && <small>{x.small} </small>}<b>{x.big}</b>{x.after && <small> {x.after}</small>}</button>)}</div>
             <p className="howNow" role="status">{b ? <><b>{b.item.placeName.split(",")[0]}</b> is {(b.item.distanceMiles ?? 0).toFixed(1)} miles {compassWord(b.deg)} of {name}. {shortTitle(b.item) === b.item.placeName ? "" : `${shortTitle(b.item)}. `}Price: {b.item.valueLabel}.</> : items ? "Nothing close enough for a sticker here yet. Try a city above." : "Looking around…"}</p>
           </div></li>
-        <li><div className="howSay"><h3>Turn the time</h3><p>Going tonight, or on Saturday? Pull the dial. High bars are the hours with the most to choose from.</p></div>
+        <li><div className="howSay"><h3>Turn the time</h3><p>Pull the dial. High bars have the most on.</p></div>
           <div className="howTry"><TimeDial ms={ms} counts={counts} step={step} sky={null} onStep={setStep} /><p className="howNow" role="status">{counts ? <><b>{counts[step]}</b> {counts[step] === 1 ? "thing" : "things"} to choose from {ms[step].now ? "now" : momentText(ms[step]).replace("Today", "today").replace("Tomorrow", "tomorrow")}.</> : "Counting…"}</p></div></li>
-        <li><div className="howSay"><h3>Know your card</h3><p>Four things tell you if it is worth the trip. Tap a number.</p></div>
+        <li><div className="howSay"><h3>Know your card</h3><p>Tap a number.</p></div>
           <div className="howTry">{card && t && <div className={"howCard p" + part}>
             <span className="howTag" data-p="0"><TagText t={t} /></span><div><b data-p="1">{shortTitle(card)}</b><small data-p="1">{card.placeName}</small><span className="howMeta">{card.distanceMiles != null && !card.online ? <em data-p="2">{card.distanceMiles.toFixed(1)} miles</em> : <em data-p="2">Online</em>}<em data-p="3">{formatCheckedDate(card.checkedAt)}</em></span></div></div>}
             <div className="howNums">{PARTS.map(([a], k) => <button key={a} type="button" aria-pressed={k === part} onClick={() => setPart(k)}><i>{k + 1}</i>{a}</button>)}</div>
             <p className="howNow" role="status">{PARTS[part][1]}</p></div></li>
-        <li><div className="howSay"><h3>Or just ask</h3><p>Type it the way you would say it. The radar understands when, what and how much.</p></div>
+        <li><div className="howSay"><h3>Or just ask</h3><p>In your own words.</p></div>
           <div className="howTry"><div className="howChips ask">{ASKS.map(a => <button key={a} type="button" onClick={() => navigate(`/radar?q=${encodeURIComponent(a)}`)}>“{a}”</button>)}</div><p className="howNow">Tap one to see the answer around {name}.</p></div></li>
       </ol>
-      <section className="howGain" aria-labelledby="howG"><h2 id="howG">What do I get?</h2><ul>{GAINS.map(([Icon, a, x]) => <li key={a}><Icon size={26} aria-hidden="true" /><b>{a}</b><span>{x}</span></li>)}</ul></section>
+      <section className="howGain" aria-labelledby="howG"><h2 id="howG">What you get</h2><ul>{GAINS.map(([Icon, a]) => <li key={a}><Icon size={26} aria-hidden="true" /><b>{a}</b></li>)}</ul></section>
       <section className="howKeep" aria-labelledby="howK"><h2 id="howK">Let the good ones come to you</h2>
         <div><Go to="/saved" go={navigate}><Bookmark size={22} aria-hidden="true" /><span><b>Save</b><small>Tap the ribbon on a card</small></span><ChevronRight size={18} aria-hidden="true" /></Go>
           <Go to="/alerts" go={navigate}><Bell size={22} aria-hidden="true" /><span><b>Alerts</b><small>Hear about new ones near you</small></span><ChevronRight size={18} aria-hidden="true" /></Go>

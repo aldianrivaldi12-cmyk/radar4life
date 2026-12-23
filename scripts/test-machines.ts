@@ -25,6 +25,7 @@ assert.deepEqual(sniff("<p>2 for £17 on selected personalised mugs</p><p>Only a
 
 // The first morning, 23 December 2026: twelve finds came through and six were not offers for everybody.
 assert.deepEqual(sniff(["Get £5 off your first three deliveries with Student Beans.", "BSK LIVERPOOL MATCHDAY 20% OFF", "20% off your entire bill when you show your football ticket.", "⚡️ FLASH SALE ⚡️ 20% OFF CHRISTMAS eGIFTS OVER £50. SHOP NOW. ENDS 23.12.26.", "You'll receive 25% off food every day. There is no discount on drinks.", "Get 25% off your first coffee delivery.", "2 for £3 on small cooked breakfast"].map(x => `<p>${x}</p>`).join(""), [], 9).map(g => g.line), ["25% off your first coffee delivery", "2 for £3 on small cooked breakfast"]);
+assert.ok(quietPage("https://www.tate.org.uk/tate-collective") && quietPage("https://www.english-heritage.org.uk/join"));
 assert.ok(quietPage("https://turtlebay.co.uk/bay-club-terms") && quietPage("https://www.zizzi.co.uk/offers/partners/kids-pass") && !quietPage("https://www.ikea.com/gb/en/food/"));
 
 // ---- speaker

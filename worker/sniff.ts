@@ -10,7 +10,7 @@ const PLAIN = new Set("shop now offer offers sale save extra with from when your
 const words = (s: string) => [...new Set(s.toLowerCase().replace(/[^a-z' ]/g, " ").split(/\s+/).filter(w => w.length > 3 && !PLAIN.has(w)))];
 
 /** Small print, partner pages and pages for one group: what stands there is not an offer for everybody. */
-export const quietPage = (url: string) => /terms|conditions|t-and-c|faq|partner|kids-pass|student|blue-?light|nhs|privacy|careers/i.test(url);
+export const quietPage = (url: string) => /terms|conditions|t-and-c|faq|partner|kids-pass|student|blue-?light|nhs|privacy|careers|\/join\b|membership|collective|young-|under-?2[56]/i.test(url);
 /** A shouting line, or one with its own closing date, needs a person to write it down properly. */
 const shouts = (s: string) => { const l = s.replace(/[^a-z]/gi, ""); return l.length > 8 && l.replace(/[^A-Z]/g, "").length > l.length * 0.6; };
 const DATED = /\b(?:ends?|until|till|valid)\b.{0,20}\d/i;

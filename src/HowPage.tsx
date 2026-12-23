@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Baby, BadgeCheck, Bell, Bookmark, CalendarDays, CalendarHeart, ChevronRight, Dumbbell, Fuel, Globe, HandCoins, HeartHandshake, Landmark, LocateFixed, type LucideIcon, Map as MapIcon, MapPin, MessageCircle, MessagesSquare, PiggyBank, Radar, Route, UserX } from "lucide-react";
+import { Baby, BadgeCheck, Bell, Bookmark, CalendarDays, CalendarHeart, ChevronRight, Dumbbell, Fuel, Globe, HandCoins, HeartHandshake, Landmark, LocateFixed, type LucideIcon, Map as MapIcon, MapPin, MessageCircle, MessagesSquare, PiggyBank, Radar, Route, Send, UserX } from "lucide-react";
 import { Go } from "./Go";
 import { Tour } from "./Tour";
 import { Dial } from "./PriceRadar";
 import { TimeDial } from "./TimeDial";
 import { TagText } from "./PriceTile";
 import { CITIES } from "./cities";
-import { WHATSAPP } from "./channel";
+import { TELEGRAM, WHATSAPP } from "./channel";
 import { compassWord } from "./radar";
 import { planRadar } from "./radarMap";
 import { forSome, priceTag, shortTitle } from "./priceTag";
@@ -93,7 +93,8 @@ export function HowPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <section className="howKeep" aria-labelledby="howK"><h2 id="howK">Let the good ones come to you</h2>
         <div><Go to="/saved" go={navigate}><Bookmark size={22} aria-hidden="true" /><span><b>Save</b><small>Tap the ribbon on a card</small></span><ChevronRight size={18} aria-hidden="true" /></Go>
           <Go to="/alerts" go={navigate}><Bell size={22} aria-hidden="true" /><span><b>Alerts</b><small>Hear about new ones near you</small></span><ChevronRight size={18} aria-hidden="true" /></Go>
-          <a href={WHATSAPP} target="_blank" rel="noopener noreferrer"><MessageCircle size={22} aria-hidden="true" /><span><b>WhatsApp</b><small>Our best finds, on our channel</small></span><ChevronRight size={18} aria-hidden="true" /></a></div></section>
+          <a href={WHATSAPP} target="_blank" rel="noopener noreferrer"><MessageCircle size={22} aria-hidden="true" /><span><b>WhatsApp</b><small>Our best finds, on our channel</small></span><ChevronRight size={18} aria-hidden="true" /></a>
+          <a href={TELEGRAM} target="_blank" rel="noopener noreferrer"><Send size={22} aria-hidden="true" /><span><b>Telegram</b><small>The same finds, on Telegram</small></span><ChevronRight size={18} aria-hidden="true" /></a></div></section>
       <p className="howEnd"><Go to="/" go={navigate} className="hoAll">Start looking<ChevronRight size={18} aria-hidden="true" /></Go><Go to="/how-we-are-paid" go={navigate}>How is it free? See how we are paid</Go></p>
     </div>
   );

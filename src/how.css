@@ -18,7 +18,7 @@ html body .how :is(h2,.howSay h3){margin:0;font-size:24px;line-height:1.12;lette
 .howKeep>div{display:grid;gap:10px;margin-top:14px}.howKeep a{display:flex;align-items:center;gap:14px;min-height:62px;padding:10px 16px;border:1px solid var(--edge);border-radius:18px;background:var(--nice);box-shadow:var(--lift);color:var(--ink);text-decoration:none}.howKeep a span{flex:1}.howKeep b{display:block;font-size:17px}.howKeep small{font-size:15px;color:var(--muted)}.howKeep a svg:first-child{color:#006c4d}
 .howEnd{display:grid;gap:14px;justify-items:center;margin:4px 0 0}.howEnd .hoAll{width:100%}.howEnd a:last-child{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:650}
 html[data-theme="dark"] :is(.howGains svg,.howRooms svg,.howFor svg,.howKeep a svg:first-child){color:#7fe3bf}html[data-theme="dark"] .howSay::before,html[data-theme="dark"] .howChips button[aria-pressed=true]{background:#e2bd6c;color:#0b1626}html[data-theme="dark"] .howTag{background:#173a3a;color:#a9efd2}
-@media(min-width:760px){.howSteps>li{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:40px;padding:30px;align-items:center}.howKeep>div{grid-template-columns:repeat(3,minmax(0,1fr))}.howEnd .hoAll{width:auto;min-width:280px}.how{gap:34px}}
+@media(min-width:760px){.howSteps>li{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:40px;padding:30px;align-items:center}.howKeep>div{grid-template-columns:repeat(2,minmax(0,1fr))}.howEnd .hoAll{width:auto;min-width:280px}.how{gap:34px}}
 @media(max-width:350px){.howNums{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.howBeam{transition:none}}
 

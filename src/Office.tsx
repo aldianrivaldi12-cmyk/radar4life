@@ -57,7 +57,7 @@ Object.assign(WHO, {
   partner: { name: "Mitra", does: "Menghitung klik ke toko dan menyiapkan jalan ke affiliate dan iklan.", floor: "4" },
   clerk: { name: "Sekretaris", does: "Menjaga tenggat di daftar tugasmu. HP-mu berbunyi tiga hari sebelumnya dan di harinya.", floor: "4" },
   host: { name: "Resepsionis", does: "Menghitung berapa lama pengunjung menunggu jawaban. Lewat 24 jam, lampunya merah.", floor: "2" },
-  engineer: { name: "Insinyur", does: "Tiap jam membuka halaman penting kita, mengukur kecepatannya di server, dan mencari sumber data atau mesin yang sering gagal.", floor: "G" },
+  engineer: { name: "Insinyur", does: "Tiap jam membuka halaman penting kita, mengukur kecepatannya di server, memeriksa apakah pintu admin terkunci dan tidak ada kunci yang bocor, dan mencari sumber data atau mesin yang sering gagal.", floor: "G" },
   editor: { name: "Penyunting", does: "Membaca tiap temuan untuk kedua kali di halaman tokonya, lalu memutuskan sendiri: tayang atau tidak. Kalau ragu, tidak tayang. Istirahatkan dia kalau kamu mau memilih sendiri lagi.", floor: "3" },
   explorer: { name: "Penjelajah", does: "Mendatangi toko yang belum ada di radar: membuka halaman depannya, mencari link ke penawaran, lalu menyerahkan yang paling kuat ke Penyunting. Toko yang menutup pintu untuk robot ia hormati.", floor: "1" },
   designer: { name: "Desainer", does: "Mengukur apa yang membuat kartu kita berantakan: judul dan label kepanjangan, atau foto yang sama di banyak kartu. Ia hanya melapor, tidak mengubah sendiri.", floor: "3" },

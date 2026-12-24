@@ -402,8 +402,15 @@ async function pages(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
 /** What the business departments may use: our own pages (asked inside, not over the internet), the owner's phone and his list. */
 const deptDeps = (env: Env, ctx: ExecutionContext): Deps => ({ jobs: JOBS, marks: () => chainMarks(env), push: (title, body) => pushAdmin(env, title, body, "/office#langkah", "r4l-step"), page: path => pages(new Request("https://radar4life.com" + path), env, ctx) });
 
+const plainHttp = (req: Request) => req.url.startsWith("http://radar4life.com/") && !/https/.test(`${req.headers.get("x-forwarded-proto") ?? ""}${req.headers.get("cf-visitor") ?? ""}`);
+
 const handler = {
-  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> { return withCard(await pages(req, env, ctx), new URL(req.url)); },
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    // Somebody who types the address without https is sent to the locked one (24 Dec 2026: the plain address answered as well).
+    // The second half keeps it from ever going round in circles when a visitor is on https already.
+    if (plainHttp(req)) return Response.redirect("https" + req.url.slice(4), 301);
+    return withCard(await pages(req, env, ctx), new URL(req.url));
+  },
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     const bad = (e: unknown) => { Sentry.captureException(e); };
     if (event.cron === "7,22,37,52 * * * *") {

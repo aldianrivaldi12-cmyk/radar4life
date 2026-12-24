@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { DEPTS, INDEXNOW_KEY, judgePage, putAside, reports, runDept, type Deps, type Job } from "../worker/departments.ts";
+import { DEPTS, INDEXNOW_KEY, judgePage, putAside, reports, runDept, SHIELDS, type Deps, type Job } from "../worker/departments.ts";
 
 let clock = Date.parse("2026-12-24T10:07:00Z") / 1000; const Real = Date;
 globalThis.Date = class extends Real { constructor(...a: []) { super(...(a.length ? a : [clock * 1000] as never)); } static now() { return clock * 1000; } } as never;
@@ -58,8 +58,17 @@ db.exec("INSERT INTO office_state VALUES ('job:a','1')"); r = await runDept(env,
 // ---- people first
 r = await runDept(env, "host", d); assert.equal(r.level, "ok"); assert.equal(r.steps.length, 0);
 db.prepare("INSERT INTO feed_comments VALUES ('pending',?)").run(clock - 30 * 3600); db.prepare("INSERT INTO finds VALUES ('new',?)").run(clock); r = await runDept(env, "host", d); assert.equal(r.level, "bad"); assert.match(r.line, /1 orang menunggu jawaban, paling lama 30 jam/); assert.equal(r.steps[0].score, 98);
+// ---- the site is locked: doors refuse, no key or address in an open answer, the page brings its shields
+const SH = Object.fromEntries(SHIELDS.map(h => [h, "x"])), safe = (p: string, status = 200, body = "x") => p.startsWith("/api/admin/") ? new Response("{}", { status: 401 }) : new Response(body, { status, headers: SH });
+{ const keep = env as unknown as Record<string, unknown>; keep.ADMIN_TOKEN = "pretend-secret-value-1"; keep.VAPID_PUBLIC = "public-by-design-key"; const heard: string[] = []; const go = (page: (p: string) => Response) => runDept(env, "engineer", { ...d, page: async p => page(p), push: async (a, b) => { heard.push(`${a} ${b}`); } });
+  let y = await go(p => safe(p)); assert.equal(heard.length, 0); assert.match(y.facts[0][1], /aman, 12/);
+  y = await go(p => p === "/api/admin/items" ? new Response("[]") : safe(p)); assert.equal(y.level, "bad"); assert.equal(y.steps[0].id, "eng-safe"); assert.match(y.steps[0].why, /admin\/items terbuka/); assert.equal(heard.length, 1);
+  await go(p => p === "/api/admin/items" ? new Response("[]") : safe(p)); assert.equal(heard.length, 1, "rings once"); await go(p => safe(p)); await go(p => p === "/api/admin/items" ? new Response("[]") : safe(p)); assert.equal(heard.length, 2, "rings again when it comes back");
+  y = await go(p => safe(p, 200, p === "/api/office" ? "a pretend-secret-value-1 b public-by-design-key" : "x")); assert.match(y.steps[0].ask!, /ADMIN_TOKEN terbaca di \/api\/office/); assert.ok(!JSON.stringify([y, heard]).includes("pretend-secret-value-1"), "the key itself is never written down"); assert.ok(!/VAPID/.test(JSON.stringify(y)));
+  y = await go(p => safe(p, 200, p === "/api/fresh" ? '{"email":"a"}' : "x")); assert.match(y.steps[0].why, /Data pribadi/); y = await go(p => p.startsWith("/api/admin/") ? safe(p) : new Response("x")); assert.match(y.steps[0].why, /Perisai/);
+  delete keep.ADMIN_TOKEN; delete keep.VAPID_PUBLIC; db.exec("DELETE FROM office_state WHERE k IN ('unsafe','dept:engineer')"); }
 // ---- engineer and designer
-{ let status = 200; const e: Deps = { ...d, page: async p => new Response("x", { status: p === "/map" ? status : 200 }) }; for (let k = 0; k < 10; k++) { db.prepare("INSERT INTO source_runs VALUES ('fuel',?,?)").run(clock - k * 900, k % 2 ? "429 slow" : null); db.prepare("INSERT INTO source_runs VALUES ('osm',?,NULL)").run(clock - k * 900); }
+{ let status = 200; const e: Deps = { ...d, page: async p => safe(p, p === "/map" ? status : 200) }; for (let k = 0; k < 10; k++) { db.prepare("INSERT INTO source_runs VALUES ('fuel',?,?)").run(clock - k * 900, k % 2 ? "429 slow" : null); db.prepare("INSERT INTO source_runs VALUES ('osm',?,NULL)").run(clock - k * 900); }
   let x = await runDept(env, "engineer", e); assert.equal(x.level, "warn"); assert.deepEqual(x.steps.map(s => s.id), ["eng-fuel"]); assert.match(x.steps[0].ask!, /5 dari 10/); status = 500; x = await runDept(env, "engineer", e); assert.equal(x.level, "bad"); assert.equal(x.steps[0].score, 100);
   db.exec("DELETE FROM source_runs"); status = 200; x = await runDept(env, "engineer", e); assert.equal(x.level, "ok"); assert.equal(x.steps.length, 0);
   db.exec("UPDATE items SET og_image_url='same.jpg' WHERE source='curated'"); x = await runDept(env, "designer", d); assert.deepEqual(x.steps.map(s => s.id), ["same-photo"]); db.exec("UPDATE items SET title=title||' " + "very ".repeat(16) + "long' WHERE source='curated'"); x = await runDept(env, "designer", d); assert.equal(x.steps[0].id, "tidy-cards"); }

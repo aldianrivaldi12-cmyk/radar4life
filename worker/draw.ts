@@ -8,6 +8,8 @@ import { brandDomain } from "./brand";
 import { starOf, wideSvg, type Card, type Pic } from "./card";
 import { needs, pictureSvg } from "./cardStyles";
 import { CHAINS } from "./chains";
+import { FILM, make, type FilmMaker } from "./film";
+import filmWasm from "./art/film.wasm";
 import { fetchImageSafely, hostIsBlocked, loadBlocked } from "./imgproxy";
 import type { Env } from "./index";
 
@@ -28,10 +30,20 @@ async function logosOf(env: Env, c: Card): Promise<Map<number, Pic>> {
   }));
   return out;
 }
-export async function draw(env: Env, c: Card, wide = false): Promise<Uint8Array> {
+/** What the picture needs, fetched, and the drawing library ready. */
+async function gather(env: Env, c: Card, wide: boolean) {
   const want: ReturnType<typeof needs> = wide ? { who: starOf(c) } : needs(c), who = want.who, part = async (f: string) => { const r = await env.ASSETS.fetch(new Request(`https://radar4life.com/${f}`)); if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/")) throw new Error(`Picture part missing: ${f}`); return b64(await r.arrayBuffer()); };
   const [rgb, mask, photo, logos] = await Promise.all([who ? part(`people/${who}.jpg`) : "", who ? part(`people/${who}-m.png`) : "", want.photo ? part(`photos/${want.photo}.jpg`) : undefined, logosOf(env, c)]);
   if (!ready) { try { await initWasm(wasm); } catch (e) { if (!/already/i.test(String(e))) throw e; } ready = true; }
-  const r = new Resvg((wide ? wideSvg : pictureSvg)(c, { person: { rgb, mask }, photo, logos }), { font: { fontBuffers: [bold, text, poster].map(f => new Uint8Array(f)), loadSystemFonts: false } as never, ...(wide ? { fitTo: { mode: "width" as const, value: 800 } } : {}) }); // the wide one is for link previews: WhatsApp drops a heavy picture (365 KB at 1200 wide)
+  return { person: { rgb, mask }, photo, logos };
+}
+const FONT = () => ({ fontBuffers: [bold, text, poster].map(f => new Uint8Array(f)), loadSystemFonts: false }) as never;
+export async function draw(env: Env, c: Card, wide = false): Promise<Uint8Array> {
+  const art = await gather(env, c, wide), r = new Resvg((wide ? wideSvg : pictureSvg)(c, art), { font: FONT(), ...(wide ? { fitTo: { mode: "width" as const, value: 800 } } : {}) }); // the wide one is for link previews: WhatsApp drops a heavy picture (365 KB at 1200 wide)
   try { const img = r.render(); try { return img.asPng().slice(); } finally { img.free(); } } finally { r.free(); }
+}
+/** The same picture as a silent film of under six seconds (MP4). About four seconds of computing, so it is made once per post and then kept. */
+export async function film(env: Env, c: Card): Promise<Uint8Array> {
+  const art = await gather(env, c, false), font = FONT(), maker = (await WebAssembly.instantiate(filmWasm as WebAssembly.Module, {})) as unknown as { exports: FilmMaker };
+  return make(maker.exports, pictureSvg(c, art), c, svg => { const r = new Resvg(svg, { fitTo: { mode: "width", value: FILM.w }, font }); try { const img = r.render(); try { return img.pixels.slice(); } finally { img.free(); } } finally { r.free(); } });
 }

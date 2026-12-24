@@ -4,6 +4,8 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // A film for the channel takes about four seconds of computing (worker/film.ts); the usual limit is 30 for a whole run.
+  "limits": { "cpu_ms": 120000 },
   // The lettering of the channel pictures (worker/draw.ts).
   "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
   "assets": {

@@ -109,13 +109,14 @@ export function cardSvg(c: Card, art: Art): string {
   const room = Math.min(330, (py - top) * 0.54), g = giant(word, top, room), tall = thing ? Math.min((py - g.end) * (thing.float ? 0.94 : 1) + (thing.float ? 0 : g.high * 0.22), p.h * 1.3, 900 * p.h / p.w) : Math.min(py + 26 - g.end + g.high * 0.3, p.h * 1.12), pw = tall * p.w / p.h, right = c.seed % 2 === 0 && pw < 640, mid = thing || pw > 700 || c.kind === "star" ? W / 2 : right ? W * 0.58 : W * 0.42, px = Math.max(-20, Math.min(W - pw + 20, mid - pw / 2)), y0 = thing ? (thing.float ? (g.end + py - tall) / 2 : py + 8 - tall) : py + 26 - tall;
   const rings = [150, 260, 370, 480, 590, 700].map(r => `<circle cx="${mid}" cy="${py - 190}" r="${r}"/>`).join("");
   let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${bg}"/><g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3">${rings}</g><path d="M${mid} ${py - 190}L${mid + 420} ${py - 830}A765 765 0 0 1 ${mid + 740} ${py - 380}Z" fill="#fff" fill-opacity=".3"/>`;
-  out += mark(48, 40, 64) + text("Radar4Life", 126, 85, "bold", 36, INK) + text(short(c.day), W - 48, 84, "bold", 30, INK, `text-anchor="end"`) + g.svg;
-  out += person(art, px, y0, pw, tall);
-  out += `<rect x="40" y="${py}" width="${W - 80}" height="${ph}" rx="44" fill="#fff"/>`;
-  if (list) c.items.forEach((it, k) => { const y = py + 12 + k * rh; if (k) out += `<path d="M72 ${y}H${W - 72}" stroke="#e3e8ee" stroke-width="2"/>`; out += row(it, art, c.now, y, rh); });
+  out += mark(48, 40, 64) + text("Radar4Life", 126, 85, "bold", 36, INK) + text(short(c.day), W - 48, 84, "bold", 30, INK, `text-anchor="end"`) + `<!--@word-->${g.svg}<!--/@-->`;
+  // The marks (<!--@...-->) name the pieces that move in the film (worker/film.ts).
+  out += `<!--@star-->${person(art, px, y0, pw, tall)}<!--/@-->`;
+  out += `<!--@panel--><rect x="40" y="${py}" width="${W - 80}" height="${ph}" rx="44" fill="#fff"/><!--/@-->`;
+  if (list) c.items.forEach((it, k) => { const y = py + 12 + k * rh; if (k) out += `<path d="M72 ${y}H${W - 72}" stroke="#e3e8ee" stroke-width="2"/>`; out += `<!--@item:${k}-->${row(it, art, c.now, y, rh)}<!--/@-->`; });
   else if (c.kind === "star") {
-    out += logo(i, art, 84, py + 36, 108); const np = fit(shopOf(i), "bold", W - 330, 60, 30); out += text(shopOf(i), 218, py + 90 + np * 0.34, "bold", np, INK); let ty = py + 158; for (const l of said) { ty += 50; out += text(l, 88, ty, "text", 40, "#3f4c5f"); }
-    let at = 88; ty += 30; if (code) { const cw = wide(code, "bold", 40) + 56; out += `<rect x="${at}" y="${ty}" width="${cw}" height="68" rx="16" fill="#fbf4e2" stroke="#b58a32" stroke-width="3" stroke-dasharray="9 7"/>${text(code, at + 28, ty + 48, "bold", 40, INK)}`; at += cw + 26; } if (end) out += text(end, at, ty + 47, "bold", 38, "#a8391f");
+    out += "<!--@item:0-->" + logo(i, art, 84, py + 36, 108); const np = fit(shopOf(i), "bold", W - 330, 60, 30); out += text(shopOf(i), 218, py + 90 + np * 0.34, "bold", np, INK); let ty = py + 158; for (const l of said) { ty += 50; out += text(l, 88, ty, "text", 40, "#3f4c5f"); }
+    let at = 88; ty += 30; if (code) { const cw = wide(code, "bold", 40) + 56; out += `<rect x="${at}" y="${ty}" width="${cw}" height="68" rx="16" fill="#fbf4e2" stroke="#b58a32" stroke-width="3" stroke-dasharray="9 7"/>${text(code, at + 28, ty + 48, "bold", 40, INK)}`; at += cw + 26; } if (end) out += text(end, at, ty + 47, "bold", 38, "#a8391f"); out += "<!--/@-->";
   } else { let ty = py + 46; for (const l of said) { ty += 52; out += text(l, 88, ty - 8, "text", 38, INK); } out += text(c.go ?? "radar4life.com", 88, ty + 52, "bold", 36, "#006c4d"); }
   return out + "</svg>";
 }

@@ -8,8 +8,6 @@
 .gqBig,.gqTwo{margin:0;font-family:Poster,Impact,sans-serif;font-weight:900;white-space:nowrap}
 .gqBig{position:absolute;left:0;right:0;top:52px;display:flex;justify-content:center;gap:.17em;font-size:min(calc(var(--s) * 1cqw),160px);line-height:1;letter-spacing:-.02em}
 .gqW{display:inline-flex;position:relative}.gqL,.gqL i{display:inline-block;font-style:normal;transform-origin:50% 88%}
-.gqStage>img{position:absolute;z-index:1;bottom:-2%;left:50%;width:auto;height:74%;translate:-50% 0;transform-origin:50% 100%;animation:gqUp .8s .14s cubic-bezier(.25,1.35,.45,1) both,gqSway 3.4s 1s ease-in-out infinite}
-.c-inside>img{margin-left:9%}.c-for>img{height:78%}.c-why>img{height:75%}.c-how>img{height:67%;margin-left:6%}
 .gqTag{position:absolute;z-index:2;display:flex;align-items:baseline;gap:5px;padding:8px 12px;border-radius:14px;background:#fff;color:#0b1626;box-shadow:0 12px 28px rgba(11,22,38,.2);font-size:14px;line-height:1.15;font-weight:700;white-space:nowrap;animation:gqTag .5s calc(.75s + var(--k,0s)) cubic-bezier(.3,1.7,.5,1) both,gqBob 2.8s 1.3s ease-in-out infinite}
 .gqTag b{font-family:Poster,Impact,sans-serif;font-size:24px;line-height:1;font-weight:900;color:#006c4d}.gqTag.t0{left:4%;bottom:27%;rotate:-5deg}.gqTag.t1{--k:.16s;right:4%;top:43%;rotate:6deg}
 .gqStage.c-inside .t0{left:3%;bottom:19%}.gqStage.c-inside .t1{right:auto;left:3%;top:46%;rotate:5deg}.gqStage.c-for .t1{top:auto;bottom:14%}.gqStage.c-why .t0{bottom:16%}.gqStage.c-why .t1{top:40%}.gqStage.c-how .t0{bottom:46%}

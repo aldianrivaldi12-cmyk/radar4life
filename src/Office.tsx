@@ -29,7 +29,7 @@ type Data = {
   research: { curatedLive: number; curatedExpiringIn3Days: number };
   jobs?: { id: string; text: string; due?: string; done: boolean }[]; visits?: { day: string; n: number }[]; from?: { src: string; n: number }[];
   feed?: { waiting: number; shown: number; likes: number; question: string; answers: { a: string; n: number }[] };
-  autoEdit?: boolean; edited?: CallRow[]; finds?: { id: number; shop: string; url: string; line: string; figure: string }[]; air?: { items: Item[]; tgAt: number | null; waAt: number | null; made: boolean; posts: AirPost[]; telegram: { bot: boolean; channel: { name: string; user: string | null } | null } };
+  autoEdit?: boolean; edited?: CallRow[]; finds?: { id: number; shop: string; url: string; line: string; figure: string }[]; air?: { items: Item[]; tgAt: number | null; waAt: number | null; made: boolean; posts: AirPost[]; film?: { day: boolean; posts: number[] }; telegram: { bot: boolean; channel: { name: string; user: string | null } | null } };
   shopsWaiting?: number; checks?: { n: number; seen: number; blind: number; other: number; at: number | null }; look?: { id: number; title: string; place: string; url: string; hidden: number; verdict: string; note: string | null }[]; expiring?: { id: number; title: string; place: string; end: number }[]; misses?: { q: string; n: number }[]; confirmsLast7Days?: number;
   pushDevices?: number; pushReady?: boolean; errors?: { ts: number; text: string }[]; community?: { pendingSubmissions: number; reportsLast7Days: number };
   growth?: { subscribers: number; pushSubscribers: number; topPages: { path: string; n: number }[] }; revenue?: { outboundClicksLast7Days: { source: string; n: number }[] };
@@ -126,7 +126,7 @@ function lines(id: string, d: Data, now: number, inbox: number): string[] {
     planner: [d.depts?.planner?.list?.[0] ? d.depts.planner.list[0].t : "Kalender adalah hidupku", "Besok? Aku sudah di Februari"], partner: [d.depts?.partner ? `${d.depts.partner.facts[0][1]} klik ke toko` : "Salam kenal, toko-toko!", "Dasi baru, semangat baru"],
     editor: [d.depts?.editor ? d.depts.editor.line : "Pensil merah siap", "Ragu? Coret!"],
     explorer: [d.depts?.explorer ? `${d.depts.explorer.facts[1][1]} toko sudah kubaca` : "Ransel siap, jalan!", "Ketuk pintu dulu, baru masuk"],
-    engineer: [d.depts?.engineer?.level === "ok" ? "Semua mesin sehat!" : "Kunci inggris, mana kunci inggris?", "Aku dengar bunyi klik aneh"], designer: [d.depts?.designer ? `${d.depts.designer.facts[1][1]} kartu punya foto` : "Rapi itu indah", "Geser dua piksel ke kiri..."],
+    engineer: [d.depts?.engineer?.level === "ok" ? "Semua mesin sehat!" : "Kunci inggris, mana kunci inggris?", "Aku dengar bunyi klik aneh"], designer: [d.depts?.designer ? `${d.depts.designer.facts.find(f => f[0] === "Punya foto")?.[1] ?? "Banyak"} kartu punya foto` : "Rapi itu indah", "Geser dua piksel ke kiri..."],
     clerk: [d.jobs ? `${d.jobs.filter(j => !j.done).length} tugasmu masih terbuka` : "Berkas rapi, bos", "Tanggal tidak pernah bohong"], host: [d.depts?.host?.level === "ok" ? "Tidak ada yang antre!" : "Ada tamu menunggu, bos!", "Selamat datang di Radar4Life!"], claude: ["Kirim pesan, kukerjakan", "Kopi? Aku pakai listrik"],
   };
   return [...(own[id] ?? []), ...turn];
@@ -159,13 +159,15 @@ function Broadcast({ air, api, now, onDone, onTest, onReload, say }: { air: NonN
   const grab = (s: string) => { const t = document.createElement("textarea"); t.value = s; t.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px"; document.body.append(t); t.focus(); t.setSelectionRange(0, s.length); let ok = false; try { ok = document.execCommand("copy"); } catch { /* not here */ } t.remove(); if (!ok) navigator.clipboard?.writeText(s).catch(() => say("Teks belum tersalin. Pakai tombol Salin teks.")); };
   const copy = (s: string) => navigator.clipboard.writeText(s), told = (s: string, what: string) => copy(s).then(() => say(`${what} tersalin.`), () => say("Tidak bisa menyalin di sini."));
   // The same picture Telegram gets, made by our server. The star and the tall size are still drawn here on the phone.
-  const shot = tall || tab.id === "star" || tab.id === "poll" ? "" : `/api/card/${p ? `post-${p.id}` : `day-${day}`}.png`;
+  // Most posts move: a silent film of under six seconds. When it cannot be made, the still picture takes its place.
+  const [flat, setFlat] = useState(""), still = tall || tab.id === "star" || tab.id === "poll" ? "" : `/api/card/${p ? `post-${p.id}` : `day-${day}`}.png`, moving = !!still && flat !== still && (p ? !!air.film?.posts.includes(p.id) : !!air.film?.day), shot = moving ? still.replace(/png$/, "mp4") : still, noun = moving ? "video" : "foto";
   // Fetched ahead, because an iPhone only opens its share sheet straight after a tap, not after a wait.
   const [pic, setPic] = useState<{ of: string; file: File | null } | null>(null), photo = shot && pic?.of === shot ? pic.file : null, dead = !!shot && pic?.of === shot && !pic.file;
-  useEffect(() => { if (!shot) return; let on = true; fetch(shot).then(async r => { if (!r.ok) throw new Error(); return new File([await r.blob()], `${shot.split("/").pop()}`, { type: "image/png" }); }).then(f => on && setPic({ of: shot, file: f }), () => on && setPic({ of: shot, file: null })); return () => { on = false; }; }, [shot]);
+  useEffect(() => { if (!shot) return; let on = true; fetch(shot).then(async r => { if (!r.ok) throw new Error(); return new File([await r.blob()], `${shot.split("/").pop()}`, { type: moving ? "video/mp4" : "image/png" }); }).then(f => on && setPic({ of: shot, file: f }), () => { if (!on) return; if (moving) setFlat(still); else setPic({ of: shot, file: null }); }); return () => { on = false; }; }, [shot, moving, still]);
+  const reel = useMemo(() => (moving && photo ? URL.createObjectURL(photo) : ""), [moving, photo]); useEffect(() => () => { if (reel) URL.revokeObjectURL(reel); }, [reel]);
   const keep = async () => {
     if (!photo) return;
-    try { if (navigator.canShare?.({ files: [photo] })) await navigator.share({ files: [photo] }); else { const a = document.createElement("a"); a.href = URL.createObjectURL(photo); a.download = photo.name; a.click(); } say("Kalau fotonya sudah disimpan, lanjut ke langkah 2."); } catch { /* the share sheet was closed */ }
+    try { if (navigator.canShare?.({ files: [photo] })) await navigator.share({ files: [photo] }); else { const a = document.createElement("a"); a.href = URL.createObjectURL(photo); a.download = photo.name; a.click(); } say(`Kalau ${noun}nya sudah disimpan, lanjut ke langkah 2.`); } catch { /* the share sheet was closed */ }
   };
   const send = async () => {
     const f = shot ? photo : cv.current && await asFile(cv.current, `radar4life-${day}-${tab.id}.png`); if (!f) { say("Gambar belum siap. Coba lagi."); return; }
@@ -181,10 +183,10 @@ function Broadcast({ air, api, now, onDone, onTest, onReload, say }: { air: NonN
       {[askOf(week), ...answersOf(week)].map((s, n) => <button key={s} type="button" onClick={() => told(s, n ? "Jawaban" : "Pertanyaan")}><small>{n ? n : "?"}</small><span>{s}</span><em>Salin</em></button>)}
     </div> : <>
       {tab.sent ? <p className="ofWaOk">Sudah terkirim ke WhatsApp. <button type="button" className="ofLinkB" onClick={() => { setWant(tab.id); setGone(""); onDone(p ?? null, false); }}>Belum? Batalkan</button></p> : <div className="ofWa">
-        {shot && !dead && <><img className="ofAir ofShot" src={shot} alt={`Gambar posting: ${tab.name}`} width={1080} height={1350} />
-          <button type="button" className={"ofBtn ofBig" + (gone === key ? "" : " go")} disabled={!photo} onClick={keep}>{photo ? "1. Simpan foto" : "Foto disiapkan..."}</button><p className="ofSmall">Pilih <b>Save Image</b>.</p></>}
+        {shot && !dead && <>{reel ? <video className="ofAir ofShot" src={reel} poster={still} autoPlay muted loop playsInline aria-label={`Video posting: ${tab.name}`} width={832} height={1040} /> : <img className="ofAir ofShot" src={still} alt={`Gambar posting: ${tab.name}`} width={1080} height={1350} />}
+          <button type="button" className={"ofBtn ofBig" + (gone === key ? "" : " go")} disabled={!photo} onClick={keep}>{photo ? `1. Simpan ${noun}` : moving ? "Video disiapkan..." : "Foto disiapkan..."}</button><p className="ofSmall">Pilih <b>{moving ? "Save Video" : "Save Image"}</b>.</p></>}
         <a className={"ofBtn ofBig" + (gone === key ? "" : " go")} href={WHATSAPP} rel="noreferrer" onClick={() => { grab(text); setGone(key); }}>{gone === key ? "Buka channel lagi" : `${shot && !dead ? "2. " : ""}Salin teks dan buka channel`}</a>
-        <p className="ofSmall">{shot && !dead ? <>Di channel: tekan <b>+</b>, pilih <b>Photos</b>, pilih foto tadi. Tahan kolom teks di bawah foto, tekan <b>Paste</b>, lalu kirim.</> : <>Di channel: tahan kolom tulis, tekan <b>Paste</b>, lalu kirim.</>}</p>
+        <p className="ofSmall">{shot && !dead ? <>Di channel: tekan <b>+</b>, pilih <b>Photos</b>, pilih {noun} tadi. Tahan kolom teks di bawahnya, tekan <b>Paste</b>, lalu kirim.</> : <>Di channel: tahan kolom tulis, tekan <b>Paste</b>, lalu kirim.</>}</p>
         {gone === key && (tab.sent === null ? <button type="button" className="ofBtn go ofBig" onClick={() => setGone("")}>Selesai</button> : <button type="button" className="ofBtn go ofBig" onClick={() => { setGone(""); setWant(""); onDone(p ?? null, true); say(left > 1 ? `Tercatat. Masih ada ${left - 1} posting.` : "Tercatat. Semua posting hari ini sudah terkirim."); }}>{left > 1 ? "Sudah terkirim, lanjut berikutnya" : "Sudah terkirim"}</button>)}
       </div>}
       {tab.id === "star" && <div className="ofRow"><button type="button" className="ofBtn" onClick={() => setAt(at + 1)}>Ganti penawaran</button></div>}

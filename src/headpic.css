@@ -1,0 +1,18 @@
+/* The weekly picture of a chapter (src/heads.ts): `hd` holds and moves it, the shape is cut inside, so that the shadow follows the shape. */
+.hd{position:absolute;z-index:1;left:50%;bottom:-2%;height:74%;translate:-50% 0;transform-origin:50% 100%}
+.hd img{display:block;height:100%;width:auto}
+.gqStage>.hd{animation:gqUp .8s .14s cubic-bezier(.25,1.35,.45,1) both,gqSway 3.4s 1s ease-in-out infinite}
+.hd-wide{height:auto;width:min(66%,330px);bottom:3%}.hd-wide img{width:100%;height:auto}.hd-air{bottom:9%;height:66%}
+.hdI-gift{width:min(60%,300px);height:auto}.hdI-gift img{width:100%;height:auto}.hdI-gifts{width:min(80%,400px)}.hdI-jump{bottom:6%;height:72%}
+.hdIn{filter:drop-shadow(0 14px 22px rgba(11,22,38,.24));bottom:9%;height:60%;aspect-ratio:1}
+.hdIn i{display:block;box-sizing:border-box;width:100%;height:100%;padding:9px;background:#fff}.hdIn img{width:100%;height:100%;object-fit:cover}
+.hd-coin :is(i,img){border-radius:50%}
+.hd-arch{height:66%;bottom:2%;aspect-ratio:.86}.hd-arch i{border-radius:999px 999px 24px 24px}.hd-arch img{border-radius:999px 999px 17px 17px}
+.hd-tag{height:64%;bottom:6%;aspect-ratio:.9;rotate:3deg}.hd-tag :is(i,img){clip-path:polygon(20% 0,80% 0,100% 17%,100% 100%,0 100%,0 17%)}.hd-tag i::after{content:"";position:absolute;left:50%;top:5.5%;width:20px;height:20px;margin-left:-10px;box-sizing:border-box;border:5px solid #fff;border-radius:50%;background:#0b1626}
+.hd-ticket{height:auto;width:min(80%,440px);bottom:13%;aspect-ratio:1.5;rotate:-2deg}.hd-ticket i{border-radius:20px;-webkit-mask:radial-gradient(circle 15px at 0 50%,#0000 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 15px at 100% 50%,#0000 97%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 15px at 0 50%,#0000 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 15px at 100% 50%,#0000 97%,#000) 100% 0/51% 100% no-repeat}.hd-ticket img{border-radius:13px}
+@media(min-width:820px){.hd-wide{width:min(62%,430px)}.hdI-gift{width:min(56%,360px)}.hdI-gifts{width:min(76%,520px)}}
+/* small, beside the heading of a section on /how-it-works */
+.howSec header .hd{left:auto;right:5%;bottom:-4%;height:98%;translate:none}.howSec header .hd img{position:static;height:100%}
+.howSec header .hd-wide{height:auto;width:32%;bottom:4%}.howSec header .hd-wide img{width:100%;height:auto}.howSec header .hdI-gift{height:auto;width:30%;bottom:6%}.howSec header .hdI-gift img{width:100%;height:auto}
+.howSec header .hdIn{height:84%;bottom:8%}.howSec header .hdIn i{padding:5px}.howSec header .hdIn img{width:100%}.howSec header .hd-ticket{height:auto;width:32%;bottom:18%}.howSec header .hd-tag i::after{width:12px;height:12px;margin-left:-6px;border-width:3px}
+@media(min-width:760px){.howSec header .hd{right:9%}.howSec header .hd-wide,.howSec header .hd-ticket{width:auto;height:78%}.howSec header .hd-wide img{height:100%;width:auto}}

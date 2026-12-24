@@ -1,3 +1,4 @@
+import { FILM, moves } from "./film";
 import type { Env } from "./index";
 import type { Item } from "../src/lib";
 import { figure, five, forTheDay, landed, maySend, morning, shopOf, special } from "../src/air";
@@ -43,26 +44,36 @@ async function tg<T>(env: Env, method: string, body: Row | FormData): Promise<T>
 export type Paint = (c: Card) => Promise<Uint8Array>;
 /** Telegram allows 1024 letters under a picture, counted without our tags. */
 const fits = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&(?:amp|lt|gt);/g, "x").length <= 1024;
+const asFilm = (b: Uint8Array) => new Blob([b as unknown as BlobPart], { type: "video/mp4" });
 const asPhoto = (b: Uint8Array) => new Blob([b as unknown as BlobPart], { type: "image/png" });
 /** With its picture whenever there is one; a picture that cannot be drawn never stops the post, `repaint` adds it later. */
-async function telegram(env: Env, html: string, ref = "", card?: Card, paint?: Paint): Promise<void> {
+async function telegram(env: Env, html: string, ref = "", card?: Card, paint?: Paint, film?: Uint8Array | null): Promise<void> {
   const c = await chatOf(env); if (!c) throw new Error("Telegram: no channel yet");
   let sent: { message_id: number } | null = null, pic = 0;
-  if (card && paint && fits(html)) {
+  if (film && fits(html)) {
+    const f = new FormData(); f.set("chat_id", c.id); f.set("caption", html); f.set("parse_mode", "HTML"); f.set("width", String(FILM.w)); f.set("height", String(FILM.h)); f.set("duration", "6"); f.set("animation", asFilm(film), "radar4life.mp4");
+    // Only a clear no from Telegram leads to the still picture; after silence nobody knows whether the film arrived, and then a second message would be a double.
+    try { sent = await tg<{ message_id: number }>(env, "sendAnimation", f); pic = 1; } catch (e) { if (!String(e).includes("Telegram:")) throw e; console.error("film", ref, String(e)); }
+  }
+  if (!sent && card && paint && fits(html)) {
     const png = await paint(card).catch(e => { console.error("card", ref, String(e)); return null; });
     if (png) { const f = new FormData(); f.set("chat_id", c.id); f.set("caption", html); f.set("parse_mode", "HTML"); f.set("photo", asPhoto(png), "radar4life.png"); sent = await tg<{ message_id: number }>(env, "sendPhoto", f); pic = 1; }
   }
   sent ??= await tg<{ message_id: number }>(env, "sendMessage", { chat_id: c.id, text: html, parse_mode: "HTML" });
   if (ref && sent?.message_id) await env.DB.prepare("INSERT OR REPLACE INTO air_pic (ref,msg,pic,tries,at) VALUES (?,?,?,0,?)").bind(ref, sent.message_id, pic, secs()).run().catch(() => {});
 }
+/** For the Office: which of these posts move (the same answer the sender uses). */
+export async function filmed(env: Env, day: string, ids: number[]): Promise<{ day: boolean; posts: number[] }> {
+  const on = async (id: number) => moves({ seed: await nth(env, day, id) }), yes = await Promise.all(ids.map(on)); return { day: await on(0), posts: ids.filter((_, k) => yes[k]) };
+}
+/** The how-manieth post this is, all days together. The numbers of the rows skip (10, 12, 14), so "take turns" on them gave a person every time (24 December 2026). */
+const nth = async (env: Env, d: string, upTo: number) => (await env.DB.prepare("SELECT (SELECT COUNT(*) FROM air_day WHERE day<=?1) + (SELECT COUNT(*) FROM air_post WHERE day<?1 OR (day=?1 AND id<=?2)) n").bind(d, upTo).first<{ n: number }>())?.n ?? 0;
 /** What the picture of a post shows. The person and the colour change from post to post and from day to day. */
 export async function cardFor(env: Env, toItem: ToItem, ref: string): Promise<{ card: Card; html: string } | null> {
   const day = /^day-(\d{4}-\d\d-\d\d)$/.exec(ref)?.[1], id = Number(/^post-(\d{1,9})$/.exec(ref)?.[1] ?? 0), t = secs();
-  // The how-manieth post this is, all days together. The numbers of the rows skip (10, 12, 14), so "take turns" on them gave a person every time (24 December 2026).
-  const nth = async (d: string, upTo: number) => (await env.DB.prepare("SELECT (SELECT COUNT(*) FROM air_day WHERE day<=?1) + (SELECT COUNT(*) FROM air_post WHERE day<?1 OR (day=?1 AND id<=?2)) n").bind(d, upTo).first<{ n: number }>())?.n ?? 0;
-  if (day) { const { items } = await dayFive(env, toItem, day); return items.length ? { card: { kind: "five", items, day, now: t, seed: await nth(day, 0) }, html: morning(items, day, "tg", t) } : null; }
+  if (day) { const { items } = await dayFive(env, toItem, day); return items.length ? { card: { kind: "five", items, day, now: t, seed: await nth(env, day, 0) }, html: morning(items, day, "tg", t) } : null; }
   const row = id ? await env.DB.prepare("SELECT day FROM air_post WHERE id=?").bind(id).first<{ day: string }>() : null, p = row && (await dayPosts(env, toItem, row.day)).find(x => x.id === id); if (!row || !p) return null;
-  const plan = p.kind === "day" ? dayPostByKey(p.key) : undefined, seed = await nth(row.day, p.id);
+  const plan = p.kind === "day" ? dayPostByKey(p.key) : undefined, seed = await nth(env, row.day, p.id);
   if (p.kind === "day" && !plan) return null;
   return plan ? { card: { kind: "day", items: p.items, day: row.day, now: t, seed, hook: plan.hook, lines: plan.lines, go: plan.go }, html: special(plan, p.items, row.day, "tg", t) }
     : { card: { kind: p.items.length === 1 ? "star" : "new", items: p.items, day: row.day, now: t, seed }, html: landed(p.items, row.day, "tg", t) };
@@ -114,15 +125,28 @@ export async function dayPosts(env: Env, toItem: ToItem, day = londonNow().day):
   return rows.map(r => ({ id: r.id, kind: r.kind, key: r.key, items: (JSON.parse(r.ids) as number[]).map(i => found.get(i)).filter((i): i is Item => !!i && i.endAt > secs()), at: r.at, tgAt: r.tg_at, waAt: r.wa_at })).filter(p => p.kind === "day" || p.items.length > 0);
 }
 const remember = (env: Env, items: Item[], how: string, t: number) => items.map(i => env.DB.prepare("INSERT INTO air_item (item_id,at,how) VALUES (?,?,?) ON CONFLICT(item_id) DO UPDATE SET at=excluded.at, how=excluded.how").bind(i.id, t, how));
+/**
+  The film of a post, tried once. The try is written down first: should the machine run out of room halfway, nothing of this run is left,
+  and the next run finds the note and sends the still picture instead of falling over again.
+*/
+async function filmOnce(env: Env, ref: string, card: Card, roll?: Paint): Promise<Uint8Array | null> {
+  if (!roll || !moves(card)) return null; const k = `film:${ref}`;
+  try {
+    if (await env.DB.prepare("SELECT 1 FROM office_state WHERE k=?").bind(k).first()) return null;
+    await env.DB.prepare("INSERT INTO office_state (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, String(secs())).run();
+    const film = await roll(card); await env.DB.prepare("DELETE FROM office_state WHERE k=? OR (k LIKE 'film:%' AND CAST(v AS INTEGER)<?)").bind(k, secs() - 3 * 86400).run(); return film;
+  } catch (e) { console.error("film", ref, String(e)); return null; }
+}
 /** Sends once and only once: written down first, taken back when Telegram says no. */
-async function once(env: Env, toItem: ToItem, table: "air_day" | "air_post", where: "day" | "id", v: string | number, paint?: Paint) {
+async function once(env: Env, toItem: ToItem, table: "air_day" | "air_post", where: "day" | "id", v: string | number, paint?: Paint, roll?: Paint) {
   const ref = `${where === "day" ? "day" : "post"}-${v}`, w = await cardFor(env, toItem, ref); if (!w) return;
-  const own = await env.DB.prepare(`UPDATE ${table} SET tg_at=? WHERE ${where}=? AND tg_at IS NULL`).bind(secs(), v).run();
+  if (!(await env.DB.prepare(`SELECT 1 FROM ${table} WHERE ${where}=? AND tg_at IS NULL`).bind(v).first())) return;
+  const film = await filmOnce(env, ref, w.card, roll), own = await env.DB.prepare(`UPDATE ${table} SET tg_at=? WHERE ${where}=? AND tg_at IS NULL`).bind(secs(), v).run();
   if (!own.meta.changes) return;
-  try { await telegram(env, w.html, ref, w.card, paint); } catch (e) { await env.DB.prepare(`UPDATE ${table} SET tg_at=NULL WHERE ${where}=?`).bind(v).run(); throw e; }
+  try { await telegram(env, w.html, ref, w.card, paint, film); } catch (e) { await env.DB.prepare(`UPDATE ${table} SET tg_at=NULL WHERE ${where}=?`).bind(v).run(); throw e; }
 }
 /** `ring` tells the owner's phone that a post lies ready for WhatsApp. */
-export async function air(env: Env, toItem: ToItem, ring: (title: string, body: string) => Promise<unknown> = async () => {}, paint?: Paint): Promise<void> {
+export async function air(env: Env, toItem: ToItem, ring: (title: string, body: string) => Promise<unknown> = async () => {}, paint?: Paint, roll?: Paint): Promise<void> {
   const { day, min } = londonNow(), t = secs();
   if (min < RULE.chooseFrom) return;
   if (!(await env.DB.prepare("SELECT 1 FROM air_day WHERE day=?").bind(day).first())) {
@@ -133,7 +157,7 @@ export async function air(env: Env, toItem: ToItem, ring: (title: string, body: 
   }
   if (min < RULE.sendFrom || min > RULE.sendUntil) return;
   const ready = await telegramReady(env), today = await dayFive(env, toItem, day);
-  if (ready && !today.tgAt && today.items.length >= 3) { await once(env, toItem, "air_day", "day", day, paint); return; }
+  if (ready && !today.tgAt && today.items.length >= 3) { await once(env, toItem, "air_day", "day", day, paint, roll); return; }
   if (ready && paint) await repaint(env, toItem, paint);
 
   // A special day: its own post, at noon.
@@ -154,7 +178,8 @@ export async function air(env: Env, toItem: ToItem, ring: (title: string, body: 
     }
   }
   if (!ready) return;
-  for (const p of (await dayPosts(env, toItem, day)).filter(p => !p.tgAt).reverse()) await once(env, toItem, "air_post", "id", p.id, paint);
+  // One film a run: each takes some 60 MB for a moment, and a Worker has 128.
+  for (const [k, p] of (await dayPosts(env, toItem, day)).filter(p => !p.tgAt).reverse().entries()) await once(env, toItem, "air_post", "id", p.id, paint, k ? undefined : roll);
 }
 /** Is the line open? Asks Telegram whether our bot may post there. It posts nothing: a test message reaches every subscriber (24 Dec 2026). */
 export async function testTelegram(env: Env): Promise<boolean> {

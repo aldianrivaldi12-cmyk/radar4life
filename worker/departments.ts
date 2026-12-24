@@ -2,6 +2,7 @@ import type { Env } from "./index";
 import { CITIES } from "../src/cities";
 import { CHAINS, liveOffers, type Marks } from "./chains";
 import { ALL_DAY_POSTS } from "../src/dayPosts";
+import { headsOf } from "../src/heads";
 import { MOMENTS, daysTo } from "../src/season";
 import { NOTICE, ukClock } from "../src/today";
 
@@ -221,6 +222,9 @@ export async function engineer(env: Env, d: Deps): Promise<Report> {
 
 /* ---------- Designer: what makes our cards look untidy. It measures and reports; it never changes a text or a picture by itself ---------- */
 export const LONG_TITLE = 70, LONG_LABEL = 22, SAME_PHOTO = 4;
+/** What stands in the header of Home that week, in Indonesian for the Office. */
+const HEAD_ID: Record<string, string> = { piggy: "celengan", jar: "toples koin", crayons: "krayon", postbox: "kotak pos", houses: "rumah warna-warni", street: "jalan tua", playground: "taman bermain", mug: "cangkir hangat", readers: "di perpustakaan", tools: "dinding perkakas", pens: "krayon berjajar", station: "stasiun", library: "perpustakaan", park: "taman", corgi: "corgi duduk", corgi2: "corgi rebahan", gift: "kado", gifts: "tumpukan kado", popcorn: "popcorn", case: "koper" };
+export const headNames = (t: number) => { const h = headsOf(new Date(t * 1000)).pics; return Object.values(h).map(x => HEAD_ID[x.id] ?? "orang").join(", "); };
 export async function designer(env: Env, _d: Deps): Promise<Report> {
   const t = secs(), all = await rows(env, "SELECT title, place_name shop, value_label label, COALESCE(og_image_url, image_url, geo_img) pic FROM items WHERE hidden=0 AND source='curated' AND end_at>?", t);
   const long = all.filter(i => i.title.length > LONG_TITLE), label = all.filter(i => i.label.length > LONG_LABEL), loud = all.filter(i => (String(i.title).match(/[A-Z]{4,}/g) ?? []).length >= 3), bare = all.filter(i => !i.pic), pics = new Map<string, Row[]>();
@@ -232,7 +236,7 @@ export async function designer(env: Env, _d: Deps): Promise<Report> {
   const pct = all.length ? Math.round(((all.length - bare.length) / all.length) * 100) : 0;
   return {
     at: t, level: untidy >= 40 || same.length >= 5 ? "warn" : "ok", line: untidy || same.length ? `${n2(untidy)} kartu tulisannya kepanjangan, ${n2(same.length)} foto dipakai berulang` : "Semua kartu rapi",
-    facts: [["Kartu cek tangan", n2(all.length)], ["Punya foto", `${pct}%`], ["Judul lebih dari 70 huruf", n2(long.length)], ["Label harga lebih dari 22 huruf", n2(label.length)], ["Foto yang dipakai 4 kali atau lebih", n2(same.length)]],
+    facts: [["Header minggu ini", headNames(t)], ["Header minggu depan", headNames(t + 7 * DAY)], ["Kartu cek tangan", n2(all.length)], ["Punya foto", `${pct}%`], ["Judul lebih dari 70 huruf", n2(long.length)], ["Label harga lebih dari 22 huruf", n2(label.length)], ["Foto yang dipakai 4 kali atau lebih", n2(same.length)]],
     listName: "Paling perlu dirapikan", list: [...same.slice(0, 4).map(v => ({ t: String(v[0].shop).split(",")[0], s: `Foto yang sama di ${n2(v.length)} kartu` })), ...long.sort((a, b) => b.title.length - a.title.length).slice(0, 5).map(i => ({ t: String(i.title), s: `${n2(i.title.length)} huruf` }))], steps,
   };
 }

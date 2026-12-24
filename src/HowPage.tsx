@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Baby, BadgeCheck, Bell, Bookmark, CalendarDays, CalendarHeart, ChevronRight, Dumbbell, Fuel, Globe, HandCoins, HeartHandshake, Landmark, LocateFixed, type LucideIcon, Map as MapIcon, MapPin, MessageCircle, MessagesSquare, PiggyBank, Radar, Route, Send, UserX } from "lucide-react";
 import { Go } from "./Go";
+import { HeadPic } from "./HeadPic";
+import { headsOf } from "./heads";
 import { Tour } from "./Tour";
 import { Dial } from "./PriceRadar";
 import { TimeDial } from "./TimeDial";
@@ -55,17 +57,17 @@ export function HowPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   // At night the dial starts at the next hour with something on, so it never opens on a zero.
   const helped = useRef(false); useEffect(() => { if (helped.current || !counts) return; helped.current = true; if (!counts[0]) { const k = nextGood(counts); if (k !== null) setStep(k); } }, [counts]);
   const card = good.find(i => shortTitle(i) !== i.placeName && (i.distanceMiles ?? 0) >= 0.2) ?? best[0] ?? good[0], t = card && priceTag(card.valueLabel, card.title), [part, setPart] = useState(0);
-  const [pc, setPc] = useState(""), name = loc.label === "your location" ? "you" : loc.label;
+  const week = useMemo(() => headsOf(new Date()), []), [pc, setPc] = useState(""), name = loc.label === "your location" ? "you" : loc.label;
   return (
     <div className="how">
       <Tour items={local} level={1} />
-      <section className="howSec" aria-labelledby="gInside"><header className="c-inside"><div><h2 id="gInside">What’s inside</h2><p>Twelve ways to spend less.</p></div><img src="/guide/inside.webp" alt="" loading="lazy" /></header>
+      <section className="howSec" aria-labelledby="gInside"><header style={{ background: week.grounds.inside }}><div><h2 id="gInside">What’s inside</h2><p>Twelve ways to spend less.</p></div><HeadPic head={week.pics.inside} lazy /></header>
         <ul className="howRooms">{ROOMS.map(([to, Icon, a, x]) => <li key={to}><Go to={to} go={navigate}><Icon size={22} aria-hidden="true" /><b>{a}</b><small>{x}</small></Go></li>)}</ul></section>
-      <section className="howSec" aria-labelledby="gFor"><header className="c-for"><div><h2 id="gFor">What it’s for</h2><p>Spending less on normal life.</p></div><img src="/guide/for.webp" alt="" loading="lazy" /></header>
+      <section className="howSec" aria-labelledby="gFor"><header style={{ background: week.grounds.for }}><div><h2 id="gFor">What it’s for</h2><p>Spending less on normal life.</p></div><HeadPic head={week.pics.for} lazy /></header>
         <ul className="howFor">{FOR.map(([a, x, to]) => <li key={to}><Go to={to} go={navigate}><span><b>{a}</b><small>{x}</small></span><ChevronRight size={20} aria-hidden="true" /></Go></li>)}</ul></section>
-      <section className="howSec" aria-labelledby="gWhy"><header className="c-why"><div><h2 id="gWhy">Why you’ll like it</h2><p>Six things we stand by.</p></div><img src="/guide/why.webp" alt="" loading="lazy" /></header>
+      <section className="howSec" aria-labelledby="gWhy"><header style={{ background: week.grounds.why }}><div><h2 id="gWhy">Why you’ll like it</h2><p>Six things we stand by.</p></div><HeadPic head={week.pics.why} lazy /></header>
         <ul className="howGains">{GAINS.map(([Icon, a, x]) => <li key={a}><Icon size={24} aria-hidden="true" /><b>{a}</b><span>{x}</span></li>)}</ul></section>
-      <section className="howSec" aria-labelledby="gHow"><header className="c-how"><div><h2 id="gHow">How to use it</h2><p>Five steps. Try them here.</p></div><img src="/guide/how.webp" alt="" loading="lazy" /></header>
+      <section className="howSec" aria-labelledby="gHow"><header style={{ background: week.grounds.how }}><div><h2 id="gHow">How to use it</h2><p>Five steps. Try them here.</p></div><HeadPic head={week.pics.how} lazy /></header>
       <ol className="howSteps">
         <li><div className="howSay"><h3>Say where you are</h3><p>A postcode is enough.</p></div>
           <div className="howTry">

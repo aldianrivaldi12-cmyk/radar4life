@@ -294,6 +294,13 @@ html[data-theme="light"] .brandTopNav .goL.on,html[data-theme="light"] .postTop{
 html body .foot{margin-top:40px;padding:26px 20px 22px;border-radius:26px;background:var(--nice);border:1px solid var(--edge);box-shadow:var(--lift)}
 html body .foot nav>b,html body .foot .follow b{font-family:var(--serif);font-size:15px;letter-spacing:-.02em;color:var(--ink)}
 
+/* Online or in shops: one switch above the categories */
+html body main#main .onSide{display:grid;grid-template-columns:1fr 1.45fr;gap:4px;margin:0 0 12px;padding:4px;border-radius:14px;background:rgba(11,22,38,.07);max-width:440px}
+html body main#main .onSide button{min-height:44px;border:0;border-radius:11px;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:650;white-space:nowrap;padding:0 8px;box-shadow:none}
+html body main#main .onSide button small{font-size:13px;font-weight:600;opacity:.75;margin-left:6px;color:inherit}
+html body main#main .onSide button.on{background:var(--nice);box-shadow:var(--lift)}
+html[data-theme="dark"] body main#main .onSide{background:rgba(255,255,255,.08)}
+html[data-theme="dark"] body main#main .onSide button.on{background:#e2bd6c;color:#0b1626}
 /* Online: the same choices and quiet suggestions */
 html body main#main .onCats button{min-height:44px;padding:0 15px;border-radius:12px;border:1px solid var(--edge);background:var(--nice);color:var(--ink);box-shadow:none;font-size:15px;font-weight:650}
 html body main#main .onCats button.on{background:#0b1626;border-color:#0b1626;color:#fff}

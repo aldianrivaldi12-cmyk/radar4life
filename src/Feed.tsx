@@ -1,3 +1,4 @@
+import { atPlace } from "./where";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowBigDown, ArrowBigUp, ArrowUpDown, Bookmark, Check, ChevronRight, Clock, ExternalLink, Flag, Fuel, MapPin, MessageCircle, Navigation, Plus, Share, X } from "lucide-react";
 import { CAT_STYLE } from "./catStyle";
@@ -48,7 +49,7 @@ const siteOf = (i: Item) => i.website ?? (i.sourceUrl && !/openstreetmap\.org/.t
 const mapsTo = (i: Item) => `https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}`;
 /** "British Museum" by British Museum says one thing twice: then the kind of place stands on top. */
 const byOf = (i: Item) => { const p = (i.placeName || "").split(",")[0]; return shortTitle(i).toLowerCase() === p.toLowerCase() ? CAT_STYLE[cat6Of(i)].label : p; };
-const whereOf = (i: Item) => (i.online ? "Online, all UK" : i.distanceMiles != null ? `${i.distanceMiles.toFixed(1)} mi` : i.postcode);
+const whereOf = (i: Item) => (i.online ? (atPlace(i) ? "In shops, all UK" : "Online, all UK") : i.distanceMiles != null ? `${i.distanceMiles.toFixed(1)} mi` : i.postcode);
 const share = async (title: string, path: string) => shareLink({ title, text: title, url: `${window.location.origin}${path}?s=share` });
 
 /** Up, down, and the balance once somebody has voted. A post nobody voted on says "Like", not a lonely zero. */

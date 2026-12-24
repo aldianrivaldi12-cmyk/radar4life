@@ -1,3 +1,4 @@
+import { atPlace, isYouth } from "./where";
 import { PICKS, takeTurns } from "./choices";
 import { CAT_STYLE } from "./catStyle";
 import { PageHome } from "./PageHome";
@@ -474,7 +475,6 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 }
 
 const ONLINE_CATS = ["all", "students", ...CAT6_IDS];
-const isYouth = (i: Item) => /\b(students?|unidays|u25|under[- ]?(22|25|30)s?|youth|ages? \d\d to \d\d)\b/i.test(i.title);
 export function OnlinePage() {
   const [items, setItems] = useState<Item[] | null>(cachedOnline);
   const [err, setErr] = useState("");
@@ -506,28 +506,37 @@ export function OnlinePage() {
   const f = useFilter(items, true);
   // Student and youth offers need proof of age or study, so they sit in their own tab and stay out of the main list unless you search for them.
   const searching = f.q.trim() !== "";
+  // Two sides: what you order or claim from home, and national offers you use in a shop, restaurant or attraction. A search looks at both.
+  const [side, setSide] = useState<"online" | "shops" | null>(() => { const w = new URLSearchParams(window.location.search).get("in"); return w === "shops" || w === "online" ? w : null; });
+  const sides = useMemo(() => { const of = (i: Item) => (cat === "students" ? isYouth(i) : !isYouth(i) && (cat === "all" || cat6Of(i) === cat)) && (!familyOnly || isFamilyItem(i)), l = (items ?? []).filter(of), shops = l.filter(atPlace).length; return { shops, online: l.length - shops }; }, [items, cat, familyOnly]);
+  const at = side ?? (sides.online === 0 && sides.shops > 0 ? "shops" : "online");
   const base = useMemo(() => (items ?? []).filter(i => {
+    if (!searching && atPlace(i) !== (at === "shops")) return false;
     if (familyOnly && !isFamilyItem(i)) return false;
     return cat === "students" ? isYouth(i) : (cat === "all" ? (searching || familyOnly || !isYouth(i)) : cat6Of(i) === cat);
-  }), [items, cat, searching, familyOnly]);
+  }), [items, cat, searching, familyOnly, at]);
   // How many live online offers each tile holds, so empty categories can be hidden.
   const counts = useMemo(() => {
     if (!items) return null;
     const c: Record<string, number> = { students: 0, all: 0, family: 0 };
     for (const i of items) {
+      if (atPlace(i) !== (at === "shops")) continue;
       const k = cat6Of(i);
       c[k] = (c[k] ?? 0) + 1;
       if (isFamilyItem(i) && (cat === "all" || (cat === "students" ? isYouth(i) : k === cat))) c.family++;
       if (isYouth(i)) c.students++; else c.all++;
     }
     return c;
-  }, [items, cat]);
+  }, [items, cat, at]);
   const [shown, setShown] = useState(40);
-  useEffect(() => { setShown(40); }, [cat, familyOnly, f.q, f.kind, f.sort]);
+  useEffect(() => { setShown(40); }, [at, cat, familyOnly, f.q, f.kind, f.sort]);
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <PageHead icon={Globe} title="Online offers" tone="sky" sub="Work anywhere in the UK." stat={items ? list.length : undefined} statLabel={items ? "live" : undefined} />
+      <PageHead icon={Globe} title={at === "shops" && !searching ? "In shops across the UK" : "Online offers"} tone="sky" sub={searching ? "Online and in shops, all UK." : at === "shops" ? "National offers. Check your branch before you go." : "Order or claim from home, anywhere in the UK."} stat={items ? list.length : undefined} statLabel={items ? "live" : undefined} />
+      <div className="onSide" role="group" aria-label="Where you use it">
+        {([["online", "Online"], ["shops", "In shops and places"]] as const).map(([k, l]) => <button key={k} type="button" className={at === k ? "on" : ""} aria-pressed={at === k} onClick={() => setSide(k)}>{l}{items && <small>{sides[k]}</small>}</button>)}
+      </div>
       <div className="onCats" role="group" aria-label="Online offer categories">
         {ONLINE_CATS.filter(c => counts === null || c === "all" || c === cat || (counts[c] ?? 0) > 0).map(c => {
           const t = TOPICS.find(x => x.key === c);
@@ -567,7 +576,7 @@ export function OnlinePage() {
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (
         <div className="panel">
-          <b>No online offers live right now</b>
+          <b>{at === "shops" ? "No shop offers here right now" : "No online offers live right now"}</b>
           <p className="sub" style={{ margin: "4px 0 10px" }}>Found a good voucher code or sale? Share it with everyone.</p>
           <button className="save" onClick={() => navigate("/submit?online=1")}>Add an online offer</button>
         </div>

@@ -1,3 +1,4 @@
+import { atPlace } from "./where";
 import { useRef, useState } from "react";
 import { type Item, effectiveType, formatAgo, formatCheckedDate, formatPostedDate, formatUpdatedDate, isFreeWithSpend, isOfficialFeedSource, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, licenceLink, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
 import { PriceTile, TagText } from "./PriceTile";
@@ -149,7 +150,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
             {heatOf(heat) >= 3 && <i className="ocHot"><Flame size={11} aria-hidden="true" />{heatOf(heat)}</i>}
           </span>}
           <b className="ocTitle">{name}</b>
-          {!same && <span className="ocWhere">{logo && <img className="ocBrand" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} />}<span>{item.online ? `${/\bin[- ]store\b/i.test(item.title) ? "In store" : "Online"}, ${item.placeName}` : item.placeName}</span></span>}
+          {!same && <span className="ocWhere">{logo && <img className="ocBrand" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} />}<span>{item.online ? `${atPlace(item) ? "In shops" : "Online"}, ${item.placeName}` : item.placeName}</span></span>}
           <span className="ocWhen">{item.distanceMiles != null && <b>{item.distanceMiles.toFixed(1)} miles</b>}{hrs && <em className={hrs.open ? "yes" : "no"}>{hrs.open ? (at ? "Open then" : "Open now") : at ? "Closed then" : "Closed now"}</em>}<span>{closeEnd ? <LiveLeft end={end!} now={now} /> : timeLine(item, now)}{item.more ? `, +${item.more} more` : ""}</span></span>
         </span>}
       </button>

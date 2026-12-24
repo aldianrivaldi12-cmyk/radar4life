@@ -1,0 +1,9 @@
+// Run: npx esbuild scripts/test-where.ts --bundle --platform=node --format=esm --outfile=/tmp/tw.mjs && node /tmp/tw.mjs [saved /api/items?online=1]
+import assert from "node:assert/strict"; import { readFileSync } from "node:fs"; import { atPlace, onlineOnly } from "../src/where.ts";
+const o = (placeName: string, title: string, category = "food") => ({ online: true, placeName, title, category });
+for (const x of [o("Aldi", "Christmas veg 1p: carrots 1kg, in store", "supermarket"), o("Tesco", "Lunch Meal Deal £3.85 with Clubcard", "supermarket"), o("ASK Italian", "Kids eat free: 1-24 Dec (ASK Perks app)", "family"), o("National Trust", "Carers go free with a disabled visitor", "entertainment"), o("IKEA", "£20 voucher when you buy a real Christmas tree, select stores, while stocks last", "home")]) assert.ok(atPlace(x), x.title);
+for (const x of [o("Morrisons", "£20 off first online shop over £60 (code new20)", "supermarket"), o("Oddbox", "50% off your first box"), o("Iceland", "£5 Italian Meal Deal (delivery to 30 Dec)", "supermarket"), o("LEGOLAND Windsor", "Online Saver day ticket from £32, save up to 50%", "tickets"), o("Gousto", "60% off your first box plus 20% off two months")]) assert.ok(!atPlace(x), x.title);
+assert.ok(!atPlace({ ...o("Aldi", "Christmas veg 1p, in store", "supermarket"), online: false }), "a branch near you is not a national offer");
+assert.equal(onlineOnly([o("Nike", "10% off for students", "fashion"), o("Boots", "3 for 2", "beauty"), o("Aldi", "Veg, in store", "supermarket")]).length, 1);
+if (process.argv[2]) { const l = JSON.parse(readFileSync(process.argv[2], "utf8")).items; for (const i of onlineOnly(l as ReturnType<typeof o>[])) assert.ok(!/in store|in shops/i.test(i.title), i.title); console.log(`${l.length} live offers, ${onlineOnly(l as ReturnType<typeof o>[]).length} truly online`); }
+console.log("where: all ok");

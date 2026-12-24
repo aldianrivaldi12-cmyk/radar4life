@@ -293,7 +293,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 ## Radar for AI (approved by the owner to go live 24 Dec 2026, 22:14; owner: "I need a big and smart idea")
 - `/mcp` (`worker/mcp.ts`) lets an AI assistant ask our list: `find_uk_offers`, `free_near`, `kids_eat_free`. It only reads our own public answers, needs no login and stores nothing. Not registered in any directory yet: that needs the owner's yes, and he makes the accounts himself.
 - Why: Which? (Oct 2026) found ChatGPT right on the lowest price for 8 of 25 products. Our strength is the page and the date behind every line, so an answer without both never leaves here. Only offers read in the last ten days.
-- "Free" here is nothing to pay and nothing to buy first (`reallyFree`). A meal with a condition stands under `kids_eat_free`, condition included.
+- "Free" here is nothing to pay and nothing to buy first (`reallyFree`). A meal with a condition stands under `kids_eat_free`, condition included. Free for some ages only is not free either (24 Dec 2026: "Under-2s go free" made the London Eye a free place in an assistant's answer, live for an hour). After any change read the real answers for all ten cities, not only one.
 - Never import `src/smart.ts` or `src/lib.ts` as code into the Worker (types are fine): they bring React along, and `wrangler deploy --dry-run` fails while the tests are green. Read its exit code.
 - At most 300 questions a minute from everybody together (no address is kept). Answered questions a day: `office_state` `ai:<day>`, shown by the Analyst with visits from `?s=partner-ai`. What the privacy page says about it must stay true.
 - Tests: first line of `scripts/test-mcp.ts`; `scripts/try-mcp.ts` asks with live data.

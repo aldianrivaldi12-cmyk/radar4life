@@ -19,7 +19,8 @@ type Args = Record<string, unknown>;
 const SITE = "https://radar4life.com", DAY = 86400, VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const iso = (t: number) => new Date(t * 1000).toISOString().slice(0, 10), str = (v: unknown, n = 80) => (typeof v === "string" ? v.trim().slice(0, n) : ""), num = (v: unknown, d: number, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 // Free means nothing to pay and nothing to buy first. "Free kids main when an adult spends £15" is a deal: it stands under kids_eat_free, with its condition.
-export const reallyFree = (i: Pick<Item, "type" | "title" | "online" | "branch">) => i.type === "free" && !i.online && !i.branch && !/\b(kids?|children|under[- ]?\d+s?)\b.*\beat\b|\b(spend|spends|when you buy|with (an?|each|every|any) (adult|paying|purchase|main|order))\b/i.test(i.title);
+const AGE = /\b(under|over)s?[- ]?\d+s?\b|\bages? \d|\b(kids?|children|babies|toddlers|students?|seniors?|members?|carers?)\b[^:]*\b(go|come|get in|enter)s?\b[^:]*\bfree\b/i; // free for some is not free: "Under-2s go free" once made the London Eye a free place (24 Dec 2026)
+export const reallyFree = (i: Pick<Item, "type" | "title" | "online" | "branch">) => i.type === "free" && !i.online && !i.branch && !AGE.test(i.title) && !/\b(kids?|children|under[- ]?\d+s?)\b.*\beat\b|\b(spend|spends|when you buy|with (an?|each|every|any) (adult|paying|purchase|main|order))\b/i.test(i.title);
 const page = (i: Item) => `${SITE}/feed/item-${i.id}?s=partner-ai`;
 
 // Every word asked for has to stand in the offer. Small on purpose: src/smart.ts brings the whole page (React) with it and the Worker cannot be built then.

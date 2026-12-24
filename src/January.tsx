@@ -70,14 +70,16 @@ export function JanuaryPage() {
     <Out href={HEP}>Official GOV.UK details</Out>
     <button type="button" className="jnBtn ghosty" onClick={() => downloadIcs("hep")}><CalendarPlus size={18} aria-hidden="true" />Remind me of the dates</button>
   </> });
-  if (a.nation === "wal") steps.push({ id: "wal", title: "Check Welsh heating help", body: <>
-    <p>Wales has said it will run its own version of the £100 payment.</p>
+  if (a.nation === "wal") steps.push({ id: "wal", title: "Get your £100 in Wales", body: <>
+    <p>For homes in council tax <b>bands A to D</b>, and for anyone who gets Council Tax Reduction, in any band. Paid from January. Most people who pay by Direct Debit do nothing.</p>
+    <Out href="https://www.gov.wales/household-energy-payment-scheme-wales-2026">Official GOV.WALES details of the £100</Out>
     <p>Heat with <b>oil or LPG</b> and get Council Tax Reduction? There is also a one-off <b>£250</b>. Apply by 28 February 2027 if your council invites you.</p>
-    <Out href="https://www.gov.wales/node/80825">Official GOV.WALES details</Out>
+    <Out href="https://www.gov.wales/node/80825">Official GOV.WALES details of the £250</Out>
   </> });
   if (a.nation === "sco") steps.push({ id: "sco", title: "Watch for Scotland's £100", body: <>
-    <p>Scotland has said it will run its own version. Details are due with the Scottish budget.</p>
-    <Out href={HEP}>What has been announced</Out>
+    <p>Scotland gives the £100 as a <b>credit on your council tax account</b>, not as money in your bank. It is for bands A to D, and for some homes in higher bands that get Council Tax Reduction. Councils aim to add it before the end of March.</p>
+    <p className="jnWarn">Only use your council's own website. Never reply to a text or email offering the money.</p>
+    <Out href="https://www.gov.scot/publications/local-government-finance-circular-11-2026-gbp100-energy-payment-guidance-for-local-authorities/">Official GOV.SCOT details</Out>
   </> });
   const todo = steps.filter(s => !a.done.includes(s.id)).length;
   const tick = (id: string) => set({ done: a.done.includes(id) ? a.done.filter(x => x !== id) : [...a.done, id] });

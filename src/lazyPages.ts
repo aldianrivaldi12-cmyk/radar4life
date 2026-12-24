@@ -16,10 +16,12 @@ const season = () => import("./SeasonPage");
 export const SeasonPage = page(season, m => m.SeasonPage);
 
 const how = () => import("./HowPage");
+const zero = () => import("./ZeroSaturday");
+export const ZeroSaturdayPage = page(zero, m => m.ZeroSaturdayPage);
 export const HowPage = page(how, m => m.HowPage);
 
 const LOADERS: Record<string, () => Promise<unknown>> = {
-  "/map": map, "/sales": sales, "/how-it-works": how, "/season": () => import("./SeasonPage"), "/game": game, "/feed": feed, "/kids": kids, "/savings": saver, "/social-tariffs": tariffs, "/january": january, "/free-day": freeDay, "/learn": learn, "/money": money, "/fuel": fuel, "/explore": explore, "/ideas": ideas, "/post": post,
+  "/map": map, "/sales": sales, "/zero-saturday": () => import("./ZeroSaturday"), "/how-it-works": how, "/season": () => import("./SeasonPage"), "/game": game, "/feed": feed, "/kids": kids, "/savings": saver, "/social-tariffs": tariffs, "/january": january, "/free-day": freeDay, "/learn": learn, "/money": money, "/fuel": fuel, "/explore": explore, "/ideas": ideas, "/post": post,
   "/about": info, "/contact": info, "/how-we-are-paid": info, "/newsletter": info, "/privacy": info, "/free-help": info, "/submit": info, "/terms": info, "/venues": info,
 };
 // Start fetching a page the moment someone points at or touches its link.

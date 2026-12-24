@@ -302,3 +302,9 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Not a robot in the Office: our own numbers are still too small to sniff (24 Dec: 4 failed searches, 14 clicks out). It is a research run that looks outside, at official pages and dated news, and compares what it finds with what the site already has. Notes in the Project doc `claude/radar4life-radar-peluang.md`: read it first, never bring the same find twice.
 - A find counts only with a date, an official source, the number of people it touches, and a look in our own code. Bring at most three; say what was dropped and why.
 - First catch: the £100 energy payment. Our January page still said "details are due" for Scotland and Wales three weeks after both had published them. A page about a government scheme names its source and is read again when a date in it has passed.
+
+## £0 Saturday (24 Dec 2026, 22:35, owner approved building it: a day of our own in the calendar)
+- First one Saturday 30 January 2027, page `/zero-saturday` (`src/ZeroSaturday.tsx`, `src/zero.css`), date and wording of the calendar entry in `src/zero.ts`. The big one is planned for 26 November 2027, on Black Friday.
+- "I'm in" adds one to `office_state` `zero:<date>` and keeps nothing else. The total is shown from 25 up, never rounded up or invented.
+- "£0" is explained on the page: nothing to buy at a stop, but getting there can cost. Name not yet checked as a trade mark.
+- Goal: 300 receipts shared (`outs` `free-day-share`); under 50 the idea does not pull.

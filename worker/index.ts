@@ -21,6 +21,7 @@ import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
 import { KID_CHAINS, ukDate } from "../src/kids.ts";
 import { PER_MINUTE, handleMcp } from "./mcp";
+import { ZERO_DAY, zeroOver } from "../src/zero";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
 import { draw, film } from "./draw";
 import { DEPTS, putAside, type Deps } from "./departments";
@@ -643,7 +644,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const day = new Date().toISOString().slice(0, 10);
         if (p === "/api/hit") {
           const raw = (String(b.path ?? "").slice(0, 60).replace(/\/+$/, "") || "/").replace(/^\/feed\/.*/, "/feed");
-          const known = ["/", "/learn", "/radar", "/explore", "/best", "/map", "/ideas", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", "/january", "/sales", "/money", "/free-day", "/feed", "/season", "/how-it-works", "/savings", "/free-help", "/game", "/social-tariffs", "/post", ...SEO_ROUTES, ...KIDS_ROUTES];
+          const known = ["/", "/learn", "/radar", "/zero-saturday", "/explore", "/best", "/map", "/ideas", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", "/january", "/sales", "/money", "/free-day", "/feed", "/season", "/how-it-works", "/savings", "/free-help", "/game", "/social-tariffs", "/post", ...SEO_ROUTES, ...KIDS_ROUTES];
           await env.DB.prepare("INSERT INTO hits (day,path,n) VALUES (?,?,1) ON CONFLICT(day,path) DO UPDATE SET n=n+1").bind(day, known.includes(raw) ? raw : "other").run();
           // Which poster, box or post brought the visit (?s=qr-brighton). A daily total only.
           const from = String(b.s ?? "");
@@ -653,6 +654,17 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           await env.DB.prepare("INSERT INTO outs (day,source,n) VALUES (?,?,1) ON CONFLICT(day,source) DO UPDATE SET n=n+1").bind(day, src).run();
         }
         return json({ ok: true });
+      }
+      if (p === "/api/zero" && (req.method === "GET" || req.method === "POST")) {
+        // £0 Saturday: one total for the day. Nothing about who pressed is kept.
+        const k = `zero:${ZERO_DAY}`;
+        if (req.method === "POST") {
+          if (/bot|crawl|spider|headless|preview/i.test(req.headers.get("user-agent") ?? "") || !sameOrigin(req, url)) return json({ error: "Not allowed" }, 403);
+          if (zeroOver(ukDate(Date.now()))) return json({ error: "This day has been" }, 410);
+          if (await limited(env, "zero", 240, 60)) return json({ error: "Busy. Try again in a minute." }, 429);
+          await env.DB.prepare("INSERT INTO office_state (k,v) VALUES (?,'1') ON CONFLICT(k) DO UPDATE SET v=CAST(v AS INTEGER)+1").bind(k).run();
+        }
+        return json({ n: Number((await env.DB.prepare("SELECT v FROM office_state WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0) });
       }
       if (p === "/api/newsletter" && req.method === "POST") {
         const b = (await readJson(req)) as Row;

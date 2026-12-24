@@ -10,11 +10,11 @@ import "./freeday.css";
 
 type Geo = ReturnType<typeof useLocation>;
 type Stop = { name: string; lat: number; lng: number; miles: number };
-type Line = { key: string; label: string; options: Stop[] };
+export type Line = { key: string; label: string; options: Stop[] };
 const MAX_MILES = 4;
 const away = (m: number) => (m < 0.1 ? "right here" : `${m.toFixed(1)} mi away`);
 
-async function load(lat: number, lng: number): Promise<Line[]> {
+export async function load(lat: number, lng: number): Promise<Line[]> {
   const here = { lat, lng };
   const near = (rows: { name: string; lat: number; lng: number }[]): Stop[] => {
     const seen = new Set<string>();

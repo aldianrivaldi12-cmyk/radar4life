@@ -116,6 +116,7 @@ export const PAGE_SEO: Record<string, [string, string]> = {
   "/savings": ["Savings Finder: money you could claim in the UK | Radar4Life", "Check what you could claim in the UK: benefits, discounts and help with bills. A guide with official links, free to use."],
   "/money": ["Money help: bills, social tariffs and free support | Radar4Life", "Plain guides to cutting bills and finding free official help in the UK."],
   "/sales": ["Boxing Day and winter sales 2026: start times, who is on now | Radar4Life", "UK winter sales shop by shop: what is on now, when John Lewis starts, and who is open on Boxing Day. Each line shows its source."],
+  "/zero-saturday": ["£0 Saturday, 30 January 2027: a day out for nothing | Radar4Life", "One Saturday, a whole day out, nothing to pay. Say you are in, get your receipt of free stops near you and share it."],
   "/free-day": ["Plan your £0 day out in the UK | Radar4Life", "Build a free day out near you from real free places, sessions and offers."],
   "/fuel": ["Cheapest petrol and diesel near you | Radar4Life", "Find cheaper fuel stations near you across the UK, updated from official price data."],
   "/social-tariffs": ["Social tariffs: cheaper broadband and mobile in the UK | Radar4Life", "Social tariffs are low-price broadband and mobile plans for people on certain benefits. See who offers them and how to ask."],

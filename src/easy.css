@@ -543,3 +543,14 @@ html body .cu li>*{flex-direction:row;align-items:center;gap:12px;min-height:80p
 
 .twNote{margin:-4px 0 12px;font-size:15px;color:var(--muted)}
 .hoWa{display:flex;align-items:center;gap:14px;min-height:64px;padding:14px 18px;border:1px solid var(--edge);border-radius:20px;background:var(--nice);box-shadow:var(--lift);color:var(--ink);text-decoration:none}.hoWa svg:first-child{flex:none;color:#006c4d}.hoWa span{flex:1;min-width:0}.hoWa b{display:block;font-size:17px}.hoWa small{display:block;font-size:15px;color:var(--muted)}html[data-theme="dark"] .hoWa svg:first-child{color:#7fe3bf}
+
+/* Map: until the first streets are drawn, one clear message instead of pins on an empty page */
+.exMapWrap.waiting .maplibregl-marker{visibility:hidden}
+.exWait{position:absolute;inset:0;z-index:480;display:grid;place-items:center;pointer-events:none;padding:16px}
+.exWait.wait{background:repeating-linear-gradient(0deg,rgba(11,22,38,.05) 0 1px,transparent 1px 64px),repeating-linear-gradient(90deg,rgba(11,22,38,.05) 0 1px,transparent 1px 64px)}
+.exWait.slow{align-items:start;padding-top:76px}
+.exWait span{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:8px 18px;border-radius:14px;background:var(--nice);color:var(--ink);font-size:15px;font-weight:650;box-shadow:var(--lift)}
+.exWait i{width:16px;height:16px;flex:none;border-radius:50%;border:2.5px solid rgba(0,108,77,.25);border-top-color:#006c4d;animation:exSpin .9s linear infinite}
+html[data-theme="dark"] .exWait i{border-color:rgba(226,189,108,.3);border-top-color:#e2bd6c}
+@keyframes exSpin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.exWait i{animation:none}}

@@ -74,6 +74,8 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const [legend, setLegend] = useState(false);
   const [shareMsg, setShareMsg] = useState("");
   const [mapErr, setMapErr] = useState("");
+  // "wait": no streets yet, so no pins either. "slow": ten seconds without streets, so the pins come anyway and we say why.
+  const [paint, setPaint] = useState<"wait" | "slow" | "done">("wait");
   const [mapRetry, setMapRetry] = useState(0);
   const [view, setView] = useState<[number, number, number, number] | null>(null);
   const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get("q") ?? readListMapCtx().q ?? "");
@@ -267,7 +269,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 
   useEffect(() => {
     if (!el.current) return;
-    setMapErr("");
+    setMapErr(""); setPaint("wait");
     let map: maplibregl.Map;
     try {
       map = new maplibregl.Map({ container: el.current, style: STYLE, center: [geo.loc.lng, geo.loc.lat], zoom: 13, fadeDuration: 0, attributionControl: { compact: false }, dragRotate: false, pitchWithRotate: false });
@@ -395,13 +397,14 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     drawRef.current = draw;
     let t: ReturnType<typeof setTimeout>;
     const sync = () => { const b = map.getBounds(); setView([b.getSouth(), b.getNorth(), b.getWest(), b.getEast()]); };
-    map.on("load", () => { draw(); sync(); });
+    const slow = setTimeout(() => setPaint(p => (p === "wait" ? "slow" : p)), 10000);
+    map.on("load", () => { clearTimeout(slow); setPaint("done"); draw(); sync(); });
     map.on("resize", () => { draw(); sync(); });
     map.on("moveend", () => { draw(); sync(); clearTimeout(t); t = setTimeout(load, 500); });
     map.on("dragstart", () => setMoved(true));
     map.on("movestart", e => { if ((e as { originalEvent?: Event }).originalEvent) { setPeek(true); if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur(); } });
     map.on("click", () => { setPick(null); setSpot(null); });
-    return () => { clearTimeout(t); clearTimeout(rTimer); ro?.disconnect(); document.removeEventListener("visibilitychange", onVis); markers.forEach(m => m.remove()); map.remove(); mapRef.current = null; };
+    return () => { clearTimeout(t); clearTimeout(slow); clearTimeout(rTimer); ro?.disconnect(); document.removeEventListener("visibilitychange", onVis); markers.forEach(m => m.remove()); map.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo.loc.lat, geo.loc.lng, mapRetry]);
 
@@ -416,8 +419,9 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   return (
     <>
       <h1 className="srOnly">Map of free and cheap things near you</h1>
-    <div className={"exMapWrap" + (!layer && !pick && picks.length ? " withRec" : "")}>
+    <div className={"exMapWrap" + (!layer && !pick && picks.length ? " withRec" : "") + (paint === "wait" ? " waiting" : "")}>
       <div ref={el} className="exMap" />
+      {paint !== "done" && !mapErr && <div className={"exWait " + paint} role="status"><span><i aria-hidden="true" />{paint === "wait" ? "Drawing the map" : "The streets are slow to load. The pins are in the right place."}</span></div>}
       {mapErr && (
         <div className="exMapErr" role="alert">
           <b>{mapErr}</b>

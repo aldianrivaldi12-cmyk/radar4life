@@ -1664,7 +1664,7 @@ html[data-theme] .exTop{position:absolute;top:10px;left:10px;right:10px}
 .gmBg{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
 .gmBg i{position:absolute;left:50%;top:34%;border-radius:50%;border:1px solid rgba(25,211,142,.18);transform:translate(-50%,-50%)}
 .gmBg i:nth-child(1){width:46vmax;height:46vmax}.gmBg i:nth-child(2){width:78vmax;height:78vmax}.gmBg i:nth-child(3){width:112vmax;height:112vmax;border:0;background:conic-gradient(from 0deg,transparent 0 80%,rgba(25,211,142,.2) 100%);animation:spin 6s linear infinite}
-.gmX{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:14px;z-index:2;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:18px;cursor:pointer}
+.gmX{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:14px;z-index:2;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 13px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(6,20,36,.55);color:#fff;font-size:15px;font-weight:700;cursor:pointer}.gmX b{font-size:16px;font-weight:400}
 .gmTitle,.gmResult,.gmPlay{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
 .gmGameTag{padding:5px 14px;border-radius:999px;background:#19d38e;color:#04261a;font-weight:800;letter-spacing:.2em;font-size:12px;box-shadow:0 0 18px rgba(25,211,142,.6)}
 .gmLogo{margin:0;display:flex;flex-direction:column;line-height:.9;font-weight:900;font-size:clamp(58px,19vw,92px);letter-spacing:-.02em;transform:skew(-6deg);text-transform:uppercase}
@@ -1721,7 +1721,7 @@ html[data-theme] .exTop{position:absolute;top:10px;left:10px;right:10px}
 /* lighter game mood */
 .game.gmFull{background:radial-gradient(120% 70% at 50% 0%,#2fd3a0 0%,#15877c 38%,#0d4f66 75%,#0a3a52 100%);color:#fff}
 .gmBg i{border-color:rgba(255,255,255,.22)}
-.gmBg i:nth-child(3){background:conic-gradient(from 0deg,transparent 0 80%,rgba(255,255,255,.16) 100%)}
+.gmBg i:nth-child(3){background:conic-gradient(from 0deg,transparent 0 80%,rgba(255,255,255,.09) 100%);-webkit-mask:radial-gradient(circle,transparent 0 27%,#000 36%);mask:radial-gradient(circle,transparent 0 27%,#000 36%)}
 .game.gmFull .fine,.game.gmFull .gmNext,.game.gmFull .gmTag,.gmStat span,.gmHud small,.game.gmFull .gmKey,.gmBig span,.game.gmFull .gmSnd,.gmDailyTag,.game.gmFull .gmBadge span,.game.gmFull .gmList span{color:#d9fff0}
 .gmStat div,.gmHowTo,.game.gmFull .gmList li{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28)}
 .gmLogo span:first-child{text-shadow:0 4px 0 #0a5f4f,0 0 24px rgba(255,255,255,.4)}

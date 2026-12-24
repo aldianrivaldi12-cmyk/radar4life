@@ -32,10 +32,10 @@ const addDaysIso = (days: number) => new Date(Date.now() + days * 86400000).toIS
 export function BusinessPostPage() {
   const [businessName, setBusinessName] = useState("");
   const [email, setEmail] = useState("");
-  const [category, setCategory] = useState<Cat6>("food");
+  const [category, setCategory] = useState<Cat6 | "">("");
   const [familyTag, setFamilyTag] = useState(false);
   const [title, setTitle] = useState("");
-  const [priceType, setPriceType] = useState<PriceType>("free");
+  const [priceType, setPriceType] = useState<PriceType | "">("");
   const [pricePounds, setPricePounds] = useState("0");
   const [originalPricePounds, setOriginalPricePounds] = useState("");
   const [spendRequired, setSpendRequired] = useState(false);
@@ -58,6 +58,8 @@ export function BusinessPostPage() {
 
   const eligibility = useMemo(() => {
     const combined = `${title} ${conditions} ${businessName}`;
+    // Nothing is said about an empty form (24 December 2026: it already read "Eligible as Pure free").
+    if (!priceType || title.trim().length < 5) return null;
     if (BANNED_RE.test(combined)) return { ok: false, note: "Prohibited category detected (gambling, credit, crypto, MLM, or adult content)." };
     if (ALCOHOL_RE.test(title)) return { ok: false, note: "Alcohol cannot be the headline of an offer." };
     const spendDetected = spendRequired || SPEND_RE.test(`${title} ${conditions}`);
@@ -131,7 +133,8 @@ export function BusinessPostPage() {
 
           <div className="bpField">
             <label htmlFor="bpCat">Category</label>
-            <select id="bpCat" value={category} onChange={e => setCategory(e.target.value as Cat6)}>
+            <select id="bpCat" required value={category} onChange={e => setCategory(e.target.value as Cat6)}>
+              <option value="" disabled>Choose one</option>
               {CAT6_LIST.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
             <label className="bpCheck"><input type="checkbox" checked={familyTag} onChange={e => setFamilyTag(e.target.checked)} /> Suitable for families / kids (adds Family tag)</label>
@@ -146,10 +149,10 @@ export function BusinessPostPage() {
             <label>Price type</label>
             <div className="bpSeg" role="group" aria-label="Price type">
               {([["free", "Free (£0)"], ["fixed", "Fixed"], ["discount", "Discount"], ["from", "From"]] as const).map(([k, l]) => (
-                <button key={k} type="button" className={priceType === k ? "on" : ""} onClick={() => { setPriceType(k); if (k === "free") setPricePounds("0"); }}>{l}</button>
+                <button key={k} type="button" className={priceType === k ? "on" : ""} aria-pressed={priceType === k} onClick={() => { setPriceType(k); if (k === "free") setPricePounds("0"); }}>{l}</button>
               ))}
             </div>
-            {priceType !== "free" && (
+            {priceType && priceType !== "free" && (
               <div className="bpTwo">
                 <div>
                   <label htmlFor="bpPrice">Offer price (£)</label>
@@ -177,12 +180,12 @@ export function BusinessPostPage() {
               <input id="bpStart" type="date" required value={startDate} onChange={e => setStartDate(e.target.value)} />
             </div>
             <div className="bpField">
-              <label htmlFor="bpEnd">End date (max 30 days)</label>
+              <label htmlFor="bpEnd">End date (up to 30 days)</label>
               <input id="bpEnd" type="date" required value={endDate} onChange={e => setEndDate(e.target.value)} />
             </div>
           </div>
           <small className={"bpHint" + (daySpan > 30 || daySpan < 0 ? " bad" : "")}>
-            {daySpan < 0 ? "End date must be on or after start date." : daySpan > 30 ? `${daySpan} days exceeds the 30-day maximum.` : `Runs ${daySpan} day${daySpan === 1 ? "" : "s"}, then auto-expires.`}
+            {daySpan < 0 ? "End date must be on or after start date." : daySpan > 30 ? `That is ${daySpan} days. An offer can run for up to 30.` : `Your offer runs for ${daySpan} day${daySpan === 1 ? "" : "s"}, then leaves by itself. You can choose up to 30.`}
           </small>
 
           <div className="bpField">
@@ -200,10 +203,10 @@ export function BusinessPostPage() {
             <input id="bpUrl" type="url" required placeholder="https://yourbusiness.co.uk/offers" value={url} onChange={e => setUrl(e.target.value)} />
           </div>
 
-          <div className={"bpGate" + (eligibility.ok ? " ok" : " bad")} role="status">
+          {eligibility && <div className={"bpGate" + (eligibility.ok ? " ok" : " bad")} role="status">
             {eligibility.ok ? <ShieldCheck size={17} aria-hidden="true" /> : <AlertTriangle size={17} aria-hidden="true" />}
             <span>{eligibility.note}</span>
-          </div>
+          </div>}
 
           {err && <p className="err" role="alert">{err}</p>}
 
@@ -211,13 +214,15 @@ export function BusinessPostPage() {
             const missing: string[] = [];
             if (businessName.trim().length < 2) missing.push("business name");
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) missing.push("valid email");
+            if (!category) missing.push("category");
+            if (!priceType) missing.push("price type");
             if (title.trim().length < 5) missing.push("title (5+ chars)");
             if (priceType === "discount" && (!originalPricePounds || Number(originalPricePounds) <= Number(pricePounds || 0))) missing.push("original price higher than offer price");
             if (conditions.trim().length < 10) missing.push("conditions (10+ chars)");
-            if (daySpan < 0 || daySpan > 30) missing.push("valid dates (max 30 days)");
+            if (daySpan < 0 || daySpan > 30) missing.push("valid dates (up to 30 days)");
             if (!isOnline && !postcode.trim()) missing.push("UK postcode");
             if (!/^https:\/\/.+\..+/.test(url.trim())) missing.push("https:// website link");
-            const canSubmit = !busy && eligibility.ok && missing.length === 0;
+            const canSubmit = !busy && !!eligibility?.ok && missing.length === 0;
             return (
               <>
                 {!canSubmit && !busy && (

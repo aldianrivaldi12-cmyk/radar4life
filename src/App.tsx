@@ -105,6 +105,7 @@ export default function App() {
     if (path.startsWith("/feed/")) return; // a post names itself
     if (city) document.title = ct ? `${TOPIC_TEXT[ct.topic].h1(city.name)} | Radar4Life` : `Free and cheap things in ${city.name} today | Radar4Life`;
     else if (kids) document.title = kidCity ? `Kids eat free in ${kidCity.name} | Radar4Life` : TITLES["/kids"];
+    else if (path === "/online" && new URLSearchParams(window.location.search).get("in") === "shops") document.title = "Offers in shops across the UK | Radar4Life";
     else document.title = TITLES[path] ?? "Page not found | Radar4Life";
   }, [city, ct, kids, kidCity, path]);
   useEffect(() => { // pages for one person only, and addresses that do not exist, stay out of search
@@ -145,7 +146,7 @@ export default function App() {
     <div className="wrap">
       {locOpen && <LocationSheet geo={real} onClose={() => { setLocOpen(false); if (spot) navigate("/"); }} />}
       <a className="skip" href="#main">Skip to content</a>
-      <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><span className="brandName">Radar4Life</span></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, label]) => <Go key={p} to={p} go={go} className={isTabOn(p) ? "on" : ""} aria-current={isTabOn(p) ? "page" : undefined}>{label}</Go>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label}<em> · {radius} mi</em></span><b aria-hidden="true">›</b></button><button type="button" className="postTop" onClick={() => go("/post")}>Post an offer</button><Go to="/saved" go={go} className="savTop" aria-label="Saved offers"><Bookmark size={20} aria-hidden="true" /></Go><ThemeButton /><AccountChip /></span></div>
+      <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><span className="brandName">Radar4Life</span></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, label]) => <Go key={p} to={p} go={go} className={isTabOn(p) ? "on" : ""} aria-current={isTabOn(p) ? "page" : undefined}>{label}</Go>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label}<em> · {radius} mi</em></span><b aria-hidden="true">›</b></button><Go to="/post" go={go} className={"postTop" + (path === "/post" ? " on" : "")} aria-current={path === "/post" ? "page" : undefined}>Post an offer</Go><Go to="/saved" go={go} className="savTop" aria-label="Saved offers"><Bookmark size={20} aria-hidden="true" /></Go><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
       {!TABS.some(t => t[0] === path) && <BackBar path={path} />}

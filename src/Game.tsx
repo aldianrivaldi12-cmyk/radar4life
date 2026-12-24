@@ -533,7 +533,7 @@ export function GamePage({ geo }: { geo: Geo }) {
   return (
     <div className={"game gmFull" + (phase === "play" || phase === "cards" ? " playing" : "") + (fx ? " fx-" + fx : "") + (frenzy ? " frenzy" : "")} style={{ ["--w1" as string]: worldOf(phase === "ready" ? save.lvl : level).c[0], ["--w2" as string]: worldOf(phase === "ready" ? save.lvl : level).c[1], ["--w3" as string]: worldOf(phase === "ready" ? save.lvl : level).c[2] }}>
       <div className="gmBg" aria-hidden="true"><i /><i /><i /></div>
-      <button type="button" className="gmX" onClick={() => navigate("/")} aria-label="Close game">✕</button>
+      <button type="button" className="gmX" onClick={() => navigate("/")} aria-label="Close game, back to Home"><b aria-hidden="true">✕</b>Home</button>
 
       {phase === "ready" && (
         <section className="gmTitle">
@@ -577,7 +577,7 @@ export function GamePage({ geo }: { geo: Geo }) {
             </ol>
           </details>
           <button type="button" className="gmSnd" onClick={toggleSound} aria-pressed={sound}>{sound ? "Sound on" : "Sound off"}</button>
-          <p className="fine">Points are just for fun and have no cash value. They stay on this phone: no account, no tracking.</p>
+          <p className="fine">Points are just for fun and have no cash value. They stay on this device: no account, no tracking.</p>
         </section>
       )}
 

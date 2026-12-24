@@ -290,7 +290,7 @@ html[data-theme="light"] .nav.navGlass .navbtn.on,html[data-theme] .nav.navGlass
 html[data-theme] .nav.navGlass .navbtn.on span{color:#fff!important}
 html[data-theme="dark"] .nav.navGlass .navbtn.on{background:#e2bd6c!important;color:#0b1626!important}
 html[data-theme="dark"] .nav.navGlass .navbtn.on span{color:#0b1626!important}
-html[data-theme="light"] .brandTopNav .goL.on,html[data-theme="light"] .postTop{background:#0b1626;color:#fff}
+html[data-theme] .postTop{text-decoration:none}html[data-theme] .postTop.on{box-shadow:0 0 0 2px var(--page,#dbe3e6),0 0 0 4px #b58a32}html[data-theme="light"] .brandTopNav .goL.on,html[data-theme="light"] .postTop{background:#0b1626;color:#fff}
 html body .foot{margin-top:40px;padding:26px 20px 22px;border-radius:26px;background:var(--nice);border:1px solid var(--edge);box-shadow:var(--lift)}
 html body .foot nav>b,html body .foot .follow b{font-family:var(--serif);font-size:15px;letter-spacing:-.02em;color:var(--ink)}
 
@@ -557,6 +557,10 @@ html[data-theme="dark"] .exWait i{border-color:rgba(226,189,108,.3);border-top-c
 
 /* A row of choices with more to the right: a fade and an arrow, no label cut without a reason */
 .srRow{position:relative;min-width:0}
+/* The map: pins stay under the search and the choices, which stand on a soft edge of the page colour. */
+.exMap{isolation:isolate}.exTop{isolation:isolate}.exTop::before{content:"";position:absolute;z-index:-1;inset:-10px -10px -22px;background:linear-gradient(var(--exFade,#e6edf5) 62%,transparent);pointer-events:none}
+html body main .exTop .srRow.more>.exChips{padding-right:52px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 84px),transparent calc(100% - 40px));mask-image:linear-gradient(90deg,#000 calc(100% - 84px),transparent calc(100% - 40px))}html body main .exTop .srGo{top:-4px;background:#fff;color:#0b1626;border-color:#d5dce5}html[data-theme="dark"] body .exWait span{color:#eef3f0}
+.fxNone{margin:14px 2px 0;font-size:15px;color:var(--muted)}
 .fxBar .srRow,.nyRow .srRow{flex:1}
 html body main .srRow>:is(.pk,.onCats){margin-inline:0;padding-inline:2px;scroll-padding:2px;-webkit-mask-image:none;mask-image:none}
 html body main .srRow.more>:is(.pk,.onCats){padding-right:52px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 84px),transparent calc(100% - 40px));mask-image:linear-gradient(90deg,#000 calc(100% - 84px),transparent calc(100% - 40px))}

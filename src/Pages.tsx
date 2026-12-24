@@ -513,6 +513,8 @@ export function OnlinePage() {
   const [side, setSide] = useState<"online" | "shops" | null>(() => { const w = new URLSearchParams(window.location.search).get("in"); return w === "shops" || w === "online" ? w : null; });
   const sides = useMemo(() => { const of = (i: Item) => (cat === "students" ? isYouth(i) : !isYouth(i) && (cat === "all" || cat6Of(i) === cat)) && (!familyOnly || isFamilyItem(i)), l = (items ?? []).filter(of), shops = l.filter(atPlace).length; return { shops, online: l.length - shops }; }, [items, cat, familyOnly]);
   const at = side ?? (sides.online === 0 && sides.shops > 0 ? "shops" : "online");
+  // The tab has its own name in the browser and its own address, so it can be shared and found again.
+  useEffect(() => { document.title = at === "shops" ? "Offers in shops across the UK | Radar4Life" : "Online offers & codes | Radar4Life"; if (!side) return; const u = new URL(window.location.href); if (side === "shops") u.searchParams.set("in", "shops"); else u.searchParams.delete("in"); window.history.replaceState(window.history.state, "", u); }, [at, side]);
   const base = useMemo(() => (items ?? []).filter(i => {
     if (!searching && atPlace(i) !== (at === "shops")) return false;
     if (familyOnly && !isFamilyItem(i)) return false;
@@ -574,7 +576,7 @@ export function OnlinePage() {
           <button type="button" className="afClear" onClick={() => { setCat("all"); setFamilyOnly(false); f.reset(); }}>Clear all</button>
         </div>
       )}
-      <SmartSearch f={f} examples={["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} />
+      <SmartSearch f={f} examples={at === "shops" ? ["kids eat free", "2 for 1", "Nectar", "under £5"] : ["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} key={at} />
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (

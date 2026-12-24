@@ -20,6 +20,7 @@ import { BRANCH_SCHEMA, branchItemsById, chainMarks, nearBranches, nearestBranch
 import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
 import { KID_CHAINS, ukDate } from "../src/kids.ts";
+import { PER_MINUTE, handleMcp } from "./mcp";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
 import { draw, film } from "./draw";
 import { DEPTS, putAside, type Deps } from "./departments";
@@ -343,6 +344,11 @@ function withCard(res: Response, u: URL): Response {
 async function pages(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const u = new URL(req.url);
     if (u.pathname.startsWith("/api/")) return withHeaders(await route(req, env, ctx));
+    if (u.pathname === "/mcp") return handleMcp(req, async path => (await route(new Request(new URL(path, u), { headers: { "user-agent": "radar4life-ai" } }), env, ctx)).json(), now(), {
+      full: () => limited(env, "mcp", PER_MINUTE, 60).catch(() => false),
+      // A number for each day ("ai:2026-12-25"), never the question or the place.
+      count: () => env.DB.prepare("INSERT INTO office_state (k,v) VALUES (?,'1') ON CONFLICT(k) DO UPDATE SET v=CAST(v AS INTEGER)+1").bind(`ai:${new Date().toISOString().slice(0, 10)}`).run(),
+    });
     const path = seoPath(u.pathname);
     // 301 redirect legacy 15-category query URLs to the 6-category taxonomy (+ tag=family) while preserving SEO and other params.
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/radar" || path === "/online" || path === "/map")) {

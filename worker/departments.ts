@@ -90,12 +90,14 @@ const CHANNEL: Record<string, string> = { "social-instagram": "Instagram", "soci
 export type Week = { monday: string; views: number; before: number; clicks: number; best: string | null; busiest: string | null; mail: number };
 export async function analyst(env: Env, d: Deps): Promise<Report> {
   const t = secs(), today = isoAgo(t, 0), a = isoAgo(t, 7), b = isoAgo(t, 14);
-  const [views, days, from, outs, subs] = await Promise.all([
+  const [views, days, from, outs, subs, ai, aiIn] = await Promise.all([
     one(env, "SELECT SUM(CASE WHEN day>=? THEN n END) now, SUM(CASE WHEN day<? THEN n END) old FROM hits WHERE day>=? AND day<?", a, a, b, today),
     rows(env, "SELECT day, SUM(n) n FROM hits WHERE day>=? AND day<? GROUP BY day ORDER BY n DESC LIMIT 1", a, today),
     rows(env, "SELECT src, SUM(n) n FROM visits_from WHERE day>=? AND src LIKE 'social-%' GROUP BY src ORDER BY n DESC", b),
     one(env, "SELECT SUM(n) n FROM outs WHERE day>=? AND day<?", a, today),
     one(env, "SELECT COUNT(*) n FROM subscribers"),
+    one(env, "SELECT SUM(CAST(v AS INTEGER)) n FROM office_state WHERE k>=? AND k<?", `ai:${a}`, `ai:${today}`),
+    one(env, "SELECT SUM(n) n FROM visits_from WHERE day>=? AND day<? AND src='partner-ai'", a, today),
   ]);
   const now = Number(views.now ?? 0), old = Number(views.old ?? 0), clicks = Number(outs.n ?? 0), diff = old ? Math.round(((now - old) / old) * 100) : null, top = from[0], best = top && Number(top.n) >= 5 && Number(top.n) >= 2 * Number(from[1]?.n ?? 0) ? CHANNEL[top.src] ?? String(top.src) : null;
   const clock = ukClock(t), steps: Step[] = [], few = now < 100;
@@ -111,7 +113,7 @@ export async function analyst(env: Env, d: Deps): Promise<Report> {
   return {
     at: t, level: diff !== null && diff <= -30 && old >= 100 ? "warn" : "ok",
     line: diff === null ? `${n2(now)} kali dilihat dalam 7 hari` : `${n2(now)} kali dilihat dalam 7 hari, ${diff === 0 ? "sama dengan" : diff > 0 ? `naik ${diff}% dari` : `turun ${-diff}% dari`} minggu sebelumnya`,
-    facts: [["Dilihat, 7 hari penuh", n2(now)], ["7 hari sebelumnya", n2(old)], ["Klik keluar", n2(clicks)], ["Hari paling ramai", days[0] ? `${idDay(String(days[0].day))}, ${n2(Number(days[0].n))}` : "belum ada"], ["Pelanggan email", n2(Number(subs.n ?? 0))]],
+    facts: [["Dilihat, 7 hari penuh", n2(now)], ["7 hari sebelumnya", n2(old)], ["Klik keluar", n2(clicks)], ["Pertanyaan dari AI", n2(Number(ai.n ?? 0))], ["Tamu dari AI", n2(Number(aiIn.n ?? 0))], ["Hari paling ramai", days[0] ? `${idDay(String(days[0].day))}, ${n2(Number(days[0].n))}` : "belum ada"], ["Pelanggan email", n2(Number(subs.n ?? 0))]],
     listName: "Tamu dari sosmed, 14 hari", list: from.map(r => ({ t: CHANNEL[r.src] ?? String(r.src), s: `${n2(Number(r.n))} kunjungan` })).concat(few ? [{ t: "Angkanya masih kecil", s: "Satu hari ramai bisa mengubah semuanya, jadi baca sebagai petunjuk, bukan kepastian" }] : []), steps,
   };
 }

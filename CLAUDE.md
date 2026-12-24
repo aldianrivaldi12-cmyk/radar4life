@@ -297,3 +297,8 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Never import `src/smart.ts` or `src/lib.ts` as code into the Worker (types are fine): they bring React along, and `wrangler deploy --dry-run` fails while the tests are green. Read its exit code.
 - At most 300 questions a minute from everybody together (no address is kept). Answered questions a day: `office_state` `ai:<day>`, shown by the Analyst with visits from `?s=partner-ai`. What the privacy page says about it must stay true.
 - Tests: first line of `scripts/test-mcp.ts`; `scripts/try-mcp.ts` asks with live data.
+
+## The opportunity radar (24 Dec 2026, 22:16, owner: "a machine that sniffs out gaps and great next steps for this business")
+- Not a robot in the Office: our own numbers are still too small to sniff (24 Dec: 4 failed searches, 14 clicks out). It is a research run that looks outside, at official pages and dated news, and compares what it finds with what the site already has. Notes in the Project doc `claude/radar4life-radar-peluang.md`: read it first, never bring the same find twice.
+- A find counts only with a date, an official source, the number of people it touches, and a look in our own code. Bring at most three; say what was dropped and why.
+- First catch: the £100 energy payment. Our January page still said "details are due" for Scotland and Wales three weeks after both had published them. A page about a government scheme names its source and is read again when a date in it has passed.

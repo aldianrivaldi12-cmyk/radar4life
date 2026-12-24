@@ -214,3 +214,10 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - `/how-it-works`: twelve rooms of the site with what each is for, five moments to use it, six gains, five steps to try. A new page of the site gets its room here. Every gain must be true today.
 - Turned down on the way, do not bring back: a drawn street, my own small pictures, emoji-like animations (Google Noto), a 3D map or blocks. **Never draw scenes, people or objects by hand for the public site.**
 - When a request can be read two ways, repeat it back as a short list of what will be IN it before making pictures.
+
+## Online, freshness, map and rows (24 Dec 2026, points from Muse's live check)
+- "Online" means ordered or claimed from home. `src/where.ts` decides (`atPlace`, `onlineOnly`): supermarket, restaurant and visit offers stand under "In shops and places" on the same page; a search looks at both. Home and Online count with the same `onlineOnly`. Test: first line of `scripts/test-where.ts`; give it a saved list after adding offers.
+- "Minutes ago" is only said of the radar's own run. An offer says its own checked date. Never write "checked today" over a list.
+- Map: no pins before the streets are drawn (`paint` in MapPage); after ten seconds they come with a line that says why.
+- A row of choices that can be wider than the screen goes in `src/Row.tsx` (arrow at the edge). No shop icon: the icon of the kind of offer, never two loose letters.
+- Muse sees things that are not there sometimes: on 24 Dec it reported pre-filled answers on `/savings` (renter, income bands, £180 to £450) that exist neither in the code nor on the live page. Check before changing.

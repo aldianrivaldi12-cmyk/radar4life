@@ -534,14 +534,14 @@ export function OnlinePage() {
   const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <PageHead icon={Globe} title={at === "shops" && !searching ? "In shops across the UK" : "Online offers"} tone="sky" sub={searching ? "Online and in shops, all UK." : at === "shops" ? "National offers. Check your branch before you go." : "Order or claim from home, anywhere in the UK."} stat={items ? list.length : undefined} statLabel={items ? "live" : undefined} />
+      <PageHead icon={Globe} title={searching ? "Offers across the UK" : at === "shops" ? "In shops across the UK" : "Online offers"} tone="sky" sub={searching ? "Online and in shops, all UK." : at === "shops" ? "National offers. Check your branch before you go." : "Order or claim from home, anywhere in the UK."} stat={items ? list.length : undefined} statLabel={items ? "live" : undefined} />
       <div className="onSide" role="group" aria-label="Where you use it">
-        {([["online", "Online"], ["shops", "In shops and places"]] as const).map(([k, l]) => <button key={k} type="button" className={at === k ? "on" : ""} aria-pressed={at === k} onClick={() => setSide(k)}>{l}{items && <small>{sides[k]}</small>}</button>)}
+        {([["online", "Online"], ["shops", "In shops and places"]] as const).map(([k, l]) => <button key={k} type="button" className={at === k && !searching ? "on" : ""} aria-pressed={at === k && !searching} onClick={() => { if (searching) f.setQ(""); setSide(k); }}>{l}{items && <small>{sides[k]}</small>}</button>)}
       </div>
       <Row className="onCats" label="Online offer categories">
         {ONLINE_CATS.filter(c => counts === null || c === "all" || c === cat || (counts[c] ?? 0) > 0).map(c => {
           const t = TOPICS.find(x => x.key === c);
-          const Icon = c === "all" ? Globe : t ? t.Icon : Tag;
+          const Icon = c === "all" ? Globe : t ? t.Icon : CAT_STYLE[c as keyof typeof CAT_STYLE]?.Icon ?? Tag;
           return (
             <button key={c} type="button" className={"onCat" + (c === cat ? " on" : "")} data-tone={CAT_TONE[c] ?? "sky"} aria-pressed={c === cat} onClick={() => setCat(c)}>
               <span className="onIco"><Icon size={18} aria-hidden="true" /></span>

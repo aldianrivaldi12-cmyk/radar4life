@@ -92,7 +92,7 @@ export function JanuaryPage() {
         <Choice<Nation> label="Where do you live?" value={a.nation} onPick={nation => set({ nation })} options={[["eng", "England"], ["sco", "Scotland"], ["wal", "Wales"], ["ni", "N. Ireland"]]} />
         {gb && <Choice<Pay> label="How do you pay for energy?" value={a.pay} onPick={pay => set({ pay })} options={[["dd", "Direct Debit"], ["pp", "Prepayment"], ["sc", "When billed"], ["fix", "Fixed tariff"]]} />}
         {gb && (a.pay === "dd" || a.pay === "sc") && <Choice<boolean> label="Do you have a working smart meter?" value={a.smart} onPick={smart => set({ smart })} options={[[false, "No"], [true, "Yes"]]} />}
-        <p className="jnFine">Your answers stay on this phone.</p>
+        <p className="jnFine">Your answers stay on this device.</p>
       </section>
 
       {!gb ? <section className="jnStep"><p>This price rise is for England, Scotland and Wales. Northern Ireland has its own energy prices, so these checks do not apply to you.</p></section> : <>

@@ -3,7 +3,7 @@ import { type Item, formatCheckedDate, isOfficialFeedSource, formatUpdatedDate, 
 
 const L = { timeZone: "Europe/London" } as const;
 const clock = (t: number) => new Date(t * 1000).toLocaleTimeString("en-GB", { ...L, hour: "2-digit", minute: "2-digit" });
-const day = (t: number) => new Date(t * 1000).toLocaleDateString("en-GB", { ...L, weekday: "short", day: "numeric", month: "short", ...withYear(t) });
+const day = (t: number) => new Date(t * 1000).toLocaleDateString("en-GB", { ...L, weekday: "short", day: "numeric", month: "short", ...withYear(t) }).replace(",", "");
 
 /** When you can use it, in plain words. Only stated dates; without one it says when we last checked. */
 export function timeLine(i: Item, now: number): string {

@@ -6,6 +6,8 @@ import "./welcome.css";
 // so it never covers the page on arrival (Google dislikes that on phones) and only meets people who are already reading.
 let dismissed = false;
 const CARDS_PASSED = 4, MIN_SECONDS = 6;
+/** Closed once means quiet for a month, also on the next visit. */
+const quiet = () => { try { return Date.now() - Number(localStorage.getItem("r4l_mail_no") || 0) < 30 * 864e5; } catch { return false; } };
 const flag = (k: string) => { try { return localStorage.getItem(k) === "1"; } catch { return true; } };
 
 export function WelcomeJoin({ path }: { path: string }) {
@@ -13,7 +15,7 @@ export function WelcomeJoin({ path }: { path: string }) {
   const [email, setEmail] = useState(""), [agree, setAgree] = useState(false), [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false), [done, setDone] = useState(false), [err, setErr] = useState("");
   useEffect(() => {
-    if (path !== "/feed" || dismissed) { setShow(false); return; }
+    if (path !== "/feed" || dismissed || quiet()) { setShow(false); return; }
     const t0 = Date.now(); let tick = 0;
     const check = () => {
       tick = 0;
@@ -27,7 +29,7 @@ export function WelcomeJoin({ path }: { path: string }) {
     return () => { window.removeEventListener("scroll", onScroll); window.clearTimeout(tick); };
   }, [path]);
   if (!show) return null;
-  const close = () => { dismissed = true; setShow(false); };
+  const close = () => { dismissed = true; try { localStorage.setItem("r4l_mail_no", String(Date.now())); } catch { /* private mode */ } setShow(false); };
   const join = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(""); setBusy(true);
     try {

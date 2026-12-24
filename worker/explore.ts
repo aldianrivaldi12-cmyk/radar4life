@@ -1,6 +1,6 @@
 import type { Env } from "./index";
 import { MAX_WAITING, get, mayRead } from "./checker.ts";
-import { quietPage, sniff, strength, type Find } from "./sniff.ts";
+import { abroad, quietPage, sniff, strength, type Find } from "./sniff.ts";
 import { pageText } from "./sweep.ts";
 import type { Report } from "./departments";
 
@@ -32,7 +32,7 @@ export function offerLink(html: string, home: string): string | null {
   const host = new URL(home).host.replace(/^www\./, ""); let best: [number, string] = [0, ""];
   for (const m of html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"'#]+)["']/gi)) {
     let u: URL; try { u = new URL(m[1].replace(/&amp;/g, "&"), home); } catch { continue; }
-    if (u.protocol !== "https:" || u.host.replace(/^www\./, "") !== host || u.pathname.length < 2 || quietPage(u.pathname) || /\/(blogs?|news|polic|help|stores?|products?|p)\b|gift-?card|[-_/](?:us|usa|eu|ie|fr|de|au|ca)(?:[-_/]|$)|\.(pdf|jpe?g|png)$/i.test(u.pathname)) continue;
+    if (u.protocol !== "https:" || u.host.replace(/^www\./, "") !== host || u.pathname.length < 2 || quietPage(u.pathname) || abroad(u.href) || /\/(blogs?|news|polic|help|stores?|products?|p)\b|gift-?card|\.(pdf|jpe?g|png)$/i.test(u.pathname)) continue;
     const path = u.pathname.replace(/[/_]/g, " "), s = LINK.reduce((a, [re, n]) => Math.max(a, re.test(path) || re.test(u.pathname) ? n : 0), 0) - u.pathname.split("/").length * 0.2;
     if (s > best[0]) { u.search = ""; best = [s, u.href]; }
   }
@@ -70,7 +70,7 @@ export async function explore(env: Env, n = PER_RUN): Promise<{ read: number; fo
     const link = offerLink(front.text, front.url), page = link && (await mayRead(env, new URL(link))) ? await get(link, 1500000) : null, got: { url: string; f: Find }[] = [];
     const sale = saleLine(front.text) ?? (page?.status === 200 ? saleLine(page.text) : null);
     if (sale && !mine.some(m => /\bsale\b|clearance/i.test(m.title))) got.push({ url: link ?? home, f: sale });
-    if (page?.status === 200) for (const f of sniff(page.text, [...mine, ...got.map(g => ({ title: g.f.line, label: g.f.figure }))], 2)) got.push({ url: page.url, f });
+    if (page?.status === 200 && !abroad(page.url, page.text)) for (const f of sniff(page.text, [...mine, ...got.map(g => ({ title: g.f.line, label: g.f.figure }))], 2)) got.push({ url: page.url, f });
     if (got.length < 2) for (const f of sniff(front.text, [...mine, ...got.map(g => ({ title: g.f.line, label: g.f.figure }))], 1)) got.push({ url: home, f });
     const good = got.filter(g => strength(g.f) >= 20).slice(0, 2);
     s.seen[host] = { at: t, n: good.length, note: "", page: link ?? undefined };

@@ -13,7 +13,7 @@ import { SORTS, type Sort, addedSince, decks as decksOf, feedItems, lastChance, 
 import { answersOf, askOf, threadKey, threadPath, weekKey } from "./talk";
 import { vibeFor } from "./season";
 import { bump, getTaste } from "./smart";
-import { type Item, type useLocation, cachedItems, cachedOnline, confirmValid, deviceId, effectiveType, fetchItems, fetchOnline, formatAgo, formatCheckedDate, heatOf, heatVote, isStanding, myHeat, navigate, report, shareLink, trackOut, useConfirmed, useNow, useReported, useSaved } from "./lib";
+import { type Item, type useLocation, cachedItems, cachedOnline, confirmValid, deviceId, effectiveType, fetchItems, fetchOnline, formatAgo, formatCheckedDate, heatOf, heatVote, isStanding, myHeat, navigate, officialEnd, report, shareLink, trackOut, useConfirmed, useNow, useReported, useSaved } from "./lib";
 import { Poster } from "./Poster";
 import type { LatLng } from "./radar";
 import { Stories, StoryRow } from "./Stories";
@@ -313,6 +313,7 @@ export function ThreadPage({ geo, path }: { geo: Geo; path: string }) {
           <ul className="fxFacts">
             {when && <li><Clock size={17} aria-hidden="true" />{when.text}</li>}
             {!item.online && <li><MapPin size={17} aria-hidden="true" />{item.placeName}{item.postcode && item.postcode !== "-" ? `, ${item.postcode}` : ""}</li>}
+            {item.online && officialEnd(item) == null && <li><Clock size={17} aria-hidden="true" />The shop gives no end date</li>}
             <li><Check size={17} aria-hidden="true" />{formatCheckedDate(item.checkedAt)}</li>
           </ul>
           <div className="fxGo">

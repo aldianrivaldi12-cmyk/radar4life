@@ -1,3 +1,5 @@
+import { cat6Of } from "./categories";
+import { CAT_STYLE } from "./catStyle";
 import { atPlace } from "./where";
 import { useRef, useState } from "react";
 import { type Item, effectiveType, formatAgo, formatCheckedDate, formatPostedDate, formatUpdatedDate, isFreeWithSpend, isOfficialFeedSource, isStanding, officialEnd, heatVote, myHeat, heatOf, formatStart, licenceLink, navigate, confirmValid, useConfirmed, trackOut } from "./lib";
@@ -38,11 +40,6 @@ const ART: Record<string, string> = { free: "#1fc98b", coupons: "#ffd467", deals
 
 // A steady colour per place, so two cards from different shops never look alike even without a photo.
 const hueOf = (n: string) => { let h = 0; for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % 360; return h; };
-const monogram = (n: string) => {
-  const w = n.replace(/\(.*?\)/g, "").replace(/['’]/g, "").replace(/[^A-Za-z0-9£ ]/g, " ").trim().split(/\s+/).filter(Boolean);
-  if (w.length === 1 && /^[A-Z0-9]{2,4}$/.test(w[0])) return w[0]; // HMV, IKEA, BT
-  return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? "?").slice(0, 2)).toUpperCase();
-};
 
 export function Card({ item, now, saved, reported, active, idx, art: _allowArt = true, reason, at, startOpen = false, onSave: save0, onReport }: {
   item: Item; now: number; saved: boolean; reported: boolean; active?: boolean; hero?: boolean; idx?: number; art?: boolean; /** another hour the radar is turned to: opening is judged then */ at?: number; reason?: string; startOpen?: boolean; onSave: () => void; onReport: () => void;
@@ -117,6 +114,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
   // Shop and coupon offers without a photo get a clean ticket face instead of an empty picture box.
   const mz = item.online && !photo && !isEvent;
   const mzVal = code ? (/(?:£\d+(?:\.\d+)?|\d{1,3}\s?%)(?:\s?off)?/i.exec(item.title)?.[0] ?? null) : item.valueLabel;
+  const KindIcon = CAT_STYLE[cat6Of(item)].Icon; // no shop icon: show what kind of offer it is, never two loose letters
   const mzTag = mz ? priceTag(item.valueLabel, item.title) : null;
   return (
     <article ref={box} className={"oc f-" + item.type + " k-" + effectiveType(item) + " " + tone + ` t-${CAT_TONE[item.category] ?? "mint"}` + (active ? " active" : "") + (open ? " open" : "") + (photo ? " hasph" : "") + (mz ? " mz" : "") + (item.sponsored && !item.online ? " featured" : "")} id={`offer-${item.id}`} {...swipe} style={{ ...(dx ? { transform: `translateX(${dx}px) rotate(${dx / 60}deg)`, transition: "none" } : {}), "--n": idx, "--c": ART[item.type] ?? "#1fc98b", "--cb": cb, "--ci": ci, "--ca": ca } as React.CSSProperties}>
@@ -130,7 +128,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
       }} aria-expanded={open}>
         {mz && <>
           <span className="mzBand" style={{ ["--h" as string]: hueOf(item.placeName) }} aria-hidden="true">
-            <span className="mzTile">{logo ? <img className="mzLogo" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} /> : <b>{monogram(item.placeName)}</b>}</span>
+            <span className="mzTile">{logo ? <img className="mzLogo" src={logo} alt="" loading="lazy" decoding="async" onError={() => setLogoBad(true)} /> : <KindIcon size={24} />}</span>
             {mzTag ? <span className="ptTag"><TagText t={mzTag} /></span> : mzVal && <span className="mzVal">{mzVal}</span>}
           </span>
           <span className="mzHead"><span className="mzBrand"><i>{item.placeName}</i></span></span>

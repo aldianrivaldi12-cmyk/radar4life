@@ -1,14 +1,14 @@
 import { useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Clock, Copy, MapPin } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock, Copy, MapPin, Store } from "lucide-react";
 import { type Item, formatCheckedDate, navigate } from "./lib";
 import { Go } from "./Go";
 import { TagText } from "./PriceTile";
 import { codeOf, endWords, face, what, type Shelves } from "./steals";
 
 // The shop window on Home: real offers with the shop's own picture or its name, instead of counters that only say how many there are.
-const Mark = ({ domain, name }: { domain?: string | null; name: string }) => {
+const Mark = ({ domain }: { domain?: string | null }) => {
   const [bad, setBad] = useState(false);
-  return domain && !bad ? <img className="twMark" src={`/api/brand/${domain}`} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} /> : <span className="twMark no" aria-hidden="true">{name.replace(/[^A-Za-z0-9& ]/g, "").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase()}</span>;
+  return domain && !bad ? <img className="twMark" src={`/api/brand/${domain}`} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} /> : <span className="twMark no" aria-hidden="true"><Store /></span>;
 };
 function CopyCode({ code }: { code: string }) {
   const [done, setDone] = useState(false);
@@ -22,7 +22,7 @@ function Ticket({ item, now, onOpen }: { item: Item; now: number; onOpen: (i: It
     <li className={`tw l-${f.look}${pic ? " pic" : ""}`}>
       <button type="button" className="twOpen" onClick={() => onOpen(item)}>
         <span className="twTop">{pic ? <img src={pic} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} /> : <i className="twArc" aria-hidden="true" />}<span className="twFig"><TagText t={f.tag} />{f.was && <s>{f.was}</s>}</span></span>
-        <span className="twShop"><Mark domain={item.brandDomain} name={shop} />{shop}{item.sponsored && <em>Ad</em>}</span>
+        <span className="twShop"><Mark domain={item.brandDomain} />{shop}{item.sponsored && <em>Ad</em>}</span>
         <span className="twWhat">{what(item)}</span>
       </button>
       {code ? <CopyCode code={code} /> : <span className={"twFoot" + (end && !end.startsWith("Until") ? " soon" : "")}>{end ? <><Clock size={15} aria-hidden="true" />{end}</> : item.distanceMiles != null && !item.online ? <><MapPin size={15} aria-hidden="true" />{item.distanceMiles.toFixed(1)} miles</> : formatCheckedDate(item.checkedAt)}</span>}
@@ -37,7 +37,7 @@ export function Shelf({ id, title, note, side, items, now, onOpen }: { id: strin
 export function ShopsRow({ shops, total }: { shops: Shelves["shops"]; total: number }) {
   if (shops.length < 6) return null;
   return <section className="twShelf" aria-labelledby="twShops"><div className="hoHead"><h2 id="twShops">Shops with offers on</h2></div>
-    <ul className="twShops">{shops.map(s => <li key={s.name}><Go to={`/online?q=${encodeURIComponent(s.name)}`} go={navigate}><Mark domain={s.domain} name={s.name} /><b>{s.name}</b><small>{s.n === 1 ? "1 offer" : `${s.n} offers`}</small></Go></li>)}</ul>
+    <ul className="twShops">{shops.map(s => <li key={s.name}><Go to={`/online?q=${encodeURIComponent(s.name)}`} go={navigate}><Mark domain={s.domain} /><b>{s.name}</b><small>{s.n === 1 ? "1 offer" : `${s.n} offers`}</small></Go></li>)}</ul>
     <Go to="/online" go={navigate} className="hoAll">See all {total} online offers<ChevronRight size={18} aria-hidden="true" /></Go></section>;
 }
 /** The shelf while its offers load: the same height, so nothing jumps. */

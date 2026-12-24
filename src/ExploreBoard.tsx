@@ -1,9 +1,6 @@
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Search, Shuffle } from "lucide-react";
-import { AppIcon } from "./AppDock";
-import type { App } from "./apps";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Search, Shuffle } from "lucide-react";
 import { CAT6_LIST, type Cat6, cat6Of } from "./categories";
-import { CAT_STYLE } from "./catStyle";
 import { Go } from "./Go";
 import { type Item, cachedOnline, fetchOnline, formatCheckedDate, loadStats, navigate, peekStats, type useLocation } from "./lib";
 import { useOffers } from "./Pages";
@@ -18,17 +15,18 @@ import "./rooms.css";
   "2,788 local" makes nobody curious. "Surprise me" draws one real, freshly checked offer for everybody, never the same one twice in a row.
 */
 type Stats = { byCategory6?: Record<string, { local: number; online: number }> };
-const ROOM: Record<Cat6, { c: string; on: string }> = { places: { c: "#006c4d", on: "#fff" }, sessions: { c: "#44388a", on: "#fff" }, food: { c: "#c69a3f", on: "#0b1626" }, shops: { c: "#a8391f", on: "#fff" }, tickets: { c: "#17566b", on: "#fff" }, money: { c: "#7c5714", on: "#fff" } };
 const FRESH = 10 * 86400;
 const picOf = (i: Item) => (cat6Of(i) === "food" ? null : i.ogImageUrl || i.imageUrl || null); // food is never the showcase
 
 /** Shop and offer in one line, the name said once. */
 const said = (i: Item) => { const p = i.placeName.split(",")[0].trim(), w = what(i); return w.toLowerCase().includes(p.toLowerCase()) ? w : `${p}: ${w}`; };
 
-function Window_({ item }: { item: Item }) {
-  const [bad, setBad] = useState(false), pic = !bad && picOf(item), t = face(item).tag;
-  return <span className={"rmWin" + (pic ? " pic" : "")}>{pic && <img src={pic} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} />}<span className="rmFig"><TagText t={t} /></span></span>;
+/** The offer's own photo in a circle that runs off the page, or our radar rings when there is none. */
+function Disc({ item }: { item?: Item }) {
+  const [bad, setBad] = useState(false), pic = item && !bad && picOf(item);
+  return pic ? <span className="bnDisc"><img src={pic} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} /></span> : <span className="bnDisc rings" />;
 }
+const Fig = ({ item }: { item: Item }) => <span className="bnFig"><TagText t={face(item).tag} /></span>;
 export function ExploreBoard({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { loc } = geo, [s, setS] = useState<Stats | null>(peekStats as () => Stats | null), [online, setOnline] = useState<Item[] | null>(cachedOnline), [q, setQ] = useState(""), [drawn, setDrawn] = useState<Item | null>(null), last = useRef<number[]>([]);
   const { items } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: "10" }, `explore,${loc.lat},${loc.lng}`);
@@ -39,21 +37,19 @@ export function ExploreBoard({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const place = loc.label === "your location" ? "near you" : `around ${loc.label}`;
   return (
     <div className="rm">
-      <header className="rmHead"><h1>Look around</h1><p>Six rooms, each with something real in the window.</p>
+      <header className="rmHead opHead"><h1>Look around</h1><p>Six rooms, each with something real in the window.</p>
         <form role="search" onSubmit={e => { e.preventDefault(); navigate(q.trim() ? `/radar?q=${encodeURIComponent(q.trim())}` : "/radar"); }}><Search size={20} aria-hidden="true" /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search all of it" aria-label="Search the radar" enterKeyHint="search" /></form>
       </header>
-      <section className="rmDraw" aria-label="Surprise me">
-        {drawn ? <Go key={drawn.id} to={threadPath(`item:${drawn.id}`)} go={navigate} className="rmCard"><Window_ item={drawn} /><span className="rmSay"><small>{drawn.placeName.split(",")[0]}</small><b>{what(drawn)}</b><small>{drawn.distanceMiles != null && !drawn.online ? `${drawn.distanceMiles.toFixed(1)} miles away. ` : ""}{formatCheckedDate(drawn.checkedAt)}</small></span></Go>
-          : <p><b>Not sure what you want?</b> We pull one offer out of {all.length > 0 ? <>the {all.length} that</> : "those"} we checked in the last ten days.</p>}
-        <button type="button" onClick={draw} disabled={!all.length}><Shuffle size={20} aria-hidden="true" />{drawn ? "Another one" : "Surprise me"}</button>
+      <section className="bnDraw" aria-label="Surprise me">
+        {drawn ? <Go key={drawn.id} to={threadPath(`item:${drawn.id}`)} go={navigate} className="bnGot"><Disc item={drawn} /><span className="bnTxt"><Fig item={drawn} /><b>{what(drawn)}</b><small>{drawn.placeName.split(",")[0]}. {formatCheckedDate(drawn.checkedAt)}</small></span></Go>
+          : <p><b>Not sure what you want?</b> We pull one out of {all.length > 0 ? <>the {all.length} offers</> : "the offers"} we checked in the last ten days.</p>}
+        <button type="button" onClick={draw} disabled={!all.length}><Shuffle size={26} aria-hidden="true" />{drawn ? "Another" : "Surprise me"}</button>
       </section>
-      <section className="rmGrid" aria-label="The rooms">{CAT6_LIST.map((c, k) => {
-        const i = best.get(c.id), n = s?.byCategory6?.[c.id], total = n ? n.local + n.online : 0, app = { id: c.id, Icon: CAT_STYLE[c.id].Icon, ...ROOM[c.id] } as unknown as App;
+      <section className="bn" aria-label="The rooms">{CAT6_LIST.map((c, k) => {
+        const i = best.get(c.id), n = s?.byCategory6?.[c.id], total = n ? n.local + n.online : 0;
         if (n && !total) return null;
         const to = c.id === "money" ? "/savings" : n && !n.local && n.online ? `/online?cat=${c.id}` : c.to;
-        return <Go key={c.id} to={to} go={navigate} className="rmRoom" style={{ "--c": app.c, "--on": app.on, "--k": k } as CSSProperties}>
-          {i ? <Window_ item={i} /> : <span className={"rmWin" + (total ? "" : " wait")}>{total > 0 && <span className="rmFig">{total < 20 ? <b data-len="l">Quiet right now</b> : <><b data-len="m">{total.toLocaleString("en-GB")}</b><i>across the UK</i></>}</span>}</span>}
-          <span className="rmSay"><span className="rmName"><AppIcon app={app} size={20} /><b>{c.short}</b><ChevronRight size={18} aria-hidden="true" /></span><small className="rmWhat">{i ? said(i) : c.blurb}</small></span></Go>;
+        return <Go key={c.id} to={to} go={navigate} className={`bnRow b-${c.id}${k % 2 ? " flip" : ""}`}><Disc item={i} /><span className="bnTxt"><span className="bnName">{c.short}</span>{i ? <Fig item={i} /> : <span className="bnFig"><b data-len="l">{total && total < 20 ? "Quiet right now" : "Look inside"}</b></span>}<small>{i ? said(i) : c.blurb}</small></span></Go>;
       })}</section>
       <p className="rmFoot">Windows show offers {place} and online. Every one carries the day we checked it.</p>
     </div>

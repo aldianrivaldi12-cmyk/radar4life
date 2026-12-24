@@ -320,3 +320,9 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - The Kids list is drawn once, when the branches are known (`known`): drawing it twice made the page jump (0.324, now 0).
 - Measure before saying "faster": build main and the branch, serve both the same way, Lighthouse three times each.
 - LottieFiles was looked at on 24 Dec: free ones may be used, but most are the green tick and the sad magnifying glass everybody has. Use one only when he has chosen it, small, loaded on demand.
+
+## Not everything is a card (24 Dec 2026, 23:24, owner: "is that card style yours? nearly everything is a box with rounded corners, and it annoys me")
+- He is right: Home had 104 surfaces with rounded corners, Online 66. A white rounded box is our lazy default. Do not reach for it.
+- Example on branch `tanpa-kotak` (`src/open.css`, waiting for his judgement): colour that runs from edge to edge, the circle of our radar, a thin line between things. Home tiles became circles, Explore fields of colour, Money, Account and Insights lines with large figures.
+- Before a new page or part: say in one sentence which shape carries it and why. If the answer is "a grid of cards", think again. Two neighbouring pages never have the same composition.
+- The offer cards themselves (photo inside the card) are his own rule of 20 Dec: ask him, with a picture, before changing them.

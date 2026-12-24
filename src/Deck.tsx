@@ -1,12 +1,12 @@
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
-import { LayoutGrid } from "lucide-react";
-import { APPS, type App } from "./apps";
+import { LayoutGrid, Scissors } from "lucide-react";
 import type { Hit } from "./engine";
 import { Go } from "./Go";
 import { KID_DEALS, onDay, ukDate } from "./kids";
 import { type Item, navigate } from "./lib";
 import { bearingDeg } from "./radar";
 import { STRIP_OVER, split } from "./sales";
+import { codeOf, face } from "./steals";
 import { comingUp, daysTo } from "./season";
 
 /*
@@ -16,18 +16,15 @@ import { comingUp, daysTo } from "./season";
 export type Pump = { pence: number; brand?: string; name: string; miles?: number };
 const BRANDS = /\b(asda|tesco|sainsbury'?s?|morrisons|shell|bp|esso|texaco|jet|gulf|murco|applegreen|harvest energy|co-?op)\b/i;
 const pumpName = (p: Pump) => { const s = (BRANDS.exec(`${p.brand ?? ""} ${p.name}`)?.[0] ?? p.brand ?? p.name).toLowerCase(); return s === "bp" ? "BP" : s.replace(/(^|\s)\w/g, c => c.toUpperCase()); };
-const app = (id: string) => APPS.find(a => a.id === id)!;
 
 /** Figures that roll into place, one wheel per digit. Read aloud as one number. */
 export function Roll({ text }: { text: string }) {
   return <span className="sxRoll" role="text" aria-label={text}>{[...text].map((c, k) => (/\d/.test(c) ? <span key={k} className="sxWheel" aria-hidden="true"><i style={{ "--d": Number(c), "--k": k } as CSSProperties}>{Array.from({ length: 10 }, (_, d) => <u key={d}>{d}</u>)}</i></span> : <span key={k} aria-hidden="true">{c}</span>))}</span>;
 }
-/** One circle: the size says how much we have to tell, the figure is the answer. */
-function Bubble({ a, at, name, line, children }: { a: App; at: string; name: string; line?: string; children?: ReactNode }) {
-  return <Go to={a.to} go={navigate} className={`buO o-${at}`}><a.Icon className="buI" size={22} aria-hidden="true" />{children && <strong>{children}</strong>}<b>{name}</b>{line && <em>{line}</em>}</Go>;
-}
+/** One app is one real thing: a price board, a ticket, a coupon, a tag, a receipt, a calendar leaf, a bill. The page behind it looks the same. */
+const Thing = ({ to, name, line, children }: { to: string; name: string; line: string; children: ReactNode }) => <Go to={to} go={navigate} className="thOne"><span className="thObj">{children}</span><b>{name}</b><small>{line}</small></Go>;
 
-export function Deck({ loc, now, hits, open, later, moneyN, onRadar, onMore }: { loc: { lat: number; lng: number; label: string }; now: number; hits: Hit[] | null; open: number; later: string | null; moneyN: number; onRadar: () => void; onMore: () => void }) {
+export function Deck({ loc, now, hits, open, later, moneyN, code, onRadar, onMore }: { code?: Item; loc: { lat: number; lng: number; label: string }; now: number; hits: Hit[] | null; open: number; later: string | null; moneyN: number; onRadar: () => void; onMore: () => void }) {
   const [pump, setPump] = useState<Pump | null>(null);
   useEffect(() => {
     let live = true; setPump(null);
@@ -41,16 +38,16 @@ export function Deck({ loc, now, hits, open, later, moneyN, onRadar, onMore }: {
   const dots: Item[] = []; const seen = new Set<string>();
   for (const { item: i } of hits ?? []) { if (dots.length >= 9) break; if (i.lat == null || seen.has(i.placeName)) continue; seen.add(i.placeName); dots.push(i); }
   return (
-    <section className="bu" aria-label="Live right now">
-      <button type="button" className="buO o-radar" onClick={onRadar}><span className="buDots" aria-hidden="true"><i />{dots.map((i, k) => { const a = (bearingDeg(loc, i) * Math.PI) / 180, r = 36 + 10 * Math.min(1, Math.sqrt((i.distanceMiles ?? 0) / 8)); return <u key={i.id} style={{ left: `${50 + r * Math.sin(a)}%`, top: `${50 - r * Math.cos(a)}%`, "--k": k } as CSSProperties} />; })}</span>
-        <strong>{hits === null || !open ? <small>{hits === null ? "Looking around" : "Quiet now"}</small> : <Roll text={String(open)} />}</strong><b>{hits !== null && open ? "on right now" : loc.label}</b><em>{open ? "Turn the radar" : later ?? "Turn the radar"}</em></button>
-      <Bubble a={app("sales")} at="sales" name="Winter sales" line={`${sale.live.length} shops`}>{top > 0 ? <><i>up to</i><Roll text={String(top)} />%</> : <Roll text={String(sale.live.length)} />}</Bubble>
-      <Bubble a={app("fuel")} at="fuel" name={pump ? pumpName(pump) : "Petrol"} line={pump?.miles != null ? `${pump.miles.toFixed(1)} miles away` : "Official prices"}>{pump && <><Roll text={pump.pence.toFixed(1)} /><i>p</i></>}</Bubble>
-      <Bubble a={app("kids")} at="kids" name="places feed kids free" line="today, across the UK">{kids.length > 2 && <Roll text={String(kids.length)} />}</Bubble>
-      {next && <Bubble a={app("season")} at="next" name={`${days === 1 ? "day" : "days"} to ${next.name}`}><Roll text={String(days)} /></Bubble>}
-      <Bubble a={app("money")} at="money" name="ways to pay less" line="on your bills">{moneyN > 0 && <Roll text={String(moneyN)} />}</Bubble>
-      <Bubble a={app("day")} at="day" name="Free day"><>£<Roll text="0" /></></Bubble>
-      <button type="button" className="buO o-more" onClick={onMore} aria-haspopup="dialog"><LayoutGrid size={24} aria-hidden="true" /><b>All apps</b></button>
+    <section className="th" aria-label="What are you after?">
+      <button type="button" className="thOne" onClick={onRadar}><span className="thObj"><span className="tRadar"><i aria-hidden="true" />{dots.map((i, k) => { const a = (bearingDeg(loc, i) * Math.PI) / 180, r = 32 + 12 * Math.min(1, Math.sqrt((i.distanceMiles ?? 0) / 8)); return <u key={i.id} aria-hidden="true" style={{ left: `${50 + r * Math.sin(a)}%`, top: `${50 - r * Math.cos(a)}%`, "--k": k } as CSSProperties} />; })}{hits !== null && open > 0 ? <strong><Roll text={String(open)} /></strong> : <strong><small>Quiet</small></strong>}</span></span><b>Near you now</b><small>{hits === null ? loc.label : open ? "Turn the radar" : later ?? "Turn the radar"}</small></button>
+      <Thing to="/fuel" name="Petrol" line={pump ? `${pumpName(pump)}${pump.miles != null ? `, ${pump.miles.toFixed(1)} miles` : ""}` : "Official prices"}><span className="tPump"><small>E10 PETROL</small><strong>{pump ? pump.pence.toFixed(1) : "---.-"}</strong><small>PENCE / LITRE</small></span></Thing>
+      <Thing to="/kids" name="Kids eat free" line="Today, across the UK"><span className="tTicket"><strong>{kids.length > 2 ? <Roll text={String(kids.length)} /> : "£0"}</strong><span>{kids.length > 2 ? "places" : "meals"}<br />feed kids<br />free</span></span></Thing>
+      <Thing to="/online" name="Codes" line={code ? `${code.placeName.split(",")[0]}: ${face(code).tag.big} ${face(code).tag.post}` : "Copy and pay less"}><span className="tCoupon"><Scissors size={18} aria-hidden="true" /><small>{code ? `${face(code).tag.big} ${face(code).tag.post}` : "Your code"}</small><strong>{code ? codeOf(code) : "COPY ME"}</strong></span></Thing>
+      <Thing to="/sales" name="Sales" line={`${sale.live.length} shops, with dates`}><span className="tTag">{top > 0 ? <><small>up to</small><strong><Roll text={String(top)} />%</strong></> : <strong>SALE</strong>}</span></Thing>
+      <Thing to="/free-day" name="A £0 day out" line="All of it on one receipt"><span className="tBill"><span><i>Museum</i><i>£0.00</i></span><span><i>Library</i><i>£0.00</i></span><span><i>Park</i><i>£0.00</i></span><strong>£0.00</strong></span></Thing>
+      {next && <Thing to="/season" name={next.name} line={days === 1 ? "Tomorrow" : `In ${days} days`}><span className="tLeaf"><small>{new Date(`${next.start}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long" })}</small><strong>{Number(next.start.slice(8, 10))}</strong></span></Thing>}
+      <Thing to="/money" name="Your bills" line="Energy, broadband, council tax"><span className="tPaper"><small>What could come off</small><span /><span /><strong>{moneyN > 0 ? <><Roll text={String(moneyN)} /> <em>ways</em></> : "£"}</strong></span></Thing>
+      <button type="button" className="thAll" onClick={onMore} aria-haspopup="dialog"><LayoutGrid size={20} aria-hidden="true" />See all apps</button>
     </section>
   );
 }

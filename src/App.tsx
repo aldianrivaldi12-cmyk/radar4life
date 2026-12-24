@@ -30,6 +30,7 @@ import "./polish.css";
 import "./easy.css";
 import "./super.css";
 import "./open.css";
+import "./things.css";
 import { Go } from "./Go";
 import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, HowPage, SeasonPage, ThreadPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
 

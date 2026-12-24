@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { BadgeCheck, BellPlus, ExternalLink, Newspaper, Share2 } from "lucide-react";
-import { HOURS_26, SALES_OVER, STRIP_OVER, WAITING, endOf, gap, saleIcs, split, startOf, type Kind, type Proof, type Sale } from "./sales";
+import { HOURS_26, SALES_OVER, STRIP_OVER, WAITING, gap, saleIcs, split, startOf, type Kind, type Proof, type Sale } from "./sales";
 import { creditsFor, initials, logoOf, photoOf } from "./shopPhotos";
 import { licenceLink, navigate } from "./lib";
+import { SaleCalendar } from "./SaleCalendar";
 import { useClock } from "./SaleStrip";
 import "./sales.css";
 
@@ -39,7 +40,7 @@ export function SalesPage() {
   if (now > SALES_OVER) return <div className="sl"><h1>The winter sales are over</h1><p className="slNote">See what is cheap today instead.</p><button type="button" className="slBtn" onClick={() => navigate("/online")}>Online offers</button></div>;
   return (
     <div className="sl">
-      <header className={"slHero" + (first?.id === "jl" ? " pic" : "")}>
+      {!first ? <header className="clHead"><h1>Sales, day by day</h1><p>{live.length} on now. A bar runs to the last day we were given.</p></header> : <header className={"slHero" + (first?.id === "jl" ? " pic" : "")}>
         {first?.id === "jl" && <figure><img src="/shops/john-lewis.webp" width={1280} height={720} alt="John Lewis on Oxford Street, London" /><figcaption><a href={creditsFor(["John Lewis"])[0].page} target="_blank" rel="noopener noreferrer">Photo: Kwh1050, CC BY-SA 4.0</a></figcaption></figure>}
         <div className="slHeroText">
         <p>Winter sales</p>
@@ -54,26 +55,12 @@ export function SalesPage() {
           </div>
         </>}
         </div>
-      </header>
+      </header>}
 
       <div className="slChips" role="group" aria-label="Type of shop">{KINDS.map(([k, l]) => <button type="button" key={k} className={k === kind ? "on" : ""} aria-pressed={k === kind} onClick={() => setKind(k)}>{l}</button>)}</div>
 
-      <section aria-labelledby="slLive">
-        <div className="slHead"><h3 id="slLive"><i aria-hidden="true" />On now</h3><span>{shown.length}</span></div>
-        <ul className="slGrid">{shown.map(s => (
-          <li key={s.id} className="slCard">
-            <div className="slTop"><Pic shop={s.shop} /><div><b>{s.shop}</b><p>{s.what}</p>
-              {s.note && now < startOf(s) + (startOf(s) ? 4 * 86400 : now + 1) && <small>{s.note}</small>}
-              {s.end && <small>Ends {dm(endOf(s))}</small>}</div></div>
-            <div className="slFoot"><ProofTag proof={s.proof} src={s.src} read={s.read} /><a className="slGo" href={s.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${s.shop}`}>Shop<ExternalLink size={14} aria-hidden="true" /></a></div>
-          </li>))}</ul>
-        {!shown.length && <p className="slNote">None that we have checked. Try another type.</p>}
-      </section>
-
-      {soon.length > 0 && <section aria-labelledby="slSoon">
-        <div className="slHead"><h3 id="slSoon">Starting next</h3></div>
-        <ul className="slRows">{soon.map(s => <li key={s.id}><a href={s.src} target="_blank" rel="noopener noreferrer"><Pic shop={s.shop} small /><span className="slWho"><b>{s.shop}</b><span>{at(s)}. {s.proof === "shop" ? "Shop's own page" : "Reported"}, {dm(s.read)}</span></span><ExternalLink size={15} aria-hidden="true" /></a></li>)}</ul>
-      </section>}
+      <SaleCalendar sales={[...shown, ...soon]} now={now} pic={s => <Pic shop={s.shop} small />} proof={s => <ProofTag proof={s.proof} src={s.src} read={s.read} />} />
+      {!shown.length && <p className="slNote">None that we have checked. Try another type.</p>}
 
       {wait.length > 0 && now < STRIP_OVER && <section aria-labelledby="slWait">
         <div className="slHead"><h3 id="slWait">No date yet</h3></div>

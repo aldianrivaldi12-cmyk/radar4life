@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { CHECK_SCHEMA, checkOffers } from "../worker/checker.ts";
 import { SHOPS, explore, isShop, offerLink, saleLine, ROOM } from "../worker/explore.ts";
-import { quietPage, strength, worthy } from "../worker/sniff.ts";
+import { quietPage, sniff, strength, worthy } from "../worker/sniff.ts";
 
 // ---- the words
 const sale = (s: string) => saleLine(`<p>${s}</p>`)?.line ?? null;
@@ -16,6 +16,9 @@ assert.equal(offerLink(`<a href="/collections/sale?sort=1">Sale</a><a href="/col
 assert.ok(isShop("<title>Dreams | Beds</title>", "Dreams")); assert.ok(!isShop("<title>Domain for sale</title>", "Dreams")); assert.ok(isShop("<title>Cox & Cox: furniture</title>", "Cox & Cox"));
 assert.ok(quietPage("https://www.railcard.co.uk/16-25/")); for (const s of ["If you’re aged 16 or 17, you can get 50% off train tickets with the", "Save £966 with iPhone 18 Pro", "Gousto: Get 55% off and free delivery on your first box"]) assert.ok(!worthy(s), s); assert.ok(worthy("2 for £17 on selected personalised mugs"));
 assert.ok(strength({ line: "Winter sale: up to 60% off", figure: "Up to 60% off" }) > strength({ line: "10% off in all our shops", figure: "10% off" }));
+// Seen live on 24 December: a shop's filter buttons, and one sale found twice.
+assert.equal(sniff("<p>Refine by Discount: 50% Off</p>", [], 2).length, 0);
+{ const s = saleLine("<p>Winter Sale is Here | Up to 60% Off Selected Items</p>")!; assert.equal(sniff("<p>Winter Sale is Here | Up to 60% Off Selected Items</p>", [{ title: s.line, label: s.figure }], 2).length, 0); }
 // ---- the list
 assert.equal(new Set(SHOPS.map(s => s[1])).size, SHOPS.length, "no address twice"); assert.equal(new Set(SHOPS.map(s => s[0].toLowerCase())).size, SHOPS.length, "no shop twice"); for (const [n, h, c] of SHOPS) assert.ok(n && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(h) && c, h);
 

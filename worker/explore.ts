@@ -70,7 +70,7 @@ export async function explore(env: Env, n = PER_RUN): Promise<{ read: number; fo
     const link = offerLink(front.text, front.url), page = link && (await mayRead(env, new URL(link))) ? await get(link, 1500000) : null, got: { url: string; f: Find }[] = [];
     const sale = saleLine(front.text) ?? (page?.status === 200 ? saleLine(page.text) : null);
     if (sale && !mine.some(m => /\bsale\b|clearance/i.test(m.title))) got.push({ url: link ?? home, f: sale });
-    if (page?.status === 200) for (const f of sniff(page.text, mine, 2)) got.push({ url: page.url, f });
+    if (page?.status === 200) for (const f of sniff(page.text, [...mine, ...got.map(g => ({ title: g.f.line, label: g.f.figure }))], 2)) got.push({ url: page.url, f });
     if (got.length < 2) for (const f of sniff(front.text, [...mine, ...got.map(g => ({ title: g.f.line, label: g.f.figure }))], 1)) got.push({ url: home, f });
     const good = got.filter(g => strength(g.f) >= 20).slice(0, 2);
     s.seen[host] = { at: t, n: good.length, note: "", page: link ?? undefined };

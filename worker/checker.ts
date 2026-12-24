@@ -88,7 +88,7 @@ export async function checkOffers(env: Env, pages = PAGES, nose = true): Promise
       const d = decide(j.verdict, r, t);
       out.push(env.DB.prepare("INSERT INTO offer_check (item_id,at,verdict,ok_at,bad,bad_at,note) VALUES (?,?,?,?,?,?,?) ON CONFLICT(item_id) DO UPDATE SET at=excluded.at, verdict=excluded.verdict, ok_at=COALESCE(excluded.ok_at,ok_at), bad=excluded.bad, bad_at=excluded.bad_at, note=excluded.note")
         .bind(r.id, t, j.verdict, j.verdict === "seen" ? t : null, d.bad, d.badAt, j.note.slice(0, 80) || null));
-      if (j.verdict === "seen") { seen++; out.push(env.DB.prepare("UPDATE items SET checked_at=?1, hidden=0, end_at=CASE WHEN official_end_at IS NULL AND id IN (SELECT item_id FROM finds WHERE status='used') THEN ?1+21*86400 ELSE end_at END WHERE id=?2 AND hidden IN (0,4)").bind(t, r.id)); }
+      if (j.verdict === "seen") { seen++; out.push(env.DB.prepare("UPDATE items SET checked_at=?1, hidden=0, end_at=CASE WHEN official_end_at IS NULL AND id IN (SELECT item_id FROM finds WHERE status IN ('used','auto')) THEN ?1+21*86400 ELSE end_at END WHERE id=?2 AND hidden IN (0,4)").bind(t, r.id)); }
       else if (d.hide) { put++; out.push(env.DB.prepare("UPDATE items SET hidden=4 WHERE id=? AND hidden=0").bind(r.id)); }
     }
     // The page is open anyway: is there something on it that we do not have? Only on pages of online offers that we could really read.

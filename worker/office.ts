@@ -29,6 +29,7 @@ export const MACHINES: Machine[] = [
   { id: "checker", name: "Checker", job: "Opens the shops' own pages and looks whether our offers still stand", every: 30, minutes: [0, 30], dept: "Research and Verification" },
   { id: "sniffer", name: "Sniffer", job: "Looks for new offers on the pages the checker opens", every: 30, minutes: [0, 30], dept: "Research and Verification" },
   { id: "explorer", name: "Explorer", job: "Visits the front door of new shops and looks for their offers", every: 30, minutes: [15, 45], dept: "Research and Verification" },
+  { id: "editor", name: "Editor", job: "Reads every find a second time and decides whether it goes live", every: 30, minutes: [15, 45], dept: "Research and Verification" },
   { id: "speaker", name: "Speaker", job: "Chooses five offers each morning and sends them out", every: 30, minutes: [0, 30], dept: "Growth and SEO" },
   { id: "watch", name: "Watchtower", job: "Warns the team when a source goes quiet", every: 30, minutes: [0, 30], dept: "Security" },
   // The business departments (worker/departments.ts). They share the quiet quarter hours with the brain.
@@ -211,7 +212,7 @@ export async function officeTick(env: Env) {
   const today = ldn({}, "en-CA"), hour = Number(ldn({ hour: "2-digit", hour12: false }));
   if (hour >= 7 && hour < 12 && (await getState(env, "summary")) !== today) {
     const bad = evs.filter(e => !("clear" in e) && e.level === "bad").length;
-    const r = await pushAdmin(env, "Radar Pagi", `${total} penawaran aktif, ${p + ((await env.DB.prepare("SELECT COUNT(*) n FROM finds WHERE status='new'").first<{ n: number }>().catch(() => null))?.n ?? 0)} menunggu kamu, ${bad} masalah.${(await env.DB.prepare("SELECT 1 x FROM air_day WHERE day=?").bind(today).first().catch(() => null)) ? " 5 pilihan hari ini siap dikirim di Office." : ""}${await deptReports(env).then(r => (r.steps[0] ? ` Mulai dari: ${r.steps[0].title}.` : "")).catch(() => "")}`).catch(() => ({ devices: 0 }));
+    const r = await pushAdmin(env, "Radar Pagi", `${total} penawaran aktif, ${p + (!(await isPaused(env, "editor")) ? 0 : (await env.DB.prepare("SELECT COUNT(*) n FROM finds WHERE status='new'").first<{ n: number }>().catch(() => null))?.n ?? 0)} menunggu kamu, ${bad} masalah.${(await env.DB.prepare("SELECT 1 x FROM air_day WHERE day=?").bind(today).first().catch(() => null)) ? " 5 pilihan hari ini siap dikirim di Office." : ""}${await deptReports(env).then(r => (r.steps[0] ? ` Mulai dari: ${r.steps[0].title}.` : "")).catch(() => "")}`).catch(() => ({ devices: 0 }));
     if (r.devices > 0) await setState(env, "summary", today);
   }
   await stamp(env, "brain");
@@ -287,6 +288,7 @@ export async function officeFeed(env: Env, admin: boolean) {
     ]);
     out.finds = ((await env.DB.prepare("SELECT id, shop, url, line, figure FROM finds WHERE status='new' LIMIT 40").all<Row>().catch(() => ({ results: [] as Row[] }))).results ?? [])
       .sort((a, b) => strength(b as never) - strength(a as never));
+    out.autoEdit = !(await isPaused(env, "editor")); out.edited = JSON.parse((await getState(env, "editor")) ?? "[]");
     const day = (k: number) => new Date(Date.now() - k * 86400e3).toISOString().slice(0, 10), of = new Map((visits.results ?? []).map(r => [String(r.day), Number(r.n)]));
     out.visits = Array.from({ length: 14 }, (_, k) => ({ day: day(13 - k), n: of.get(day(13 - k)) ?? 0 }));
     out.from = from.results ?? [];

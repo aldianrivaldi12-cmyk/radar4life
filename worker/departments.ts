@@ -187,7 +187,8 @@ export async function host(env: Env, _d: Deps): Promise<Report> {
   const people = Number(c.n) + Number(s.n) + Number(b.n) + Number(r.n), first = Math.min(...[c, s, r].map(x => (Number(x.n) ? Number(x.at) : Infinity))), hrs = Number.isFinite(first) ? Math.floor((t - first) / 3600) : 0, late = people > 0 && hrs >= PROMISE_HOURS;
   const steps: Step[] = [];
   if (people) steps.push({ id: "people", dept: "host", title: `Jawab ${n2(people)} pengunjung`, why: hrs >= 1 ? `Yang pertama sudah menunggu ${n2(hrs)} jam` : "Baru saja masuk", score: late ? 98 : 90, go: "#meja" });
-  if (Number(f.n) >= 1) steps.push({ id: "finds", dept: "host", title: `Pilih dari ${n2(Number(f.n))} temuan baru`, why: "Yang kamu pakai langsung tayang dan ikut diposting", score: 70, go: "#meja" });
+  // Only when he has paused the editor: otherwise the finds are not his work.
+  if (Number(f.n) >= 1 && (await one(env, "SELECT COUNT(*) n FROM office_state WHERE k='pause:editor' AND v='1'")).n) steps.push({ id: "finds", dept: "host", title: `Pilih dari ${n2(Number(f.n))} temuan baru`, why: "Yang kamu pakai langsung tayang dan ikut diposting", score: 70, go: "#meja" });
   return {
     at: t, level: late ? "bad" : people ? "warn" : "ok",
     line: people ? `${n2(people)} orang menunggu jawaban${hrs >= 1 ? `, paling lama ${n2(hrs)} jam` : ""}` : "Tidak ada pengunjung yang menunggu",

@@ -13,6 +13,7 @@ import { KIDS_SCHEMA, kidPlaces } from "./kids";
 import { SKY_SCHEMA, skyFor } from "./sky";
 import { CHECK_SCHEMA, answerFind, checkOffers } from "./checker";
 import { explore } from "./explore";
+import { edit, fresh, pull } from "./editor";
 import { AIR_SCHEMA, air, cardFor, dayFive, dayPosts, londonNow, telegramFind, telegramReady, telegramState, telegramUse, testTelegram } from "./speaker";
 import { readBranchItemId } from "./chains";
 import { BRANCH_SCHEMA, branchItemsById, chainMarks, nearBranches, nearestBranches, syncBranches } from "./branches";
@@ -417,6 +418,7 @@ const handler = {
       ctx.waitUntil((async () => {
         await ensureSchema(env);
         await guard(env, "mapper", async () => { await fixAreas(env).catch(bad); await runCollectors(env, OSM_ADAPTERS); await syncBranches(env).catch(bad); await backfillOgImages(env, 20).catch(bad); await geographPhotos(env, 10).catch(bad); await commonsPhotos(env, 6).catch(bad); await backfillBrandLogos(env, 4).catch(bad); }, bad);
+        await guard(env, "editor", () => edit(env), bad);
         await guard(env, "explorer", () => explore(env), bad);
       })());
       return;
@@ -848,6 +850,8 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM idea_votes WHERE idea_id=?").bind(b.id).first<{ n: number }>();
         return json({ ok: true, votes: n?.n ?? 0, mine: had ? 0 : 1 });
       }
+      // What our machines published by themselves, so that anybody (Muse does it daily) can compare it with the shop's own page.
+      if (p === "/api/fresh" && req.method === "GET") return json({ offers: await fresh(env) });
       if (p === "/api/report" && req.method === "POST") {
         const b = (await readJson(req)) as { itemId?: number; deviceId?: string };
         if (!b.itemId || !b.deviceId || b.deviceId.length > 64) return json({ error: "Bad request" }, 400);
@@ -993,6 +997,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
                 else if (id === "janitor") await cleanup(env);
                 else if (id === "alerts") await notifyAll(env);
                 else if (id === "watch") await watchSources(env);
+                else if (id === "editor") { await edit(env); await stamp(env, "editor"); return; }
                 else if (id === "explorer") { await explore(env); await stamp(env, "explorer"); return; }
                 else if (id === "checker" || id === "sniffer") { const nose = !(await isPaused(env, "sniffer")); await checkOffers(env, undefined, nose); if (nose) await stamp(env, "sniffer"); await stamp(env, "checker"); return; }
                 else if (id === "speaker") await air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#kirim", `r4l-post-${Math.floor(Date.now() / 1000)}`), c => draw(env, c));
@@ -1012,6 +1017,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
             return (await addPushDevice(env, String(sub.endpoint ?? ""), String(sub.keys?.p256dh ?? ""), String(sub.keys?.auth ?? ""))) ? json({ ok: true }) : json({ error: "Bad subscription" }, 400);
           }
           // Several finds answered together: the ticked ones go live, the others leave the desk.
+          if (p === "/api/admin/office/pull") return (await pull(env, Number(b.id))) ? json({ ok: true }) : json({ error: "Not found" }, 404);
           if (p === "/api/admin/office/finds") {
             const list = (x: unknown) => (Array.isArray(x) ? x : []).slice(0, 40), use = list(b.use) as { id: number; title?: string }[]; let live = 0, gone = 0;
             for (const f of use) if (await answerFind(env, Number(f.id), true, String(f.title ?? ""))) live++;

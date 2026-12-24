@@ -6,6 +6,7 @@ import { openState } from "./hours";
 import { NOTICE, ukClock } from "./today";
 import { cat6Of, isFamilyItem } from "./categories";
 import { effectiveType } from "./lib";
+import { withYear } from "./ends";
 import { forSome, freeForAll, priceTag } from "./priceTag";
 import { comingUp, seasonLift, type Moment } from "./season";
 import { groupRepeats, score } from "./smart";
@@ -50,7 +51,7 @@ export function feedItems(local: Item[], online: Item[], now: number): Item[] {
 const fmt = (t: number, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", ...o }).format(new Date(t * 1000));
 const clock = (t: number) => fmt(t, { hour: "2-digit", minute: "2-digit" });
 const dayGap = (t: number, now: number) => Math.round((Date.parse(ukClock(t).date) - Date.parse(ukClock(now).date)) / DAY / 1000);
-export const shortDate = (t: number) => fmt(t, { day: "numeric", month: "short" });
+export const shortDate = (t: number) => fmt(t, { day: "numeric", month: "short", ...withYear(t) });
 /** One plain line: when. `hot` when it is on right now or about to go. */
 export function whenLine(i: Item, now: number, vh?: Map<string, string>): { text: string; tone: "on" | "soon" | "plain" } | null {
   if (short(i)) {

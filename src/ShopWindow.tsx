@@ -24,6 +24,7 @@ function Ticket({ item, now, onOpen }: { item: Item; now: number; onOpen: (i: It
         <span className="twTop">{pic ? <img src={pic} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} /> : <i className="twArc" aria-hidden="true" />}<span className="twFig"><TagText t={f.tag} />{f.was && <s>{f.was}</s>}</span></span>
         <span className="twShop"><Mark domain={item.brandDomain} />{shop}{item.sponsored && <em>Ad</em>}</span>
         <span className="twWhat">{what(item)}</span>
+        {code && <span className={"twSeen" + (end && !end.startsWith("Until") ? " soon" : "")}>{end ?? formatCheckedDate(item.checkedAt)}</span>}
       </button>
       {code ? <CopyCode code={code} /> : <span className={"twFoot" + (end && !end.startsWith("Until") ? " soon" : "")}>{end ? <><Clock size={15} aria-hidden="true" />{end}</> : item.distanceMiles != null && !item.online ? <><MapPin size={15} aria-hidden="true" />{item.distanceMiles.toFixed(1)} miles</> : formatCheckedDate(item.checkedAt)}</span>}
     </li>

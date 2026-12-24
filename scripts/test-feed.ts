@@ -36,7 +36,7 @@ ok(rank([...food, ...seen], { now: T }).map(i => i.id).join() === rank([...food,
 ok(!addedSince(swims[0], 0) && addedSince(b, T - D), "sessions are never new");
 // when
 ok(whenLine(swims[0], T)?.text === "On until 13:00", "running"); ok(whenLine(it({ startAt: T + D, endAt: T + D + 3600 }), T)?.text === "Tomorrow, 12:00", "tomorrow");
-ok(whenLine(it({ officialEndAt: T + 3600 }), T)?.text === "Last day", "last day"); ok(whenLine(it({ officialEndAt: T + 19 * D }), T)?.text === "Until 10 Jan", "until");
+ok(whenLine(it({ officialEndAt: T + 3600 }), T)?.text === "Last day", "last day"); ok(whenLine(it({ officialEndAt: T + 19 * D }), T)?.text === "Until 10 Jan 2027", "until");
 ok(whenLine(it({ hours: "24/7" }), T)?.text === "Open 24 hours", "always"); ok(whenLine(it({ hours: "Mo-Su 10:00-17:00" }), T)?.text === "Open until 17:00", "open"); ok(whenLine(it({}), T) === null, "unknown stays unsaid");
 ok(lastChance([swims[0], it({ officialEndAt: T + 3600 })], T).length === 1, "a swim ending is no last chance");
 { const l = [...swims, ...food, ...seen, it({ title: "Under 21s come free here", valueLabel: "Free" })], f = dailyFive(l, T), g = (h: number) => dailyFive(l, T + h * 3600).map(i => i.id).join();

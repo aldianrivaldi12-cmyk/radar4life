@@ -6,12 +6,15 @@ import { NOTICE } from "../src/today";
 import { isYouth } from "../src/where";
 
 /*
-  Radar for AI (prototype, 24 December 2026). People ask ChatGPT and Claude for deals, and the answers are often wrong: in a Which? test of October 2026
+  Radar for AI (24 December 2026). People ask ChatGPT and Claude for deals, and the answers are often wrong: in a Which? test of October 2026
   ChatGPT named the lowest price for 8 of 25 products. This gives an assistant our own list instead: only what was read on the shop's own page, with the date.
   It is the open MCP standard (Streamable HTTP, no session, no login). It only reads. It keeps nothing: no place, no question, no address.
   `ask` fetches one of our own public answers, so every rule of the site (expired, hidden, duplicates) holds here too.
 */
 export type Ask = (path: string) => Promise<unknown>;
+/** `full`: more than PER_MINUTE questions from everybody together. One shared number, because the assistants ask for many people from the same few addresses, and so no address is kept. `count`: one more answered question today. */
+export type Gate = { full: () => Promise<boolean>; count: () => Promise<unknown> };
+export const PER_MINUTE = 300;
 type Args = Record<string, unknown>;
 const SITE = "https://radar4life.com", DAY = 86400, VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const iso = (t: number) => new Date(t * 1000).toISOString().slice(0, 10), str = (v: unknown, n = 80) => (typeof v === "string" ? v.trim().slice(0, n) : ""), num = (v: unknown, d: number, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -63,7 +66,7 @@ async function kids(ask: Ask, a: Args, now: number) {
 }
 
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: { name?: string; arguments?: Args; protocolVersion?: string } };
-async function answer(m: Rpc, ask: Ask, now: number): Promise<object | null> {
+async function answer(m: Rpc, ask: Ask, now: number, gate?: Gate): Promise<object | null> {
   if (m.id === undefined || m.id === null) return null; // a notification wants no answer
   const ok = (result: object) => ({ jsonrpc: "2.0", id: m.id, result }), bad = (code: number, message: string) => ({ jsonrpc: "2.0", id: m.id, error: { code, message } });
   if (m.method === "initialize") return ok({ protocolVersion: VERSIONS.includes(m.params?.protocolVersion ?? "") ? m.params!.protocolVersion : VERSIONS[1], capabilities: { tools: {} }, serverInfo: { name: "radar4life", title: "Radar4Life", version: "0.1.0" } });
@@ -71,15 +74,16 @@ async function answer(m: Rpc, ask: Ask, now: number): Promise<object | null> {
   if (m.method === "tools/list") return ok({ tools: TOOLS });
   if (m.method !== "tools/call") return bad(-32601, "Method not found");
   const run = { find_uk_offers: offers, free_near: near, kids_eat_free: kids }[m.params?.name ?? ""]; if (!run) return bad(-32602, "Unknown tool");
-  try { const r = await run(ask, m.params?.arguments ?? {}, now); return ok({ content: [{ type: "text", text: JSON.stringify(r) }], structuredContent: r, isError: "error" in r }); }
+  try { const r = await run(ask, m.params?.arguments ?? {}, now); await gate?.count().catch(() => {}); return ok({ content: [{ type: "text", text: JSON.stringify(r) }], structuredContent: r, isError: "error" in r }); }
   catch (e) { console.error("mcp", String(e)); return ok({ content: [{ type: "text", text: "Radar4Life could not be read just now. Try again in a minute." }], isError: true }); }
 }
 const HEAD = { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff", "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, accept, mcp-protocol-version, mcp-session-id", "access-control-allow-methods": "POST, OPTIONS" };
-export async function handleMcp(req: Request, ask: Ask, now = Math.floor(Date.now() / 1000)): Promise<Response> {
+export async function handleMcp(req: Request, ask: Ask, now = Math.floor(Date.now() / 1000), gate?: Gate): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: HEAD });
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { ...HEAD, allow: "POST, OPTIONS" } });
   const raw = await req.text(); if (raw.length > 20_000) return new Response(null, { status: 413, headers: HEAD });
   let m: Rpc; try { m = JSON.parse(raw) as Rpc; } catch { return new Response(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }), { status: 400, headers: HEAD }); }
   if (!m || typeof m !== "object" || Array.isArray(m)) return new Response(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request" } }), { status: 400, headers: HEAD });
-  const r = await answer(m, ask, now); return r ? new Response(JSON.stringify(r), { headers: HEAD }) : new Response(null, { status: 202, headers: HEAD });
+  if (m.method === "tools/call" && (await gate?.full())) return new Response(JSON.stringify({ jsonrpc: "2.0", id: m.id ?? null, error: { code: -32000, message: "Radar4Life is busy. Try again in a minute." } }), { status: 429, headers: { ...HEAD, "retry-after": "60" } });
+  const r = await answer(m, ask, now, gate); return r ? new Response(JSON.stringify(r), { headers: HEAD }) : new Response(null, { status: 202, headers: HEAD });
 }

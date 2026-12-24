@@ -221,7 +221,7 @@ const UPDATED = "5 December 2026";
 
 export function PrivacyPage() {
   return (
-    <Doc plain icon={Lock} title="Privacy Policy" lede={<>What we collect, why we collect it and what you can ask us to do.</>} updated={UPDATED}>
+    <Doc plain icon={Lock} title="Privacy Policy" lede={<>What we collect, why we collect it and what you can ask us to do.</>} updated="24 December 2026">
       <h3>Who we are</h3>
       <p>Radar4Life ("we") runs radar4life.com. Contact: hello@radar4life.com. For UK GDPR purposes we are the data controller.</p>
       <h3>What we collect</h3>
@@ -234,6 +234,7 @@ export function PrivacyPage() {
         <li><b>Searches that found nothing.</b> If a search finds no offers, we add one to a daily total for those words, so we know what to look for next. Words that look personal (emails, long numbers, links) are dropped. No internet address or device code is stored with these totals. They are deleted after 60 days.</li>
         <li><b>Weekly email list (only if you join).</b> Your email address, the date you joined, a shortened one-way code made from your internet address (to stop spam sign-ups), and a note of what you agreed to. We use it only to send the weekly list. We send the list through beehiiv, our email service, which keeps your email address for us and sends you a message to confirm it. You can delete your email from the <a href="/newsletter">list page</a> at any time.</li>
         <li><b>Visit counts.</b> We add one to a daily total for the page you opened, and one for each outbound offer link you open. No cookie, internet address or device code is stored with these totals. If you arrive from one of our posters, boxes or posts, we also add one to a total for that poster or town. The box we offer to other websites sets no cookie.</li>
+        <li><b>Questions through an AI assistant.</b> An assistant such as ChatGPT or Claude can ask Radar4Life for offers. We answer and add one to a daily total. We do not store the question, the place or any internet address. If a place is named, we look it up with postcodes.io, a UK postcode service. The company behind the assistant has its own privacy policy for what you type there.</li>
         <li><b>Offers you send us.</b> The details you type, your optional email, a random device code, and a shortened one-way code made from your internet address. We use these only to check the offer and stop spam. Rejected and approved submissions are deleted after 30 days.</li>
       </ul>
       <h3>What we do not do</h3>

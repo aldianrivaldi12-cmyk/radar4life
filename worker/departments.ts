@@ -201,21 +201,46 @@ export async function host(env: Env, _d: Deps): Promise<Report> {
 /* ---------- Engineer: does the site answer, how fast, and what keeps failing ---------- */
 export const PROBES: [string, string][] = [["Halaman depan", "/"], ["Daftar penawaran", "/api/items?lat=53.8&lng=-1.55&radius=10"], ["Online", "/online"], ["Peta", "/map"], ["Kids", "/kids/leeds"]];
 const SOURCES: Record<string, string> = { fuel: "Harga BBM", osm: "Peta", openactive: "Olahraga dan kegiatan", curated: "Penawaran cek tangan" };
+/** Doors only the owner may open. Asked without a token, each of them must refuse. */
+export const DOORS = ["/api/admin/check", "/api/admin/items", "/api/admin/submissions", "/api/admin/sources", "/api/admin/business-posts"];
+/** Answers anybody may read. None of them may ever hold one of our keys or a visitor's address. */
+export const OPEN = ["/api/office", "/api/fresh", "/api/items?online=1"];
+/** The rules our own page must hand to every browser. */
+export const SHIELDS = ["content-security-policy", "strict-transport-security", "x-frame-options", "x-content-type-options"];
+/** Our own secrets, found by the name of the setting. What is public by design (the push key, the map key's id) is left out. */
+const secrets = (env: Env) => Object.entries(env as unknown as Record<string, unknown>).filter(([k, v]) => /TOKEN|SECRET|PRIVATE|PASSWORD|_KEY$/.test(k) && !/PUBLIC/.test(k) && typeof v === "string" && v.length >= 12).map(([k, v]) => [k, v as string]);
+/** What is not safe right now, in the owner's words. Names a setting at most, never its value. */
+export async function unsafe(env: Env, d: Deps): Promise<string[]> {
+  const out: string[] = [], keys = secrets(env);
+  for (const p of DOORS) { const r = await d.page(p); await r.arrayBuffer(); if (r.status !== 401 && r.status !== 403 && r.status !== 429) out.push(`${p} terbuka tanpa token (menjawab ${r.status})`); }
+  for (const p of OPEN) {
+    const text = await (await d.page(p)).text();
+    for (const [name, v] of keys) if (text.includes(v)) out.push(`${name} terbaca di ${p}`);
+    if (/"(?:email|contact|ip_hash|device_id|endpoint)"\s*:/.test(text)) out.push(`Data pribadi terbaca di ${p}`);
+  }
+  const front = await d.page("/"); await front.arrayBuffer();
+  const gone = SHIELDS.filter(h => !front.headers.get(h)); if (gone.length) out.push(`Perisai halaman hilang: ${gone.join(", ")}`);
+  return out;
+}
 export async function engineer(env: Env, d: Deps): Promise<Report> {
-  const t = secs(), took: { name: string; path: string; ms: number; status: number }[] = [];
+  const t = secs(), holes = await unsafe(env, d), took: { name: string; path: string; ms: number; status: number }[] = [];
   for (const [name, path] of PROBES) { const a = Date.now(), r = await d.page(path); await r.arrayBuffer(); took.push({ name, path, ms: Date.now() - a, status: r.status }); }
   const [runs, crash] = await Promise.all([
     rows(env, "SELECT source, COUNT(*) n, SUM(error IS NOT NULL) bad, MAX(CASE WHEN error IS NOT NULL THEN substr(error,1,120) END) why FROM source_runs WHERE ran_at>? GROUP BY source", t - DAY),
     rows(env, "SELECT text, COUNT(*) n FROM office_log WHERE dept='Engineering' AND ts>? GROUP BY text ORDER BY n DESC LIMIT 5", t - DAY),
   ]);
-  const down = took.filter(x => x.status !== 200), slow = took.filter(x => x.ms > 3000), weak = runs.filter(r => Number(r.n) >= 8 && Number(r.bad) / Number(r.n) >= 0.25), steps: Step[] = [];
+  const down = took.filter(x => x.status !== 200), slow = took.filter(x => x.ms > 3000), told = await read<string[]>(env, "unsafe", []), weak = runs.filter(r => Number(r.n) >= 8 && Number(r.bad) / Number(r.n) >= 0.25), steps: Step[] = [];
+  if (holes.length) steps.push({ id: "eng-safe", dept: "engineer", title: "Tutup celah keamanan sekarang", why: holes[0].slice(0, 160), score: 100, ask: `Darurat keamanan Radar4Life: ${holes.join("; ")}. Cari sebabnya, tutup celahnya, dan periksa apakah kunci perlu diganti.` });
+  // Rings once for every new hole, day or night; a hole that was closed and comes back rings again.
+  if (holes.some(h => !told.includes(h))) await d.push("Celah keamanan", holes[0].slice(0, 160)).catch(() => {});
+  if (holes.join() !== told.join()) await save(env, "unsafe", holes);
   if (down.length) steps.push({ id: "eng-down", dept: "engineer", title: `Betulkan sekarang: ${down.map(x => x.name).join(", ")}`, why: down.map(x => `${x.name} menjawab ${x.status}`).join(", "), score: 100, ask: `Darurat Radar4Life: ${down.map(x => `${x.path} menjawab ${x.status}`).join(", ")}. Cari sebabnya dan betulkan.` });
   if (crash.length) steps.push({ id: "eng-crash", dept: "engineer", title: "Betulkan mesin yang berhenti karena error", why: `${n2(crash.reduce((a, r) => a + Number(r.n), 0))} kali dalam 24 jam`, score: 88, ask: `Mesin Radar4Life berhenti karena error dalam 24 jam terakhir: ${crash.map(r => `${r.text} (${r.n} kali)`).join("; ")}. Cari sebabnya dan betulkan.` });
   for (const r of weak.slice(0, 2)) steps.push({ id: `eng-${String(r.source).replace(/[^a-z0-9-]/g, "")}`, dept: "engineer", title: `Betulkan pengambilan ${SOURCES[r.source] ?? r.source}`, why: `${n2(Number(r.bad))} dari ${n2(Number(r.n))} pengambilan gagal dalam 24 jam`, score: 68, ask: `Sumber data "${r.source}" di Radar4Life gagal ${r.bad} dari ${r.n} kali dalam 24 jam. Pesan terakhir: ${r.why}. Cari sebabnya dan betulkan.` });
   return {
-    at: t, level: down.length || crash.length ? "bad" : slow.length || weak.length ? "warn" : "ok",
-    line: down.length ? `${down.map(x => x.name).join(", ")} tidak menjawab` : weak.length ? `Website menjawab, tapi ${SOURCES[weak[0].source] ?? weak[0].source} gagal ${n2(Number(weak[0].bad))} dari ${n2(Number(weak[0].n))} kali` : slow.length ? `${slow[0].name} lambat di server` : "Website menjawab dan semua sumber data lancar",
-    facts: [...took.map(x => [x.name, x.status === 200 ? `${n2(x.ms)} ms di server` : `menjawab ${x.status}`] as [string, string]), ["Mesin berhenti, 24 jam", n2(crash.reduce((a, r) => a + Number(r.n), 0))]],
+    at: t, level: holes.length || down.length || crash.length ? "bad" : slow.length || weak.length ? "warn" : "ok",
+    line: holes.length ? `${n2(holes.length)} celah keamanan terbuka` : down.length ? `${down.map(x => x.name).join(", ")} tidak menjawab` : weak.length ? `Website menjawab, tapi ${SOURCES[weak[0].source] ?? weak[0].source} gagal ${n2(Number(weak[0].bad))} dari ${n2(Number(weak[0].n))} kali` : slow.length ? `${slow[0].name} lambat di server` : "Website menjawab, pintunya terkunci, dan semua sumber data lancar",
+    facts: [["Keamanan", holes.length ? `${n2(holes.length)} celah` : `aman, ${n2(DOORS.length + OPEN.length + SHIELDS.length)} hal diperiksa`], ...took.map(x => [x.name, x.status === 200 ? `${n2(x.ms)} ms di server` : `menjawab ${x.status}`] as [string, string]), ["Mesin berhenti, 24 jam", n2(crash.reduce((a, r) => a + Number(r.n), 0))]],
     listName: "Sumber data, 24 jam", list: runs.map(r => ({ t: SOURCES[r.source] ?? String(r.source), s: `${n2(Number(r.n) - Number(r.bad))} dari ${n2(Number(r.n))} berhasil` })), steps,
   };
 }

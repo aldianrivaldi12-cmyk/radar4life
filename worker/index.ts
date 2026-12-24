@@ -339,7 +339,7 @@ async function serveCard(req: Request, env: Env, ctx: ExecutionContext, name: st
 async function ownCard(req: Request, env: Env, ctx: ExecutionContext, slug?: string, day?: string): Promise<Response> {
   const none = () => new Response(null, { status: 404, headers: { "cache-control": "public, max-age=300" } }), today = ukDate(Date.now()), city = CITIES.find(c => c.slug === slug);
   if (slug && !city) return none();
-  const cache = (caches as unknown as { default: Cache }).default, key = new Request(`${new URL(req.url).origin}/api/card/${slug ? `kids-${slug}-${today}` : `friday-${day}`}?v=1`), hit = await cache.match(key); if (hit) return hit;
+  const cache = (caches as unknown as { default: Cache }).default, key = new Request(`${new URL(req.url).origin}/api/card/${slug ? `kids-${slug}-${today}` : `friday-${day}`}?v=2`), hit = await cache.match(key); if (hit) return hit;
   await ensureSchema(env); let png: Uint8Array;
   if (city) {
     const picks = kidsWeek(today, await nearestBranches(env, KID_CHAINS, city.lat, city.lng)); if (!picks.length) return none();

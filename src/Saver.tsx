@@ -3,10 +3,10 @@ import { CalendarPlus, Apple, Baby, Bus, Calculator, Check, Dumbbell, Flame, Gra
 import { navigate } from "./lib";
 import { shareHelp } from "./share";
 import { DEADLINES, downloadIcs } from "./ics";
-import { EMPTY, answered, daysOut, match, totals, type Ans, type Ben, type Extra, type Kid, type Match } from "./saver";
+import { EMPTY, answered, daysOut, match, remembered, totals, touched, type Ans, type Ben, type Extra, type Kid, type Match } from "./saver";
 
 const KEY = "r4l_saver";
-const load = (): Ans => { try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return EMPTY; } };
+const load = (): Ans | null => { try { return remembered(localStorage.getItem(KEY)); } catch { return null; } };
 const flip = <T,>(a: T[], x: T) => (a.includes(x) ? a.filter(y => y !== x) : [...a, x]);
 
 function Q<T extends string>({ title, hint, opts, val, set }: { title: string; hint?: string; opts: [T, string][]; val: T | undefined; set: (v: T) => void }) {
@@ -67,8 +67,10 @@ function Card({ m, n, top, done, toggle }: { m: Match; n: number; top?: boolean;
 }
 
 export function SaverPage() {
-  const [a, setA] = useState<Ans>(load);
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* private mode */ } }, [a]);
+  // The page always opens empty. Answers from an earlier visit are offered, never filled in by themselves: on a shared computer they may be somebody else's (24 December 2026).
+  const [old, setOld] = useState<Ans | null>(load), [a, setA] = useState<Ans>(EMPTY);
+  useEffect(() => { if (touched(a)) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* private mode */ } } }, [a]);
+  const forget = () => { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + "_done"); } catch { /* private mode */ } setOld(null); setA(EMPTY); setDone([]); };
   const [done, setDone] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(KEY + "_done") || "[]"); } catch { return []; } });
   useEffect(() => { try { localStorage.setItem(KEY + "_done", JSON.stringify(done)); } catch { /* private mode */ } }, [done]);
   const ready = answered(a);
@@ -98,8 +100,9 @@ export function SaverPage() {
         <div className="hGridBg" aria-hidden="true" />
         <span className="rKick">Savings Finder</span>
         <h1>What could you be saving?</h1>
-        <p>Answer a few taps. We list the official help, discounts and cards that fit you. Your answers stay on this phone.</p>
+        <p>Answer a few taps. We list the official help, discounts and cards that fit you. Your answers stay on this device.</p>
       </section>
+      {old && !touched(a) && <div className="svOld" role="status"><p><b>You answered this before on this device.</b></p><div><button type="button" className="save" onClick={() => { setA(old); setOld(null); }}>Use my last answers</button><button type="button" className="ghost" onClick={forget}>Forget them</button></div></div>}
 
       <button type="button" className="ghost svParents" onClick={() => shareHelp(0, 0, "parents")}>Send to a parent or grandparent</button>
       <Q title="Where do you live?" opts={[["eng", "England"], ["sco", "Scotland"], ["wal", "Wales"], ["ni", "Northern Ireland"]]} val={a.nation} set={v => set("nation", v)} />
@@ -140,7 +143,7 @@ export function SaverPage() {
         <button type="button" className="save" onClick={() => navigate("/radar")}>See live free and cheap near you</button>
         <button type="button" className="ghost" onClick={() => navigate("/free-help")}>All official schemes</button>
         {ready && <button type="button" className="save svShare" onClick={() => shareHelp(t.sure, m.length)}>Share this with someone who needs it</button>}
-        {ready && <button type="button" className="ghost" onClick={() => setA(EMPTY)}>Clear my answers</button>}
+        {ready && <button type="button" className="ghost" onClick={forget}>Clear my answers</button>}
       </div>
       <p className="svFine">This is a guide, not advice. Rules and amounts change, so check the official page before you claim. We earn nothing from these links.</p>
     </div>

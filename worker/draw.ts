@@ -43,9 +43,9 @@ export async function draw(env: Env, c: Card, wide = false): Promise<Uint8Array>
   const art = await gather(env, c, wide), r = new Resvg((wide ? wideSvg : pictureSvg)(c, art), { font: FONT(), ...(wide ? { fitTo: { mode: "width" as const, value: 800 } } : {}) }); // the wide one is for link previews: WhatsApp drops a heavy picture (365 KB at 1200 wide)
   try { const img = r.render(); try { return img.asPng().slice(); } finally { img.free(); } } finally { r.free(); }
 }
-/** Any other picture of ours: `who` stands in it, `make` writes the drawing. */
-export async function drawing(env: Env, who: string, items: Item[], make: (art: Art) => string, width = 0): Promise<Uint8Array> {
-  const art = await gather(env, { kind: "new", items, day: "", now: 0, seed: 0 }, false, { who }), r = new Resvg(make(art), { font: FONT(), ...(width ? { fitTo: { mode: "width" as const, value: width } } : {}) });
+/** Any other picture of ours, made for one use: `photo` is a file in public/photos, `make` writes the drawing. */
+export async function drawing(env: Env, photo: string | undefined, items: Item[], make: (art: Art) => string, width = 0): Promise<Uint8Array> {
+  const art = await gather(env, { kind: "new", items, day: "", now: 0, seed: 0 }, false, { photo }), r = new Resvg(make(art), { font: FONT(), ...(width ? { fitTo: { mode: "width" as const, value: width } } : {}) });
   try { const img = r.render(); try { return img.asPng().slice(); } finally { img.free(); } } finally { r.free(); }
 }
 /** The same picture as a silent film of under six seconds (MP4). About four seconds of computing, so it is made once per post and then kept. */

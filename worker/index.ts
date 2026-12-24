@@ -21,8 +21,8 @@ import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
 import { KID_CHAINS, ukDate } from "../src/kids.ts";
 import { kidsWeek } from "../src/kidsWeek.ts";
-import { kidItems, kidStar, kidsSvg } from "./kidsCard";
-import { fridayStar, fridayTick, headerSvg, issueFor, issues, mailHtml } from "./friday";
+import { cityPic, kidItems, kidsSvg } from "./kidsCard";
+import { headItems, fridayTick, headerSvg, issueFor, issues, mailHtml } from "./friday";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
 import { draw, film, drawing } from "./draw";
 import { DEPTS, putAside, type Deps } from "./departments";
@@ -337,15 +337,14 @@ async function serveCard(req: Request, env: Env, ctx: ExecutionContext, name: st
 }
 /** /api/card/kids-leeds.png (where kids eat free this week, one a day per city) and friday-2027-01-01.png (the top of that email). */
 async function ownCard(req: Request, env: Env, ctx: ExecutionContext, slug?: string, day?: string): Promise<Response> {
-  const none = () => new Response(null, { status: 404, headers: { "cache-control": "public, max-age=300" } }), today = ukDate(Date.now()), at = CITIES.findIndex(c => c.slug === slug), city = CITIES[at];
+  const none = () => new Response(null, { status: 404, headers: { "cache-control": "public, max-age=300" } }), today = ukDate(Date.now()), city = CITIES.find(c => c.slug === slug);
   if (slug && !city) return none();
   const cache = (caches as unknown as { default: Cache }).default, key = new Request(`${new URL(req.url).origin}/api/card/${slug ? `kids-${slug}-${today}` : `friday-${day}`}?v=1`), hit = await cache.match(key); if (hit) return hit;
   await ensureSchema(env); let png: Uint8Array;
   if (city) {
     const picks = kidsWeek(today, await nearestBranches(env, KID_CHAINS, city.lat, city.lng)); if (!picks.length) return none();
-    const seed = at + Math.floor(Date.parse(today) / 6048e5); // another star and colour every week, and next door too
-    png = await drawing(env, kidStar(seed), kidItems(picks), art => kidsSvg(city.name, city.slug, today, picks, art, seed));
-  } else { if (!(await issueFor(env, day!))) return none(); png = await drawing(env, fridayStar(day!), [], art => headerSvg(day!, art)); }
+    png = await drawing(env, cityPic(city.slug), kidItems(picks), art => kidsSvg(city.name, city.slug, today, picks, art));
+  } else { const i = await issueFor(env, day!); if (!i) return none(); png = await drawing(env, undefined, headItems(i), art => headerSvg(i, art)); }
   const res = new Response(png as unknown as BodyInit, { headers: { "content-type": "image/png", "cache-control": `public, max-age=${slug ? 3600 : 86400}`, "x-content-type-options": "nosniff" } });
   ctx.waitUntil(cache.put(key, res.clone())); return res;
 }

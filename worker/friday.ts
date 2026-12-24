@@ -1,7 +1,8 @@
 import type { Env } from "./index";
 import { issueOf, isFriday, shortDate, type Issue, type Pick } from "../src/friday";
 import { londonNow, online } from "./speaker";
-import { PEOPLE, THINGS, giant, mark, person, text, turn, type Art } from "./card";
+import type { Item } from "../src/lib";
+import { fit, giant, logo, mark, text, turn, type Art } from "./card";
 
 /*
   Radar Friday: chosen on Friday morning, kept in `office_state` (friday:<day>), shown at /friday, and drawn as an email.
@@ -39,6 +40,7 @@ const pick = (p: Pick, n: number) => `<tr><td style="padding:22px 28px;${n ? `bo
 ${p.code ? `<div style="margin-top:10px"><span style="display:inline-block;padding:7px 14px;border:2px dashed #b58a32;border-radius:9px;background:#fbf4e2;font-size:16px;font-weight:bold;color:${INK}">Code ${e(p.code)}</span></div>` : ""}
 <div style="margin-top:9px;font-size:13px;color:${GREY}">${p.ends ? `<b style="color:${CLAY}">${e(p.ends)}</b> &nbsp; ` : ""}Checked ${shortDate(p.checked)} &nbsp; <a href="${link(`/feed/item-${p.id}`)}" style="color:${FOREST};font-weight:bold">See the offer</a></div></td></tr>`;
 
+const weekNo = (day: string) => Math.round((Date.parse(day + "T12:00:00Z") - Date.parse(FIRST + "T12:00:00Z")) / 6048e5);
 /** The email. `out` is the unsubscribe address the sending service fills in; without it this is the page on our own site. */
 export function mailHtml(i: Issue, out?: string): string {
   const head = (t: string) => `<div style="font-size:22px;font-weight:bold;letter-spacing:-.3px;color:${INK}">${t}</div>`;
@@ -48,7 +50,7 @@ export function mailHtml(i: Issue, out?: string): string {
 <body style="margin:0;padding:0;background:#eaeff3"><div style="display:none;max-height:0;overflow:hidden">${e(i.preview)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eaeff3"><tr><td align="center" style="padding:20px 10px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#ffffff;border-radius:22px;overflow:hidden;font-family:Helvetica,Arial,sans-serif">
-<tr><td><a href="${link("/")}"><img src="${SITE}/api/card/friday-${i.day}.png" width="600" alt="Radar Friday, ${shortDate(i.day)}" style="display:block;width:100%;height:auto;border:0;font-size:28px;font-weight:bold;color:${INK}"></a></td></tr>
+<tr><td><a href="${link("/")}"><img src="${SITE}/api/card/friday-${i.day}.png" width="600" alt="${e(`Radar Friday, ${shortDate(i.day)}: ${i.picks.map(p => `${p.shop} ${p.fig}`).join(", ")}`)}" style="display:block;width:100%;height:auto;border:0;font-size:28px;font-weight:bold;color:${INK}"></a></td></tr>
 <tr><td style="padding:26px 28px 6px;font-size:17px;line-height:1.55;color:${INK}">${e(i.hello)}</td></tr>
 ${i.picks.map(pick).join("")}
 <tr><td style="padding:2px 28px 30px">${btn(link("/online"), "See every offer")}</td></tr>
@@ -64,11 +66,25 @@ export function mailText(i: Issue, out?: string): string {
     "Radar4Life. No shop paid to be in this email. Offers can change or sell out.", "hello@radar4life.com", ...(out ? [`Unsubscribe: ${out}`] : [])].join("\n");
 }
 
-const STARS = ["corgi2", "wow", "gifts", "jump", "corgi", "hoodie"], GROUNDS = ["#ffd073", "#b9ead4", "#a9dcf0", "#f8dfc8"];
-const weekNo = (day: string) => Math.round((Date.parse(day + "T12:00:00Z") - Date.parse(FIRST + "T12:00:00Z")) / 6048e5);
-export const fridayStar = (day: string) => turn(STARS, weekNo(day));
-/** The picture on top: 1200 by 560, the date in it, another star and colour every week. */
-export function headerSvg(day: string, art: Art): string {
-  const who = fridayStar(day), s = THINGS[who] ?? PEOPLE[who], bg = turn(GROUNDS, weekNo(day)), W = 1200, H = 560, tall = Math.min(H - 30, 470 * s.h / s.w), pw = tall * s.w / s.h, px = W - 30 - 235 - pw / 2, g = giant("RADAR FRIDAY", 128, 320, 640, 52, "start");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${bg}"/><g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3">${[120, 220, 320, 420, 520, 620].map(r => `<circle cx="935" cy="330" r="${r}"/>`).join("")}</g>${mark(52, 38, 60)}${text("Radar4Life", 126, 80, "bold", 34, INK)}${person(art, px, H - tall, pw, tall)}${g.svg}${text(shortDate(day), 54, Math.min(H - 34, g.end + 66), "bold", 42, INK)}</svg>`;
+/** For the shop icons in the header. */
+export const headItems = (i: Issue): Item[] => i.picks.map(p => ({ id: p.id, placeName: p.shop, title: p.line, sourceUrl: p.url, website: null }) as unknown as Item);
+const TICKETS: [string, string][] = [["#e3b04b", INK], ["#8fe3c4", INK], ["#ffffff", INK], [CLAY, "#ffffff"], [FOREST, "#ffffff"]], TILT = [-4, 3, -2.5, 4, -3], DROP = [0, 26, 6, 30, 8];
+/** "Up to 50% off" stands as a small, a giant and a small line; other labels are broken where they fit. */
+export function figureRows(fig: string): { s: string; big: boolean }[] {
+  const f = fig.replace(/, was .*/, ""), m = /^(up to|at least|from|save|kids eat)?\s*(\d for (?:£\d+|\d)|£?[\d.]+(?:%|p)?|[½⅓¼]|free)\s*(.*)$/i.exec(f);
+  return m ? [m[1], m[2], m[3]].map((s, k) => ({ s: s ?? "", big: k === 1 })).filter(r => r.s) : [{ s: f, big: true }];
+}
+/** The top of the email IS this week's list: the five figures on tickets with the shops' own icons. No stock photo, so no two weeks look alike. */
+export function headerSvg(i: Issue, art: Art): string {
+  const W = 1200, H = 600, n = i.picks.length, gap = 20, w = (W - 96 - gap * (n - 1)) / n, h = 306, g = giant("RADAR FRIDAY", 46, 150, 800, 48, "start"), items = headItems(i), turnBy = weekNo(i.day);
+  let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${INK}"/><g fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="3">${[160, 300, 440, 580, 720].map(r => `<circle cx="600" cy="420" r="${r}"/>`).join("")}</g>${g.svg.replaceAll(`fill="${INK}"`, 'fill="#fff"')}`;
+  out += `<circle cx="1112" cy="80" r="37" fill="#fff"/>` + mark(1080, 48, 64) + text(shortDate(i.day), 1056, 94, "bold", 34, "#e3b04b", `text-anchor="end"`);
+  i.picks.forEach((p, k) => {
+    const x = 48 + k * (w + gap), y = 218 + DROP[k], [bg, ink] = turn(TICKETS, k + turnBy), mid = x + w / 2, rows = figureRows(p.fig), px = rows.map(r => (r.big ? fit(r.s, "poster", w - 30, 112, 30) : fit(r.s, "bold", w - 30, 28, 17)));
+    const high = rows.reduce((t, r, j) => t + (r.big ? px[j] * 0.74 : px[j]) + 10, 0); let ty = y + 96 + (h - 96 - 52 - high) / 2;
+    out += `<g transform="rotate(${TILT[k]} ${mid} ${y + h / 2})"><path fill-rule="evenodd" fill="${bg}" d="M${x + 24} ${y}H${x + w - 24}A24 24 0 0 1 ${x + w} ${y + 24}V${y + h - 24}A24 24 0 0 1 ${x + w - 24} ${y + h}H${x + 24}A24 24 0 0 1 ${x} ${y + h - 24}V${y + 24}A24 24 0 0 1 ${x + 24} ${y}Z"/>${logo(items[k], art, mid - 36, y + 20, 72)}`;
+    rows.forEach((r, j) => { ty += r.big ? px[j] * 0.72 : px[j] * 0.8; out += text(r.s, mid, ty, r.big ? "poster" : "bold", px[j], ink, `text-anchor="middle"`); ty += r.big ? 12 : px[j] * 0.2 + 10; });
+    out += text(p.shop, mid, y + h - 24, "bold", fit(p.shop, "bold", w - 24, 25, 13), ink, `text-anchor="middle"`) + "</g>";
+  });
+  return out + "</svg>";
 }

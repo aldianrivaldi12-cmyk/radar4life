@@ -20,13 +20,14 @@ const h = mailHtml(i, "https://unsub.example/x"), t = mailText(i, "https://unsub
 for (const s of [h, t]) { assert.ok(s.includes("when you spend £60") && s.includes("https://unsub.example/x") && s.includes("hello@radar4life.com") && s.includes("Checked")); assert.ok(!/undefined|NaN|null/.test(s)); }
 assert.ok(!mailHtml(i).includes("Unsubscribe") && h.length < 100000 && !/hurry|only \d+ left|last chance/i.test(h)); // Gmail cuts at 102 KB
 for (const d of kidsFor("2027-01-01")) assert.ok(onDay(d, "2027-01-02") && onDay(d, "2027-01-03"));
+for (const c of CITIES) assert.ok(existsSync(`public/photos/city-${c.slug}.jpg`), c.slug); // each city its own landmark
 // Kept once, never sent by us
 const kept: string[] = []; let rang = 0; const env = { DB: { prepare: () => ({ bind: () => ({ first: async () => null, all: async () => ({ results: [] }), run: async () => { kept.push("x"); return { meta: { changes: 1 } }; } }), all: async () => ({ results: [] }) }) } } as never;
 await fridayTick(env, (r => r) as never, async () => { rang++; }); assert.equal(kept.length + rang, 0);
 // The kids picture: only branches that are near, every condition whole, for every city and every day of two months
 const chains = [...new Set(KID_DEALS.flatMap(d => (d.chain ? [d.chain] : [])))], b = { known: chains, near: Object.fromEntries(chains.map((c, k) => [c, { area: "High Street", postcode: "", miles: k }])) }, art = { person: { rgb: "", mask: "" }, logos: new Map() };
 for (let n = 0; n < 45; n++) { const day = addDays("2026-12-24", n), all = kidsWeek(day, b), c = CITIES[n % CITIES.length]; if (!all.length) continue;
-  const svg = kidsSvg(c.name, c.slug, day, all, art, n); assert.ok(!svg.includes("…") && !/NaN|undefined/.test(svg), day); assert.ok(kidsText(c.name, c.slug, day, all).includes(all[0].d.note)); assert.equal(new Set(all.map(p => p.d.place)).size, all.length); }
+  const svg = kidsSvg(c.name, c.slug, day, all, art); assert.ok(!svg.includes("…") && !/NaN|undefined/.test(svg), day); assert.ok(kidsText(c.name, c.slug, day, all).includes(all[0].d.note)); assert.equal(new Set(all.map(p => p.d.place)).size, all.length); }
 assert.deepEqual(kidsWeek("2027-01-07", { known: chains, near: { asda: b.near.asda } }).map(p => p.d.place), ["Asda Café"]); assert.equal(weekOf("2026-12-28").label, "28 December to 3 January 2027");
 const f = process.argv[2]; if (f && existsSync(f)) { const live = issueOf(JSON.parse(readFileSync(f, "utf8")).items, "2026-12-25", Date.parse("2026-12-25T07:00:00Z") / 1000); console.log(live?.subject, live?.picks.map(p => `${p.shop}: ${p.fig} | ${p.line} | ${p.code} | ${p.ends}`)); }
 console.log("friday: all ok");

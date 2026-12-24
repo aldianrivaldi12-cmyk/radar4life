@@ -10,7 +10,7 @@ import { officialEnd } from "./ends";
   This file chooses and words an issue; worker/friday.ts keeps it, shows it on /friday and draws the email. Plain rules, no AI, nothing invented:
   an offer comes from the same gate as the channel (seen on the shop's own page in the last days, for everybody), and its condition is never cut.
 */
-export type Pick = { id: number; shop: string; fig: string; line: string; code: string; ends: string; endAt: number | null; checked: string; food: boolean };
+export type Pick = { id: number; shop: string; fig: string; line: string; code: string; ends: string; endAt: number | null; checked: string; food: boolean; url: string | null };
 export type Issue = { day: string; subject: string; preview: string; hello: string; picks: Pick[]; kids: { place: string; price: string; deal: string; note: string; checked: string }[]; moment: { name: string; when: string; line: string; to: string } | null };
 
 const HELLO = [
@@ -29,7 +29,7 @@ const isoOf = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 const pickOf = (i: Item, now: number): Pick => ({
   id: i.id, shop: shopOf(i), fig: figure(i).replace(/ \(was (£[\d.,]+)\)$/, ", was $1"),
   line: bare(i) ? "Online sale, now on" : rest(what(i).replace(/\s*\(was £[\d.,]+\)/, "").replace(/,? online from \d+(:\d\d)?[ap]m on \d+ \w+$/, i.startAt < now ? "" : "$&"), figure(i)),
-  code: codeOf(i) ?? "", ends: endWords(i, now) ?? "", endAt: officialEnd(i) ?? null, checked: isoOf(i.checkedAt), food: i.category === "food",
+  code: codeOf(i) ?? "", ends: endWords(i, now) ?? "", endAt: officialEnd(i) ?? null, checked: isoOf(i.checkedAt), food: i.category === "food", url: i.sourceUrl ?? null,
 });
 /** Chains only, on both days of the weekend, free before cheap, each place once. */
 export function kidsFor(day: string): KidDeal[] {

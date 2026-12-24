@@ -76,7 +76,7 @@ export function JanuaryPage() {
     <p>Heat with <b>oil or LPG</b> and get Council Tax Reduction? There is also a one-off <b>£250</b>. Apply by 28 February 2027 if your council invites you.</p>
     <Out href="https://www.gov.wales/node/80825">Official GOV.WALES details of the £250</Out>
   </> });
-  if (a.nation === "sco") steps.push({ id: "sco", title: "Watch for Scotland's £100", body: <>
+  if (a.nation === "sco") steps.push({ id: "sco", title: "Get your £100 in Scotland", body: <>
     <p>Scotland gives the £100 as a <b>credit on your council tax account</b>, not as money in your bank. It is for bands A to D, and for some homes in higher bands that get Council Tax Reduction. Councils aim to add it before the end of March.</p>
     <p className="jnWarn">Only use your council's own website. Never reply to a text or email offering the money.</p>
     <Out href="https://www.gov.scot/publications/local-government-finance-circular-11-2026-gbp100-energy-payment-guidance-for-local-authorities/">Official GOV.SCOT details</Out>

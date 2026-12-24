@@ -62,3 +62,4 @@ html body .cardGrid:has(>.wy),html body :has(>.wy){grid-template-columns:minmax(
 .sp-off .spDo,.sp-free .spDo{margin-top:-6px}
 html[data-theme] body main#main .wyGo{grid-column:3;grid-row:2;justify-self:start;display:inline-flex;align-items:center;min-height:42px;font-size:15px;font-weight:750;color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.wyEnd{grid-column:4;grid-row:1}@media(min-width:760px){.wy .spKeep{grid-column:5;grid-row:1}}@media(max-width:350px){.wyEnd{grid-row:2}html[data-theme] body main#main .wyGo{grid-row:3}}
 @media(max-width:350px){.wyEnd{grid-column:3}}
+@media(max-width:374px){.sp-code .spDo{flex-wrap:wrap;gap:4px 18px}html body .spCode{flex:1 0 100%}}

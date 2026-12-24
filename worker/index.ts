@@ -326,7 +326,7 @@ const CARD_REF = /^(day-\d{4}-\d\d-\d\d|post-\d{1,9})(?:(-wide)?\.png|\.(mp4))$/
 /** GET /api/card/post-7.png, post-7-wide.png and post-7.mp4: the picture of a channel post, still or moving. Only posts that exist, drawn once and then kept by the cache. */
 async function serveCard(req: Request, env: Env, ctx: ExecutionContext, name: string): Promise<Response> {
   const m = CARD_REF.exec(name); if (!m) return new Response(null, { status: 404 });
-  const cache = (caches as unknown as { default: Cache }).default, key = new Request(`${new URL(req.url).origin}/api/card/${name}?v=3`), hit = await cache.match(key); if (hit) return hit;
+  const cache = (caches as unknown as { default: Cache }).default, key = new Request(`${new URL(req.url).origin}/api/card/${name}?v=4`), hit = await cache.match(key); if (hit) return hit;
   await ensureSchema(env); const w = await cardFor(env, dto, m[1]); if (!w) return new Response(null, { status: 404, headers: { "cache-control": "public, max-age=300" } });
   const res = new Response((m[3] ? await film(env, w.card) : await draw(env, w.card, !!m[2])) as unknown as BodyInit, { headers: { "content-type": m[3] ? "video/mp4" : "image/png", "cache-control": "public, max-age=21600", "x-content-type-options": "nosniff" } });
   ctx.waitUntil(cache.put(key, res.clone())); return res;

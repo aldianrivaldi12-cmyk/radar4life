@@ -14,10 +14,14 @@ export function moveOf(c: Card): Move { const m = MOVES[c.seed % MOVES.length], 
 /** Three posts of every four move; the fourth stands still, so the channel does not only flicker. */
 export const moves = (c: Pick<Card, "seed">) => c.seed % 4 !== 3;
 export type Piece = { kind: string; svg: string };
-/** The picture without its moving pieces, and the pieces one by one in the order they lie on each other. */
+/**
+  The ground (everything before the first moving piece) and the pieces in the order they lie on each other. What is drawn between or after moving pieces
+  stands still but keeps its place in that order: on 24 December 2026 the first live film hid our name and the date behind the photo, because all of it had gone into the ground.
+*/
 export function pieces(svg: string): { ground: string; parts: Piece[] } {
-  const parts: Piece[] = [], ground = svg.replace(/<!--@([a-z]+(?::\d+)?)-->([\s\S]*?)<!--\/@-->/g, (_, kind: string, s: string) => { parts.push({ kind, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">${s}</svg>` }); return ""; });
-  return { ground, parts };
+  const parts: Piece[] = [], whole = (s: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">${s}</svg>`, cut = svg.replace(/<\/svg>\s*$/, "").split(/(<!--@[a-z]+(?::\d+)?-->[\s\S]*?<!--\/@-->)/);
+  for (const c of cut.slice(1)) { const m = /^<!--@([a-z]+(?::\d+)?)-->([\s\S]*)<!--\/@-->$/.exec(c); if (m) parts.push({ kind: m[1], svg: whole(m[2]) }); else if (/<(?!\/?g\b)\w/.test(c)) parts.push({ kind: "fix", svg: whole(c) }); }
+  return { ground: cut[0] + "</svg>", parts };
 }
 /** How a piece stands at one moment: moved, stretched, turned (degrees) round a point of its own (0 to 1 across its box), and how visible. */
 export type Pose = { dx: number; dy: number; sx: number; sy: number; rot: number; alpha: number; ox: number; oy: number };
@@ -47,7 +51,7 @@ function times(kind: string, n: number): { leave: number; come: number; long: nu
 export const readableFrom = (n: number) => { const t = times(`item:${Math.max(0, n - 1)}`, n); return t.come + t.long; };
 export function pose(kind: string, t: number, c: Card): Pose {
   const n = c.items.length, T = seconds(n), [name, num] = kind.split(":"), k = Number(num ?? 0), w = times(kind, n), move = moveOf(c);
-  if (t < w.leave) return STILL;
+  if (name === "fix" || t < w.leave) return STILL;
   if (t < w.come) { const p = clamp((t - w.leave) / 0.26); return p >= 1 ? { ...STILL, alpha: 0 } : { ...STILL, dy: p * p * 70, alpha: 1 - p }; }
   const p = clamp((t - w.come) / w.long);
   if (p < 1) return enter(name === "star" || name === "panel" || name === "photo" ? "rise" : name === "word" ? MOVES[(MOVES.indexOf(move) + 2) % MOVES.length] : move, p, name === "word" ? 1 : k);

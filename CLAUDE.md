@@ -252,3 +252,8 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Muse's part needs no key: `/api/fresh` (public) lists what went live by itself in the last three days with the shop's page and ours. Muse compares them once a day and presses "No, it has gone" on our page when one is wrong; ONE report takes an editor's offer off for good. Offers checked by a person need three, and a report is answered by itself when the checker has seen the offer again since.
 - The Office shows it under "Dikerjakan Penyunting", with "Tarik". Pausing the machine "Penyunting" gives him the ticking back.
 - Test: first line of `scripts/test-editor.ts`. A wrong offer that slipped through goes into that test as a line first, then the rule.
+
+## Pinterest (24 Dec 2026, owner: "Pinterest is not on the website yet; three good posts for every board")
+- Account `radar4lifeteam`, five boards. Address in `src/social.ts` (footer and contact page) and in `sameAs`; pins link with `?s=social-pinterest`, so the Office shows the visits.
+- Look of a pin (1000x1500, kept as the family from now on): Archivo Poster lettering, logo colours, the web address bottom left, nothing in the lower right corner (Pinterest puts its own button there). Three kinds per board: a numbered list, a photo in a rounded frame, one cut-out before a giant word. Photo matches the title, never twice.
+- A pin lives for years: no offer that ends soon, "checked in <month>" when prices are named, "nearly" when the source says nearly.

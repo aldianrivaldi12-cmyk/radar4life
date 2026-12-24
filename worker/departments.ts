@@ -85,7 +85,7 @@ export async function guide(env: Env, d: Deps): Promise<Report> {
 }
 
 /* ---------- Analyst: this week against last week, and one report every Monday ---------- */
-const CHANNEL: Record<string, string> = { "social-instagram": "Instagram", "social-tiktok": "TikTok", "social-facebook": "Facebook", "social-whatsapp": "WhatsApp", "social-telegram": "Telegram" };
+const CHANNEL: Record<string, string> = { "social-instagram": "Instagram", "social-tiktok": "TikTok", "social-facebook": "Facebook", "social-pinterest": "Pinterest", "social-whatsapp": "WhatsApp", "social-telegram": "Telegram" };
 export type Week = { monday: string; views: number; before: number; clicks: number; best: string | null; busiest: string | null; mail: number };
 export async function analyst(env: Env, d: Deps): Promise<Report> {
   const t = secs(), today = isoAgo(t, 0), a = isoAgo(t, 7), b = isoAgo(t, 14);

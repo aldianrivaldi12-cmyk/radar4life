@@ -24,7 +24,7 @@ export function structured(path: string, city: City | null, items: SeoItem[]) {
   const site = "https://radar4life.com";
   const blocks: unknown[] = [];
   if (path === "/") {
-    blocks.push({ "@context": "https://schema.org", "@type": "Organization", name: "Radar4Life", url: site + "/", logo: site + "/icon-512.png", sameAs: ["https://www.instagram.com/radar4life.team/", "https://www.tiktok.com/@radar4life"] });
+    blocks.push({ "@context": "https://schema.org", "@type": "Organization", name: "Radar4Life", url: site + "/", logo: site + "/icon-512.png", sameAs: ["https://www.instagram.com/radar4life.team/", "https://www.tiktok.com/@radar4life", "https://www.pinterest.co.uk/radar4lifeteam/"] });
     blocks.push({ "@context": "https://schema.org", "@type": "WebSite", name: "Radar4Life", url: site + "/" });
   }
   const events = items.filter(i => !i.online && (i.type === "events" || i.type === "free") && i.start_at > 0 && i.end_at > i.start_at);

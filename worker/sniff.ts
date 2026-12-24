@@ -20,7 +20,7 @@ const clean = (s: string) => s.replace(/\p{Extended_Pictographic}|\uFE0F/gu, "")
 const tidy = (s: string) => s.replace(/^(get|extra) /i, "").replace(/^./, c => c.toUpperCase()).slice(0, 30);
 
 /** A line that breaks off in the middle ("50% off train tickets with the") is not a sentence to publish. */
-const broken = (s: string) => /\b(?:the|a|an|with|and|or|for|on|of|to|your|our|from|in|at)$/i.test(s);
+const broken = (s: string) => /\b(?:the|a|an|with|and|or|for|on|of|to|your|our|from|in|at|selected|all|up)$/i.test(s);
 export const worthy = (line: string) => !NOT.test(line) && !broken(line) && !/^[\w' ]{3,20}: (?:get|save)/i.test(line);
 /** How much a find is worth to a visitor, 0 to 90: decides who keeps a place on the owner's desk. */
 export const strength = (f: { line: string; figure: string }): number => {

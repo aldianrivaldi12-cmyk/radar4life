@@ -156,8 +156,15 @@ function Broadcast({ air, api, now, onDone, onTest, onReload, say }: { air: NonN
   const copy = (s: string) => navigator.clipboard.writeText(s), told = (s: string, what: string) => copy(s).then(() => say(`${what} tersalin.`), () => say("Tidak bisa menyalin di sini."));
   // The same picture Telegram gets, made by our server. The star and the tall size are still drawn here on the phone.
   const shot = tall || tab.id === "star" || tab.id === "poll" ? "" : `/api/card/${p ? `post-${p.id}` : `day-${day}`}.png`;
+  // Fetched ahead, because an iPhone only opens its share sheet straight after a tap, not after a wait.
+  const [pic, setPic] = useState<{ of: string; file: File | null } | null>(null), photo = shot && pic?.of === shot ? pic.file : null, dead = !!shot && pic?.of === shot && !pic.file;
+  useEffect(() => { if (!shot) return; let on = true; fetch(shot).then(async r => { if (!r.ok) throw new Error(); return new File([await r.blob()], `${shot.split("/").pop()}`, { type: "image/png" }); }).then(f => on && setPic({ of: shot, file: f }), () => on && setPic({ of: shot, file: null })); return () => { on = false; }; }, [shot]);
+  const keep = async () => {
+    if (!photo) return;
+    try { if (navigator.canShare?.({ files: [photo] })) await navigator.share({ files: [photo] }); else { const a = document.createElement("a"); a.href = URL.createObjectURL(photo); a.download = photo.name; a.click(); } say("Kalau fotonya sudah disimpan, lanjut ke langkah 2."); } catch { /* the share sheet was closed */ }
+  };
   const send = async () => {
-    const f = shot ? await fetch(shot).then(async r => (r.ok ? new File([await r.blob()], `radar4life-${day}-${tab.id}.png`, { type: "image/png" }) : null)).catch(() => null) : cv.current && await asFile(cv.current, `radar4life-${day}-${tab.id}.png`); if (!f) { say("Gambar belum siap. Coba lagi."); return; }
+    const f = shot ? photo : cv.current && await asFile(cv.current, `radar4life-${day}-${tab.id}.png`); if (!f) { say("Gambar belum siap. Coba lagi."); return; }
     try { await copy(text); } catch { /* the text can be copied with its own button */ }
     try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], text }); say("Teks juga sudah tersalin. Kalau belum ikut, tinggal tempel."); } else { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); say("Gambar tersimpan dan teks tersalin."); } } catch { /* the share sheet was closed */ }
   };
@@ -170,15 +177,16 @@ function Broadcast({ air, api, now, onDone, onTest, onReload, say }: { air: NonN
       {[askOf(week), ...answersOf(week)].map((s, n) => <button key={s} type="button" onClick={() => told(s, n ? "Jawaban" : "Pertanyaan")}><small>{n ? n : "?"}</small><span>{s}</span><em>Salin</em></button>)}
     </div> : <>
       {tab.sent ? <p className="ofWaOk">Sudah terkirim ke WhatsApp. <button type="button" className="ofLinkB" onClick={() => { setWant(tab.id); setGone(""); onDone(p ?? null, false); }}>Belum? Batalkan</button></p> : <div className="ofWa">
-        <a className={"ofBtn ofBig" + (gone === key ? "" : " go")} href={WHATSAPP} rel="noreferrer" onClick={() => { grab(text); setGone(key); }}>{gone === key ? "Buka channel lagi" : "Salin dan buka channel"}</a>
-        <p className="ofSmall">Di WhatsApp: tahan kolom tulis, tekan <b>Paste</b>, lalu kirim. Gambarnya muncul sendiri dari link.</p>
+        {shot && !dead && <><img className="ofAir ofShot" src={shot} alt={`Gambar posting: ${tab.name}`} width={1080} height={1350} />
+          <button type="button" className={"ofBtn ofBig" + (gone === key ? "" : " go")} disabled={!photo} onClick={keep}>{photo ? "1. Simpan foto" : "Foto disiapkan..."}</button><p className="ofSmall">Pilih <b>Save Image</b>.</p></>}
+        <a className={"ofBtn ofBig" + (gone === key ? "" : " go")} href={WHATSAPP} rel="noreferrer" onClick={() => { grab(text); setGone(key); }}>{gone === key ? "Buka channel lagi" : `${shot && !dead ? "2. " : ""}Salin teks dan buka channel`}</a>
+        <p className="ofSmall">{shot && !dead ? <>Di channel: tekan <b>+</b>, pilih <b>Photos</b>, pilih foto tadi. Tahan kolom teks di bawah foto, tekan <b>Paste</b>, lalu kirim.</> : <>Di channel: tahan kolom tulis, tekan <b>Paste</b>, lalu kirim.</>}</p>
         {gone === key && (tab.sent === null ? <button type="button" className="ofBtn go ofBig" onClick={() => setGone("")}>Selesai</button> : <button type="button" className="ofBtn go ofBig" onClick={() => { setGone(""); setWant(""); onDone(p ?? null, true); say(left > 1 ? `Tercatat. Masih ada ${left - 1} posting.` : "Tercatat. Semua posting hari ini sudah terkirim."); }}>{left > 1 ? "Sudah terkirim, lanjut berikutnya" : "Sudah terkirim"}</button>)}
       </div>}
       {tab.id === "star" && <div className="ofRow"><button type="button" className="ofBtn" onClick={() => setAt(at + 1)}>Ganti penawaran</button></div>}
       <textarea className="ofPost" aria-label="Teks kiriman, boleh diubah" rows={9} value={text} onChange={e => setMine({ ...mine, [key]: e.target.value })} />
       <div className="ofRow"><button type="button" className="ofBtn" onClick={() => told(text, "Teks")}>Salin teks</button>{mine[key] != null && mine[key] !== ready && <button type="button" className="ofBtn" onClick={() => setMine(({ [key]: _, ...rest }) => rest)}>Teks awal</button>}</div>
-      <details className="ofMore"><summary>Pakai gambar besar</summary>
-        {shot && <img className="ofAir" src={shot} alt={`Gambar posting: ${tab.name}`} loading="lazy" width={1080} height={1350} />}
+      <details className="ofMore"><summary>{shot ? "Bagikan ke tempat lain" : "Pakai gambar besar"}</summary>
         <canvas ref={cv} hidden={!!shot} className="ofAir" role="img" aria-label={`Gambar posting: ${tab.name}`} />
         <div className="ofRow"><button type="button" className="ofBtn" onClick={send}>Bagikan gambar</button><button type="button" className="ofBtn" aria-pressed={tall} onClick={() => setTall(!tall)}>{tall ? "Ukuran biasa" : "Ukuran Story"}</button></div>
         <p className="ofSmall">Pilih Save Image, lalu di channel tekan + dan pilih fotonya. Teksnya sudah tersalin untuk ditempel di bawah foto.</p></details>
@@ -189,7 +197,7 @@ function Broadcast({ air, api, now, onDone, onTest, onReload, say }: { air: NonN
 /** Telegram goes by itself once the bot knows its channel. The bot finds it; the owner says it is ours. */
 function Telegram({ api, state, sent, onTest, onReload, say }: { api: Api; state: NonNullable<Data["air"]>["telegram"]; sent: boolean | null; onTest: () => void; onReload: () => void; say: (t: string) => void }) {
   const [look, setLook] = useState<{ bot: string; found: { id: string; name: string; user?: string }[] } | null>(null), [busy, setBusy] = useState(false);
-  if (state.channel) return <p className="ofSmall">Telegram: tersambung ke <b>{state.channel.name}</b>, semua posting terkirim sendiri.{sent ? " Yang ini sudah terkirim." : ""} <button type="button" className="ofLinkB" onClick={onTest}>Kirim pesan percobaan</button></p>;
+  if (state.channel) return <p className="ofSmall">Telegram: tersambung ke <b>{state.channel.name}</b>, semua posting terkirim sendiri.{sent ? " Yang ini sudah terkirim." : ""} <button type="button" className="ofLinkB" onClick={onTest}>Cek sambungan</button></p>;
   if (!state.bot) return <p className="ofSmall">Telegram: belum tersambung.</p>;
   const find = async () => { setBusy(true); try { setLook((await api("/api/admin/office/telegram-find", {})) as NonNullable<typeof look>); } catch (e) { say(e instanceof Error ? e.message : "Gagal mencari."); } setBusy(false); };
   const use = async (id: string) => { try { await api("/api/admin/office/telegram-use", { id }); say("Telegram tersambung. Mulai sekarang terkirim sendiri."); onReload(); } catch (e) { say(e instanceof Error ? e.message : "Gagal menyimpan."); } };
@@ -398,7 +406,7 @@ export function OfficePage() {
               {data.finds?.map(f => <Find key={"f" + f.id} f={f} onAnswer={async (use, title) => { if (await act("/api/admin/office/find", { id: f.id, use, title }, use ? "Sudah tayang di radar." : "Dibuang.")) { if (use) cheer(); setData(d => (d ? { ...d, finds: d.finds?.filter(x => x.id !== f.id) } : d)); } }} />)}
               {!!data.shopsWaiting && <article className="ofAsk"><small>Iklan dari toko</small><p>{data.shopsWaiting} kiriman toko perlu dicek</p><div><a className="ofBtn go" href="/moderation" target="_blank" rel="noreferrer">Buka dan cek</a></div></article>}
             </Part></div>}
-            {admin && data.air && <div ref={sendCard} id="ofKirim"><Part t="Kiriman hari ini" side={<span className="ofN">{data.air.made || data.air.posts.length ? `${(data.air.made ? 1 : 0) + data.air.posts.length} posting` : "Jam 07.00"}</span>}><Broadcast air={data.air} api={api} now={minute} say={setNote} onReload={load} onTest={() => act("/api/admin/office/test-telegram", {}, "Pesan percobaan terkirim ke Telegram.")} onDone={(post, done) => {
+            {admin && data.air && <div ref={sendCard} id="ofKirim"><Part t="Kiriman hari ini" side={<span className="ofN">{data.air.made || data.air.posts.length ? `${(data.air.made ? 1 : 0) + data.air.posts.length} posting` : "Jam 07.00"}</span>}><Broadcast air={data.air} api={api} now={minute} say={setNote} onReload={load} onTest={() => act("/api/admin/office/test-telegram", {}, "Telegram siap: bot boleh memposting. Tidak ada pesan yang dikirim.")} onDone={(post, done) => {
               if (done) cheer(); const at = done ? clock : null;
               setData(d => (d?.air ? { ...d, air: post ? { ...d.air, posts: d.air.posts.map(x => (x.id === post.id ? { ...x, waAt: at } : x)) } : { ...d.air, waAt: at } } : d)); api("/api/admin/office/aired", { id: post?.id ?? 0, done }).catch(() => load());
             }} /></Part></div>}

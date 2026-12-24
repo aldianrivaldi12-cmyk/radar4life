@@ -154,4 +154,9 @@ export async function air(env: Env, toItem: ToItem, ring: (title: string, body: 
   if (!ready) return;
   for (const p of (await dayPosts(env, toItem, day)).filter(p => !p.tgAt).reverse()) await once(env, toItem, "air_post", "id", p.id, paint);
 }
-export const testTelegram = (env: Env) => telegram(env, "<b>Radar4Life</b>\nThe line is open.");
+/** Is the line open? Asks Telegram whether our bot may post there. It posts nothing: a test message reaches every subscriber (24 Dec 2026). */
+export async function testTelegram(env: Env): Promise<boolean> {
+  const c = await chatOf(env); if (!c) return false;
+  const me = await tg<{ id: number }>(env, "getMe", {}), m = await tg<{ status: string; can_post_messages?: boolean }>(env, "getChatMember", { chat_id: c.id, user_id: me.id });
+  return m.status === "creator" || (m.status === "administrator" && m.can_post_messages === true);
+}

@@ -39,12 +39,18 @@ const bold = (s: string, st: Style) => (st === "tg" ? `<b>${esc(s)}</b>` : st ==
 const say = (s: string, st: Style) => (st === "tg" ? esc(s) : s);
 /** `ref` ("post-7") tells our server which picture the link shows when WhatsApp or another app previews it. Telegram gets the picture itself. */
 const link = (path: string, st: Style, ref = "") => `https://radar4life.com${path}?s=social-${st === "tg" ? "telegram" : st === "wa" ? "whatsapp" : "instagram"}${ref && st === "wa" ? `&c=${ref}` : ""}`;
+/** The bold line has said the figure: "Up to 60% off clothing sale" goes on with "Clothing sale". Anything else stays whole. */
+export const rest = (title: string, fig: string) => {
+  const r = /\d/.test(fig) && title.toLowerCase().startsWith(fig.toLowerCase() + " ") ? title.slice(fig.length).trim() : "";
+  return /[a-z]{4,}/i.test(r) ? r[0].toUpperCase() + r.slice(1) : title;
+};
 /** What stands under the bold line: the offer in its own words, then the code and the last day. */
 const detail = (i: Item, st: Style, now: number) => {
-  const c = codeOf(i), e = endWords(i, now), title = bare(i) ? "" : what(i).replace(/\s*\(was £[\d.,]+\)/, "");
+  const c = codeOf(i), e = endWords(i, now), title = bare(i) ? "" : rest(what(i).replace(/\s*\(was £[\d.,]+\)/, ""), figure(i));
   return [title && say(title, st), [c && `Code ${st === "tg" ? `<code>${esc(c)}</code>` : st === "wa" ? "`" + c + "`" : c}`, e && say(e, st)].filter(Boolean).join(" · ")].filter(Boolean).join("\n");
 };
-const head = (i: Item, st: Style) => bold(`${shopOf(i)}: ${figure(i)}`, st);
+/** A sale that names no thing says at least that it is a sale: "½ price sale". */
+const head = (i: Item, st: Style) => bold(`${shopOf(i)}: ${figure(i)}${bare(i) && /\bsale\b/i.test(i.title) && !/\bsale\b/i.test(figure(i)) ? " sale" : ""}`, st);
 export const morning = (items: Item[], day: string, st: Style, now: number) => {
   const s = signs(items, day);
   return `${bold(opener(day, items.length), st)} 🎯\n\n${items.map((i, n) => { const d = detail(i, st, now); return `${s[n]} ${head(i, st)}${d ? `\n${d}` : ""}`; }).join("\n\n")}\n\n${say(ask(day), st)}\n\nEach one checked on the shop's own page.\n${st === "plain" ? "More at radar4life.com, link in bio" : `More near you: ${link("/", st, `day-${day}`)}`}`;

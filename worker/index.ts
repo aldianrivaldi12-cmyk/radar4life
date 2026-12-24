@@ -324,7 +324,7 @@ const CARD_REF = /^(day-\d{4}-\d\d-\d\d|post-\d{1,9})(-wide)?\.png$/;
 /** GET /api/card/post-7.png and post-7-wide.png: the picture of a channel post. Only posts that exist, drawn once and then kept by the cache. */
 async function serveCard(req: Request, env: Env, ctx: ExecutionContext, name: string): Promise<Response> {
   const m = CARD_REF.exec(name); if (!m) return new Response(null, { status: 404 });
-  const cache = (caches as unknown as { default: Cache }).default, key = new Request(`${new URL(req.url).origin}/api/card/${name}`), hit = await cache.match(key); if (hit) return hit;
+  const cache = (caches as unknown as { default: Cache }).default, key = new Request(`${new URL(req.url).origin}/api/card/${name}?v=2`), hit = await cache.match(key); if (hit) return hit;
   await ensureSchema(env); const w = await cardFor(env, dto, m[1]); if (!w) return new Response(null, { status: 404, headers: { "cache-control": "public, max-age=300" } });
   const res = new Response((await draw(env, w.card, !!m[2])) as unknown as BodyInit, { headers: { "content-type": "image/png", "cache-control": "public, max-age=21600", "x-content-type-options": "nosniff" } });
   ctx.waitUntil(cache.put(key, res.clone())); return res;
@@ -333,7 +333,7 @@ async function serveCard(req: Request, env: Env, ctx: ExecutionContext, name: st
 function withCard(res: Response, u: URL): Response {
   const c = u.searchParams.get("c"); if (!c || !CARD_REF.test(`${c}.png`) || !(res.headers.get("content-type") ?? "").includes("html")) return res;
   const at = `https://radar4life.com/api/card/${c}-wide.png`;
-  return new HTMLRewriter().on('meta[property="og:image"], meta[name="twitter:image"]', { element(e) { e.setAttribute("content", at); } }).on("head", { element(e) { e.append('<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/>', { html: true }); } }).transform(res);
+  return new HTMLRewriter().on('meta[property="og:image"], meta[name="twitter:image"]', { element(e) { e.setAttribute("content", at); } }).on("head", { element(e) { e.append('<meta property="og:image:width" content="800"/><meta property="og:image:height" content="420"/>', { html: true }); } }).transform(res);
 }
 
 async function pages(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -1012,7 +1012,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
           if (p === "/api/admin/office/aired") { const at = b.done ? now() : null, post = Number(b.id); if (post > 0) await env.DB.prepare("UPDATE air_post SET wa_at=? WHERE id=?").bind(at, post).run(); else await env.DB.prepare("UPDATE air_day SET wa_at=? WHERE day=?").bind(at, londonNow().day).run(); return json({ ok: true }); }
           if (p === "/api/admin/office/telegram-find") { if (!env.TELEGRAM_TOKEN) return json({ error: "Token bot belum ada di Cloudflare." }, 400); try { return json(await telegramFind(env)); } catch (e) { return json({ error: (e as Error).message }, 400); } }
           if (p === "/api/admin/office/telegram-use") return (await telegramUse(env, id)) ? json({ ok: true }) : json({ error: "Channel itu tidak ditemukan lagi." }, 400);
-          if (p === "/api/admin/office/test-telegram") { if (!(await telegramReady(env))) return json({ error: "Telegram belum tersambung." }, 400); await testTelegram(env); return json({ ok: true }); }
+          if (p === "/api/admin/office/test-telegram") { if (!(await telegramReady(env))) return json({ error: "Telegram belum tersambung." }, 400); return (await testTelegram(env)) ? json({ ok: true }) : json({ error: "Bot tersambung, tapi belum punya izin memposting di channel." }, 400); }
           if (p === "/api/admin/office/test-push") return json({ ok: true, ...(await pushAdmin(env, "Radar4Life Office", "Alert di HP-mu berfungsi.")) });
           return json({ error: "Bad request" }, 400);
         }

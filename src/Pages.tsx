@@ -21,6 +21,8 @@ const CATS = ["all", ...CAT6_IDS];
 const cap = (s: string) => (isCat6(s) ? CAT6_MAP[s].short : s[0].toUpperCase() + s.slice(1));
 const qp = (k: string, ok: string[]) => { const v = new URLSearchParams(window.location.search).get(k) ?? ""; return ok.includes(v) ? v : "all"; };
 
+/** Offers nobody has looked at for ten days stand behind the fresh ones; their card says the date. */
+const LONG_AGO = 10 * 86400;
 export function useOffers(params: Record<string, string>, key: string) {
   // The last answer for these same filters is shown at once and refreshed in the background.
   const [items, setItems] = useState<Item[] | null>(() => cachedItems(params));
@@ -511,6 +513,8 @@ export function OnlinePage() {
   const [side, setSide] = useState<"online" | "shops" | null>(() => { const w = new URLSearchParams(window.location.search).get("in"); return w === "shops" || w === "online" ? w : null; });
   const sides = useMemo(() => { const of = (i: Item) => (cat === "students" ? isYouth(i) : !isYouth(i) && (cat === "all" || cat6Of(i) === cat)) && (!familyOnly || isFamilyItem(i)), l = (items ?? []).filter(of), shops = l.filter(atPlace).length; return { shops, online: l.length - shops }; }, [items, cat, familyOnly]);
   const at = side ?? (sides.online === 0 && sides.shops > 0 ? "shops" : "online");
+  // The tab has its own name in the browser and its own address, so it can be shared and found again.
+  useEffect(() => { document.title = at === "shops" ? "Offers in shops across the UK | Radar4Life" : "Online offers & codes | Radar4Life"; if (!side) return; const u = new URL(window.location.href); if (side === "shops") u.searchParams.set("in", "shops"); else u.searchParams.delete("in"); window.history.replaceState(window.history.state, "", u); }, [at, side]);
   const base = useMemo(() => (items ?? []).filter(i => {
     if (!searching && atPlace(i) !== (at === "shops")) return false;
     if (familyOnly && !isFamilyItem(i)) return false;
@@ -531,7 +535,7 @@ export function OnlinePage() {
   }, [items, cat, at]);
   const [shown, setShown] = useState(40);
   useEffect(() => { setShown(40); }, [at, cat, familyOnly, f.q, f.kind, f.sort]);
-  const list = useMemo(() => { const l = f.apply(base); return f.sort === "best" ? interleave(l) : l; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => { const l = f.apply(base); if (f.sort !== "best") return l; const old = (i: Item) => now - i.checkedAt > LONG_AGO; return [...interleave(l.filter(i => !old(i))), ...interleave(l.filter(old))]; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <PageHead icon={Globe} title={searching ? "Offers across the UK" : at === "shops" ? "In shops across the UK" : "Online offers"} tone="sky" sub={searching ? "Online and in shops, all UK." : at === "shops" ? "National offers. Check your branch before you go." : "Order or claim from home, anywhere in the UK."} stat={items ? list.length : undefined} statLabel={items ? "live" : undefined} />
@@ -572,7 +576,7 @@ export function OnlinePage() {
           <button type="button" className="afClear" onClick={() => { setCat("all"); setFamilyOnly(false); f.reset(); }}>Clear all</button>
         </div>
       )}
-      <SmartSearch f={f} examples={["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} />
+      <SmartSearch f={f} examples={at === "shops" ? ["kids eat free", "2 for 1", "Nectar", "under £5"] : ["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} key={at} />
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (

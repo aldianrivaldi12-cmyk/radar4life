@@ -18,3 +18,5 @@
 .wjDone{margin:0;padding-right:28px;font-size:14.5px}
 @media (min-width:900px){.wj{left:auto;right:24px;transform:none;bottom:24px;animation-name:wjInD}@keyframes wjInD{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}}
 @media (prefers-reduced-motion:reduce){.wj{animation:none}}
+/* On a wide screen it stands beside the Feed, never over it. */
+@media(min-width:1180px){.wj{left:auto;right:24px;bottom:24px;transform:none;width:min(360px,calc((100vw - 1180px)/2 + 300px))}}

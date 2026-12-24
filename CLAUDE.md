@@ -274,3 +274,12 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 ## The weekly upgrade (24 Dec 2026, 16:33, owner: "a machine that upgrades the website by itself every week")
 - A scheduled Claude run on Monday morning reads the numbers, picks ONE improvement that visitors feel, builds it on a branch `upgrade-YYYY-MM-DD`, tests it, and sends him a picture and one question. It never merges by itself unless he has said so in writing here. It never touches: the channel rules, prices or ranking for sale, privacy, secrets, the D1 schema, anything that sends to people.
 - One thing a week, finished, beats five begun. Write what was done and what the numbers said in the Project doc `claude/radar4life-upgrade-mingguan.md`, so the next week builds on it and does not repeat it.
+
+## Muse's evening round (24 Dec 2026, 16:34; what it taught us)
+- The editor's gate (`refuse` in `worker/editor.ts`, `abroad` in `worker/sniff.ts`): no page for another country (/us/, -us, foreign address, prices in dollars or euros), no legal or competition page, no Black Friday page outside its days, only a front page or a page that is about offers, no "mix & match" without saying of what, no "4 for £15 Chicken" from a page about something else, and one offer per page. The same questions are asked again every half hour of what is live already, so a stricter rule cleans up by itself. Real wrong finds go into `scripts/test-editor.ts` first.
+- An online offer without an end date from the shop says so on its own page: "The shop gives no end date".
+- A form never opens filled in. `/savings` offers earlier answers ("Use my last answers", "Forget them"); it was our own memory of an earlier visit that Muse saw as "filled in by itself". The business form starts without a category and a price, and says nothing about an empty form. One rule for its length: up to 30 days.
+- A date in another year carries its year (`withYear` in `src/ends.ts`), a countdown its units ("6h 14m", "42m 34s"). Offers not looked at for ten days stand behind the fresh ones.
+- A box that asks for an email stands beside the Feed on a wide screen, and once closed it is quiet for a month.
+- A film is the same drawing as the picture: what is drawn after a moving piece must stay in front of it (`pieces` in `worker/film.ts`; the first live film hid our name behind the photo). After changing a look, compare the first frame of the film with the picture.
+- Test a page as a first visitor AND as a returning one: several reports are only true for one of the two.

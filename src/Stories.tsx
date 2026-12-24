@@ -24,7 +24,7 @@ export function StoryRow({ decks, now, onOpen }: { decks: Deck[]; now: number; o
     <ul className="stRow">
       {decks.map((k, n) => { const pic = k.items.find(i => i.ogImageUrl || i.imageUrl); return (
         <li key={k.id}><button type="button" className={seen[k.id] === day ? "seen" : ""} onClick={() => onOpen(n)}><span className={"stDisc d-" + k.id}><b>{k.id === "five" ? "5" : k.items.length}</b>{pic && k.id !== "five" && <Cover i={pic} />}</span>{k.name}</button></li>); })}
-      {m && <li><Go to="/season" go={navigate}><span className="stDisc d-date">{d > 0 ? <b>{d}<i>{d === 1 ? "day" : "days"}</i></b> : <CalendarDays size={24} aria-hidden="true" />}</span>{m.name.replace(/ \(expected\)$/, "").replace(/ (Day|Sunday)$/, "").replace(/^Read your meter$/, "Meter day")}</Go></li>}
+      {m && <li><Go to="/season" go={navigate}><span className="stDisc d-date">{d > 0 ? <b>{d}<i>{d === 1 ? "day" : "days"}</i></b> : <CalendarDays size={24} aria-hidden="true" />}</span>{d > 0 ? "to " : ""}{m.name.replace(/ \(expected\)$/, "").replace(/ (Day|Sunday)$/, "").replace(/^Read your meter$/, "Meter day")}</Go></li>}
     </ul>
   );
 }

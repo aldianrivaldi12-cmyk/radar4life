@@ -1,5 +1,5 @@
 import type { Item } from "./lib";
-import { officialEnd } from "./ends";
+import { officialEnd, withYear } from "./ends";
 import { cat6Of } from "./categories";
 import { forSome, priceTag, type Tag } from "./priceTag";
 
@@ -72,7 +72,9 @@ export function shelves(online: Item[], near: Item[], now: number): Shelves {
   const codes = onePer(by.filter(i => codeOf(i) && face(i).tag.big !== "Code")).slice(0, 10), used = new Set(codes.map(i => i.id));
   const last = oneSort(onePer(all.filter(i => { const e = officialEnd(i); return e != null && e > now && e - now < 8 * DAY && !used.has(i.id); }).sort((a, b) => officialEnd(a)! - officialEnd(b)! || pull(b) - pull(a)))).slice(0, 10);
   // Pictures come forward: at the same strength, an offer with the shop's own photo goes first.
-  const rich = [...by].sort((a, b) => pull(b) + (b.ogImageUrl ? 14 : 0) - pull(a) - (a.ogImageUrl ? 14 : 0) || a.id - b.id);
+  // What we looked at lately comes first: from the fourth day on a day costs three points, forty at most.
+  const age = (i: Item) => Math.min(40, Math.max(0, (now - i.checkedAt) / DAY - 3) * 3), worth = (i: Item) => pull(i) + (i.ogImageUrl ? 14 : 0) - age(i);
+  const rich = [...by].sort((a, b) => worth(b) - worth(a) || a.id - b.id);
   const best = mixed(oneSort(onePer(rich.filter(i => pull(i) >= 30 && !QUIET.test(`${i.title} ${i.placeName}`)))), 12);
   const count = new Map<string, { name: string; domain: string | null; n: number }>();
   for (const i of online) { if (!mayStand(i, now)) continue; const k = place(i), c = count.get(k); if (c) { c.n++; c.domain ??= i.brandDomain ?? null; } else count.set(k, { name: i.placeName.split(",")[0], domain: i.brandDomain ?? null, n: 1 }); }
@@ -83,7 +85,7 @@ const ukDay = (t: number) => new Date(t * 1000).toLocaleDateString("en-CA", { ti
 export function endWords(i: Item, now: number): string | null {
   const e = officialEnd(i); if (e == null || e <= now) return null;
   const left = Math.round((Date.parse(ukDay(e)) - Date.parse(ukDay(now))) / 86400e3);
-  return left <= 0 ? "Ends tonight" : left === 1 ? "Ends tomorrow" : left < 7 ? `Ends ${new Date(e * 1000).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Europe/London" })}` : `Until ${new Date(e * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" })}`;
+  return left <= 0 ? "Ends tonight" : left === 1 ? "Ends tomorrow" : left < 7 ? `Ends ${new Date(e * 1000).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Europe/London" })}` : `Until ${new Date(e * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London", ...withYear(e, now) })}`;
 }
 const tidy = (x: string) => x.replace(/^[\s,]+|[\s,]+$/g, "");
 /** The title without the code: that stands on the button below it. */

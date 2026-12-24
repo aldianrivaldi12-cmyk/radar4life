@@ -290,7 +290,7 @@ html[data-theme="light"] .nav.navGlass .navbtn.on,html[data-theme] .nav.navGlass
 html[data-theme] .nav.navGlass .navbtn.on span{color:#fff!important}
 html[data-theme="dark"] .nav.navGlass .navbtn.on{background:#e2bd6c!important;color:#0b1626!important}
 html[data-theme="dark"] .nav.navGlass .navbtn.on span{color:#0b1626!important}
-html[data-theme="light"] .brandTopNav .goL.on,html[data-theme="light"] .postTop{background:#0b1626;color:#fff}
+html[data-theme] .postTop{text-decoration:none}html[data-theme] .postTop.on{box-shadow:0 0 0 2px var(--page,#dbe3e6),0 0 0 4px #b58a32}html[data-theme="light"] .brandTopNav .goL.on,html[data-theme="light"] .postTop{background:#0b1626;color:#fff}
 html body .foot{margin-top:40px;padding:26px 20px 22px;border-radius:26px;background:var(--nice);border:1px solid var(--edge);box-shadow:var(--lift)}
 html body .foot nav>b,html body .foot .follow b{font-family:var(--serif);font-size:15px;letter-spacing:-.02em;color:var(--ink)}
 
@@ -515,7 +515,7 @@ html[data-theme="dark"] .tw.l-code{--f:#e2bd6c;--t:#0b1626}
 .twShop em{margin-left:auto;font-style:normal;font-size:12px;border:1px solid var(--edge);border-radius:6px;padding:1px 6px}
 .twMark{flex:none;width:26px;height:26px;border-radius:8px;object-fit:contain;background:#fff;box-shadow:0 0 0 1px var(--edge)}.twMark.no{display:grid;place-items:center;background:var(--f,#0b1626);color:var(--t,#fff);font-size:11.5px;font-weight:800;letter-spacing:-.02em}
 .twWhat{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:6px 5px 0;min-height:42px;font-size:16px;font-weight:650;line-height:1.3;letter-spacing:-.012em;color:var(--ink)}
-.twFoot{display:flex;align-items:center;gap:6px;min-height:44px;margin:auto 5px 0;font-size:14px;color:var(--muted)}.twFoot.soon{color:#a8391f;font-weight:700}html[data-theme="dark"] .twFoot.soon{color:#ffb39e}
+.twFoot{display:flex;align-items:center;gap:6px;min-height:44px;margin:auto 5px 0;font-size:14px;color:var(--muted)}.twFoot.soon{color:#a8391f;font-weight:700}.twSeen{margin:5px 5px 0;font-size:14px;color:var(--muted)}.twSeen.soon{color:#a8391f;font-weight:700}html[data-theme="dark"] .twSeen.soon{color:#ffb39e}html[data-theme="dark"] .twFoot.soon{color:#ffb39e}
 .twCode{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:auto;padding:0 12px;border:1.5px dashed #b58a32;border-radius:12px;background:#fbf4e2;color:#0b1626;font:inherit;cursor:pointer;overflow:hidden}
 .twWhat+*,.twOpen+.twCode{margin-top:auto}.twOpen{padding-bottom:9px}.twOpen+.twFoot{border-top:1px dashed var(--edge)}
 .twCode b{font-size:15px;font-weight:800;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}.twCode span{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:700}.twCode.ok{background:#dff2e9;border-color:#0b7a56}.twCode:active{transform:scale(.98)}
@@ -557,6 +557,10 @@ html[data-theme="dark"] .exWait i{border-color:rgba(226,189,108,.3);border-top-c
 
 /* A row of choices with more to the right: a fade and an arrow, no label cut without a reason */
 .srRow{position:relative;min-width:0}
+/* The map: pins stay under the search and the choices, which stand on a soft edge of the page colour. */
+.exMap{isolation:isolate}.exTop{isolation:isolate}.exTop::before{content:"";position:absolute;z-index:-1;inset:-10px -10px -22px;background:linear-gradient(var(--exFade,#e6edf5) 62%,transparent);pointer-events:none}
+html body main .exTop .srRow.more>.exChips{padding-right:52px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 84px),transparent calc(100% - 40px));mask-image:linear-gradient(90deg,#000 calc(100% - 84px),transparent calc(100% - 40px))}html body main .exTop .srGo{top:-4px;background:#fff;color:#0b1626;border-color:#d5dce5}html[data-theme="dark"] body .exWait span{color:#eef3f0}
+.fxNone{margin:14px 2px 0;font-size:15px;color:var(--muted)}
 .fxBar .srRow,.nyRow .srRow{flex:1}
 html body main .srRow>:is(.pk,.onCats){margin-inline:0;padding-inline:2px;scroll-padding:2px;-webkit-mask-image:none;mask-image:none}
 html body main .srRow.more>:is(.pk,.onCats){padding-right:52px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 84px),transparent calc(100% - 40px));mask-image:linear-gradient(90deg,#000 calc(100% - 84px),transparent calc(100% - 40px))}

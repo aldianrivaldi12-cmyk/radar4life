@@ -10,7 +10,17 @@ const PLAIN = new Set("shop now offer offers sale save extra with from when your
 const words = (s: string) => [...new Set(s.toLowerCase().replace(/[^a-z' ]/g, " ").split(/\s+/).filter(w => w.length > 3 && !PLAIN.has(w)))];
 
 /** Small print, partner pages and pages for one group: what stands there is not an offer for everybody. */
-export const quietPage = (url: string) => /terms|conditions|t-and-c|faq|partner|kids-pass|student|blue-?light|nhs|privacy|careers|\/join\b|membership|railcard|collective|young-|under-?2[56]/i.test(url);
+export const quietPage = (url: string) => /\/legal\b|competition|giveaway|polic(?:y|ies)\b|cookies?\b|terms|conditions|t-and-c|faq|partner|kids-pass|student|blue-?light|nhs|privacy|careers|\/join\b|membership|railcard|collective|young-|under-?2[56]/i.test(url);
+/** A page for another country: a folder or ending such as /us/, -us, /en-us/, a foreign address, or prices in another currency. "about-us" and "contact-us" are ours (24 December 2026: Ted Baker and Charles Tyrwhitt went live from their pages for America). */
+const LAND = "(?:us|usa|uk-us|us-en|en-us|int|intl|eu|row|ie|fr|de|es|it|nl|au|nz|ca|ae|sg|hk|jp)";
+export function abroad(url: string, html = ""): boolean {
+  let u: URL; try { u = new URL(url); } catch { return true; }
+  if (/\.(?:ie|fr|de|es|it|nl|us|ca|eu|com\.au|co\.nz)$/i.test(u.host) || new RegExp(`^${LAND}\\.`, "i").test(u.host)) return true;
+  const p = u.pathname.toLowerCase(); if (new RegExp(`(?:^|/)${LAND}(?:/|$)`).test(p) || new RegExp(`(?<!about|contact|join|with|follow|find|trust|love|visit|why)[-_]${LAND}(?:/|$)`).test(p)) return true;
+  if (/(?:currency|country|region)=(?:usd|us|eur|aud|cad)\b/i.test(u.search)) return true;
+  const other = (html.match(/(?:US?\$|\$|€)\s?\d/g) ?? []).length, ours = (html.match(/(?:£|&pound;|&#163;)\s?\d/g) ?? []).length;
+  return /"?priceCurrency"?\s*[:=]\s*"(?:USD|EUR|AUD|CAD)"/i.test(html) && !/"?priceCurrency"?\s*[:=]\s*"GBP"/i.test(html) || (other >= 5 && other > ours * 2);
+}
 /** A shouting line, or one with its own closing date, needs a person to write it down properly. */
 const shouts = (s: string) => { const l = s.replace(/[^a-z]/gi, ""); return l.length > 8 && l.replace(/[^A-Z]/g, "").length > l.length * 0.6; };
 const DATED = /\b(?:ends?|until|till|valid)\b.{0,20}\d/i;

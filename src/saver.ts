@@ -10,6 +10,10 @@ export const EMPTY: Ans = { kids: [], ben: [], none: false, extra: [] };
 export type Match = { id: string; title: string; value: string; why: string; how: string; url: string; src: string; sure: boolean; count?: number; upTo?: number };
 const has = <T,>(a: T[], x: T) => a.includes(x);
 
+/** Has anybody answered anything here? An empty or broken memory counts as no. */
+export const touched = (a: Ans) => !!(a.nation || a.home || a.age || a.none || a.kids?.length || a.ben?.length || a.extra?.length);
+/** What the browser remembers, made safe: only real answers, never a default. */
+export function remembered(text: string | null): Ans | null { try { const a: Ans = { ...EMPTY, ...(JSON.parse(text || "{}") as Partial<Ans>) }; for (const k of ["kids", "ben", "extra"] as const) if (!Array.isArray(a[k])) return null; return touched(a) ? a : null; } catch { return null; } }
 export function answered(a: Ans) { return !!(a.nation && a.home && a.age); }
 
 export function match(a: Ans): Match[] {

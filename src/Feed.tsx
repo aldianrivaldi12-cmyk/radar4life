@@ -1,7 +1,7 @@
 import { Row } from "./Row";
 import { atPlace } from "./where";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowBigDown, ArrowBigUp, ArrowUpDown, Bookmark, Check, ChevronRight, Clock, ExternalLink, Flag, Fuel, MapPin, MessageCircle, Navigation, Plus, Share, X } from "lucide-react";
+import { ArrowBigDown, ArrowBigUp, ArrowUpDown, Bookmark, Check, ChevronRight, Clock, ExternalLink, Flag, Fuel, MapPin, MessageCircle, Navigation, PiggyBank, Plus, Share, X } from "lucide-react";
 import { CAT_STYLE } from "./catStyle";
 import { cat6Of } from "./categories";
 import { Go } from "./Go";
@@ -13,7 +13,7 @@ import { SORTS, type Sort, addedSince, decks as decksOf, feedItems, lastChance, 
 import { answersOf, askOf, threadKey, threadPath, weekKey } from "./talk";
 import { vibeFor } from "./season";
 import { bump, getTaste } from "./smart";
-import { type Item, type useLocation, cachedItems, cachedOnline, confirmValid, deviceId, effectiveType, fetchItems, fetchOnline, formatAgo, formatCheckedDate, heatOf, heatVote, isStanding, myHeat, navigate, report, shareLink, trackOut, useConfirmed, useNow, useReported, useSaved } from "./lib";
+import { type Item, type useLocation, cachedItems, cachedOnline, confirmValid, deviceId, effectiveType, fetchItems, fetchOnline, formatAgo, formatCheckedDate, heatOf, heatVote, isStanding, myHeat, navigate, officialEnd, report, shareLink, trackOut, useConfirmed, useNow, useReported, useSaved } from "./lib";
 import { Poster } from "./Poster";
 import type { LatLng } from "./radar";
 import { Stories, StoryRow } from "./Stories";
@@ -161,6 +161,9 @@ function GoingPost({ items, now }: { items: Item[]; now: number }) {
 const AddPost = () => (
   <div className="fxAdd"><span><strong>Seen something free or cheap?</strong><small>Send it in. We check it, then it joins the Feed.</small></span><Go to="/submit" go={navigate}><Plus size={18} aria-hidden="true" />Add a find</Go></div>
 );
+const MoneyPost = () => (
+  <div className="fxAdd"><span><strong>Pay less on your bills</strong><small>Broadband, water, council tax and grants, from the official pages.</small></span><Go to="/savings" go={navigate}><PiggyBank size={18} aria-hidden="true" />See what fits</Go></div>
+);
 // Where you were in the Feed is kept while the page lives, so Back returns to the same post.
 const spot = { key: "", top: 0, n: 0, back: false, topic: "all" };
 let order: { k: string; at: Map<number, number> } = { k: "", at: new Map() };
@@ -215,8 +218,10 @@ export function FeedPage({ geo }: { geo: Geo }) {
   }, [more, n]);
   const choose = (id: string) => { came.current = false; setTopic(id); setN(8); };
   const place = geo.loc.label === "your location" ? "near you" : /\d/.test(geo.loc.label) ? `near ${geo.loc.label}` : `around ${geo.loc.label}`;
+  // What stood as a post of its own just above is not told again in the list of what goes tomorrow.
+  const left = going.filter(i => !list.slice(0, 9).some(x => x.id === i.id));
   // Our own posts stand at fixed places in the mixed Feed only; a chosen topic or sort shows just what was asked for.
-  const extra = (k: number) => !plain ? null : k === 2 ? <TalkPost now={tick} n={talk["talk:" + weekKey(tick)] ?? 0} /> : k === 5 ? <PumpPost geo={geo} /> : k === 9 && going.length >= 2 ? <GoingPost items={going} now={tick} /> : k === 13 ? <AddPost /> : null;
+  const extra = (k: number) => !plain ? null : k === 2 ? <TalkPost now={tick} n={talk["talk:" + weekKey(tick)] ?? 0} /> : k === 5 ? <PumpPost geo={geo} /> : k === 9 && left.length >= 2 ? <GoingPost items={left} now={tick} /> : k === 13 ? <AddPost /> : k === 17 ? <MoneyPost /> : null;
   return (
     <div className="fx">
       <header className="fxHead">
@@ -241,7 +246,7 @@ export function FeedPage({ geo }: { geo: Geo }) {
           {ready && list.length > 0 && !more && <p className="fxEnd"><Check size={18} aria-hidden="true" />You have seen it all. New finds arrive every day.</p>}
           <div ref={end} />
         </div>
-        <aside className="fxRail"><TalkPost now={tick} n={talk["talk:" + weekKey(tick)] ?? 0} /><AddPost /><div className="fxAbout"><b>How this Feed works</b><p>Near, new and ending soon come first. Your likes shape it on this phone only. Nobody can pay for a higher place.</p></div></aside>
+        <aside className="fxRail"><TalkPost now={tick} n={talk["talk:" + weekKey(tick)] ?? 0} /><AddPost /><div className="fxAbout"><b>How this Feed works</b><p>Near, new and ending soon come first. Your likes shape it on this device only. Nobody can pay for a higher place.</p></div></aside>
       </div>
     </div>
   );
@@ -274,6 +279,7 @@ function Comments({ k, ask }: { k: string; ask: string }) {
         <div><input aria-label="Nickname, if you like" placeholder="Nickname, if you like" maxLength={24} value={nick} onChange={e => setNick(e.target.value)} /><button type="submit" disabled={busy || body.trim().length < 3}>{busy ? "Sending…" : "Post comment"}</button></div>
         <small role="status">{msg || "No sign-up. No links or phone numbers. We read each comment before it shows."}</small>
       </form>
+      {list?.length === 0 && !wait.length && <p className="fxNone">No comments yet. Yours can be the first.</p>}
       <ul>
         {wait.map(m => <li key={"w" + m.id} className="wait"><span><b>You</b><small>Waiting for our check</small></span><p>{m.body}</p></li>)}
         {list?.map(c => <li key={c.id}><span><b>{c.nick || "Someone"}</b><small>{formatAgo(c.createdAt, now)}</small><button type="button" disabled={told.includes(c.id)} onClick={() => tell(c.id)}><Flag size={13} aria-hidden="true" />{told.includes(c.id) ? "Reported" : "Report"}</button></span><p>{c.body}</p></li>)}
@@ -313,6 +319,7 @@ export function ThreadPage({ geo, path }: { geo: Geo; path: string }) {
           <ul className="fxFacts">
             {when && <li><Clock size={17} aria-hidden="true" />{when.text}</li>}
             {!item.online && <li><MapPin size={17} aria-hidden="true" />{item.placeName}{item.postcode && item.postcode !== "-" ? `, ${item.postcode}` : ""}</li>}
+            {item.online && officialEnd(item) == null && <li><Clock size={17} aria-hidden="true" />The shop gives no end date</li>}
             <li><Check size={17} aria-hidden="true" />{formatCheckedDate(item.checkedAt)}</li>
           </ul>
           <div className="fxGo">

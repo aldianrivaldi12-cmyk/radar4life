@@ -1,4 +1,4 @@
-import { officialEnd } from "./ends";
+import { officialEnd, withYear } from "./ends";
 import { runsToday, startOfToday, startedToday } from "./today";
 export { runsToday, startOfToday } from "./today";
 import { flushSync } from "react-dom";
@@ -131,11 +131,11 @@ export const isStanding = (i: { source: string }) => i.source === "osm";
 // Official end date only: never show a fabricated "Ends" countdown for ongoing offers without a stated end date.
 export { officialEnd } from "./ends";
 export const formatCheckedDate = (t: number) =>
-  t > 0 ? "Checked " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" }) : "";
+  t > 0 ? "Checked " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", ...withYear(t) }) : "";
 export const formatUpdatedDate = (t: number) =>
-  t > 0 ? "Updated " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" }) : "";
+  t > 0 ? "Updated " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", ...withYear(t) }) : "";
 export const formatPostedDate = (t: number) =>
-  t > 0 ? "Posted " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" }) : "";
+  t > 0 ? "Posted " + new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", ...withYear(t) }) : "";
 export const isOfficialFeedSource = (src: string) =>
   src === "openactive" || src === "osm" || src === "ticketmaster" || src === "awin" || src === "tickts";
 export const leftOf = (i: { source: string; endAt: number; officialEndAt?: number | null; checkedAt: number }, now: number) => {
@@ -204,7 +204,7 @@ export async function shareLink(data: { title: string; text: string; url: string
 export const formatLeft = (end: number, now: number) => {
   const s = end - now; if (s <= 0) return "Ended";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-  if (h >= 24) return "Ends " + new Date(end * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
+  if (h >= 24) return "Ends " + new Date(end * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", ...withYear(end, now) });
   if (h > 0) return m > 0 ? `Ends in ${h}h ${m} min` : `Ends in ${h}h`;
   return m > 0 ? `Ends in ${m} min` : "Ends in <1 min";
 };

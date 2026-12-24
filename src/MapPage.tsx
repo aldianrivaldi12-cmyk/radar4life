@@ -1,3 +1,4 @@
+import { Row } from "./Row";
 import { FridayJoin } from "./FridayJoin";
 import "./freeday.css";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -438,7 +439,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           {q && <button type="button" className="exClear" onClick={() => setQ("")} aria-label="Clear search">×</button>}
         </form>
         {q.trim().length >= 2 && <button type="button" className="mapGo" onClick={goPlace}>{lost === q.trim() ? <>No town or postcode called “{q.trim()}”</> : <>Go to <b>{q.trim()}</b> ›</>}</button>}
-        <div className="exChips" role="group" aria-label="Show on map">
+        <Row className="exChips" label="Show on map">
           {tiles.size > 0 && <button className={"pill interest" + (layer === "toilets" ? " on" : "")} aria-pressed={layer === "toilets"} onClick={() => openLayer("toilets")}>Toilets</button>}
           <button className={"pill interest" + (layer === "fuel" ? " on" : "")} aria-pressed={layer === "fuel"} onClick={() => openLayer("fuel")}>Petrol</button>
           <button className={"pill interest" + (layer === "sport" ? " on" : "")} aria-pressed={layer === "sport"} onClick={() => openLayer("sport")}>Sport</button>
@@ -454,7 +455,7 @@ export function MapPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           <button type="button" className={"pill interest" + (!layer && openNowOnly ? " on" : "")} aria-pressed={!layer && openNowOnly} onClick={() => { offers(); setOpenNowOnly(v => !v); setPick(null); }}>Open now</button>
           <button type="button" className={"pill interest" + (!layer && familyOnly ? " on" : "")} aria-pressed={!layer && familyOnly} onClick={() => { offers(); setFamilyOnly(v => !v); setPick(null); }}>Family</button>
           {TOPICS.map(([v, l]) => <button key={v} type="button" className={"pill interest" + (!layer && topic === v ? " on" : "")} aria-pressed={!layer && topic === v} onClick={() => { offers(); setTopic(topic === v ? "" : v); setPick(null); }}>{l}</button>)}
-        </div>
+        </Row>
         {layer === "fuel" && (
           <div className="exChips" role="group" aria-label="Fuel type">
             {([["e10", "Unleaded"], ["b7", "Diesel"]] as const).map(([v, l]) => <button key={v} className={"pill" + (fuel === v ? " on" : "")} aria-pressed={fuel === v} onClick={() => { setFuel(v); setSpots([]); setSpot(null); }}>{l}</button>)}

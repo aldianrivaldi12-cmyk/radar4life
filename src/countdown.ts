@@ -1,6 +1,8 @@
 // Countdown for the Feed: only for an official end date, shown in London time, only inside the last 7 days.
 // Pure functions (no React), so the rules can be tested on their own: scripts/test-countdown.ts.
 
+import { withYear } from "./ends";
+
 export const COUNTDOWN_WINDOW_S = 7 * 86400;
 export const COUNTDOWN_SOON_S = 48 * 3600;
 
@@ -36,7 +38,7 @@ export function endsText(end: number, now: number): string {
   const clock = londonClock(end);
   if (diff <= 0) return `Ends today, ${clock}`;
   if (diff === 1) return `Ends tomorrow, ${clock}`;
-  const d = new Date(end * 1000).toLocaleDateString("en-GB", { timeZone: LONDON, weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+  const d = new Date(end * 1000).toLocaleDateString("en-GB", { timeZone: LONDON, weekday: "short", day: "numeric", month: "short", ...withYear(end, now) }).replace(",", "");
   return `Ends ${d}, ${clock}`;
 }
 

@@ -1,3 +1,4 @@
+import { Row } from "./Row";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarPlus, ChevronRight } from "lucide-react";
 import { Go } from "./Go";
@@ -52,7 +53,7 @@ export function SeasonPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         {items === null && !err && <div className="fxWait" role="status" aria-label="Loading"><i /></div>}
         {items === null && err && <div className="hrEmpty" role="alert"><p className="mNote">This did not load. Check your connection and try again.</p><button type="button" className="mQuickBtn" onClick={retry}>Try again</button></div>}
         {items !== null && !tabs.length && <p className="mNote">Nothing with a date near you yet. The dates below are for the whole UK.</p>}
-        {tabs.length > 0 && <div className="pk" role="group" aria-label="When">{tabs.map(t => <button key={t.id} type="button" className={t === tab ? "on" : ""} aria-pressed={t === tab} onClick={() => { setPick(t.id); setAll(false); }}>{t.label}</button>)}</div>}
+        {tabs.length > 0 && <Row className="pk" label="When">{tabs.map(t => <button key={t.id} type="button" className={t === tab ? "on" : ""} aria-pressed={t === tab} onClick={() => { setPick(t.id); setAll(false); }}>{t.label}</button>)}</Row>}
         {rows.length > 0 && <ul className="snRows">{rows.slice(0, all ? 60 : 6).map(i => { const at = Math.max(i.startAt, tick), d = dayOf(tab!.id === "runs" ? i.endAt : at), t = priceTag(i.valueLabel, i.title); return (
           <li key={i.id}><Go to={threadPath(`item:${i.id}`)} go={navigate}><time dateTime={d}><small>{tab!.id === "runs" ? "Until" : d === today ? "Today" : fmt(d, { weekday: "short" })}</small><b>{fmt(d, { day: "numeric" })}</b><small>{fmt(d, { month: "short" })}</small></time><span><b>{shortTitle(i)}</b><small>{i.placeName.split(",")[0]}{i.distanceMiles != null ? `, ${i.distanceMiles.toFixed(1)} mi` : ""}</small><small>{whenLine(i, tick)?.text}</small></span>{t && <span className={"fxPrice k-" + effectiveType(i)}><TagText t={t} /></span>}</Go></li>); })}</ul>}
         {rows.length > 6 && !all && <button type="button" className="snMore" onClick={() => setAll(true)}>Show all {Math.min(60, rows.length)}</button>}

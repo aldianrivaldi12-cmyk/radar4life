@@ -1,3 +1,4 @@
+import { Row } from "./Row";
 import { atPlace } from "./where";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowBigDown, ArrowBigUp, ArrowUpDown, Bookmark, Check, ChevronRight, Clock, ExternalLink, Flag, Fuel, MapPin, MessageCircle, Navigation, Plus, Share, X } from "lucide-react";
@@ -228,7 +229,7 @@ export function FeedPage({ geo }: { geo: Geo }) {
       <div className="fxGrid">
         <div className="fxCol">
           <div className="fxBar">
-            <div className="pk" role="group" aria-label="Topic">{topics.map(t => <button key={t.id} type="button" className={t.id === pick?.id ? "on" : ""} aria-pressed={t.id === pick?.id} onClick={() => choose(t.id)}>{t.label}</button>)}</div>
+            <Row className="pk" label="Topic">{topics.map(t => <button key={t.id} type="button" className={t.id === pick?.id ? "on" : ""} aria-pressed={t.id === pick?.id} onClick={() => choose(t.id)}>{t.label}</button>)}</Row>
             <div className="fxSort"><button type="button" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(m => !m)}><ArrowUpDown size={16} aria-hidden="true" />{SORTS.find(s => s[0] === sort)![1]}</button>
               {menu && <><button type="button" className="fxAway" aria-label="Close" tabIndex={-1} onClick={() => setMenu(false)} /><div role="menu" onKeyDown={e => { if (e.key === "Escape") setMenu(false); }}>{sorts.map(([id, name, line]) => <button key={id} type="button" role="menuitemradio" aria-checked={sort === id} onClick={() => { setSort(id); write("r4l_feed_sort", id); setN(8); setMenu(false); }}><span><b>{name}</b><small>{line}</small></span>{sort === id && <Check size={18} aria-hidden="true" />}</button>)}</div></>}
             </div>

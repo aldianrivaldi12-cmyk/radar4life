@@ -1,3 +1,4 @@
+import { Row } from "./Row";
 import { onlineOnly } from "./where";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Baby, ChevronRight, Fuel, Globe, LocateFixed, PiggyBank, Search, Tag, CalendarHeart, MessageCircle } from "lucide-react";
@@ -246,9 +247,9 @@ export function HomePage({ geo }: { geo: Geo }) {
         <div className="hoHead"><h2 id="hoNear">{!looking ? `Today ${here}` : ask ? `Best match, ${momentText(m).toLowerCase()}` : momentText(m)}</h2>{items !== null && <span>{looking ? `${thenN} to choose from${skyAt(sky, m.at) ? `, ${skyText(skyAt(sky, m.at))}` : ""}` : `${near.length} within ${radius} miles`}</span>}</div>
         {items === null && err && <div className="hrEmpty" role="alert"><p className="mNote">The offers did not load. Check your connection and try again.</p><button type="button" className="mQuickBtn" onClick={retry}>Try again</button></div>}
         {!m.now && holidayNote(m.at) && <p className="mNote">{holidayNote(m.at)!.day}. {holidayNote(m.at)!.text.replace("today", "that day")}</p>}
-        {items !== null && near.length > 0 && !looking && <div className="pk" role="group" aria-label="What are you looking for?">
+        {items !== null && near.length > 0 && !looking && <Row className="pk" label="What are you looking for?">
           {options.map(p => <button key={p.id} type="button" className={p.id === choice.id ? "on" : ""} aria-pressed={p.id === choice.id} onClick={() => setPick(p.id)}>{p.label}</button>)}
-        </div>}
+        </Row>}
         {items !== null && near.length === 0 && <div className="hrEmpty"><p className="mNote">Nothing on the radar within {radius} miles yet. These work anywhere in the UK.</p><button type="button" className="mQuickBtn" onClick={() => navigate("/online")}><Globe size={15} aria-hidden="true" /> See online offers</button></div>}
         {items !== null && near.length > 0 && !looking && list.length === 0 && <div className="hrEmpty"><p className="mNote">Nothing here is on today. Online offers still work.</p><button type="button" className="mQuickBtn" onClick={() => navigate("/online")}><Globe size={15} aria-hidden="true" /> See online offers</button></div>}
         <div className="cardGrid" key={looking ? "then" : choice.id}>{(looking ? then : list).map((i, k) => card(i, k))}</div>

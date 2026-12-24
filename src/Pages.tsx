@@ -1,3 +1,4 @@
+import { Row } from "./Row";
 import { atPlace, isYouth } from "./where";
 import { PICKS, takeTurns } from "./choices";
 import { CAT_STYLE } from "./catStyle";
@@ -349,9 +350,9 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         document.getElementById(`offer-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
       }} /></Suspense>}
       <div className="nyRow">
-        <div className="pk" role="group" aria-label="What are you looking for?">
+        <Row className="pk" label="What are you looking for?">
           {PICKS.filter(p => p.id === "all" || items === null || p.id === pickId || dedupedItems.some(p.test)).map(p => <button key={p.id} type="button" className={p.id === pickId ? "on" : ""} aria-pressed={p.id === pickId} onClick={() => choose(p.id)}>{p.label}</button>)}
-        </div>
+        </Row>
         <button type="button" className="nyFilter" onClick={() => setSheet(true)} aria-label="More filters"><SlidersHorizontal size={18} aria-hidden="true" />{nExtra > 0 && <u>{nExtra}</u>}</button>
       </div>
       {(nExtra > 0 || f.q.trim() !== "") && (
@@ -537,7 +538,7 @@ export function OnlinePage() {
       <div className="onSide" role="group" aria-label="Where you use it">
         {([["online", "Online"], ["shops", "In shops and places"]] as const).map(([k, l]) => <button key={k} type="button" className={at === k ? "on" : ""} aria-pressed={at === k} onClick={() => setSide(k)}>{l}{items && <small>{sides[k]}</small>}</button>)}
       </div>
-      <div className="onCats" role="group" aria-label="Online offer categories">
+      <Row className="onCats" label="Online offer categories">
         {ONLINE_CATS.filter(c => counts === null || c === "all" || c === cat || (counts[c] ?? 0) > 0).map(c => {
           const t = TOPICS.find(x => x.key === c);
           const Icon = c === "all" ? Globe : t ? t.Icon : Tag;
@@ -556,7 +557,7 @@ export function OnlinePage() {
             {counts && <em>{counts.family ?? 0}</em>}
           </button>
         )}
-      </div>
+      </Row>
       {(cat !== "all" || familyOnly || f.q.trim() !== "") && (
         <div className="activeFilters" role="region" aria-label="Active online filters">
           {cat !== "all" && (

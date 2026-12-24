@@ -44,7 +44,7 @@ const TABS = [["/", House, "Home"], ["/radar", List, "Near you"], ["/feed", Mess
 const DESK = [["/", "Home"], ["/radar", "Near you"], ["/feed", "Feed"], ["/map", "Map"], ["/online", "Online"], ["/fuel", "Petrol"], ["/savings", "Money help"]] as const;
 
 const TITLES: Record<string, string> = {
-  "/": "Radar4Life — Free and cheap, checked today",
+  "/": "Radar4Life — Free and cheap near you, every offer dated",
   "/radar": "Live Radar near you | Radar4Life",
   "/map": "Map of free and cheap offers | Radar4Life",
   "/feed": "Feed: free and cheap finds near you | Radar4Life",

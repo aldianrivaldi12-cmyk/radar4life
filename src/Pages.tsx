@@ -149,7 +149,7 @@ function TrustLine() {
   return (
     <button type="button" className="trustLine" onClick={() => navigate("/about")}>
       <ShieldCheck size={15} aria-hidden="true" />
-      <span>{mins == null ? "Every offer shows its source and check time" : <>Newest check <b>{mins < 60 ? `${mins} min` : `${Math.round(mins / 60)} h`} ago</b>. Every offer shows its source</>}</span>
+      <span>{mins == null ? "Every offer shows its source and the day it was checked" : <>The radar last looked for news <b>{mins < 60 ? `${mins} min` : `${Math.round(mins / 60)} h`} ago</b>. Each offer shows its own check date</>}</span>
       <em>How we check</em>
     </button>
   );

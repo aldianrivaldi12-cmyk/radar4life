@@ -255,7 +255,7 @@ export function HomePage({ geo }: { geo: Geo }) {
         {looking ? ask && hits.length > 0 && <Go to={`/radar?q=${encodeURIComponent(q.trim())}`} go={navigate} className="hoAll">Open the full list<ChevronRight size={18} aria-hidden="true" /></Go> : found.length > 0 && <Go to={pickHref(choice.id)} go={navigate} className="hoAll">See all {found.length}<ChevronRight size={18} aria-hidden="true" /></Go>}
       </section>
 
-      <p className="hoTrust"><b>Free means £0.</b> If you have to buy something first, the card says so. {mins != null && mins < 1440 ? `Last checked ${mins < 60 ? `${mins} min` : `${Math.round(mins / 60)} h`} ago.` : "Every card shows when we checked it."}</p>
+      <p className="hoTrust"><b>Free means £0.</b> If you have to buy something first, the card says so. {mins != null && mins < 1440 ? `The radar last looked for news ${mins < 60 ? `${mins} min` : `${Math.round(mins / 60)} h`} ago. Each offer shows the day it was last checked itself.` : "Every card shows when we checked it."}</p>
 
       <section className="mCities" aria-label="Browse by city">
         <span>Other cities</span>

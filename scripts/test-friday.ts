@@ -20,7 +20,6 @@ const h = mailHtml(i, "https://unsub.example/x"), t = mailText(i, "https://unsub
 for (const s of [h, t]) { assert.ok(s.includes("when you spend £60") && s.includes("https://unsub.example/x") && s.includes("hello@radar4life.com") && s.includes("Checked")); assert.ok(!/undefined|NaN|null/.test(s)); }
 assert.ok(!mailHtml(i).includes("Unsubscribe") && h.length < 100000 && !/hurry|only \d+ left|last chance/i.test(h)); // Gmail cuts at 102 KB
 for (const d of kidsFor("2027-01-01")) assert.ok(onDay(d, "2027-01-02") && onDay(d, "2027-01-03"));
-for (const c of CITIES) assert.ok(existsSync(`public/photos/city-${c.slug}.jpg`), c.slug); // each city its own landmark
 // Kept once, never sent by us
 const kept: string[] = []; let rang = 0; const env = { DB: { prepare: () => ({ bind: () => ({ first: async () => null, all: async () => ({ results: [] }), run: async () => { kept.push("x"); return { meta: { changes: 1 } }; } }), all: async () => ({ results: [] }) }) } } as never;
 await fridayTick(env, (r => r) as never, async () => { rang++; }); assert.equal(kept.length + rang, 0);

@@ -30,7 +30,9 @@ export function pickTouchIcon(html: string, base: string): string | null {
   const best: { href: string; px: number }[] = [];
   for (const m of html.slice(0, 200_000).matchAll(/<link\b[^>]*>/gi)) {
     const tag = m[0];
-    if (!/\brel\s*=\s*["']?[^"'>]*apple-touch-icon/i.test(tag)) continue;
+    const touch = /\brel\s*=\s*["']?[^"'>]*apple-touch-icon/i.test(tag), size = Number(/\bsizes\s*=\s*["']?(\d+)x\d+/i.exec(tag)?.[1] ?? 0);
+    // Many restaurants have no touch icon but do name a large PNG as their ordinary icon (24 December 2026).
+    if (!touch && !(/\brel\s*=\s*["']?(?:shortcut )?icon\b/i.test(tag) && size >= 96 && /\.png\b|image\/png/i.test(tag))) continue;
     const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
     if (!href) continue;
     const px = Number(/\bsizes\s*=\s*["']?(\d+)x\d+/i.exec(tag)?.[1] ?? 180);
@@ -65,7 +67,7 @@ export async function backfillBrandLogos(env: Env, limit = 4): Promise<number> {
   const domains = [...new Set([...CHAINS.map(c => brandDomain(c.site)), ...rows.map(r => brandDomain(r.u))].filter((d): d is string => !!d))];
   if (!domains.length) return 0;
   const seen = new Map((await env.DB.prepare("SELECT domain, icon_url, checked_at FROM brand_logo").all<{ domain: string; icon_url: string | null; checked_at: number }>()).results?.map(r => [r.domain, r]) ?? []);
-  const todo = domains.filter(d => { const c = seen.get(d); return !c || t - c.checked_at > (c.icon_url ? HIT_TTL : MISS_TTL); }).slice(0, limit);
+  const todo = domains.filter(d => { const c = seen.get(d); return !c || t - c.checked_at > (c.icon_url && c.icon_url !== `https://${d}/apple-touch-icon.png` ? HIT_TTL : MISS_TTL); }).slice(0, limit);
   let n = 0;
   for (const d of todo) {
     const icon = await findIcon(d);

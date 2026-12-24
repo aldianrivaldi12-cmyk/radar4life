@@ -174,6 +174,7 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
 
   return (
     <div className="ho">
+      {intro && <Guide items={items ?? NONE} onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
       <section className="hoTop">
         <Horizon vibe={scene.lights} fall={scene.fall} />
         <div className="hoAsk">
@@ -213,7 +214,6 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
 
       {shelf && <a className="hoWa" href={WHATSAPP} target="_blank" rel="noopener noreferrer"><MessageCircle size={24} aria-hidden="true" /><span><b>Our best finds, on WhatsApp</b><small>Follow the channel with one tap. Leave any time.</small></span><ChevronRight size={18} aria-hidden="true" /></a>}
 
-      {intro && <Guide items={items ?? NONE} onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
 
       <section aria-labelledby="hoNear">
         <div className="hoHead"><h2 id="hoNear">{!looking ? `Today ${here}` : ask ? `Best match, ${momentText(m).toLowerCase()}` : momentText(m)}</h2>{items !== null && <span>{looking ? `${thenN} to choose from${skyAt(sky, m.at) ? `, ${skyText(skyAt(sky, m.at))}` : ""}` : `${near.length} within ${radius} miles`}</span>}</div>

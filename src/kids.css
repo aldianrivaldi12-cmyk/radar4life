@@ -60,3 +60,5 @@
 @keyframes kdIn{from{opacity:0;transform:translateY(16px)}}
 @keyframes kdPop{from{opacity:0;transform:scale(.4) rotate(-30deg)}}
 @media(prefers-reduced-motion:reduce){.kdTicket,.kdStamp{animation:none}}
+
+.kdHold{display:grid;gap:12px;min-height:760px;align-content:start;padding-top:44px}.kdHold i{height:228px;border-radius:20px;background:var(--nice);opacity:.6}.kdLede{min-height:4.4em}

@@ -3,8 +3,10 @@ import { PIC, bg } from "./pics";
 import { cat6Of } from "./categories";
 import { CAT_STYLE } from "./catStyle";
 import { usePicks } from "./picks";
+import { Roll } from "./Deck";
+import "./rooms.css";
 import { PageHome, num, useStats } from "./PageHome";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { SOCIAL } from "./social";
 import { effectiveType, deviceId, navigate } from "./lib";
 import { RIGHTS } from "./rights";
@@ -193,29 +195,7 @@ export function NewsletterPage() {
   );
 }
 
-type Insights = { area: string; asOf: number; total: number; byCategory: { k: string; n: number }[]; bySource: { k: string; n: number }[]; eventsNext7Days: number };
-const SRC_NAME: Record<string, string> = { osm: "OpenStreetMap", openactive: "OpenActive (Open Sessions, GoodGym, Everyone Active, Places Leisure, Better)", manual: "Checked by hand", curated: "Checked by hand", community: "Sent by neighbours and venues" };
-
-export function InsightsPage() {
-  const [d, setD] = useState<Insights | null>(null), [bad, setBad] = useState(false);
-  useEffect(() => { fetch("/api/insights").then(r => r.json()).then(j => Array.isArray(j?.byCategory) && Array.isArray(j?.bySource) ? setD(j) : setBad(true)).catch(() => setBad(true)); }, []);
-  if (bad) return <div className="doc"><h1>Brighton free things: snapshot</h1><p>We could not load the numbers. Please try again.</p></div>;
-  if (!d) return <div className="doc"><h1>Brighton free things: snapshot</h1><p className="sub">Loading…</p></div>;
-  const label = (k: string) => CAT_OPTS.find(([v]) => v === k)?.[1] ?? k;
-  const when = new Date(d.asOf * 1000).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-  return (
-    <div className="doc">
-      <h1>Brighton free things: snapshot</h1>
-      <p className="sub">{d.area}. Live at {when}. Counts only, no personal data.</p>
-      <div className="panel"><p style={{ margin: 0 }}><b>{d.total}</b> free or cheap places and sessions are live in this area right now, and <b>{d.eventsNext7Days}</b> more events start in the next 7 days.</p></div>
-      <h3>By kind</h3>
-      <ul>{d.byCategory.map(x => <li key={x.k}>{label(x.k)}: {x.n}</li>)}</ul>
-      <h3>Where the information comes from</h3>
-      <ul>{[...d.bySource.reduce((m, x) => { const k = SRC_NAME[x.k] ?? x.k; return m.set(k, (m.get(k) ?? 0) + x.n); }, new Map<string, number>())].sort((a, b) => b[1] - a[1]).map(([k, n]) => <li key={k}>{k}: {n}</li>)}</ul>
-      <p className="sub">A free view for councils and charities, showing today's picture. Want one for your area? <a href="mailto:hello@radar4life.com?subject=Radar4Life%20for%20our%20council%20or%20charity">hello@radar4life.com</a></p>
-    </div>
-  );
-}
+export { InsightsBoard as InsightsPage } from "./Yours";
 
 const UPDATED = "5 December 2026";
 
@@ -310,12 +290,20 @@ export function VenuesPage() {
   );
 }
 
+/** What the radar holds this minute, and the way an offer takes to get there. */
+function AboutNow() {
+  const s = useStats();
+  const way: [LucideIcon, string, string, string, string][] = [[Radar, "#006c4d", "#fff", "We find it", "On shops’ own pages, open data and council lists, or because you sent it in."], [ShieldCheck, "#44388a", "#fff", "We read the page", "The offer must stand on the official page, with its conditions."], [Clock, "#c69a3f", "#0b1626", "We write the day on it", "Every card says when it was last checked."], [Gift, "#a8391f", "#fff", "It leaves when it ends", "Over, or reported as gone: it comes off the radar."]];
+  return <>
+    {s && <div className="abNow"><div><b><Roll text={s.total.toLocaleString("en-GB")} /></b><small>offers and places live</small></div>{!!s.online && <div><b><Roll text={s.online.toLocaleString("en-GB")} /></b><small>of them online</small></div>}{!!s.forecourts && <div><b><Roll text={s.forecourts.toLocaleString("en-GB")} /></b><small>petrol stations</small></div>}</div>}
+    <h2 className="abHead">How an offer gets here</h2>
+    <ol className="abWay">{way.map(([Icon, c, on, t, d]) => <li key={t} style={{ "--c": c, "--on": on } as React.CSSProperties}><Icon aria-hidden="true" /><b>{t}</b><span>{d}</span></li>)}</ol>
+  </>;
+}
 export function AboutPage() {
   return (
     <Doc icon={Radar} title="About Radar4Life" lede={<>A live radar of free and cheap things across the UK. What is on near you, when it ends, and where we found it.</>} facts={["Source on every offer","Removed when it ends","No account needed"]}>
-      <Sec icon={Radar} tone="mint" title="What it is">
-      <p>Radar4Life is a live radar of free and cheap things across the UK: free events and community sessions, coupons, deals and clearance. You see what is on near you, when it ends, and where the information came from.</p>
-      </Sec>
+      <AboutNow />
       <Sec icon={Gift} tone="amber" title="Why we built it">
       <p>Good offers are scattered across shop windows, social posts, council pages and apps, and many have ended by the time you find them. We bring them into one place and remove them when they end.</p>
       </Sec>

@@ -2,10 +2,10 @@ import { Row } from "./Row";
 import { atPlace, isYouth } from "./where";
 import { PICKS, takeTurns } from "./choices";
 import { CAT_STYLE } from "./catStyle";
+import { AlertsTop, SavedTop } from "./Yours";
 import { PageHome } from "./PageHome";
-import { usePicks } from "./picks";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Bell, Trophy, BellRing, Bookmark, Check, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
+import { Trophy, BellRing, Check, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
 import { Card, DensityToggle, artIds } from "./Card";
 import { PageHead } from "./PageHead";
 import { JoinBox } from "./Join";
@@ -13,7 +13,7 @@ const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf, TOPICS, CAT_TONE } from "./topics";
 import { CAT6_IDS, CAT6_MAP, cat6Of, isCat6, isFamilyItem, resolveLegacyCat } from "./categories";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score } from "./smart";
-import { type Item, cachedItems, cachedOnline, effectiveType, endsToday, fetchItems, fetchOnline, loadStats, peekStats, isLiveNowItem, isOpenNow, isPastDated, pounds, navigate, readListMapCtx, report, reportMiss, shareLink, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
+import { type Item, cachedItems, cachedOnline, effectiveType, endsToday, fetchItems, fetchOnline, loadStats, peekStats, isLiveNowItem, isOpenNow, isPastDated, navigate, readListMapCtx, report, reportMiss, shareLink, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
 import { TOPIC_TEXT, cityFor, cityTopic } from "./cities";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
@@ -605,27 +605,10 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const key = saved.ids.join(",");
   const { items, err } = useOffers({ ids: key || "0", lat: String(geo.loc.lat), lng: String(geo.loc.lng) }, key);
   const total = (items ?? []).reduce((s, i) => s + i.savingPence, 0);
-  const picks = usePicks(3);
   return (
     <>
-      <PageHome tone="saved" icon={Bookmark} eyebrow="Radar4Life · Saved" title="Your own" accent="short list."
-        sub="Kept on this device only."
-        stats={[[saved.ids.length || null, "saved"], [total > 0 ? pounds(total) : null, "you could save"]]}>
-        <button type="button" className="main" onClick={() => navigate("/radar")}>Find offers near me</button>
-      </PageHome>
+      <SavedTop count={saved.ids.length} pence={total} onSave={id => saved.toggle(id)} />
       {err && <p className="err">{err}</p>}
-      {saved.ids.length === 0 && (
-        <div className="panel empty">
-          <b>No saved offers yet</b>
-          <p className="sub" style={{ margin: "4px 0 0" }}>Tap the bookmark icon on any card to keep it in your short list on this device.</p>
-        </div>
-      )}
-      {saved.ids.length === 0 && picks.list.length > 0 && <>
-        <h3 className="phHead">Start your list: near {picks.place}</h3>
-        <div className="cardGrid big">
-          {picks.list.map(i => <Card key={i.id} item={i} art now={now} saved={false} reported={reported.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />)}
-        </div>
-      </>}
       {saved.ids.length > 0 && items && items.length === 0 && <p className="sub">Your saved offers have ended.</p>}
       {saved.ids.length > 0 && <div className="cardGrid big">
       {(items ?? []).map(i => (
@@ -641,7 +624,6 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 const b64ToBytes = (s: string) => { const pad = "=".repeat((4 - (s.length % 4)) % 4); const raw = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
 
 export function AlertsPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
-  const picks = usePicks(1);
   const [cats, setCats] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("r4l_alert_cats") || "[]"); } catch { return []; } });
   const [radius] = useRadius();
   const [state, setState] = useState<"checking" | "off" | "on" | "unsupported" | "needsInstall" | "denied" | "soon">("checking");
@@ -692,10 +674,7 @@ export function AlertsPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 
   return (
     <>
-      <PageHome tone="alerts" icon={Bell} eyebrow="Radar4Life · Alerts" title="Hear about it" accent="before it's gone."
-        sub="New free things near you. No marketing."
-        stats={[["30 min", "at most one"], [geo.loc.label, "your area"]]} />
-      {picks.list[0] && <div className="phPeek"><span><Bell size={18} aria-hidden="true" /></span><div><b>{picks.list[0].title}</b><small>Example of an alert · {picks.list[0].placeName}</small></div></div>}
+      <AlertsTop place={geo.loc.label === "your location" ? "you" : geo.loc.label} />
       <div className="hero2">
         <div className="heroIcon"><BellRing size={26} /></div>
         <b>{state === "on" ? "Alerts are on" : "Turn alerts on"}</b>
@@ -816,8 +795,8 @@ export function BestPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
     const t = getTaste(), lift = daypart(now).lift;
     const list = groupRepeats(items ?? []).map(i => [i, score(i, now, t, lift) + (i.worked - i.failed * 2) * 0.5] as const).sort((a, b) => b[1] - a[1]).map(x => x[0]);
     const seen = new Set<string>(), out: Item[] = [];
-    for (const i of list) { const k = i.placeName.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(i); if (out.length === 10) break; }
-    return out;
+    for (const i of list) { const k = i.placeName.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(i); }
+    return takeTurns(out).slice(0, 10); // one of each kind in turn, food never first
   }, [items, now]);
   const bestArts = useMemo(() => artIds(top), [top]);
   const [shareMsg, setShareMsg] = useState("");

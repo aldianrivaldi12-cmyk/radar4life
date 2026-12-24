@@ -1,3 +1,5 @@
+import { ThisPhone } from "./Yours";
+import type { useLocation } from "./lib";
 import { useEffect, useRef, useState } from "react";
 import { LogOut, ShieldCheck, Trash2 } from "lucide-react";
 import { deleteAccount, initAccount, logout, nextLevel, renderGoogleButton, useAccount } from "./account";
@@ -14,7 +16,7 @@ export function AccountChip() {
   );
 }
 
-export function AccountPage() {
+export function AccountPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const a = useAccount();
   const btn = useRef<HTMLDivElement>(null);
   const [err, setErr] = useState("");
@@ -23,7 +25,7 @@ export function AccountPage() {
   useEffect(() => { if (a.ready && a.enabled && !a.user && btn.current) renderGoogleButton(btn.current, setErr); }, [a.ready, a.enabled, a.user]);
 
   if (!a.ready) return <p className="sub">Loading…</p>;
-  if (!a.enabled) return <div className="doc"><h1>Accounts</h1><p>Sign-in is not switched on yet. Everything else works without an account.</p></div>;
+  if (!a.enabled) return <ThisPhone geo={geo} />;
 
   if (!a.user) return (
     <div className="doc">

@@ -22,7 +22,7 @@ const app = (id: string) => APPS.find(a => a.id === id)!;
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
 /** Figures that roll into place, one wheel per digit. Read aloud as one number. */
-function Roll({ text }: { text: string }) {
+export function Roll({ text }: { text: string }) {
   return <span className="sxRoll" role="text" aria-label={text}>{[...text].map((c, k) => (/\d/.test(c) ? <span key={k} className="sxWheel" aria-hidden="true"><i style={{ "--d": Number(c), "--k": k } as CSSProperties}>{Array.from({ length: 10 }, (_, d) => <u key={d}>{d}</u>)}</i></span> : <span key={k} aria-hidden="true">{c}</span>))}</span>;
 }
 function Tile({ a, k, wide, look, title, line, children }: { a: App; k: number; wide?: boolean; look: string; title: string; line?: ReactNode; children?: ReactNode }) {

@@ -308,4 +308,15 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - A tile carries its real answer (pump price, sales on, days to go) and opens its app. No answer yet: words, never a 0 or an invented figure. A number that is national says so ("8 across the UK"), because the Kids page counts what is near.
 - Styles only in `src/super.css`, loaded last. Figures are set in the Poster lettering everywhere. Deep colour on a few tiles, pale ground on the rest, so it stays calm.
 - Pages change with a View Transition in `navigate()`: only the icon that was pressed travels. Never name more than that one: a whole row of flying icons covered the back button.
-- Home: question, best offers, tiles, radar, ending soon, codes, shops, WhatsApp, the guide, today near you. The tiles replaced "More ways to pay less" and "Coming up"; the guide moved below them, because search and offers stood a whole screen down.
+- Home: the guide header first, exactly as he set it, then question, best offers, tiles, radar, ending soon, codes, shops, WhatsApp, today near you. The tiles replaced "More ways to pay less" and "Coming up".
+- **What the owner has settled stays (24 Dec 2026, 22:56: "I do not want you to change what I have settled, such as the header; judge what I have never judged, and develop that").** Settled: the guide header at the top of Home and its style, the logo, photos inside cards, the radar scope, the season mood, Feed in the menu, the Office, the petrol page with its own price board (he turned down making it look like the rest), the channel posts, the tickets of the kids picture. A new idea never moves or restyles these: first ask, with a picture. Before a redesign, search the notes for what he said about each part.
+
+## Rooms of the site he had never judged (24 Dec 2026, 23:00, owner: "judge again what I never judged, and develop that")
+- Redone: `/explore` (`src/ExploreBoard.tsx`: six rooms, each with its best real offer in the window, "Surprise me"), `/money` (`src/MoneyBoard.tsx`), `/about`, `/saved` (three real tickets to keep), `/alerts`, `/me` (what this phone keeps, and forgetting it), `/insights` (whole UK). Styles in `src/rooms.css`. Still to do: `/free-help`, `/venues`, `/post`, `/social-tariffs`, `/savings`.
+- "Broadband from £x" is read from plans that are not mobile (`!t.mobile`): the cheapest social tariff of all is a SIM card.
+- `/best` and `usePicks` let the kinds take turns: food never first, never three in a row.
+- Anything that moves for ever rests when nobody can see it (`src/still.ts`): 27 of 42 endless animations on Home ran below the screen.
+- Heavy venue photos are made small in the Worker (`lighter` in `worker/imgproxy.ts`, Cloudflare Images binding `IMAGES`, free up to 5,000 different pictures a month, then the original goes out, never a bill). 1,006 KB became 31 KB.
+- The Kids list is drawn once, when the branches are known (`known`): drawing it twice made the page jump (0.324, now 0).
+- Measure before saying "faster": build main and the branch, serve both the same way, Lighthouse three times each.
+- LottieFiles was looked at on 24 Dec: free ones may be used, but most are the green tick and the sad magnifying glass everybody has. Use one only when he has chosen it, small, loaded on demand.

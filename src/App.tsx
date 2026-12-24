@@ -166,9 +166,9 @@ export default function App() {
         : path === "/sales" ? <SalesPage />
         : path === "/january" ? <JanuaryPage />
         : path === "/free-day" ? <FreeDayPage geo={geo} />
-        : path === "/explore" ? <ExplorePage />
+        : path === "/explore" ? <ExplorePage geo={geo} />
         : path === "/learn" ? <LearnPage />
-        : path === "/money" ? <MoneyPage />
+        : path === "/money" ? <MoneyPage geo={geo} />
         : path === "/best" ? <BestPage geo={geo} />
         : path === "/ideas" ? <IdeasPage />
         : path === "/map" ? <MapPage key={path} geo={geo} />
@@ -179,7 +179,7 @@ export default function App() {
         : path === "/online" ? <OnlinePage key={path} />
         : path === "/saved" ? <SavedPage geo={geo} />
         : path === "/alerts" ? <AlertsPage geo={geo} />
-        : path === "/me" ? <AccountPage />
+        : path === "/me" ? <AccountPage geo={geo} />
         : path === "/admin" ? <AdminPage />
         : path === "/post" ? <BusinessPostPage />
         : path === "/moderation" ? <ModerationQueuePage />

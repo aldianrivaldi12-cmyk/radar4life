@@ -22,6 +22,7 @@
       "/leeds*", "/liverpool*", "/glasgow*", "/edinburgh*", "/cardiff*"
     ]
   },
+  "images": { "binding": "IMAGES" }, // small copies of heavy venue photos (worker/imgproxy.ts)
   "d1_databases": [
     {
       "binding": "DB",

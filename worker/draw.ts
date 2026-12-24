@@ -5,7 +5,8 @@ import text from "./art/text.ttf";
 import poster from "./art/poster.ttf";
 import { shopOf } from "../src/air";
 import { brandDomain } from "./brand";
-import { cardSvg, starOf, wideSvg, type Card, type Pic } from "./card";
+import { starOf, wideSvg, type Card, type Pic } from "./card";
+import { needs, pictureSvg } from "./cardStyles";
 import { CHAINS } from "./chains";
 import { fetchImageSafely, hostIsBlocked, loadBlocked } from "./imgproxy";
 import type { Env } from "./index";
@@ -28,9 +29,9 @@ async function logosOf(env: Env, c: Card): Promise<Map<number, Pic>> {
   return out;
 }
 export async function draw(env: Env, c: Card, wide = false): Promise<Uint8Array> {
-  const who = starOf(c), part = async (f: string) => { const r = await env.ASSETS.fetch(new Request(`https://radar4life.com/people/${f}`)); if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/")) throw new Error(`Picture part missing: ${f}`); return b64(await r.arrayBuffer()); };
-  const [rgb, mask, logos] = await Promise.all([part(`${who}.jpg`), part(`${who}-m.png`), logosOf(env, c)]);
+  const want: ReturnType<typeof needs> = wide ? { who: starOf(c) } : needs(c), who = want.who, part = async (f: string) => { const r = await env.ASSETS.fetch(new Request(`https://radar4life.com/${f}`)); if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/")) throw new Error(`Picture part missing: ${f}`); return b64(await r.arrayBuffer()); };
+  const [rgb, mask, photo, logos] = await Promise.all([who ? part(`people/${who}.jpg`) : "", who ? part(`people/${who}-m.png`) : "", want.photo ? part(`photos/${want.photo}.jpg`) : undefined, logosOf(env, c)]);
   if (!ready) { try { await initWasm(wasm); } catch (e) { if (!/already/i.test(String(e))) throw e; } ready = true; }
-  const r = new Resvg((wide ? wideSvg : cardSvg)(c, { person: { rgb, mask }, logos }), { font: { fontBuffers: [bold, text, poster].map(f => new Uint8Array(f)), loadSystemFonts: false } as never, ...(wide ? { fitTo: { mode: "width" as const, value: 800 } } : {}) }); // the wide one is for link previews: WhatsApp drops a heavy picture (365 KB at 1200 wide)
+  const r = new Resvg((wide ? wideSvg : pictureSvg)(c, { person: { rgb, mask }, photo, logos }), { font: { fontBuffers: [bold, text, poster].map(f => new Uint8Array(f)), loadSystemFonts: false } as never, ...(wide ? { fitTo: { mode: "width" as const, value: 800 } } : {}) }); // the wide one is for link previews: WhatsApp drops a heavy picture (365 KB at 1200 wide)
   try { const img = r.render(); try { return img.asPng().slice(); } finally { img.free(); } } finally { r.free(); }
 }

@@ -57,10 +57,12 @@ async function telegram(env: Env, html: string, ref = "", card?: Card, paint?: P
 }
 /** What the picture of a post shows. The person and the colour change from post to post and from day to day. */
 export async function cardFor(env: Env, toItem: ToItem, ref: string): Promise<{ card: Card; html: string } | null> {
-  const day = /^day-(\d{4}-\d\d-\d\d)$/.exec(ref)?.[1], id = Number(/^post-(\d{1,9})$/.exec(ref)?.[1] ?? 0), t = secs(), turn = (d: string) => Math.floor(Date.parse(d + "T12:00:00Z") / 864e5) * 3;
-  if (day) { const { items } = await dayFive(env, toItem, day); return items.length ? { card: { kind: "five", items, day, now: t, seed: turn(day) + 1 }, html: morning(items, day, "tg", t) } : null; }
+  const day = /^day-(\d{4}-\d\d-\d\d)$/.exec(ref)?.[1], id = Number(/^post-(\d{1,9})$/.exec(ref)?.[1] ?? 0), t = secs();
+  // The how-manieth post this is, all days together. The numbers of the rows skip (10, 12, 14), so "take turns" on them gave a person every time (24 December 2026).
+  const nth = async (d: string, upTo: number) => (await env.DB.prepare("SELECT (SELECT COUNT(*) FROM air_day WHERE day<=?1) + (SELECT COUNT(*) FROM air_post WHERE day<?1 OR (day=?1 AND id<=?2)) n").bind(d, upTo).first<{ n: number }>())?.n ?? 0;
+  if (day) { const { items } = await dayFive(env, toItem, day); return items.length ? { card: { kind: "five", items, day, now: t, seed: await nth(day, 0) }, html: morning(items, day, "tg", t) } : null; }
   const row = id ? await env.DB.prepare("SELECT day FROM air_post WHERE id=?").bind(id).first<{ day: string }>() : null, p = row && (await dayPosts(env, toItem, row.day)).find(x => x.id === id); if (!row || !p) return null;
-  const plan = p.kind === "day" ? dayPostByKey(p.key) : undefined, seed = turn(row.day) + 1 + p.id;
+  const plan = p.kind === "day" ? dayPostByKey(p.key) : undefined, seed = await nth(row.day, p.id);
   if (p.kind === "day" && !plan) return null;
   return plan ? { card: { kind: "day", items: p.items, day: row.day, now: t, seed, hook: plan.hook, lines: plan.lines, go: plan.go }, html: special(plan, p.items, row.day, "tg", t) }
     : { card: { kind: p.items.length === 1 ? "star" : "new", items: p.items, day: row.day, now: t, seed }, html: landed(p.items, row.day, "tg", t) };

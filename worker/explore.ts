@@ -32,7 +32,7 @@ export function offerLink(html: string, home: string): string | null {
   const host = new URL(home).host.replace(/^www\./, ""); let best: [number, string] = [0, ""];
   for (const m of html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"'#]+)["']/gi)) {
     let u: URL; try { u = new URL(m[1].replace(/&amp;/g, "&"), home); } catch { continue; }
-    if (u.protocol !== "https:" || u.host.replace(/^www\./, "") !== host || u.pathname.length < 2 || quietPage(u.pathname) || /\/(blogs?|news|polic|help|stores?|products?|p)\b|gift-?card|\.(pdf|jpe?g|png)$/i.test(u.pathname)) continue;
+    if (u.protocol !== "https:" || u.host.replace(/^www\./, "") !== host || u.pathname.length < 2 || quietPage(u.pathname) || /\/(blogs?|news|polic|help|stores?|products?|p)\b|gift-?card|[-_/](?:us|usa|eu|ie|fr|de|au|ca)(?:[-_/]|$)|\.(pdf|jpe?g|png)$/i.test(u.pathname)) continue;
     const path = u.pathname.replace(/[/_]/g, " "), s = LINK.reduce((a, [re, n]) => Math.max(a, re.test(path) || re.test(u.pathname) ? n : 0), 0) - u.pathname.split("/").length * 0.2;
     if (s > best[0]) { u.search = ""; best = [s, u.href]; }
   }

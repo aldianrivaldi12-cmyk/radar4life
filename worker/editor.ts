@@ -54,6 +54,9 @@ export async function edit(env: Env): Promise<{ live: number; out: number; pulle
   let live = 0, out = 0, pulled = 0;
   // Somebody (a visitor, or Muse on its daily round) pressed "No, it has gone" on an offer that no person has approved: off it goes.
   const bad = (await env.DB.prepare("SELECT f.id, f.shop, i.id item, i.title line FROM finds f JOIN items i ON i.id=f.item_id WHERE f.status='auto' AND i.hidden=0 AND EXISTS (SELECT 1 FROM reports r WHERE r.item_id=i.id)").all<{ id: number; shop: string; item: number; line: string }>()).results ?? [];
+  // And whatever today's stricter rules would not have let through.
+  const own = (await env.DB.prepare("SELECT f.id, f.shop, f.url, f.line raw, i.id item, i.title line FROM finds f JOIN items i ON i.id=f.item_id WHERE f.status='auto' AND i.hidden=0").all<{ id: number; shop: string; url: string; raw: string; item: number; line: string }>()).results ?? [];
+  for (const o of own) if ((!worthy(o.raw) || quietPage(o.url)) && !bad.some(b => b.item === o.item)) { await pull(env, o.item); note({ id: o.id, item: null, shop: o.shop, line: o.line, yes: false, why: "Ditarik: tidak lolos aturan baru" }); pulled++; }
   for (const b of bad) { await pull(env, b.item); note({ id: b.id, item: null, shop: b.shop, line: b.line, yes: false, why: "Ditarik: dilaporkan salah" }); pulled++; }
   // A hand-checked offer that was reported once or twice, and that the shop's own page showed again after that: the report is answered.
   await env.DB.prepare("DELETE FROM reports WHERE item_id IN (SELECT i.id FROM items i JOIN offer_check c ON c.item_id=i.id WHERE i.source='curated' AND i.hidden=0 AND c.verdict='seen' AND (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.id)<3 AND c.at>(SELECT MAX(created_at) FROM reports r WHERE r.item_id=i.id)) AND item_id NOT IN (SELECT item_id FROM finds WHERE status='auto' AND item_id IS NOT NULL)").run();

@@ -257,3 +257,10 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Account `radar4lifeteam`, five boards. Address in `src/social.ts` (footer and contact page) and in `sameAs`; pins link with `?s=social-pinterest`, so the Office shows the visits.
 - Look of a pin (1000x1500, kept as the family from now on): Archivo Poster lettering, logo colours, the web address bottom left, nothing in the lower right corner (Pinterest puts its own button there). Three kinds per board: a numbered list, a photo in a rounded frame, one cut-out before a giant word. Photo matches the title, never twice.
 - A pin lives for years: no offer that ends soon, "checked in <month>" when prices are named, "nearly" when the source says nearly.
+
+## Pictures of the channel posts: every one different (24 Dec 2026, 16:12, owner: "different each time, unique and attractive, from now on")
+- `worker/cardStyles.ts` holds eight looks that take turns: poster, tickets, cover, tiles, scene, bubbles, receipt, bands. The same look returns after eight posts, then with another person, photo or colour. `worker/card.ts` keeps the poster, the wide link picture and the shared helpers.
+- The turn goes by a counted number (`nth` in `cardFor`), never by the row's id: ids skip (10, 12, 14), which is why "people and things take turns" gave a person every time.
+- An offer's sentence is never cut on a picture (`lay` makes the letters smaller, in the same height): a condition such as "when you spend £60" must stay. A very long one goes to a roomier look.
+- A new look: add it to `STYLES`, draw it with 1, 2, 3 and 5 offers, keep the rules above for people and things, then look at it: first line of `scripts/draw-cards.ts`. Test: first line of `scripts/test-card-styles.ts`, with the list of real offers.
+- The editor also takes off its own offers that today's stricter rules would refuse, and the explorer leaves pages for other countries alone ("womens-offers-us", Ted Baker).

@@ -1,14 +1,14 @@
 import { Row } from "./Row";
 import { onlineOnly } from "./where";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Baby, ChevronRight, Fuel, Globe, LocateFixed, PiggyBank, Search, Tag, CalendarHeart, MessageCircle } from "lucide-react";
+import { ChevronRight, Globe, LocateFixed, Search, MessageCircle } from "lucide-react";
 import { WHATSAPP } from "./channel";
 import { Card } from "./Card";
 import { CITIES } from "./cities";
 import { daypart, getTaste, groupRepeats, matches, score, spread } from "./smart";
 import { isShelf, type Hit, type SkyHour, answer, dayText, isWet, momentText, moments, nextGood, perHour, readAsk, scan, skyAt, skyText } from "./engine";
 import { holidayNote } from "./today";
-import { ComingUp } from "./ComingUp";
+import { Deck } from "./Deck";
 import { dayLine, lightAt, vibeFor } from "./season";
 import { Horizon } from "./Horizon";
 import { Guide } from "./Guide";
@@ -20,8 +20,6 @@ import { Go } from "./Go";
 import { Dial, PriceRadar, SceneLayer, type Scene } from "./PriceRadar";
 import { PICKS, pickHref, takeTurns } from "./choices";
 import { forSome, freeForAll, priceTag } from "./priceTag";
-import { KID_DEALS, onDay, ukDate } from "./kids";
-import { STRIP_OVER, split } from "./sales";
 import { shelves } from "./steals";
 import { Shelf, ShelfWait, ShopsRow } from "./ShopWindow";
 
@@ -84,36 +82,8 @@ function useSky(lat: number, lng: number): SkyHour[] | null {
 }
 const EXAMPLES = ["Kids tomorrow", "Indoors", "Museums this weekend", "Under £5 tonight", "Swimming", "Cinema", "Free outdoors", "Food tonight"];
 
-type Pump = { pence: number; brand?: string; name: string; miles?: number };
-const CHAINS = /\b(asda|tesco|sainsbury'?s?|morrisons|shell|bp|esso|texaco|jet|gulf|costco|murco|applegreen|harvest energy|co-?op)\b/i;
-const pumpName = (p: Pump) => { const m = CHAINS.exec(`${p.brand ?? ""} ${p.name}`)?.[0]; const s = (m ?? p.brand ?? p.name).toLowerCase(); return s === "bp" ? "BP" : s.replace(/(^|\s)\w/g, c => c.toUpperCase()); };
-
-/** The other ways to save, each with its real answer already on it: which pump, which sale, which restaurants. */
-function Doors({ geo, stats, now }: { geo: Geo; stats: Stats | null; now: number }) {
-  const { loc } = geo;
-  const [pump, setPump] = useState<Pump | null>(null);
-  useEffect(() => {
-    let live = true; setPump(null);
-    fetch(`/api/fuel?lat=${loc.lat}&lng=${loc.lng}&fuel=e10&radius=8`).then(r => (r.ok ? r.json() : null)).then((d: { stations?: Pump[] } | null) => { const s = d?.stations?.find(x => !/costco/i.test(`${x.brand ?? ""} ${x.name}`)); if (live && s) setPump(s); }).catch(() => { /* the door then opens the full page */ });
-    return () => { live = false; };
-  }, [loc.lat, loc.lng]);
-  const today = ukDate(now * 1000), kids = [...new Set(KID_DEALS.filter(d => d.price === "Free" && onDay(d, today)).map(d => d.place))];
-  const sale = split(now), deep = sale.live.map(x => ({ shop: x.shop, p: Number(/(\d+)%/.exec(x.what)?.[1] ?? 0) })).filter(x => x.p).sort((a, b) => b.p - a.p);
-  const money = stats?.byCategory6?.money, moneyN = money ? money.local + money.online : 0;
-  const rows: [string, typeof Fuel, string, string, string][] = [
-    ["/fuel", Fuel, "fuel", pump ? `Petrol for ${pump.pence.toFixed(1)}p a litre` : "Cheapest petrol near you", pump ? `${pumpName(pump)}${pump.miles != null ? `, ${pump.miles.toFixed(1)} miles away` : ""}. Official prices.` : "Official prices, every station"],
-    ...(now < STRIP_OVER && deep.length > 1 ? [["/sales", Tag, "sale", `Winter sales up to ${deep[0].p}% off`, `${deep.slice(0, 3).map(x => x.shop).join(", ")} and ${sale.live.length - Math.min(3, deep.length)} more on now`] as [string, typeof Fuel, string, string, string]] : []),
-    ["/kids", Baby, "kids", "Kids eat free today", kids.length > 3 ? `${kids.slice(0, 3).join(", ")} and ${kids.length - 3} more` : "Which places, which days"],
-    ["/free-day", CalendarHeart, "day", "A whole day out for £0", "Pick a day, we plan the route"],
-    ["/savings", PiggyBank, "money", "Pay less on your bills", moneyN ? `${moneyN} ways: broadband, water, council tax, grants` : "Broadband, water, council tax, grants"],
-  ];
-  return <section className="hw" aria-labelledby="hwT"><div className="hoHead"><h2 id="hwT">More ways to pay less</h2></div><div className="hwList">{rows.map(([to, Icon, id, name, line]) => (
-    <Go key={to} to={to} go={navigate} data-d={id}><span className="hwIcon"><Icon size={24} aria-hidden="true" /></span><span><b>{name}</b><small>{line}</small></span><ChevronRight size={20} aria-hidden="true" /></Go>
-  ))}</div></section>;
-}
-
 const NONE: Item[] = [];
-export function HomePage({ geo }: { geo: Geo }) {
+export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
   const { loc, shareGps, lookupPostcode, setPlace, busy, error } = geo;
   const now = useNow();
   const [radius] = useRadius();
@@ -157,6 +127,10 @@ export function HomePage({ geo }: { geo: Geo }) {
   const scene: Scene = { light: lightAt(live.at, loc.lat, loc.lng), fall: isWet(hour) ? (hour!.s ? "snow" : "rain") : null, lights: vibeFor(live.at) };
   const found0 = useMemo(() => answer(local.filter(i => (i.distanceMiles ?? 0) <= Math.max(radius, 10)), { at: m.at, now: tick, sky, taste: getTaste(), ask: ask?.parsed, kindText: kindOf, light }), [local, m, tick, sky, ask, radius, light]);
   const { hits, dropped } = found0, why = useMemo(() => new Map(hits.map(h => [h.item.id, h.why])), [hits]), unsure = useMemo(() => new Set(hits.filter(h => !h.sure).map(h => h.item.id)), [hits]);
+  // The tile always speaks of this very hour, whatever the dial says.
+  const now0 = useMemo(() => (m.now && !ask ? hits : answer(local.filter(i => (i.distanceMiles ?? 0) <= Math.max(radius, 10)), { at: tick, now: tick, sky, taste: getTaste(), kindText: kindOf, light: lightAt(tick, loc.lat, loc.lng) }).hits).filter(h => !isShelf(h.item)), [m, ask, hits, local, radius, tick, sky, loc.lat, loc.lng]);
+  const openN = useMemo(() => groupRepeats(now0.map(h => h.item)).length, [now0]);
+  const money = stats?.byCategory6?.money, moneyN = money ? money.local + money.online : 0;
   const looking = !!ask || !m.now, soon = !looking && counts ? nextGood(counts) : null;
   const blips = useMemo(() => radarPicks(hits, !ask), [hits, ask]);
   const blipKey = `${loc.lat},${loc.lng},${blips.slice(0, 40).map(i => i.id).join()}`;
@@ -200,7 +174,6 @@ export function HomePage({ geo }: { geo: Geo }) {
 
   return (
     <div className="ho">
-      {intro && <Guide items={items ?? NONE} onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
       <section className="hoTop">
         <Horizon vibe={scene.lights} fall={scene.fall} />
         <div className="hoAsk">
@@ -225,7 +198,8 @@ export function HomePage({ geo }: { geo: Geo }) {
           </>}
           {error && <p className="err" role="alert">{error}</p>}
         </div>
-        <div className="twHero">{shelf ? <Shelf id="twBest" title="Best offers right now" note="Each one checked on the shop’s own page." side={{ to: "/online", text: "See all" }} items={shelf.best} now={now} onOpen={setDetail} /> : !noOnline && <ShelfWait title="Best offers right now" />}</div>
+        <div className="twHero">{shelf ? <Shelf id="twBest" title="Best offers right now" side={{ to: "/online", text: "See all" }} items={shelf.best} now={now} onOpen={setDetail} /> : !noOnline && <ShelfWait title="Best offers right now" />}</div>
+        <Deck loc={loc} now={tick} hits={items === null && !err ? null : now0} open={openN} later={soon !== null && counts ? `${counts[soon]} from ${momentText(ms[soon])}` : null} moneyN={moneyN} onRadar={() => disc.current?.scrollIntoView({ block: "center", behavior: "smooth" })} onMore={onMore} />
         <div className="hoScope" ref={disc}>
           {items === null && !err ? <div className="rx rxWait" role="status" aria-label="Looking around you"><div className="rxDisc"><span className="rxFace"><span className="rxBeam" /><Dial rings={[]} /></span></div></div> : shown.current.list.length === 0 ? <div className="rx rxNone"><div className={"rxDisc s-" + scene.light}><span className="rxFace"><SceneLayer s={scene} /><Dial rings={[]} /><i className="rxWave" /></span><p>{ask ? "Nothing for this at this hour" : "Little is open at this hour"}</p></div></div> : <PriceRadar key={blipKey} items={shown.current.list} why={why} scene={scene} unsure={unsure} asked={!!ask} lat={loc.lat} lng={loc.lng} me={loc.label === "your location" ? "You" : loc.label} now={now} onOpen={setDetail} />}
           {items !== null && <TimeDial ms={ms} counts={counts} step={step} sky={sky} onStep={setTurned} />}
@@ -233,15 +207,13 @@ export function HomePage({ geo }: { geo: Geo }) {
         </div>
       </section>
 
-      {chosen && items !== null && <ComingUp items={local} now={tick} onAsk={v => { setTurned(0); typed(v); disc.current?.parentElement?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />}
-
       {shelf && <Shelf id="twLast" title="Ending soon" items={shelf.last} now={now} onOpen={setDetail} />}
       {shelf && <Shelf id="twCodes" title="Codes to copy" items={shelf.codes} now={now} onOpen={setDetail} />}
       {shelf && <ShopsRow shops={shelf.shops} total={onlineOnly(online!).length} />}
 
       {shelf && <a className="hoWa" href={WHATSAPP} target="_blank" rel="noopener noreferrer"><MessageCircle size={24} aria-hidden="true" /><span><b>Our best finds, on WhatsApp</b><small>Follow the channel with one tap. Leave any time.</small></span><ChevronRight size={18} aria-hidden="true" /></a>}
 
-      <Doors geo={geo} stats={stats} now={now} />
+      {intro && <Guide items={items ?? NONE} onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
 
       <section aria-labelledby="hoNear">
         <div className="hoHead"><h2 id="hoNear">{!looking ? `Today ${here}` : ask ? `Best match, ${momentText(m).toLowerCase()}` : momentText(m)}</h2>{items !== null && <span>{looking ? `${thenN} to choose from${skyAt(sky, m.at) ? `, ${skyText(skyAt(sky, m.at))}` : ""}` : `${near.length} within ${radius} miles`}</span>}</div>

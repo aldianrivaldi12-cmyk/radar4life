@@ -12,6 +12,8 @@ import { LocationSheet } from "./LocationSheet";
 import { BackBar } from "./BackBar";
 import { LogoMark } from "./LogoMark";
 import { MoreSheet } from "./MoreSheet";
+import { AppDock } from "./AppDock";
+import { appFor } from "./apps";
 import { WelcomeJoin } from "./WelcomeJoin";
 import { holidayNote } from "./today";
 import { navigate, trackView, useLocation, useRadius, writeListMapCtx } from "./lib";
@@ -26,6 +28,7 @@ import "./inset.css";
 import "./tidy.css";
 import "./polish.css";
 import "./easy.css";
+import "./super.css";
 import { Go } from "./Go";
 import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, HowPage, SeasonPage, ThreadPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
 
@@ -120,7 +123,7 @@ export default function App() {
       // One atomic swap: the old page is hidden in the same frame the new one is drawn, and shown again two frames later,
       // so iOS can never keep the old page painted underneath the new one.
       const m = document.getElementById("main");
-      if (m) { m.style.visibility = "hidden"; const show = () => { m.style.visibility = ""; }; requestAnimationFrame(() => requestAnimationFrame(show)); setTimeout(show, 150); }
+      if (m && !document.documentElement.classList.contains("sxGo")) { m.style.visibility = "hidden"; const show = () => { m.style.visibility = ""; }; requestAnimationFrame(() => requestAnimationFrame(show)); setTimeout(show, 150); }
       setPath(clean(window.location.pathname)); redraw(n => n + 1);
     }; window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
   const go = (p: string) => {
@@ -137,6 +140,8 @@ export default function App() {
   };
   const vibe = vibeFor(Date.now() / 1000);
   useEffect(() => { document.documentElement.dataset.vibe = vibe; }, [vibe]);
+  const app = appFor(path);
+  useEffect(() => { if (app) document.documentElement.dataset.app = app.id; else delete document.documentElement.dataset.app; }, [app]);
   const [radius] = useRadius();
   const [locOpen, setLocOpen] = useState(false);
   const [more, setMore] = useState(false);
@@ -149,9 +154,9 @@ export default function App() {
       <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><span className="brandName">Radar4Life</span></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, label]) => <Go key={p} to={p} go={go} className={isTabOn(p) ? "on" : ""} aria-current={isTabOn(p) ? "page" : undefined}>{label}</Go>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label}<em> · {radius} mi</em></span><b aria-hidden="true">›</b></button><Go to="/post" go={go} className={"postTop" + (path === "/post" ? " on" : "")} aria-current={path === "/post" ? "page" : undefined}>Post an offer</Go><Go to="/saved" go={go} className="savTop" aria-label="Saved offers"><Bookmark size={20} aria-hidden="true" /></Go><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
-      {!TABS.some(t => t[0] === path) && <BackBar path={path} />}
+      {app ? <AppDock app={app} /> : !TABS.some(t => t[0] === path) && <BackBar path={path} />}
       {(city !== null || kids || ["/", "/radar", "/best", "/free-day", "/map"].includes(path)) && <HolidayLine />}
-      <Suspense fallback={<div className="pgWait" role="status" aria-label="Loading"><i /><i /><i /></div>}>{path === "/" ? <HomePage geo={geo} />
+      <Suspense fallback={<div className="pgWait" role="status" aria-label="Loading"><i /><i /><i /></div>}>{path === "/" ? <HomePage geo={geo} onMore={() => setMore(true)} />
         : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} />
         : path === "/fuel" ? <FuelPage geo={geo} />
         : path === "/savings" ? <SaverPage />

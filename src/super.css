@@ -1,0 +1,85 @@
+/* One radar, many small apps (24 December 2026). Loaded last. Classes sx*. Colours come from src/apps.ts, lettering from the poster font of our guide. */
+@font-face{font-family:Poster;src:url(./fonts/poster.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{--sxE:cubic-bezier(.2,.9,.25,1.12)}
+
+/* Figures speak in our poster letters, on every sticker of the site */
+html body .ptTag b,html body .twFig b,html body .twFig b[data-len]{font-family:Poster,Impact,sans-serif;font-weight:900;letter-spacing:0;line-height:.9}
+html body .pt:not(.pic):not(.pin) .ptTag b{font-size:44px}html body .pt:not(.pic):not(.pin) .ptTag b[data-len="m"]{font-size:35px}html body .pt:not(.pic):not(.pin) .ptTag b[data-len="l"]{font-size:26px}
+html body .pt.pic .ptTag b{font-size:23px}html body .pt.pic .ptTag b[data-len="l"]{font-size:19px}
+html body .twFig b{font-size:80px}html body .twFig b[data-len="m"]{font-size:62px}html body .twFig b[data-len="l"]{font-size:42px}
+html body .pic .twFig b,html body .pic .twFig b[data-len]{font-size:36px}
+
+/* The app's square */
+.sxIcon{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--c);color:var(--on);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+html[data-theme="dark"] .sxIcon{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+
+/* The deck */
+.sxDeck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;grid-auto-rows:162px}
+html body .sxT{--ground:var(--nice);--t:var(--ink);--m:var(--muted);position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;padding:12px;border:1px solid var(--edge);border-radius:24px;background:var(--ground);color:var(--t);box-shadow:var(--lift);font:inherit;text-align:left;text-decoration:none;cursor:pointer;animation:sxIn .5s calc(var(--k)*45ms) var(--sxE) both;transition:transform .28s var(--sxE)}
+html body .sxT.wide{grid-column:span 2}
+.sxT:active,.tw:active,.oc:active{transform:scale(.97)}
+.sxTop{display:flex;align-items:center;gap:9px;min-width:0}.sxTop small{font-size:14px;font-weight:700;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sxSay{position:relative;margin-top:auto;display:block;min-width:0}.sxSay b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16.5px;font-weight:750;line-height:1.2;letter-spacing:-.018em}.sxSay small{display:block;margin-top:2px;font-size:13.5px;line-height:1.3;color:var(--m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sxFig{position:absolute;right:12px;top:56px;left:12px;display:flex;align-items:baseline;gap:4px;font-family:Poster,Impact,sans-serif;font-weight:900;font-size:48px;line-height:1;color:var(--fig,var(--t))}.sxFig em{font-style:normal;font-size:.5em}.s-kids .sxFig em{font-size:.42em}.sxFig i{font-family:"Manrope Variable",sans-serif;font-style:normal;font-size:14px;font-weight:750;line-height:1;align-self:center}
+.sxRoll{display:inline-flex}.sxWheel{display:inline-block;height:1em;overflow:hidden}.sxWheel i{display:block;font:inherit;line-height:1;transform:translateY(calc(var(--d)*-1em));animation:sxRoll .9s calc(.25s + var(--k)*.08s) cubic-bezier(.2,.8,.2,1) both}.sxWheel u{display:block;height:1em;text-decoration:none}
+@keyframes sxRoll{from{transform:translateY(0)}}
+@keyframes sxIn{from{opacity:0;transform:translateY(16px) scale(.95)}}
+
+html body .sxT.s-radar{--ground:#0b1626;--t:#fff;--m:#b9c7d8;border-color:transparent}
+.sxScope{position:absolute;z-index:-1;right:-34px;top:-40px;width:172px;height:172px;border-radius:50%;background:radial-gradient(circle,#0b1626 0 5px,transparent 6px),repeating-radial-gradient(circle,rgba(46,230,168,.34) 0 1px,transparent 1px 28px),#0e2033}
+.sxBeam{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 285deg,rgba(46,230,168,.5) 359deg,transparent 360deg);animation:sxTurn 5s linear infinite}
+@keyframes sxTurn{to{transform:rotate(1turn)}}
+.sxScope u{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:#2ee6a8;animation:sxBlip 5s linear infinite}.sxScope u.t-deals,.sxScope u.t-coupons{background:#f0cd80}.sxScope u.t-clearance{background:#ff9d80}.sxScope u.t-events{background:#c4baff}
+@keyframes sxBlip{0%{opacity:1;transform:scale(1.7)}22%{opacity:1;transform:none}100%{opacity:.38;transform:scale(.8)}}
+
+html[data-theme="light"] body .sxT.s-fuel{--ground:#f6ecd4;--m:#5f5030;--fig:#0b1626}
+html body .sxT.s-kids{--ground:#006c4d;--t:#fff;--m:#cdeadd;border-color:transparent}
+.sxCos{position:absolute;right:12px;top:14px;display:flex}.sxCo{width:46px;height:46px;border-radius:15px;object-fit:contain;background:#fff;color:#0b1626;box-shadow:0 0 0 3px #006c4d,0 6px 14px rgba(0,30,20,.35);display:grid;place-items:center;font:800 19px/1 inherit;font-style:normal}.sxCo+.sxCo{margin-left:-9px}
+.s-kids .sxCo{animation:sxPop .5s calc(.35s + var(--n,0)*.07s) var(--sxE) both}.sxCo:nth-child(2){--n:1}.sxCo:nth-child(3){--n:2}.sxCo:nth-child(4){--n:3}.sxCo:nth-child(5){--n:4}
+@keyframes sxPop{from{opacity:0;transform:scale(.4) rotate(-14deg)}}
+html body .sxT.s-sales{--ground:#8a2f3f;--t:#fff;--m:#f5d3d6;border-color:transparent}.s-sales .sxIcon{background:rgba(255,255,255,.16)}
+html[data-theme="light"] body .sxT.s-day{--ground:#e0f0e9;--m:#33604f}
+.sxBill{position:absolute;z-index:-1;right:12px;top:0;width:112px;padding:10px 10px 9px;background:#fffdf7;color:#0b1626;border-radius:0 0 4px 4px;box-shadow:0 10px 18px -8px rgba(11,22,38,.4);transform:rotate(2.5deg);transform-origin:50% 0;animation:sxPrint 1.5s .5s steps(9) both}.sxBill span{display:flex;justify-content:space-between;font:600 12px/1.5 "JetBrains Mono Variable",monospace;letter-spacing:-.04em}.sxBill i{font-style:normal}.sxBill b{display:block;margin-top:4px;padding-top:5px;border-top:1.5px dashed #9aa6b3;text-align:right;font:900 25px/1 Poster,Impact,sans-serif;color:#006c4d}
+.s-day .sxTop small{display:none}
+@keyframes sxPrint{from{transform:rotate(2.5deg) translateY(-104%)}}
+html body .sxT.s-next{--ground:linear-gradient(#d9e8f2,#eef4f7);--t:#0b1626;--m:#33465c;flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:12px;padding:14px 16px}html[data-theme="dark"] body .sxT.s-next{--ground:linear-gradient(#13294a,#1d3a5c);--t:#fff;--m:#c3d2e2}
+.sxDays{font:900 74px/1 Poster,Impact,sans-serif}.s-next .sxSay{padding-top:15px;margin-top:0}.s-next .sxSay small{white-space:normal}.sxSay b svg{vertical-align:-2px}
+/* Kids tickets speak the same letters */
+html body .kdStamp b{font-family:Poster,Impact,sans-serif;font-weight:900;letter-spacing:0;font-size:30px}
+html body .sxT .hz{left:0;right:0;bottom:0;top:auto;width:100%;height:96px;margin:0;-webkit-mask-image:none;mask-image:none}
+html[data-theme="light"] body .sxT.s-money{--ground:#f3e8d8;--m:#5d4a2c;--fig:#7c5714}
+html body .sxT.s-more{--ground:var(--soft)}.sxMini{display:grid;grid-template-columns:repeat(2,34px);gap:7px}.sxMini .sxIcon{width:34px;height:34px;border-radius:11px}
+
+/* The row of apps on top of every app */
+.sxDock{display:flex;align-items:center;gap:8px;margin:10px -16px 14px;padding-left:16px}
+.sxBack{flex:none;width:44px;height:44px;border-radius:15px;border:1px solid var(--edge);background:var(--nice);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:var(--lift)}
+.sxDock>div{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:3px 16px 3px 3px;position:relative}.sxDock>div::-webkit-scrollbar{display:none}
+html body main .sxDock a{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 3px;border-radius:15px;color:var(--ink);text-decoration:none;transition:transform .28s var(--sxE)}.sxDock a:active{transform:scale(.9)}
+.sxDock a:not([aria-current]) .sxIcon{background:color-mix(in srgb,var(--c) 13%,var(--nice));color:var(--c)}html[data-theme="dark"] .sxDock a:not([aria-current]) .sxIcon{background:var(--nice);color:#dbe6f2}
+html body main .sxDock a[aria-current]{background:var(--c);color:var(--on);padding-right:15px}.sxDock a[aria-current] .sxIcon{box-shadow:none}.sxDock b{font-size:15px;font-weight:750;white-space:nowrap}
+html[data-theme="light"][data-app="online"],html[data-theme="light"][data-app="sales"]{--wash:#f0d9d1}html[data-theme="light"][data-app="fuel"],html[data-theme="light"][data-app="kids"],html[data-theme="light"][data-app="money"]{--wash:#efe2c4}html[data-theme="light"][data-app="day"],html[data-theme="light"][data-app="alerts"]{--wash:#c8e4d8}html[data-theme="light"][data-app="season"],html[data-theme="light"][data-app="game"]{--wash:#dbd7f0}html[data-theme="light"][data-app="learn"]{--wash:#cbe0e8}
+
+/* All apps */
+.moApps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+html body .moIn .moApps a{flex-direction:column;align-items:center;gap:0;padding:14px 6px 12px;border-radius:20px;text-align:center;transition:transform .28s var(--sxE)}.moApps a:active{transform:scale(.94)}
+html body .moIn .moApps svg{margin:0;color:inherit}.moApps .sxIcon{width:54px;height:54px;border-radius:17px;margin-bottom:9px}
+
+/* Best offers: larger, with the picture leading */
+.twHero .tw{width:min(78vw,300px);border-radius:26px;padding:8px}.twHero .twTop{height:auto;min-height:164px;flex:1 0 164px;border-radius:19px}.twHero .pic .twFig{left:10px;bottom:10px;border-radius:14px;padding:8px 13px 6px;transform:rotate(-3deg);box-shadow:0 8px 18px rgba(11,22,38,.28)}html body .twHero .pic .twFig b,html body .twHero .pic .twFig b[data-len]{font-size:46px}html body .twHero .pic .twFig b[data-len="l"]{font-size:34px}
+.twHero .twFoot{min-height:34px;border-top:0!important;margin-top:0!important}.twHero .twWhat{min-height:0;-webkit-line-clamp:2}.twHero .twOpen{padding-bottom:0;flex:1;display:flex;flex-direction:column;align-items:stretch}.twHero .hoHead{margin-bottom:10px}
+
+/* Pages change like an app: the tile's icon travels, the page slides up behind it */
+.nav.navGlass{view-transition-name:sx-nav}.brand{view-transition-name:sx-brand}
+::view-transition-old(root){animation:sxOut .18s ease both}::view-transition-new(root){animation:sxUp .34s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sxOut{to{opacity:0;transform:scale(.985)}}@keyframes sxUp{from{opacity:0;transform:translateY(26px)}}
+::view-transition-group(*){animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-group(sx-nav),::view-transition-group(sx-brand){z-index:5}
+
+/* Suggestions are things to press, so they look like it */
+html body .hoIdeas{gap:8px;margin:10px -16px 0;padding:0 16px}html body .hoIdeas button{min-height:40px;padding:0 15px;border-radius:14px;background:color-mix(in srgb,var(--nice) 72%,transparent);border:1px solid var(--edge);color:var(--ink);text-decoration:none;font-size:14.5px;font-weight:650}
+/* Place in the page */
+.hoTop{gap:18px}html body .hoAsk h1{font-size:clamp(29px,8vw,56px)}
+@media(max-width:759px){.hoTop .sxDeck{grid-row:3}.hoTop .rxDisc{grid-row:4;margin-top:16px}.hoTop>.hz{grid-row:4}.hoTop .rxSay{grid-row:5}.hoTop .td{grid-row:6}.hoTop .hoSoon{grid-row:7}}
+@media(min-width:760px){.sxDeck{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:172px;gap:14px}.hoTop>.sxDeck{grid-column:1/-1;grid-row:9}.sxDock{margin-inline:0;padding-left:0}.twHero .tw{width:300px}.sxT.s-money,.sxT.s-more{grid-column:span 2}.s-more .sxMini{grid-template-columns:repeat(4,40px)}.sxMini .sxIcon{width:40px;height:40px}@media(hover:hover){.sxT:hover{transform:translateY(-4px)}}}
+@media(max-width:350px){.sxBill{width:88px;padding:8px}.sxBill span i:first-child{display:none}.sxBill span{justify-content:flex-end}.sxSay b{font-size:15px}.sxFig em,.sxFig i{font-size:12px!important}.sxDeck{grid-auto-rows:148px}.sxFig{font-size:42px}.sxCo{width:38px;height:38px}}
+@media(prefers-reduced-motion:reduce){.sxT,.sxWheel i,.sxBeam,.sxScope u,.sxCo,.sxBill{animation:none!important}}

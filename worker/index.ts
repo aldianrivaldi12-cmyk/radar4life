@@ -20,6 +20,7 @@ import { BRANCH_SCHEMA, branchItemsById, chainMarks, nearBranches, nearestBranch
 import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
 import { KID_CHAINS, ukDate } from "../src/kids.ts";
+import { handleMcp } from "./mcp";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
 import { draw, film } from "./draw";
 import { DEPTS, putAside, type Deps } from "./departments";
@@ -343,6 +344,7 @@ function withCard(res: Response, u: URL): Response {
 async function pages(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const u = new URL(req.url);
     if (u.pathname.startsWith("/api/")) return withHeaders(await route(req, env, ctx));
+    if (u.pathname === "/mcp") return handleMcp(req, async path => (await route(new Request(new URL(path, u), { headers: { "user-agent": "radar4life-ai" } }), env, ctx)).json());
     const path = seoPath(u.pathname);
     // 301 redirect legacy 15-category query URLs to the 6-category taxonomy (+ tag=family) while preserving SEO and other params.
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/radar" || path === "/online" || path === "/map")) {

@@ -20,11 +20,20 @@ const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
 // Anonymous counts: one number per day per page, and per offer source for outbound clicks. Nothing personal is sent.
-const ping = (url: string, body: unknown) => { try { fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => { /* counting is best effort */ }); } catch { /* ignore */ } };
+// A browser that is logged in to the Office is ours: its visits are left out, so the numbers are about visitors.
+const ours = () => { try { return !!localStorage.getItem("r4l_admin"); } catch { return false; } };
+const ping = (url: string, body: unknown) => { if (ours()) return; try { fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => { /* counting is best effort */ }); } catch { /* ignore */ } };
 // The ?s= tag from a poster, box or post is sent with the first page view only.
 let from = typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("s") ?? "";
 export const trackView = (path: string) => { ping("/api/hit", from ? { path, s: from } : { path }); from = ""; };
-export const trackOut = (source: string) => ping("/api/out", { source });
+let counted = 0;
+export const trackOut = (source: string) => { counted = Date.now(); ping("/api/out", { source }); };
+/** Links to other sites that no page counts by itself (sales list, bills, help pages) are counted by their page: "page-sales". */
+if (typeof document !== "undefined") document.addEventListener("click", e => {
+  const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+  if (!a || !/^https?:$/.test(a.protocol) || a.hostname === location.hostname || Date.now() - counted < 300) return;
+  trackOut(`page-${location.pathname.split("/")[1]?.replace(/[^a-z0-9-]/g, "").slice(0, 24) || "home"}`);
+});
 
 // Hot / Cold votes: what this phone voted is kept on the phone; the counts live on the server.
 export type Heat = Record<string, 1 | -1>;

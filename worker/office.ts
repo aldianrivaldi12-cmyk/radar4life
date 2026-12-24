@@ -3,6 +3,7 @@ import { chainMarks } from "./branches";
 import { buildPushPayload, type PushSubscription } from "@block65/webcrypto-web-push";
 import { now, sourceHealth, type Env } from "./index";
 import { answersOf, askOf, weekKey } from "../src/talk.ts";
+import { DEPTS, reports as deptReports, runDept, type Deps, type Job } from "./departments";
 
 /*
   The Office: the machines that run the radar by themselves, and the "brain" that watches them.
@@ -28,6 +29,13 @@ export const MACHINES: Machine[] = [
   { id: "sniffer", name: "Sniffer", job: "Looks for new offers on the pages the checker opens", every: 30, minutes: [0, 30], dept: "Research and Verification" },
   { id: "speaker", name: "Speaker", job: "Chooses five offers each morning and sends them out", every: 30, minutes: [0, 30], dept: "Growth and SEO" },
   { id: "watch", name: "Watchtower", job: "Warns the team when a source goes quiet", every: 30, minutes: [0, 30], dept: "Security" },
+  // The business departments (worker/departments.ts). They share the quiet quarter hours with the brain.
+  { id: "guide", name: "Page Guide", job: "Reads our pages like a search engine and reports changes to the engines that listen", every: 30, minutes: [22, 52], dept: "SEO" },
+  { id: "analyst", name: "Analyst", job: "Compares this week with last week and writes the Monday report", every: 60, minutes: [7], dept: "Analysis" },
+  { id: "planner", name: "Planner", job: "Looks ahead in the calendar and finds what is missing", every: 360, minutes: [7], dept: "Planning" },
+  { id: "partner", name: "Partner Desk", job: "Counts clicks to shops and prepares partners", every: 360, minutes: [7], dept: "Partners" },
+  { id: "clerk", name: "Secretary", job: "Guards the deadlines", every: 60, minutes: [7], dept: "Administration" },
+  { id: "host", name: "Reception", job: "Watches how long visitors wait for an answer", every: 15, minutes: [7, 22, 37, 52], dept: "Visitor Care" },
   { id: "brain", name: "Office Brain", job: "Checks everything, writes the log, picks priorities", every: 15, minutes: [7, 22, 37, 52], dept: "CEO Office" },
 ];
 
@@ -40,20 +48,19 @@ export async function stamp(env: Env, ...ids: string[]) {
 const getState = async (env: Env, k: string) => (await env.DB.prepare("SELECT v FROM office_state WHERE k=?").bind(k).first<{ v: string }>())?.v ?? null;
 
 // The owner's own list. It lives here and not in the page, because the page's code can be read by anybody.
-const JOBS: [string, string][] = [
+export const JOBS: Job[] = ([
   ["wa-first", "Kirim 5 pilihan pertama ke WhatsApp Channel (kartu Kiriman hari ini di atas)"],
-  ["telegram", "Telegram: channel dan bot sudah siap. Tekan Cari channel di kartu Kiriman hari ini, lalu Pakai"],
   ["haf-mail", "Baca 2 draft email HAF (Brighton dan Leicester) di Gmail, lalu kirim kalau cocok"],
   ["givefood", "Baca draft email Give Food di Gmail, lalu kirim sendiri"],
-  ["beehiiv", "Sebelum 3 Januari: putuskan paket beehiiv, masa cobanya habis"],
+  ["beehiiv", "Sebelum 3 Januari: putuskan paket beehiiv, masa cobanya habis", "2027-01-02"],
   ["ico", "Putuskan biaya ICO sebelum email mingguan mulai dikirim"],
   ["webgains", "Tunggu balasan Webgains, atau daftar kalau belum"],
   ["impact", "Daftar Impact kalau sudah siap"],
-  ["awin", "Setelah sekitar 30 Januari: kirim ulang pendaftaran Awin"],
+  ["awin", "Setelah sekitar 30 Januari: kirim ulang pendaftaran Awin", "2027-01-30"],
   ["ticketmaster", "Simpan kunci Ticketmaster di Cloudflare sebagai Secret"],
   ["passkey", "Pastikan passkey aktif di Gmail tim"],
-];
-export const JOB_IDS = JOBS.map(j => j[0]);
+] as [string, string, string?][]).map(([id, text, due]) => ({ id, text, due }));
+export const JOB_IDS = JOBS.map(j => j.id);
 const setState = (env: Env, k: string, v: string) => env.DB.prepare("INSERT INTO office_state (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, v).run();
 export const isPaused = async (env: Env, id: string) => (await getState(env, `pause:${id}`)) === "1";
 export async function setPaused(env: Env, id: string, paused: boolean) {
@@ -76,6 +83,16 @@ export async function guard(env: Env, id: string, f: () => Promise<unknown>, onE
   try { await f(); await stamp(env, id); } catch (e) {
     onErr(e);
     await logLine(env, "Engineering", "bad", `${MACHINES.find(m => m.id === id)?.name ?? id} crashed: ${String((e as Error)?.message ?? e).slice(0, 90)}`).catch(() => {});
+  }
+}
+
+/** The business departments, each on its own rhythm. `only` runs one of them now. */
+export async function deptTick(env: Env, d: Deps, onErr: (e: unknown) => void, only?: string) {
+  const last = new Map(((await env.DB.prepare("SELECT k, v FROM office_state WHERE k LIKE 'run:%'").all<{ k: string; v: string }>()).results ?? []).map(r => [r.k.slice(4), Number(r.v)])), t = now();
+  for (const id of Object.keys(DEPTS)) {
+    const m = MACHINES.find(x => x.id === id)!;
+    if (only ? only !== id : t - (last.get(id) ?? 0) < m.every * 60 - 180) continue;
+    if (only) { await runDept(env, id, d); await stamp(env, id); } else await guard(env, id, () => runDept(env, id, d), onErr);
   }
 }
 
@@ -190,7 +207,7 @@ export async function officeTick(env: Env) {
   const today = ldn({}, "en-CA"), hour = Number(ldn({ hour: "2-digit", hour12: false }));
   if (hour >= 7 && hour < 12 && (await getState(env, "summary")) !== today) {
     const bad = evs.filter(e => !("clear" in e) && e.level === "bad").length;
-    const r = await pushAdmin(env, "Radar Pagi", `${total} penawaran aktif, ${p + ((await env.DB.prepare("SELECT COUNT(*) n FROM finds WHERE status='new'").first<{ n: number }>().catch(() => null))?.n ?? 0)} menunggu kamu, ${bad} masalah.${(await env.DB.prepare("SELECT 1 x FROM air_day WHERE day=?").bind(today).first().catch(() => null)) ? " 5 pilihan hari ini siap dikirim di Office." : ""}`).catch(() => ({ devices: 0 }));
+    const r = await pushAdmin(env, "Radar Pagi", `${total} penawaran aktif, ${p + ((await env.DB.prepare("SELECT COUNT(*) n FROM finds WHERE status='new'").first<{ n: number }>().catch(() => null))?.n ?? 0)} menunggu kamu, ${bad} masalah.${(await env.DB.prepare("SELECT 1 x FROM air_day WHERE day=?").bind(today).first().catch(() => null)) ? " 5 pilihan hari ini siap dikirim di Office." : ""}${await deptReports(env).then(r => (r.steps[0] ? ` Mulai dari: ${r.steps[0].title}.` : "")).catch(() => "")}`).catch(() => ({ devices: 0 }));
     if (r.devices > 0) await setState(env, "summary", today);
   }
   await stamp(env, "brain");
@@ -226,7 +243,7 @@ export async function officeFeed(env: Env, admin: boolean) {
   const paused = new Set((active.results ?? []).filter(r => String(r.k).startsWith("pause:")).map(r => String(r.k).slice(6)));
   const machines = MACHINES.map(m => {
     const l = last.get(m.id) || null, age = l ? t - l : null;
-    return { id: m.id, name: m.name, job: m.job, dept: m.dept, everyMinutes: m.every, lastRunAt: l, nextRunAt: nextRun(m.minutes, t), paused: paused.has(m.id), state: paused.has(m.id) ? "paused" : age === null ? "waiting" : age < m.every * 60 * 0.5 ? "working" : age < m.every * 60 * 1.7 ? "idle" : "late" };
+    return { id: m.id, name: m.name, job: m.job, dept: m.dept, everyMinutes: m.every, lastRunAt: l, nextRunAt: nextRun(m.minutes, m.every > 60 && l ? Math.max(t, l + m.every * 60 - 300) : t), paused: paused.has(m.id), state: paused.has(m.id) ? "paused" : age === null ? "waiting" : age < Math.min(m.every * 60 * 0.5, 900) ? "working" : age < m.every * 60 * 1.7 ? "idle" : "late" };
   });
   const priorities = (active.results ?? []).filter(r => String(r.k).startsWith("ev:")).map(r => ({ key: String(r.k).slice(3), parts: String(r.v).split("|") })).map(({ key, parts: [level, ...rest] }) => ({ key, level, text: rest.join("|") })).sort((a, b) => (a.level === "bad" ? 0 : 1) - (b.level === "bad" ? 0 : 1)).slice(0, 4);
   const out: Row = {
@@ -275,7 +292,8 @@ export async function officeFeed(env: Env, admin: boolean) {
     out.misses = misses.results ?? [];
     out.confirmsLast7Days = confirmsN.n ?? 0;
     const ticked = new Set((jobs.results ?? []).map(r => String(r.k).slice(4)));
-    out.jobs = JOBS.map(([id, text]) => ({ id, text, done: ticked.has(id) }));
+    out.jobs = JOBS.map(j => ({ ...j, done: ticked.has(j.id) }));
+    Object.assign(out, await deptReports(env).catch(() => ({ depts: {}, steps: [], week: null, off: [] })));
     out.trend = (trend.results ?? []).map(r => ({ day: r.day, n: r.n }));
     out.pushDevices = devices.n ?? 0;
     out.pushReady = !!env.VAPID_PUBLIC && !!env.VAPID_PRIVATE;

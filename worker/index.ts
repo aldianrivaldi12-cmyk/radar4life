@@ -20,7 +20,8 @@ import { CITIES } from "../src/cities";
 import { KID_CHAINS, ukDate } from "../src/kids.ts";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
 import { draw } from "./draw";
-import { MACHINES, OFFICE_SCHEMA, addPushDevice, guard, isPaused, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
+import { DEPTS, putAside, type Deps } from "./departments";
+import { JOBS, MACHINES, OFFICE_SCHEMA, addPushDevice, deptTick, guard, isPaused, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
 import { FOLDER_PAGES, KIDS_ROUTES, SEO_ROUTES, type SeoItem, PAGE_SEO, dropFromSitemap, seoCity, seoPath, seoTopic, withKids, withPageMeta, withThreadMeta, withSeo } from "./seo";
 import { AUTH_MIGRATIONS, AUTH_SCHEMA, Safe, addPoints, cleanup, handleAuth, isTrusted, limited, ipKey, readJson, sameOrigin, timingSafeEqual, currentUser } from "./auth";
@@ -394,6 +395,9 @@ async function pages(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
     try { return htmlFresh(withSeo(res, path, await seoItems(env, path))); } catch (e) { Sentry.captureException(e); return htmlFresh(res); }
 }
 
+/** What the business departments may use: our own pages (asked inside, not over the internet), the owner's phone and his list. */
+const deptDeps = (env: Env, ctx: ExecutionContext): Deps => ({ jobs: JOBS, push: (title, body) => pushAdmin(env, title, body, "/office#langkah", "r4l-step"), page: path => pages(new Request("https://radar4life.com" + path), env, ctx) });
+
 const handler = {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> { return withCard(await pages(req, env, ctx), new URL(req.url)); },
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
@@ -403,6 +407,7 @@ const handler = {
       ctx.waitUntil((async () => {
         await ensureSchema(env);
         await guard(env, "pump", () => syncFuel(env).catch(e => { Sentry.captureException(e); return env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,0,0,0,?)").bind(now(), String(e?.message ?? e).slice(0, 200)).run(); }), bad);
+        await deptTick(env, deptDeps(env, ctx), bad).catch(bad);
         await officeTick(env).catch(bad);
       })());
       return;
@@ -618,8 +623,8 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const b = (await readJson(req)) as Row;
         const day = new Date().toISOString().slice(0, 10);
         if (p === "/api/hit") {
-          const raw = String(b.path ?? "").slice(0, 60).replace(/\/+$/, "") || "/";
-          const known = ["/", "/learn", "/radar", "/explore", "/best", "/map", "/ideas", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", "/january", "/sales", "/money", "/free-day", ...SEO_ROUTES, ...KIDS_ROUTES];
+          const raw = (String(b.path ?? "").slice(0, 60).replace(/\/+$/, "") || "/").replace(/^\/feed\/.*/, "/feed");
+          const known = ["/", "/learn", "/radar", "/explore", "/best", "/map", "/ideas", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", "/january", "/sales", "/money", "/free-day", "/feed", "/season", "/how-it-works", "/savings", "/free-help", "/game", "/social-tariffs", "/post", ...SEO_ROUTES, ...KIDS_ROUTES];
           await env.DB.prepare("INSERT INTO hits (day,path,n) VALUES (?,?,1) ON CONFLICT(day,path) DO UPDATE SET n=n+1").bind(day, known.includes(raw) ? raw : "other").run();
           // Which poster, box or post brought the visit (?s=qr-brighton). A daily total only.
           const from = String(b.s ?? "");
@@ -989,12 +994,14 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
                 else if (id === "checker" || id === "sniffer") { const nose = !(await isPaused(env, "sniffer")); await checkOffers(env, undefined, nose); if (nose) await stamp(env, "sniffer"); await stamp(env, "checker"); return; }
                 else if (id === "speaker") await air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#kirim", `r4l-post-${Math.floor(Date.now() / 1000)}`), c => draw(env, c));
                 else if (id === "brain") { await officeTick(env); return; }
+                else if (DEPTS[id]) { await deptTick(env, deptDeps(env, ctx), e => { throw e; }, id); return; }
                 await stamp(env, id);
               } catch (e) { Sentry.captureException(e); }
             })());
             return json({ ok: true, started: id });
           }
           if (p === "/api/admin/office/pause" && MACHINES.some(m => m.id === id)) { await setPaused(env, id, !!b.paused); return json({ ok: true }); }
+          if (p === "/api/admin/office/step") return (await putAside(env, id, Number(b.days) || 1)) ? json({ ok: true }) : json({ error: "Bad request" }, 400);
           if (p === "/api/admin/office/job") { await setJob(env, id, !!b.done); return json({ ok: true }); }
           if (p === "/api/admin/office/push") {
             if (b.off) { await removePushDevice(env, String(b.endpoint ?? "")); return json({ ok: true }); }

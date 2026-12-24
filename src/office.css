@@ -101,7 +101,7 @@ body{margin:0;background:var(--ink);color:var(--say);-webkit-text-size-adjust:10
 .ofWake{min-height:54px!important;font-size:17px!important}
 
 /* The lift */
-.ofLift{position:fixed;z-index:15;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#0b1626f2;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(12px)}
+.ofLift{position:fixed;z-index:15;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#0b1626f2;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(12px)}
 .ofLift button{position:relative;display:grid;justify-items:center;gap:2px;background:none;border:0;padding:4px 0;min-height:56px;cursor:pointer;color:var(--soft)}
 .ofLift b{display:grid;place-items:center;width:34px;height:28px;border-radius:9px;border:1.5px solid #3a4f70;font-size:15px;line-height:1}
 .ofLift span{font-size:12px}
@@ -168,3 +168,16 @@ body{margin:0;background:var(--ink);color:var(--say);-webkit-text-size-adjust:10
 .ofTg{display:grid;gap:10px;margin-top:14px;padding:14px;border:1px solid #3a4f70;border-radius:14px}.ofTg p{margin:0}.ofTg .ofBtn{justify-self:start}
 .ofWa{display:grid;gap:10px}.ofWa p{margin:0}.ofBtn.ofBig{width:100%;min-height:56px;font-size:18px!important;font-weight:700!important}.ofWaOk{margin:0;font-size:16px;color:var(--mint)}#ofKirim{scroll-margin-top:12px}
 .ofMore>.ofSmall{margin-top:10px}.ofMore{margin-top:12px;border-top:1px solid var(--line)}.ofMore summary{display:flex;align-items:center;min-height:48px;font-weight:600;cursor:pointer}.ofMore summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--gold)}.ofMore[open] summary::after{content:"-"}
+
+/* Departments and steps (24 December 2026) */
+.cal{fill:#fffdf7}.calT{fill:#c9483a}.calD{fill:#e3ddcf}.calD.on{fill:#0b8a63}.trend{fill:none;stroke:var(--mint);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.pencil path{fill:none;stroke:#e2b558;stroke-width:4.4;stroke-linecap:round}.pencil .tip{stroke:#1d2636}.hat.bow.partner{fill:#c9483a}
+.ofSteps{list-style:none;margin:0;padding:0}.ofSteps li{padding:14px 0;border-top:1px solid var(--line)}.ofSteps li:first-child{border:0;padding-top:2px}.ofSteps li:last-child{padding-bottom:0}
+.ofSteps b{display:block;font-size:17px;font-weight:650;line-height:1.35;text-wrap:pretty}.ofSteps p{font-size:14.5px;line-height:1.45;color:var(--soft);margin-top:3px}.ofSteps small{font-size:13px;color:var(--gold)}
+.ofSteps div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ofSteps+.ofLinkB{margin-top:14px;min-height:40px}
+.ofDepts button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}.ofDepts button:first-child{border:0;padding-top:2px}.ofDepts button:last-child{padding-bottom:0}
+.ofDepts i{width:9px;height:9px;border-radius:9px;margin-top:7px;background:var(--mint)}.ofDepts b{display:block;font-size:16px;font-weight:600;line-height:1.35}.ofDepts small{display:block;font-size:14.5px;line-height:1.4;color:#c6d2e3}.ofDepts em{grid-column:2;font-style:normal;font-size:13px;color:var(--soft);margin-top:2px}
+.ofFacts{margin:0}.ofFacts div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4}.ofFacts div:first-child{border:0}.ofFacts dt{color:var(--soft)}.ofFacts dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.ofJobs label small{display:block;font-size:13.5px;color:var(--gold)}#ofLangkah,#ofTugas,#ofDesk,#ofKirim{scroll-margin-top:12px}
+.ofSheet .ofSteps{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+@media(max-width:360px){.ofLift span{font-size:11px}}

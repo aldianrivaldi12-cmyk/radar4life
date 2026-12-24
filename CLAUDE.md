@@ -221,3 +221,12 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Map: no pins before the streets are drawn (`paint` in MapPage); after ten seconds they come with a line that says why.
 - A row of choices that can be wider than the screen goes in `src/Row.tsx` (arrow at the edge). No shop icon: the icon of the kind of offer, never two loose letters.
 - Muse sees things that are not there sometimes: on 24 Dec it reported pre-filled answers on `/savings` (renter, income bands, £180 to £450) that exist neither in the code nor on the live page. Check before changing.
+
+## The departments of the Office (24 December 2026, owner: "more automation, and every department, so the business does better")
+- Floor 4 "Ruang bisnis" is the newest: Pemandu (SEO), Analis, Perencana, Mitra, Sekretaris; Resepsionis stands on floor 2. Rules in `worker/departments.ts`, one report each in `office_state` (`dept:<id>`), no new tables. A department must read real numbers and propose something that can be pressed; a robot without work is not allowed.
+- "Langkah hari ini" (floor 3) is the point of it all: at most three shown, the most urgent first. Every step has `go` (opens the card) or `ask` (a ready message he pastes to Claude). "Selesai" puts it aside for 7 days, "Besok" for one; it comes back by itself when the number still asks for it. When such a message arrives in chat: do the work, do not explain it again.
+- Pemandu reads all sitemap pages as a search engine would (8 per half hour) and tells IndexNow (Bing, Yandex, Naver, Seznam, not Google) about changed pages: once a day at most, a page once a week at most. The key is public by design: `public/<key>.txt`, never remove it.
+- Deadlines: give an entry in `JOBS` a date and Sekretaris rings three days before and on the day. "Rapat Senin" reaches his phone on Monday from 07:30.
+- Visits: a browser that is logged in to the Office is not counted any more (`ours()` in `src/lib.ts`), and every link to another site is counted, also on pages that never counted their own ("page-sales"). So clicks before and after 24 Dec 2026 cannot be compared.
+- The app build does not check `worker/`, and on this day a clash of names would have closed the whole Office although the build and the tests were green. After changing `worker/office.ts` or `worker/index.ts` run the real Worker: `npx wrangler dev --local --persist-to /tmp/wst --var ADMIN_TOKEN:localtest`, then ask `/api/office` with and without the token.
+- Test: first line of `scripts/test-departments.ts`.

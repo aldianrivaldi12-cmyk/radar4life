@@ -18,6 +18,7 @@ export const FUEL_SCHEMA = [
 const DEFAULT_BASE = "https://www.fuel-finder.service.gov.uk";
 const FULL_BATCH = 500;        // the service sends 500 per batch: a shorter one is the last, and asking for the next counts as a "failed attempt" that gets us locked out
 const MAX_CALLS = 10;          // external requests per cron run; a full load simply continues on the next run
+const INFO_EVERY = 6 * 3600;   // station details hardly change. Asked with nothing new they answer 404, and that counts as a "failed attempt": asked every 15 minutes it got half of our runs locked out (24 Dec 2026: 48 of 96)
 const FULL_EVERY = 14 * 86400; // full reload every two weeks as a safety net next to the incremental updates
 
 type Bag = Env & { FUEL_CLIENT_ID?: string; FUEL_CLIENT_SECRET?: string; FUEL_API_BASE?: string };
@@ -159,8 +160,11 @@ async function syncFuelInner(env: Bag): Promise<{ calls: number; stations: numbe
     }
   } else {
     // Incremental: changes since the last run (small overlap so nothing is missed between runs).
-    const since = ymd(parseInt(await getState(env, "last_inc") ?? String(t0 - 3600), 10) - 600);
-    for (const kind of ["info", "prices"] as const) {
+    const lastInc = parseInt(await getState(env, "last_inc") ?? String(t0 - 3600), 10), lastInfo = parseInt(await getState(env, "last_info") ?? String(lastInc), 10), askInfo = t0 - lastInfo >= INFO_EVERY;
+    if (!(await getState(env, "last_info"))) await setState(env, "last_info", String(lastInc));
+    // Prices first: they are what people come for.
+    for (const kind of (askInfo ? ["prices", "info"] : ["prices"]) as ("info" | "prices")[]) {
+      const since = ymd((kind === "info" ? lastInfo : lastInc) - 600);
       for (let b = 1; calls < MAX_CALLS; b++) {
         const q = kind === "info" ? `/api/v1/pfs?batch-number=${b}` : `/api/v1/pfs/fuel-prices?batch-number=${b}`;
         const rows = await page(env, tok, `${q}&effective-start-timestamp=${encodeURIComponent(since)}`);
@@ -170,8 +174,8 @@ async function syncFuelInner(env: Bag): Promise<{ calls: number; stations: numbe
         await chunked(env, stmts); written += stmts.length;
         if (rows.length < FULL_BATCH) break;
       }
+      await setState(env, kind === "info" ? "last_info" : "last_inc", String(t0));
     }
-    await setState(env, "last_inc", String(t0));
   }
   const total = 0; // a COUNT(*) over every station each run would read thousands of rows for nothing
   await env.DB.prepare("INSERT INTO source_runs (source,ran_at,fetched,saved,skipped,error) VALUES ('fuel',?,?,?,0,NULL)").bind(t0, calls, written).run();

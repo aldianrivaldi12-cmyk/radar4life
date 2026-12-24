@@ -30,6 +30,8 @@ export const MACHINES: Machine[] = [
   { id: "speaker", name: "Speaker", job: "Chooses five offers each morning and sends them out", every: 30, minutes: [0, 30], dept: "Growth and SEO" },
   { id: "watch", name: "Watchtower", job: "Warns the team when a source goes quiet", every: 30, minutes: [0, 30], dept: "Security" },
   // The business departments (worker/departments.ts). They share the quiet quarter hours with the brain.
+  { id: "engineer", name: "Engineer", job: "Checks that the site answers, how fast, and what keeps failing", every: 60, minutes: [37], dept: "Engineering" },
+  { id: "designer", name: "Designer", job: "Measures what makes the cards look untidy", every: 360, minutes: [37], dept: "Design" },
   { id: "guide", name: "Page Guide", job: "Reads our pages like a search engine and reports changes to the engines that listen", every: 30, minutes: [22, 52], dept: "SEO" },
   { id: "analyst", name: "Analyst", job: "Compares this week with last week and writes the Monday report", every: 60, minutes: [7], dept: "Analysis" },
   { id: "planner", name: "Planner", job: "Looks ahead in the calendar and finds what is missing", every: 360, minutes: [7], dept: "Planning" },

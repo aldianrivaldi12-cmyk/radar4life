@@ -192,7 +192,47 @@ export async function host(env: Env, _d: Deps): Promise<Report> {
   };
 }
 
-export const DEPTS: Record<string, (env: Env, d: Deps) => Promise<Report>> = { guide, analyst, planner, partner, clerk, host };
+/* ---------- Engineer: does the site answer, how fast, and what keeps failing ---------- */
+export const PROBES: [string, string][] = [["Halaman depan", "/"], ["Daftar penawaran", "/api/items?lat=53.8&lng=-1.55&radius=10"], ["Online", "/online"], ["Peta", "/map"], ["Kids", "/kids/leeds"]];
+const SOURCES: Record<string, string> = { fuel: "Harga BBM", osm: "Peta", openactive: "Olahraga dan kegiatan", curated: "Penawaran cek tangan" };
+export async function engineer(env: Env, d: Deps): Promise<Report> {
+  const t = secs(), took: { name: string; path: string; ms: number; status: number }[] = [];
+  for (const [name, path] of PROBES) { const a = Date.now(), r = await d.page(path); await r.arrayBuffer(); took.push({ name, path, ms: Date.now() - a, status: r.status }); }
+  const [runs, crash] = await Promise.all([
+    rows(env, "SELECT source, COUNT(*) n, SUM(error IS NOT NULL) bad, MAX(CASE WHEN error IS NOT NULL THEN substr(error,1,120) END) why FROM source_runs WHERE ran_at>? GROUP BY source", t - DAY),
+    rows(env, "SELECT text, COUNT(*) n FROM office_log WHERE dept='Engineering' AND ts>? GROUP BY text ORDER BY n DESC LIMIT 5", t - DAY),
+  ]);
+  const down = took.filter(x => x.status !== 200), slow = took.filter(x => x.ms > 3000), weak = runs.filter(r => Number(r.n) >= 8 && Number(r.bad) / Number(r.n) >= 0.25), steps: Step[] = [];
+  if (down.length) steps.push({ id: "eng-down", dept: "engineer", title: `Betulkan sekarang: ${down.map(x => x.name).join(", ")}`, why: down.map(x => `${x.name} menjawab ${x.status}`).join(", "), score: 100, ask: `Darurat Radar4Life: ${down.map(x => `${x.path} menjawab ${x.status}`).join(", ")}. Cari sebabnya dan betulkan.` });
+  if (crash.length) steps.push({ id: "eng-crash", dept: "engineer", title: "Betulkan mesin yang berhenti karena error", why: `${n2(crash.reduce((a, r) => a + Number(r.n), 0))} kali dalam 24 jam`, score: 88, ask: `Mesin Radar4Life berhenti karena error dalam 24 jam terakhir: ${crash.map(r => `${r.text} (${r.n} kali)`).join("; ")}. Cari sebabnya dan betulkan.` });
+  for (const r of weak.slice(0, 2)) steps.push({ id: `eng-${String(r.source).replace(/[^a-z0-9-]/g, "")}`, dept: "engineer", title: `Betulkan pengambilan ${SOURCES[r.source] ?? r.source}`, why: `${n2(Number(r.bad))} dari ${n2(Number(r.n))} pengambilan gagal dalam 24 jam`, score: 68, ask: `Sumber data "${r.source}" di Radar4Life gagal ${r.bad} dari ${r.n} kali dalam 24 jam. Pesan terakhir: ${r.why}. Cari sebabnya dan betulkan.` });
+  return {
+    at: t, level: down.length || crash.length ? "bad" : slow.length || weak.length ? "warn" : "ok",
+    line: down.length ? `${down.map(x => x.name).join(", ")} tidak menjawab` : weak.length ? `Website menjawab, tapi ${SOURCES[weak[0].source] ?? weak[0].source} gagal ${n2(Number(weak[0].bad))} dari ${n2(Number(weak[0].n))} kali` : slow.length ? `${slow[0].name} lambat di server` : "Website menjawab dan semua sumber data lancar",
+    facts: [...took.map(x => [x.name, x.status === 200 ? `${n2(x.ms)} ms di server` : `menjawab ${x.status}`] as [string, string]), ["Mesin berhenti, 24 jam", n2(crash.reduce((a, r) => a + Number(r.n), 0))]],
+    listName: "Sumber data, 24 jam", list: runs.map(r => ({ t: SOURCES[r.source] ?? String(r.source), s: `${n2(Number(r.n) - Number(r.bad))} dari ${n2(Number(r.n))} berhasil` })), steps,
+  };
+}
+
+/* ---------- Designer: what makes our cards look untidy. It measures and reports; it never changes a text or a picture by itself ---------- */
+export const LONG_TITLE = 70, LONG_LABEL = 22, SAME_PHOTO = 4;
+export async function designer(env: Env, _d: Deps): Promise<Report> {
+  const t = secs(), all = await rows(env, "SELECT title, place_name shop, value_label label, COALESCE(og_image_url, image_url, geo_img) pic FROM items WHERE hidden=0 AND source='curated' AND end_at>?", t);
+  const long = all.filter(i => i.title.length > LONG_TITLE), label = all.filter(i => i.label.length > LONG_LABEL), loud = all.filter(i => (String(i.title).match(/[A-Z]{4,}/g) ?? []).length >= 3), bare = all.filter(i => !i.pic), pics = new Map<string, Row[]>();
+  for (const i of all) if (i.pic) pics.set(i.pic, [...(pics.get(i.pic) ?? []), i]);
+  const same = [...pics.values()].filter(v => v.length >= SAME_PHOTO).sort((a, b) => b.length - a.length), untidy = new Set([...long, ...label, ...loud]).size, steps: Step[] = [];
+  const name = (i: Row) => `${String(i.shop).split(",")[0]}: ${i.title}`;
+  if (untidy >= 10) steps.push({ id: "tidy-cards", dept: "designer", title: `Rapikan tulisan di ${n2(untidy)} kartu`, why: `${n2(long.length)} judul terlalu panjang, ${n2(label.length)} label harga terlalu panjang`, score: 58, ask: `Rapikan kartu penawaran Radar4Life. Judul terlalu panjang: ${long.slice(0, 12).map(name).join("; ")}. Label terlalu panjang: ${label.slice(0, 12).map(i => `${String(i.shop).split(",")[0]}: ${i.label}`).join("; ")}. Pendekkan tanpa menghilangkan syaratnya, dan simpan judul lama di "was". Total ${untidy} kartu.` });
+  if (same.length) steps.push({ id: "same-photo", dept: "designer", title: `Ganti foto kembar di ${n2(same.length)} toko`, why: `${String(same[0][0].shop).split(",")[0]} memakai foto yang sama di ${n2(same[0].length)} kartu`, score: 50, ask: `Di Radar4Life ada foto yang sama di banyak kartu: ${same.slice(0, 10).map(v => `${String(v[0].shop).split(",")[0]} (${v.length} kartu)`).join(", ")}. Cari foto asli yang berbeda dan boleh dipakai, atau pakai kartu teks yang bersih.` });
+  const pct = all.length ? Math.round(((all.length - bare.length) / all.length) * 100) : 0;
+  return {
+    at: t, level: untidy >= 40 || same.length >= 5 ? "warn" : "ok", line: untidy || same.length ? `${n2(untidy)} kartu tulisannya kepanjangan, ${n2(same.length)} foto dipakai berulang` : "Semua kartu rapi",
+    facts: [["Kartu cek tangan", n2(all.length)], ["Punya foto", `${pct}%`], ["Judul lebih dari 70 huruf", n2(long.length)], ["Label harga lebih dari 22 huruf", n2(label.length)], ["Foto yang dipakai 4 kali atau lebih", n2(same.length)]],
+    listName: "Paling perlu dirapikan", list: [...same.slice(0, 4).map(v => ({ t: String(v[0].shop).split(",")[0], s: `Foto yang sama di ${n2(v.length)} kartu` })), ...long.sort((a, b) => b.title.length - a.title.length).slice(0, 5).map(i => ({ t: String(i.title), s: `${n2(i.title.length)} huruf` }))], steps,
+  };
+}
+
+export const DEPTS: Record<string, (env: Env, d: Deps) => Promise<Report>> = { engineer, designer, guide, analyst, planner, partner, clerk, host };
 /** Runs one department and keeps its report. */
 export async function runDept(env: Env, id: string, d: Deps) { const r = await DEPTS[id](env, d); await save(env, `dept:${id}`, r); return r; }
 /** Every report, and the steps that are not put aside, the most urgent first. */

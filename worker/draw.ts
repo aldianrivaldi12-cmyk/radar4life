@@ -5,7 +5,8 @@ import text from "./art/text.ttf";
 import poster from "./art/poster.ttf";
 import { shopOf } from "../src/air";
 import { brandDomain } from "./brand";
-import { starOf, wideSvg, type Card, type Pic } from "./card";
+import type { Item } from "../src/lib";
+import { starOf, wideSvg, type Art, type Card, type Pic } from "./card";
 import { needs, pictureSvg } from "./cardStyles";
 import { CHAINS } from "./chains";
 import { FILM, make, type FilmMaker } from "./film";
@@ -31,8 +32,8 @@ async function logosOf(env: Env, c: Card): Promise<Map<number, Pic>> {
   return out;
 }
 /** What the picture needs, fetched, and the drawing library ready. */
-async function gather(env: Env, c: Card, wide: boolean) {
-  const want: ReturnType<typeof needs> = wide ? { who: starOf(c) } : needs(c), who = want.who, part = async (f: string) => { const r = await env.ASSETS.fetch(new Request(`https://radar4life.com/${f}`)); if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/")) throw new Error(`Picture part missing: ${f}`); return b64(await r.arrayBuffer()); };
+async function gather(env: Env, c: Card, wide: boolean, given?: ReturnType<typeof needs>) {
+  const want: ReturnType<typeof needs> = given ?? (wide ? { who: starOf(c) } : needs(c)), who = want.who, part = async (f: string) => { const r = await env.ASSETS.fetch(new Request(`https://radar4life.com/${f}`)); if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/")) throw new Error(`Picture part missing: ${f}`); return b64(await r.arrayBuffer()); };
   const [rgb, mask, photo, logos] = await Promise.all([who ? part(`people/${who}.jpg`) : "", who ? part(`people/${who}-m.png`) : "", want.photo ? part(`photos/${want.photo}.jpg`) : undefined, logosOf(env, c)]);
   if (!ready) { try { await initWasm(wasm); } catch (e) { if (!/already/i.test(String(e))) throw e; } ready = true; }
   return { person: { rgb, mask }, photo, logos };
@@ -40,6 +41,11 @@ async function gather(env: Env, c: Card, wide: boolean) {
 const FONT = () => ({ fontBuffers: [bold, text, poster].map(f => new Uint8Array(f)), loadSystemFonts: false }) as never;
 export async function draw(env: Env, c: Card, wide = false): Promise<Uint8Array> {
   const art = await gather(env, c, wide), r = new Resvg((wide ? wideSvg : pictureSvg)(c, art), { font: FONT(), ...(wide ? { fitTo: { mode: "width" as const, value: 800 } } : {}) }); // the wide one is for link previews: WhatsApp drops a heavy picture (365 KB at 1200 wide)
+  try { const img = r.render(); try { return img.asPng().slice(); } finally { img.free(); } } finally { r.free(); }
+}
+/** Any other picture of ours: `who` stands in it, `make` writes the drawing. */
+export async function drawing(env: Env, who: string, items: Item[], make: (art: Art) => string, width = 0): Promise<Uint8Array> {
+  const art = await gather(env, { kind: "new", items, day: "", now: 0, seed: 0 }, false, { who }), r = new Resvg(make(art), { font: FONT(), ...(width ? { fitTo: { mode: "width" as const, value: width } } : {}) });
   try { const img = r.render(); try { return img.asPng().slice(); } finally { img.free(); } } finally { r.free(); }
 }
 /** The same picture as a silent film of under six seconds (MP4). About four seconds of computing, so it is made once per post and then kept. */

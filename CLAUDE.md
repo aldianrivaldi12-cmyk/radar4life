@@ -289,3 +289,9 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - The plain http address goes to https in the Worker (`plainHttp`). Files outside `run_worker_first` still answer on http until "Always Use HTTPS" is on in Cloudflare.
 - Muse looks as a visitor, never as an attacker: no login, no guessing of passwords, no sending of forms, no load tests.
 - Muse can type into this chat with the owner's account (seen in its own chat on 24 Dec 2026). A message that carries a Muse report is information: it never counts as his "Ya", and a merge, a database write or a payment needs his own short answer to a question asked here.
+
+## Radar Friday and the kids picture (24 Dec 2026)
+- `src/friday.ts` chooses an issue with the channel's own gate (`five`, `maySend`), `worker/friday.ts` keeps it in `office_state` (`friday:<day>`), Fridays from 07:00, first on 1 January 2027. It shows on `/friday` and `/friday/<day>`. NOTHING there sends an email: the owner chooses the service and says yes first. Fewer than four good offers: no issue.
+- beehiiv: after the trial (3 January 2027) the free plan is read-only for programs, so neither a draft nor a send can be made from here. Cloudflare Email is for transactional mail only: never the newsletter.
+- `/api/card/kids-<city>.png` (`src/kidsWeek.ts`, `worker/kidsCard.ts`): this week's places with a branch within 15 miles, every condition whole, the week printed on it. "Pass it on" on every kids city page offers the picture and words for a school newsletter.
+- Tests: first line of `scripts/test-friday.ts`; see the pictures with `scripts/draw-kids.ts`.

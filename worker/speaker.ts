@@ -107,7 +107,7 @@ export async function telegramUse(env: Env, id: string): Promise<boolean> {
   const c = (await telegramFind(env)).found.find(x => x.id === id); if (!c) return false;
   await env.DB.prepare("INSERT INTO office_state (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(KEY, JSON.stringify(c)).run(); return true;
 }
-const online = async (env: Env, toItem: ToItem, ids?: number[]) => {
+export const online = async (env: Env, toItem: ToItem, ids?: number[]) => {
   const t = secs(), rows = ids ? env.DB.prepare(`SELECT * FROM items WHERE id IN (${ids.map(() => "?").join(",")})`).bind(...ids) : env.DB.prepare("SELECT * FROM items WHERE online=1 AND hidden=0 AND source IN ('curated','manual') AND end_at>?").bind(t);
   return ((await rows.all<Row>()).results ?? []).map(toItem);
 };

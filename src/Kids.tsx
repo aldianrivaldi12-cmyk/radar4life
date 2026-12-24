@@ -3,6 +3,7 @@ import { BookOpen, Carrot, ExternalLink, LocateFixed, MapPin, Navigation, Share2
 import type { LucideIcon } from "lucide-react";
 import { CITIES } from "./cities";
 import { KID_DEALS, addDays, comingAfter, dayName, onDay, ukDate, weekAhead, type KidDeal } from "./kids";
+import { kidsText, kidsWeek, type Near } from "./kidsWeek";
 import { fetchItems, navigate, trackOut, type Item, type useLocation } from "./lib";
 import "./kids.css";
 
@@ -67,6 +68,26 @@ function Deal({ d, near, n, at }: { d: KidDeal; near: string; n: number; at?: Br
   );
 }
 
+/** The week as one picture and as ready words, for a parents' group or a school newsletter. */
+function PassOn({ city, today, near }: { city: { slug: string; name: string }; today: string; near: Near }) {
+  const [said, setSaid] = useState(""), [gone, setGone] = useState(false), src = `/api/card/kids-${city.slug}.png?d=${today}`, picks = useMemo(() => kidsWeek(today, near), [today, near]);
+  const tell = (s: string) => { setSaid(s); setTimeout(() => setSaid(""), 3500); };
+  if (!picks.length || gone) return null;
+  const send = async () => {
+    try {
+      const b = await (await fetch(src)).blob(), f = new File([b], `kids-eat-free-${city.slug}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; }
+      const a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); tell("Picture saved");
+    } catch (e) { if ((e as Error)?.name !== "AbortError") tell("That did not work. Hold the picture to save it."); }
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(kidsText(city.name, city.slug, today, picks)); tell("Words copied"); } catch { tell("Copying is blocked in this browser"); } };
+  return (
+    <section aria-labelledby="kdPass" className="kdPass">
+      <img src={src} width={1080} height={1350} loading="lazy" onError={() => setGone(true)} alt={`Where kids eat free in ${city.name} this week: ${picks.slice(0, 4).map(p => p.d.place).join(", ")}`} />
+      <div><h2 id="kdPass">Pass it on</h2><p>This week in {city.name}, in one picture. Send it to your parents’ group, or put the words in a school newsletter. It is free to use.</p>
+        <button type="button" className="kdPassGo" onClick={send}><Share2 size={16} aria-hidden="true" /> Send the picture</button><button type="button" className="kdMore" onClick={copy}>Copy the words</button><p className="kdSaid" role="status">{said}</p></div>
+    </section>);
+}
 function Friday({ city }: { city: string }) {
   const [email, setEmail] = useState(""), [agree, setAgree] = useState(false), [trap, setTrap] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
@@ -243,6 +264,7 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
         <ul className="kdSoon">{soon.map(d => <li key={d.id}><b>{d.place}</b>: {d.deal}. {dayName(d.from!, { day: "numeric", month: "long" })} to {dayName(d.to!, { day: "numeric", month: "long" })}.</li>)}</ul>
       </section>}
 
+      {city && branches && <PassOn city={city} today={today} near={branches} />}
       <Friday city={city?.slug ?? "uk"} />
       <button type="button" className="kdShare" onClick={share}><Share2 size={16} aria-hidden="true" /> {shared ? "Link copied" : "Send this to another parent"}</button>
       <p className="kdSmall">Offers were read on each company's own page on the date we last checked them. Branches differ and terms change, so check before you go. Many places close on Christmas Day. Playgrounds and places come from OpenStreetMap and may be incomplete.</p>

@@ -60,3 +60,15 @@
 @keyframes kdIn{from{opacity:0;transform:translateY(16px)}}
 @keyframes kdPop{from{opacity:0;transform:scale(.4) rotate(-30deg)}}
 @media(prefers-reduced-motion:reduce){.kdTicket,.kdStamp{animation:none}}
+
+/* Pass it on: the week as one picture (24 Dec 2026) */
+.kdPass{display:grid;gap:16px;background:var(--card);border-radius:22px;padding:14px;margin-top:26px}
+.kdPass img{width:100%;height:auto;border-radius:16px;display:block}
+.kdPass h2{margin:0 0 6px}.kdPass p{margin:0 0 14px;line-height:1.5}.kdPass .kdSaid{margin:8px 0 0;min-height:1.5em;font-weight:700}
+.kdPassGo{width:100%;min-height:46px;border:0;border-radius:999px;background:#0b1626;color:#fff;font:inherit;font-weight:700;cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center}
+html[data-theme="dark"] .kdPassGo{background:#e3b04b;color:#0b1626}
+@media(min-width:700px){.kdPass{grid-template-columns:300px 1fr;align-items:center;padding:18px;gap:26px}}
+html[data-theme="dark"] body .kdPass{background:#12233b;color:#f1f5f9;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+html[data-theme="dark"] body .kdPass :is(h2,p){color:#f1f5f9}
+html[data-theme="dark"] body .kdPass .kdMore{background:transparent;color:#f1f5f9;border-color:rgba(255,255,255,.28)}
+@media(min-width:700px){.kdPass>div{max-width:420px}}

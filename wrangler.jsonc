@@ -14,7 +14,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": [
       "/api/*", "/sitemap.xml",
-      "/", "/kids*", "/box", "/box-kit", "/poster",
+      "/", "/kids*", "/box", "/box-kit", "/poster", "/friday*",
       "/radar*", "/map*", "/online*",
       "/savings", "/money", "/free-day", "/sales", "/fuel", "/social-tariffs", "/free-help", "/newsletter", "/venues", "/post", "/about", "/how-we-are-paid", "/feed*", "/season", "/how-it-works", "/best",
       "/january", "/learn", "/explore", "/submit", "/ideas", "/insights", "/alerts", "/game", "/contact", "/privacy", "/terms",

@@ -20,8 +20,11 @@ import { BRANCH_SCHEMA, branchItemsById, chainMarks, nearBranches, nearestBranch
 import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
 import { KID_CHAINS, ukDate } from "../src/kids.ts";
+import { kidsWeek } from "../src/kidsWeek.ts";
+import { kidItems, kidStar, kidsSvg } from "./kidsCard";
+import { fridayStar, fridayTick, headerSvg, issueFor, issues, mailHtml } from "./friday";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
-import { draw, film } from "./draw";
+import { draw, film, drawing } from "./draw";
 import { DEPTS, putAside, type Deps } from "./departments";
 import { JOBS, MACHINES, OFFICE_SCHEMA, addPushDevice, deptTick, guard, isPaused, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
 import { notifyAll, pushReady } from "./push";
@@ -325,14 +328,35 @@ async function seoItems(env: Env, path: string): Promise<SeoItem[]> {
 const CARD_REF = /^(day-\d{4}-\d\d-\d\d|post-\d{1,9})(?:(-wide)?\.png|\.(mp4))$/;
 /** GET /api/card/post-7.png, post-7-wide.png and post-7.mp4: the picture of a channel post, still or moving. Only posts that exist, drawn once and then kept by the cache. */
 async function serveCard(req: Request, env: Env, ctx: ExecutionContext, name: string): Promise<Response> {
+  const own = /^(?:kids-([a-z-]{2,40})|friday-(\d{4}-\d\d-\d\d))\.png$/.exec(name); if (own) return ownCard(req, env, ctx, own[1], own[2]);
   const m = CARD_REF.exec(name); if (!m) return new Response(null, { status: 404 });
   const cache = (caches as unknown as { default: Cache }).default, key = new Request(`${new URL(req.url).origin}/api/card/${name}?v=4`), hit = await cache.match(key); if (hit) return hit;
   await ensureSchema(env); const w = await cardFor(env, dto, m[1]); if (!w) return new Response(null, { status: 404, headers: { "cache-control": "public, max-age=300" } });
   const res = new Response((m[3] ? await film(env, w.card) : await draw(env, w.card, !!m[2])) as unknown as BodyInit, { headers: { "content-type": m[3] ? "video/mp4" : "image/png", "cache-control": "public, max-age=21600", "x-content-type-options": "nosniff" } });
   ctx.waitUntil(cache.put(key, res.clone())); return res;
 }
+/** /api/card/kids-leeds.png (where kids eat free this week, one a day per city) and friday-2027-01-01.png (the top of that email). */
+async function ownCard(req: Request, env: Env, ctx: ExecutionContext, slug?: string, day?: string): Promise<Response> {
+  const none = () => new Response(null, { status: 404, headers: { "cache-control": "public, max-age=300" } }), today = ukDate(Date.now()), at = CITIES.findIndex(c => c.slug === slug), city = CITIES[at];
+  if (slug && !city) return none();
+  const cache = (caches as unknown as { default: Cache }).default, key = new Request(`${new URL(req.url).origin}/api/card/${slug ? `kids-${slug}-${today}` : `friday-${day}`}?v=1`), hit = await cache.match(key); if (hit) return hit;
+  await ensureSchema(env); let png: Uint8Array;
+  if (city) {
+    const picks = kidsWeek(today, await nearestBranches(env, KID_CHAINS, city.lat, city.lng)); if (!picks.length) return none();
+    const seed = at + Math.floor(Date.parse(today) / 6048e5); // another star and colour every week, and next door too
+    png = await drawing(env, kidStar(seed), kidItems(picks), art => kidsSvg(city.name, city.slug, today, picks, art, seed));
+  } else { if (!(await issueFor(env, day!))) return none(); png = await drawing(env, fridayStar(day!), [], art => headerSvg(day!, art)); }
+  const res = new Response(png as unknown as BodyInit, { headers: { "content-type": "image/png", "cache-control": `public, max-age=${slug ? 3600 : 86400}`, "x-content-type-options": "nosniff" } });
+  ctx.waitUntil(cache.put(key, res.clone())); return res;
+}
+/** /friday is the newest issue, /friday/2027-01-01 that one. Before the first there is only the sign-up page. */
+async function fridayPage(env: Env, u: URL): Promise<Response> {
+  await ensureSchema(env); const day = /^\/friday\/(\d{4}-\d\d-\d\d)$/.exec(u.pathname)?.[1], i = day ? await issueFor(env, day) : (await issues(env))[0];
+  if (!i) return Response.redirect(`${u.origin}/newsletter`, 302);
+  return htmlFresh(new Response(mailHtml(i), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, follow" } }));
+}
 /** Today's posts for the Office, and which of them move. */
-async function onAir(env: Env) { const posts = await dayPosts(env, dto); return { ...(await dayFive(env, dto)), posts, film: await filmed(env, londonNow().day, posts.map(p => p.id)), telegram: await telegramState(env) }; }
+async function onAir(env: Env) { const posts = await dayPosts(env, dto); return { ...(await dayFive(env, dto)), posts, film: await filmed(env, londonNow().day, posts.map(p => p.id)), telegram: await telegramState(env), friday: (await issues(env)).map(i => ({ day: i.day, subject: i.subject }))[0] ?? null }; }
 /** A link from a channel post ("?c=post-7") shows that post's picture when an app previews it. */
 function withCard(res: Response, u: URL): Response {
   const c = u.searchParams.get("c"); if (!c || !CARD_REF.test(`${c}.png`) || !(res.headers.get("content-type") ?? "").includes("html")) return res;
@@ -358,6 +382,7 @@ async function pages(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       }
     }
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/box" || path === "/poster" || path === "/box-kit")) return sharePages(path, u, req, env);
+    if ((req.method === "GET" || req.method === "HEAD") && /^\/friday(\/\d{4}-\d\d-\d\d)?$/.test(path)) return fridayPage(env, u);
     if (req.method === "GET" && path === "/sitemap.xml") {
       const stat = await env.ASSETS.fetch(req);
       if (stat.status !== 200) return stat;
@@ -441,6 +466,7 @@ const handler = {
       const nose = !(await isPaused(env, "sniffer"));
       await guard(env, "checker", async () => { await checkOffers(env, undefined, nose); if (nose) await stamp(env, "sniffer"); }, bad);
       await guard(env, "speaker", () => air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#kirim", `r4l-post-${Math.floor(Date.now() / 1000)}`), c => draw(env, c), c => film(env, c)), bad);
+      if (!(await isPaused(env, "speaker"))) await fridayTick(env, dto, (title, body) => pushAdmin(env, title, body, "/office", `r4l-friday-${ukDate(Date.now())}`)).catch(bad);
     })());
   },
 };

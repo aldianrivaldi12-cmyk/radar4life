@@ -1,5 +1,5 @@
 import { type Env, now } from "./index";
-import { CHAINS, KIDS_NOT_AT, type Chain, type LiveOffer, branchItemId, liveOffers, readBranchItemId } from "./chains";
+import { CHAINS, KIDS_NOT_AT, type Chain, type LiveOffer, BASE, branchItemId, liveOffers, type Marks, readBranchItemId } from "./chains";
 import { BOXES, boxOf, openBoxes } from "./ukgrid.ts";
 export { BOXES };
 
@@ -125,6 +125,12 @@ export async function syncBranches(env: Env, n = 2): Promise<{ chain: string; n:
   return out;
 }
 
+/** What the checker saw on the chains' own pages (offer_check, branch 0 = the offer itself). Without the table: the dates in the code. */
+export async function chainMarks(env: Env): Promise<Marks> {
+  const rows = (await env.DB.prepare("SELECT item_id, ok_at, bad FROM offer_check WHERE item_id>?").bind(BASE).all<{ item_id: number; ok_at: number | null; bad: number }>().catch(() => null))?.results ?? [];
+  return new Map(rows.flatMap(r => { const x = readBranchItemId(r.item_id); return x ? [[x.no, { okAt: r.ok_at, bad: r.bad }] as const] : []; }));
+}
+
 /** Branches the company itself leaves out of the offer (Showcase Derby has its own prices). */
 type Point = { lat: number; lng: number };
 const within = (spots: [number, number, number][] | undefined, b: Point) => (spots ?? []).some(([la, ln, km]) => Math.hypot((b.lat - la) * 111.3, (b.lng - ln) * 111.3 * Math.cos((la * Math.PI) / 180)) <= km);
@@ -144,7 +150,7 @@ export type BranchItem = ReturnType<typeof asItem>;
 
 /** The nearest branch of each chain inside the box, with what runs there now. Chains we already list by hand here (`taken` place names) are left out. */
 export async function nearBranches(env: Env, box: Box, taken: string[], maxReports: number): Promise<BranchItem[]> {
-  const offers = liveOffers(now());
+  const offers = liveOffers(now(), await chainMarks(env));
   if (!offers.length) return [];
   const lat = (box.minLat + box.maxLat) / 2, lng = (box.minLng + box.maxLng) / 2, k = Math.cos((lat * Math.PI) / 180) ** 2;
   const rows = (await env.DB.prepare(`SELECT id, osm, chain, name, area, postcode, lat, lng, hours, MIN((lat-?1)*(lat-?1)+(lng-?2)*(lng-?2)*?3) AS d FROM branches WHERE lat BETWEEN ?4 AND ?5 AND lng BETWEEN ?6 AND ?7 AND chain IN (SELECT chain FROM branch_sync WHERE n>0) GROUP BY chain`)
@@ -186,7 +192,7 @@ export async function nearestBranches(env: Env, chains: string[], lat: number, l
 export async function branchItemsById(env: Env, ids: number[], maxReports: number): Promise<BranchItem[]> {
   const want = ids.map(readBranchItemId).filter((x): x is { no: number; branch: number } => !!x).slice(0, 80);
   if (!want.length) return [];
-  const offers = liveOffers(now()), rows = (await env.DB.prepare(`SELECT id, osm, chain, name, area, postcode, lat, lng, hours FROM branches WHERE id IN (${want.map(() => "?").join(",")})`).bind(...want.map(w => w.branch)).all<Stored>()).results ?? [];
+  const offers = liveOffers(now(), await chainMarks(env)), rows = (await env.DB.prepare(`SELECT id, osm, chain, name, area, postcode, lat, lng, hours FROM branches WHERE id IN (${want.map(() => "?").join(",")})`).bind(...want.map(w => w.branch)).all<Stored>()).results ?? [];
   return dropReported(env, want.flatMap(w => { const b = rows.find(r => r.id === w.branch), o = offers.find(x => x.no === w.no); return b && o && o.chain === b.chain && !leftOut(o, b) ? [asItem(b, o)] : []; }), maxReports);
 }
 async function dropReported(env: Env, items: BranchItem[], max: number) {

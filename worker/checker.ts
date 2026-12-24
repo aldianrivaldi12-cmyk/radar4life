@@ -1,6 +1,7 @@
 import type { Env } from "./index";
 import { allowedByRobots, judge, type Verdict } from "./sweep.ts";
 import { decide } from "./decide.ts";
+import { branchItemId, liveOffers, readBranchItemId } from "./chains.ts";
 import { quietPage, sniff } from "./sniff.ts";
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -50,6 +51,10 @@ export async function checkOffers(env: Env, pages = PAGES, nose = true): Promise
     `SELECT i.id, i.title, i.value_label, i.source_url, i.place_name, i.category, i.online, i.hidden, c.ok_at, c.bad, c.bad_at FROM items i LEFT JOIN offer_check c ON c.item_id=i.id
      WHERE i.source='curated' AND i.hidden IN (0,4) AND i.end_at>? AND i.source_url LIKE 'https://%' AND (c.at IS NULL OR c.at<?) ORDER BY COALESCE(c.at,0), i.checked_at LIMIT 80`
   ).bind(t, t - 23 * 3600).all<Row>()).results ?? [];
+  // Offers of national chains live in worker/chains.ts, not in the items table. Until 24 Dec 2026 nobody looked at them again, and they went quiet after 21 days without a word.
+  const marks = new Map(((await env.DB.prepare("SELECT item_id id, at, ok_at, bad, bad_at FROM offer_check WHERE item_id>?").bind(branchItemId(0, 0)).all<{ id: number; at: number; ok_at: number | null; bad: number; bad_at: number | null }>()).results ?? []).map(r => [r.id, r]));
+  const chains = liveOffers(t, new Map([...marks.values()].map(r => [readBranchItemId(r.id)?.no ?? 0, { okAt: r.ok_at, bad: 0 }]))).map(o => ({ o, m: marks.get(branchItemId(o.no, 0)) })).filter(x => !x.m || x.m.at < t - 23 * 3600).sort((a, b) => (a.m?.at ?? 0) - (b.m?.at ?? 0))
+    .map(({ o, m }): Row => ({ id: branchItemId(o.no, 0), title: o.title, value_label: o.label, source_url: o.url, place_name: o.chain, category: "", online: 0, hidden: (m?.bad ?? 0) >= 2 ? 4 : 0, ok_at: m?.ok_at ?? null, bad: m?.bad ?? 0, bad_at: m?.bad_at ?? null }));
   const byPage = new Map<string, Row[]>(), hosts = new Set<string>();
   for (const r of due) {
     if (byPage.has(r.source_url)) { byPage.get(r.source_url)!.push(r); continue; }
@@ -57,6 +62,9 @@ export async function checkOffers(env: Env, pages = PAGES, nose = true): Promise
     if (byPage.size >= pages || hosts.has(host)) continue;
     hosts.add(host); byPage.set(r.source_url, [r]);
   }
+  // Two pages of chains on top of the six, so the online offers keep their turn.
+  let more = 2;
+  for (const r of chains) { const host = new URL(r.source_url).host; if (byPage.has(r.source_url)) byPage.get(r.source_url)!.push(r); else if (more > 0 && !hosts.has(host)) { hosts.add(host); byPage.set(r.source_url, [r]); more--; } }
   let seen = 0, put = 0;
   const waiting = nose ? (await env.DB.prepare("SELECT COUNT(*) n FROM finds WHERE status='new'").first<{ n: number }>())?.n ?? 0 : MAX_WAITING;
   let room = MAX_WAITING - waiting;

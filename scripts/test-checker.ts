@@ -9,7 +9,7 @@ const st = (sql: string, a: unknown[] = []) => ({ sql, a, bind: (...b: unknown[]
 const env = { DB: { prepare: (s: string) => st(s), batch: async (l: { run: () => Promise<unknown> }[]) => { for (const x of l) await x.run(); } } } as never;
 const pad = "<p>" + "Shop online and in store for the whole family this winter. ".repeat(12) + "</p>", opened: string[] = [];
 const pages: Record<string, () => Response> = {}; const html = (b: string, status = 200) => () => new Response(b, { status, headers: { "content-type": "text/html" } });
-globalThis.fetch = (async (u: string, o: RequestInit) => { assert.match(String((o.headers as Record<string, string>)["user-agent"]), /Radar4LifeBot/); if (!u.endsWith("robots.txt")) opened.push(u); const r = (pages[u] ?? html("", 404))(); Object.defineProperty(r, "url", { value: u }); return r; }) as never;
+globalThis.fetch = (async (u: string, o: RequestInit) => { assert.match(String((o.headers as Record<string, string>)["user-agent"]), /Radar4LifeBot/); if (!u.endsWith("robots.txt") && u.includes(".test")) opened.push(u); const r = (pages[u] ?? html("", 404))(); Object.defineProperty(r, "url", { value: u }); return r; }) as never;
 let clock = 1_798_000_000; Date.now = () => clock * 1000;
 const add = (id: number, title: string, label: string, url: string) => db.prepare("INSERT INTO items (id,title,value_label,source,source_url,place_name,end_at,checked_at) VALUES (?,?,?,?,?,?,?,?)").run(id, title, label, "curated", url, new URL(url).host, clock + 90 * 86400, clock - 15 * 86400);
 add(1, "20% off candles (code GLOW20)", "20% off", "https://a.test/offers"); add(2, "3 for 2 on toys", "3 for 2", "https://a.test/offers"); add(3, "Half price boots £30", "£30", "https://closed.test/sale"); add(4, "Vinyl 3 for £66", "3 for £66", "https://dead.test/x"); add(5, "Sofas 15% off", "15% off", "https://js.test/s"); add(6, "Coats 40% off", "40% off", "https://block.test/s"); add(7, "Lamps 25% off", "25% off", "https://a.test/other");
@@ -31,4 +31,9 @@ const finds = () => db.prepare("SELECT id, line, status, item_id FROM finds").al
 const count = () => (db.prepare("SELECT COUNT(*) n FROM items").get() as { n: number }).n, had = count(); clock += 86400; await day(); assert.equal(count(), had, "nothing goes live by itself");
 assert.ok(await answerFind(env, chair.id, true, "Garden chairs up to 40% off")); assert.equal(count(), had + 1); const live = finds().find(f => f.id === chair.id)!; assert.equal(live.status, "used"); assert.equal((db.prepare("SELECT value_label v FROM items WHERE id=?").get(live.item_id) as { v: string }).v, "Up to 40% off"); assert.equal(await answerFind(env, chair.id, true, "again"), false, "one yes, one offer");
 clock += 2 * 86400; await day(); assert.equal(it(live.item_id).v, "seen", "the checker looks after it"); assert.ok(it(live.item_id).c >= clock - 1800);
+{ // Chain offers are looked at too, two a run, and what is seen is stored under the offer's own number.
+  const { OFFERS, branchItemId, offerNo } = await import("../worker/chains.ts"); clock += 2 * 86400; const o = OFFERS.find(x => x.chain === "sizzling")!, key = branchItemId(offerNo(o), 0);
+  pages[o.url] = html(`${pad} Kids meal for £1 with an adult main meal, Monday to Friday`); for (let n = 0; n < 24; n++) { opened.length = 0; await checkOffers(env, 6, false); clock += 1800; }
+  const k = db.prepare("SELECT verdict v, ok_at FROM offer_check WHERE item_id=?").get(key) as { v: string; ok_at: number } | undefined; assert.equal(k?.v, "seen"); assert.ok(k!.ok_at > 0); assert.equal(count(), had + 1, "no row is made in items");
+}
 console.log("checker: all ok");

@@ -1,4 +1,4 @@
-// Run: npx esbuild scripts/test-kids.ts --bundle --platform=node --format=esm --external:cloudflare:* --external:@sentry/cloudflare --outfile=node_modules/.tk.mjs && node node_modules/.tk.mjs
+// Run: npx esbuild scripts/test-kids.ts --bundle --platform=node --format=esm --external:cloudflare:* --external:@sentry/cloudflare --loader:.ttf=empty --loader:.wasm=empty --outfile=node_modules/.tk.mjs && node node_modules/.tk.mjs
 import "../worker/index.ts"; // the worker starts from index, so its parts load in the same order here
 import assert from "node:assert/strict";
 import { KID_CHAINS, KID_DEALS, comingAfter, onDay, weekAhead } from "../src/kids.ts";
@@ -13,8 +13,8 @@ const bella = (iso: string) => KID_DEALS.filter(d => d.chain === "bella" && onDa
 assert.equal(bella("2026-12-26"), 1); assert.equal(bella("2026-12-25"), 0); // a Saturday inside the Christmas offer
 assert.equal(bella("2027-01-04"), 0); assert.equal(bella("2027-01-07"), 1); assert.equal(bella("2027-01-08"), 0); // then Sunday to Thursday
 assert.ok(OFFERS.filter(o => o.chain === "bella").every(o => o.notNear === KIDS_NOT_AT.bella));
-const t = Date.parse("2026-12-22T12:00:00Z") / 1000, tgi = liveOffers(t).find(o => o.chain === "tgi")!;
-assert.equal(tgi.officialEndAt, null); assert.ok(!liveOffers(t + 14 * 86400).some(o => o.chain === "tgi")); // no end date of its own, still quiet after 3 January
+const t = Date.parse("2026-12-24T12:00:00Z") / 1000, tgi = liveOffers(t).find(o => o.chain === "tgi")!;
+assert.equal(tgi.officialEndAt, null); assert.ok(!liveOffers(t + 12 * 86400).some(o => o.chain === "tgi")); // no end date of its own, still quiet after 3 January
 // Nearest: the left-out branch is skipped, far ones are not near
 const rows = [{ chain: "bella", area: "Shaftesbury Avenue", postcode: "W1D 6LQ", lat: 51.5121, lng: -0.1321 }, { chain: "bella", area: "Greenhithe", postcode: "", lat: 51.4378, lng: 0.2 }, { chain: "asda", area: "Old Kent Road", postcode: "", lat: 51.485, lng: -0.07 }];
 const env = { DB: { prepare: (q: string) => ({ bind: () => ({ all: async () => ({ results: q.startsWith("SELECT chain FROM branch_sync") ? [{ chain: "bella" }, { chain: "asda" }, { chain: "turtlebay" }] : rows }) }) }) } } as any;

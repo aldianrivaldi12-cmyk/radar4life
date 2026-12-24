@@ -1,3 +1,5 @@
+import { CHAINS, branchItemId, goingQuiet } from "./chains";
+import { chainMarks } from "./branches";
 import { buildPushPayload, type PushSubscription } from "@block65/webcrypto-web-push";
 import { now, sourceHealth, type Env } from "./index";
 import { answersOf, askOf, weekKey } from "../src/talk.ts";
@@ -125,10 +127,12 @@ async function snapshot(env: Env, max = 1500): Promise<Snap> {
     env.DB.prepare("SELECT COUNT(*) n, SUM(verdict='seen') seen, SUM(verdict='unreadable') blind, SUM(verdict IN ('missing','gone')) other, MAX(at) at FROM offer_check c JOIN items i ON i.id=c.item_id WHERE i.hidden IN (0,4) AND i.end_at>?").bind(t).first<Row>().catch(() => null),
     env.DB.prepare("SELECT i.id, i.title, i.place_name place, i.source_url url, i.hidden, c.verdict, c.note FROM offer_check c JOIN items i ON i.id=c.item_id WHERE c.verdict IN ('missing','gone') AND i.hidden IN (0,4) AND i.end_at>? ORDER BY i.hidden DESC, c.bad DESC, c.at DESC LIMIT 15").bind(t).all<Row>().catch(() => ({ results: [] as Row[] })),
   ]);
+  // Chain offers that go quiet soon because nobody read the page again (robots are turned away there).
+  const quietSoon = goingQuiet(t, await chainMarks(env));
   const history: Record<string, Row[]> = {};
   for (const r of hist.results ?? []) { const id = MACHINE_OF(String(r.source)); const a = (history[id] ??= []); if (a.length < 5) a.push({ source: r.source, ranAt: r.ran_at, fetched: r.fetched, saved: r.saved, error: r.error ? String(r.error).slice(0, 70) : null }); }
   const c = counts ? (JSON.parse(counts.v) as { e10: number; b7: number }) : { e10: 0, b7: 0 };
-  const snap: Snap = { at: t, health, runs: runs.results ?? [], history, curated: { n: curated?.n ?? 0, soon: curated?.soon ?? 0 }, hidden: hidden?.n ?? 0, stations: fuelMax?.n ?? 0, withE10: c.e10, withB7: c.b7, ends: ends.results ?? [], checks: checks ?? undefined, look: look.results ?? [] };
+  const snap: Snap = { at: t, health, runs: runs.results ?? [], history, curated: { n: curated?.n ?? 0, soon: (curated?.soon ?? 0) + quietSoon.length }, hidden: hidden?.n ?? 0, stations: fuelMax?.n ?? 0, withE10: c.e10, withB7: c.b7, ends: [...quietSoon.map(o => ({ id: branchItemId(o.no, 0), title: o.title, place: CHAINS.find(c => c.key === o.chain)?.name ?? o.chain, end: o.endAt })), ...(ends.results ?? [])], checks: checks ?? undefined, look: look.results ?? [] };
   await setState(env, "snap", JSON.stringify(snap));
   return snap;
 }

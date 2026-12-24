@@ -50,7 +50,7 @@ export function SalesPage() {
           <p className="slHeroNote">{first.note}</p>
           <div className="slActs">
             <button type="button" className="slBtn" onClick={() => remind(first)}><BellPlus size={18} aria-hidden="true" />Remind me</button>
-            <a className="slBtn line" href={first.url} target="_blank" rel="noopener noreferrer">Sale guide<ExternalLink size={16} aria-hidden="true" /></a>
+            <a className="slBtn line" href={first.url} target="_blank" rel="noopener noreferrer">{first.id === "jl" ? "Sale guide" : "Open the shop"}<ExternalLink size={16} aria-hidden="true" /></a>
           </div>
         </>}
         </div>
@@ -63,7 +63,7 @@ export function SalesPage() {
         <ul className="slGrid">{shown.map(s => (
           <li key={s.id} className="slCard">
             <div className="slTop"><Pic shop={s.shop} /><div><b>{s.shop}</b><p>{s.what}</p>
-              {s.note && startOf(s) === 0 && <small>{s.note}</small>}
+              {s.note && now < startOf(s) + (startOf(s) ? 4 * 86400 : now + 1) && <small>{s.note}</small>}
               {s.end && <small>Ends {dm(endOf(s))}</small>}</div></div>
             <div className="slFoot"><ProofTag proof={s.proof} src={s.src} read={s.read} /><a className="slGo" href={s.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${s.shop}`}>Shop<ExternalLink size={14} aria-hidden="true" /></a></div>
           </li>))}</ul>

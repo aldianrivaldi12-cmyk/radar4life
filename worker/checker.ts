@@ -2,7 +2,7 @@ import type { Env } from "./index";
 import { allowedByRobots, judge, type Verdict } from "./sweep.ts";
 import { decide } from "./decide.ts";
 import { branchItemId, liveOffers, readBranchItemId } from "./chains.ts";
-import { quietPage, sniff } from "./sniff.ts";
+import { quietPage, sniff, worthy } from "./sniff.ts";
 
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -20,7 +20,7 @@ export const CHECK_SCHEMA = [
 ];
 const UA = "Radar4LifeBot/1.0 (+https://radar4life.com)", DAY = 86400, PAGES = 6;
 
-async function get(url: string, max: number): Promise<{ status: number; text: string; url: string }> {
+export async function get(url: string, max: number): Promise<{ status: number; text: string; url: string }> {
   const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 8000);
   try {
     const r = await fetch(url, { headers: { "user-agent": UA, accept: "text/html,text/plain" }, redirect: "follow", signal: ctrl.signal });
@@ -31,7 +31,7 @@ async function get(url: string, max: number): Promise<{ status: number; text: st
     return { status: r.status, text, url: r.url || url };
   } catch { return { status: 0, text: "", url }; } finally { clearTimeout(timer); }
 }
-async function mayRead(env: Env, u: URL): Promise<boolean | null> {
+export async function mayRead(env: Env, u: URL): Promise<boolean | null> {
   const t = now(), held = await env.DB.prepare("SELECT txt, at FROM robots WHERE host=?").bind(u.host).first<{ txt: string; at: number }>();
   let txt = held?.txt ?? "";
   if (!held || t - held.at > 3 * DAY) {
@@ -44,7 +44,12 @@ async function mayRead(env: Env, u: URL): Promise<boolean | null> {
 }
 
 type Row = { id: number; title: string; value_label: string; source_url: string; place_name: string; category: string; online: number; hidden: number; ok_at: number | null; bad: number | null; bad_at: number | null };
-const MAX_WAITING = 12; // the owner reads these on his phone
+export const MAX_WAITING = 24; // the owner reads these on his phone, and can answer them together
+/** Proposals that today's stricter rules would not let through are taken off the desk. On 23 December twelve weak ones filled it and the sniffer stood still for a day. */
+async function clearDesk(env: Env, t: number) {
+  const bad = ((await env.DB.prepare("SELECT id, line, figure, url FROM finds WHERE status='new'").all<{ id: number; line: string; figure: string; url: string }>()).results ?? []).filter(f => quietPage(f.url) || !worthy(f.line));
+  if (bad.length) await env.DB.batch(bad.map(f => env.DB.prepare("UPDATE finds SET status='no', at=? WHERE id=?").bind(t, f.id)));
+}
 export async function checkOffers(env: Env, pages = PAGES, nose = true): Promise<{ pages: number; seen: number; put: number }> {
   const t = now();
   const due = (await env.DB.prepare(
@@ -66,6 +71,7 @@ export async function checkOffers(env: Env, pages = PAGES, nose = true): Promise
   let more = 2;
   for (const r of chains) { const host = new URL(r.source_url).host; if (byPage.has(r.source_url)) byPage.get(r.source_url)!.push(r); else if (more > 0 && !hosts.has(host)) { hosts.add(host); byPage.set(r.source_url, [r]); more--; } }
   let seen = 0, put = 0;
+  if (nose) await clearDesk(env, t);
   const waiting = nose ? (await env.DB.prepare("SELECT COUNT(*) n FROM finds WHERE status='new'").first<{ n: number }>())?.n ?? 0 : MAX_WAITING;
   let room = MAX_WAITING - waiting;
   if (nose) await env.DB.prepare("DELETE FROM finds WHERE (status='new' AND at<?) OR (status='no' AND at<?)").bind(t - 5 * DAY, t - 60 * DAY).run();

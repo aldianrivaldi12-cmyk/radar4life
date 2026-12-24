@@ -5,12 +5,12 @@ import { facts, pageText } from "./sweep.ts";
   It only proposes. A line comes word for word from the shop's page and is published only after the owner presses "Pakai" in the Office.
 */
 const OFFER = /\b(?:(?:up to |extra |save (?:up to )?|get )?\d{1,2}% off|save (?:up to )?\d{1,2}%|half price|(?:save|get) (?:up to )?£\d+(?: off)?|£\d+(?:\.\d\d)? off|\d for \d|\d for £\d+(?:\.\d\d)?|buy (?:one|1),? get (?:one|1) (?:free|half price)|two for one|free (?:entry|sample|samples|delivery on|gift with|tickets?))\b/i;
-const NOT = /\b(apr|interest|credit|finance|insurance|cookie|terms|conditions|exclud|refer a friend|gift card|wine|gin|beer|vodka|whisk|spirits?|champagne|prosecco|18\+|only applies|applies to|you'?ll receive|there is no|student|student beans|unidays|totum|blue light|nhs|military|defence|emergency services|members?|loyalty|ticket holders?|your .{0,12}ticket|match ?day|partner|vape|bet|casino|loan|sign in|log in|basket|javascript|was this|subscribe|newsletter|expired|ended|black friday|cyber monday)\b/i;
+const NOT = /\b(apr|interest|credit|finance|insurance|cookie|terms|conditions|exclud|refer a friend|gift card|wine|gin|beer|vodka|whisk|spirits?|champagne|prosecco|18\+|only applies|applies to|you'?ll receive|there is no|student|student beans|unidays|totum|blue light|nhs|military|defence|emergency services|members?|loyalty|ticket holders?|your .{0,12}ticket|match ?day|partner|vape|bet|casino|loan|sign in|log in|basket|javascript|was this|iphone|aged|ambassador|with code when|subscribe|newsletter|expired|ended|black friday|cyber monday)\b/i;
 const PLAIN = new Set("shop now offer offers sale save extra with from when your first order over spend selected online store only this that full price half code free items item more all off get the and for buy view see discover find deals deal new our you use until ends today".split(" "));
 const words = (s: string) => [...new Set(s.toLowerCase().replace(/[^a-z' ]/g, " ").split(/\s+/).filter(w => w.length > 3 && !PLAIN.has(w)))];
 
 /** Small print, partner pages and pages for one group: what stands there is not an offer for everybody. */
-export const quietPage = (url: string) => /terms|conditions|t-and-c|faq|partner|kids-pass|student|blue-?light|nhs|privacy|careers|\/join\b|membership|collective|young-|under-?2[56]/i.test(url);
+export const quietPage = (url: string) => /terms|conditions|t-and-c|faq|partner|kids-pass|student|blue-?light|nhs|privacy|careers|\/join\b|membership|railcard|collective|young-|under-?2[56]/i.test(url);
 /** A shouting line, or one with its own closing date, needs a person to write it down properly. */
 const shouts = (s: string) => { const l = s.replace(/[^a-z]/gi, ""); return l.length > 8 && l.replace(/[^A-Z]/g, "").length > l.length * 0.6; };
 const DATED = /\b(?:ends?|until|till|valid)\b.{0,20}\d/i;
@@ -19,6 +19,16 @@ const clean = (s: string) => s.replace(/\p{Extended_Pictographic}|\uFE0F/gu, "")
 
 const tidy = (s: string) => s.replace(/^(get|extra) /i, "").replace(/^./, c => c.toUpperCase()).slice(0, 30);
 
+/** A line that breaks off in the middle ("50% off train tickets with the") is not a sentence to publish. */
+const broken = (s: string) => /\b(?:the|a|an|with|and|or|for|on|of|to|your|our|from|in|at)$/i.test(s);
+export const worthy = (line: string) => !NOT.test(line) && !broken(line) && !/^[\w' ]{3,20}: (?:get|save)/i.test(line);
+/** How much a find is worth to a visitor, 0 to 90: decides who keeps a place on the owner's desk. */
+export const strength = (f: { line: string; figure: string }): number => {
+  const s = f.figure.toLowerCase(), pct = Number(/(\d{1,2})%/.exec(s)?.[1] ?? 0), pound = Number(/£(\d+)/.exec(s)?.[1] ?? 0);
+  const base = pct ? pct * (/up to/.test(s) ? 0.8 : 1.2) : /half price/.test(s) ? 60 : /two for one|one free|2 for 1/.test(s) ? 60 : /\d for \d/.test(s) ? 40 : /\d for £/.test(s) ? 34 : /^free (?:entry|ticket|sample)/.test(s) ? 45 : /^free/.test(s) ? 22 : pound ? Math.min(60, 18 + pound / 2) : 15;
+  return Math.min(90, base + (/\b(everything|sitewide|whole)\b/i.test(f.line) ? 15 : 0) - (/\b(first|new customers?|when you spend|over £)\b/i.test(f.line) ? 10 : 0));
+};
+
 export type Find = { line: string; figure: string };
 export function sniff(html: string, known: { title: string; label: string }[], max = 2): Find[] {
   const rows = html.replace(/<(script|style|noscript|template|svg|nav|footer|header)\b[\s\S]*?<\/\1>/gi, " ").replace(/<\/?(?:p|div|li|ul|h[1-6]|section|article|br|a|button|td|tr|figure|figcaption|label|option)\b[^>]*>/gi, "\n").split("\n").map(pageText);
@@ -26,7 +36,7 @@ export function sniff(html: string, known: { title: string; label: string }[], m
   for (const raw of rows) {
     const line = clean(raw);
     if (shouts(line) || DATED.test(line)) continue;
-    if (line.length < 14 || line.length > 110 || NOT.test(line)) continue;
+    if (line.length < 14 || line.length > 110 || !worthy(line)) continue;
     const m = OFFER.exec(line); if (!m) continue;
     const w = words(line.replace(m[0], " ")), f = facts(line, "");
     if (!w.length || w.length > 14) continue; // "Up to 50% off" alone does not say what

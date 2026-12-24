@@ -1,6 +1,6 @@
 // The winter sales, shop by shop. Rules: "shop" means we read it on the shop's own page or press site; "reported" means a news or research site said so.
 // A date a shop has not given is never shown as a date: it is listed under "No date yet" with what happened last year.
-// Read 22 Dec 2026 unless a row says otherwise.
+// Read 24 Dec 2026 (the owner's Chrome and the shops' own pages, after Muse gathered them) unless a row says otherwise.
 export type Proof = "shop" | "reported";
 export type Kind = "fashion" | "home" | "tech" | "beauty";
 export type Sale = { id: string; shop: string; what: string; kinds: Kind[]; url: string; proof: Proof; src: string; read: string; start?: string; end?: string; note?: string; dayOnly?: boolean };
@@ -14,6 +14,18 @@ const own = (id: string, shop: string, what: string, kinds: Kind[], url: string,
 /** UK time is the same as UTC all winter. No end date given: the row drops out on 4 January unless it is read again. */
 export const SALES: Sale[] = [
   { id: "jl", shop: "John Lewis", what: "Winter Sale", kinds: ["fashion", "home", "tech", "beauty"], url: JL, proof: "shop", src: JL, read: "2026-12-22", start: "2026-12-24T17:00:00Z", end: "2027-01-31T23:59:59Z", note: "Online first. Trafford and Stratford City shops join on 26 December, the rest on 27 December." },
+  { ...own("next", "Next", "Sale: at least 50% off", ["fashion", "home"], "https://www.next.co.uk/", "2026-12-24"), start: "2026-12-24T16:00:00Z", note: "Online first, from 4pm. Shops join at 6am on 27 December in Scotland and on 28 December in England, Wales and Northern Ireland." },
+  { ...own("ikea", "IKEA", "Up to 50% off hundreds of products", ["home"], "https://www.ikea.com/gb/en/", "2026-12-24"), end: "2027-01-17T23:59:59Z", note: "Members get an extra 10% off sale items in store." },
+  { ...own("drmartens", "Dr. Martens", "Up to 40% off, online", ["fashion"], "https://www.drmartens.com/uk/en_gb/terms-conditions-promotions", "2026-12-24"), end: "2027-01-26T09:00:00Z" },
+  { ...own("lush", "Lush", "Sale in shops, online and in the app", ["beauty"], "https://www.lush.com/uk/en/a/uk-sale-terms-and-conditions", "2026-12-24"), start: "2026-12-26T00:00:00Z", dayOnly: true, end: "2027-01-25T23:59:59Z", note: "Or until the stock runs out." },
+  { ...own("spacenk", "Space NK", "Winter Sale", ["beauty"], "https://help.spacenk.com/hc/en-us/articles/41288557359389-25-Off-REFY-Christmas-Collection", "2026-12-24"), end: "2027-01-19T23:59:59Z" },
+  own("boots", "Boots", "The Big Boots Sale", ["beauty"], "https://www.boots.com/", "2026-12-24"),
+  own("ms", "M&S", "Sale up to 50% off clothes and homeware", ["fashion", "home"], "https://www.marksandspencer.com/", "2026-12-24"),
+  own("harrods", "Harrods", "Sale up to 50% off", ["fashion"], "https://www.harrods.com/en-gb/sale/men", "2026-12-24"),
+  own("goldsmiths", "Goldsmiths", "Up to 50% off watches and diamond jewellery", ["fashion"], "https://www.goldsmiths.co.uk/", "2026-12-24"),
+  own("argos", "Argos", "Up to 50% off selected furniture and bedding", ["home"], "https://www.argos.co.uk/events/home-offers", "2026-12-24"),
+  own("sportsdirect", "Sports Direct", "Boxing Day Deals", ["fashion"], "https://www.sportsdirect.com/sale/boxing-day-deals", "2026-12-24"),
+  own("superdry", "Superdry", "Winter Sale up to 50% off", ["fashion"], "https://www.superdry.com/outlet/womens/", "2026-12-24"),
   { id: "rl", shop: "Ralph Lauren", what: "Up to 50% off selected lines", kinds: ["fashion", "home"], url: "https://www.ralphlauren.co.uk", proof: "reported", src: YAHOO, read: "2026-12-17", end: "2027-01-12T23:59:59Z" },
   { id: "mk", shop: "Michael Kors", what: "Winter sale on selected bags, shoes and clothes", kinds: ["fashion"], url: "https://www.michaelkors.co.uk", proof: "reported", src: YAHOO, read: "2026-12-17", end: "2027-02-02T23:59:59Z" },
   { id: "google", shop: "Google Store", what: "Up to £350 off Pixel 10", kinds: ["tech"], url: "https://store.google.com/gb/", proof: "reported", src: YAHOO, read: "2026-12-17", end: "2027-01-05T23:59:59Z", note: "Pixel 11 offers end earlier, on 31 December." },
@@ -21,28 +33,22 @@ export const SALES: Sale[] = [
   { id: "asos", shop: "ASOS", what: "Up to 80% off selected items", kinds: ["fashion"], url: "https://www.asos.com", proof: "reported", src: AOL, read: "2026-12-22", note: "Its Boxing Day sale had not started when we looked." },
   // Only the day is known, so it is never shown as a countdown.
   { id: "massimo", shop: "Massimo Dutti", what: "Boxing Day sale", kinds: ["fashion"], url: "https://www.massimodutti.com/gb/", proof: "reported", src: AOL, read: "2026-12-22", start: "2026-12-26T00:00:00Z", dayOnly: true },
-  own("dunelm", "Dunelm", "Sale up to 50% off", ["home"], "https://www.dunelm.com/category/sale/all-sale", "2026-12-15"),
-  own("allsaints", "AllSaints", "Winter Sale up to 50% off", ["fashion"], "https://www.allsaints.com/women/sale/", "2026-12-10"),
-  own("mountain", "Mountain Warehouse", "Winter Sale up to 60% off", ["fashion"], "https://www.mountainwarehouse.com/clearance/", "2026-12-10"),
-  own("boden", "Boden", "Sale up to 50% off", ["fashion"], "https://www.boden.co.uk/en-gb/sale", "2026-12-10"),
-  own("whistles", "Whistles", "Sale up to 50% off", ["fashion"], "https://www.whistles.com/sale/", "2026-12-10"),
-  own("seasalt", "Seasalt", "Sale up to 50% off", ["fashion"], "https://www.seasaltcornwall.com/sale/all-sale", "2026-12-10"),
-  own("bonas", "Oliver Bonas", "Sale up to 50% off", ["fashion", "home"], "https://www.oliverbonas.com/sale", "2026-12-10"),
+  own("dunelm", "Dunelm", "Sale up to 50% off", ["home"], "https://www.dunelm.com/category/sale/all-sale", "2026-12-24"),
+  own("allsaints", "AllSaints", "Extra 20% off sale", ["fashion"], "https://www.allsaints.com/women/sale/", "2026-12-24"),
+  own("mountain", "Mountain Warehouse", "Winter Sale up to 70% off", ["fashion"], "https://www.mountainwarehouse.com/clearance/", "2026-12-24"),
+  own("boden", "Boden", "Sale up to 50% off", ["fashion"], "https://www.boden.com/collections/womens-sale", "2026-12-24"),
+  own("whistles", "Whistles", "Sale up to 60% off", ["fashion"], "https://www.whistles.com/sale/", "2026-12-24"),
+  own("seasalt", "Seasalt", "Sale up to 50% off", ["fashion"], "https://www.seasaltcornwall.com/sale/all-sale", "2026-12-24"),
+  own("bonas", "Oliver Bonas", "Sale up to 50% off", ["fashion", "home"], "https://www.oliverbonas.com/sale", "2026-12-24"),
   own("sephora", "Sephora UK", "Up to 60% off gift sets", ["beauty"], "https://www.sephora.co.uk/offers", "2026-12-10"),
   own("heals", "Heal's", "Home accessories up to 40% off", ["home"], "https://www.heals.com/collections/home-accessories-clearance", "2026-12-10"),
 ];
 
 /** No 2026 date from the shop when we looked. `day` is last year's date, used only to order the list. */
 export const WAITING: { shop: string; last: string; day: string; kinds: Kind[]; url: string }[] = [
-  { shop: "IKEA", last: "22 December, online", day: "12-22T00", kinds: ["home"], url: "https://www.ikea.com/gb/en/" },
-  { shop: "Dr. Martens", last: "22 December, 9am online", day: "12-22T09", kinds: ["fashion"], url: "https://www.drmartens.com/uk/en_gb" },
-  { shop: "M&S", last: "Christmas Eve, online", day: "12-24T08", kinds: ["fashion", "home", "beauty"], url: "https://www.marksandspencer.com" },
-  { shop: "Boots", last: "Christmas Eve online, shops 26 December", day: "12-24T09", kinds: ["beauty"], url: "https://www.boots.com" },
-  { shop: "Next", last: "Christmas Eve, 4pm online. For shops this year, reports disagree: 27 or 28 December", day: "12-24T16", kinds: ["fashion", "home"], url: "https://www.next.co.uk" },
   { shop: "Zara", last: "Christmas Day, 6pm online", day: "12-25T18", kinds: ["fashion"], url: "https://www.zara.com/uk/" },
   { shop: "Currys", last: "26 December", day: "12-26T01", kinds: ["tech", "home"], url: "https://www.currys.co.uk" },
   { shop: "AO", last: "26 December", day: "12-26T02", kinds: ["tech", "home"], url: "https://ao.com" },
-  { shop: "Lush", last: "26 December", day: "12-26T03", kinds: ["beauty"], url: "https://www.lush.com/uk/en" },
 ];
 
 export const HOURS_26: { shop: string; open: boolean; line: string; src: string; proof: Proof }[] = [
@@ -55,7 +61,7 @@ export const HOURS_26: { shop: string; open: boolean; line: string; src: string;
   { shop: "Lidl", open: false, line: "Most stores. Inside the M25: 10am to 6pm", src: "https://londonstreets.uk/supermarket-christmas-opening-hours-london-2026/", proof: "reported" },
   { shop: "M&S", open: false, line: "Main stores. Outlets and some small shops open", src: HOURS, proof: "reported" },
   { shop: "Waitrose", open: false, line: "Supermarkets", src: HOURS, proof: "reported" },
-  { shop: "Next", open: false, line: "All stores", src: YAHOO, proof: "reported" },
+  { shop: "Next", open: false, line: "Back on 27 December in Scotland, 28 December elsewhere", src: "https://www.next.co.uk/", proof: "shop" },
 ];
 
 const T = (s: string) => Date.parse(s) / 1000;

@@ -3,6 +3,7 @@ import { chainMarks } from "./branches";
 import { buildPushPayload, type PushSubscription } from "@block65/webcrypto-web-push";
 import { now, sourceHealth, type Env } from "./index";
 import { answersOf, askOf, weekKey } from "../src/talk.ts";
+import { strength } from "./sniff";
 import { DEPTS, reports as deptReports, runDept, type Deps, type Job } from "./departments";
 
 /*
@@ -27,6 +28,7 @@ export const MACHINES: Machine[] = [
   { id: "alerts", name: "Alert Sender", job: "Sends nearby alerts to people who asked for them", every: 30, minutes: [0, 30], dept: "Growth and SEO" },
   { id: "checker", name: "Checker", job: "Opens the shops' own pages and looks whether our offers still stand", every: 30, minutes: [0, 30], dept: "Research and Verification" },
   { id: "sniffer", name: "Sniffer", job: "Looks for new offers on the pages the checker opens", every: 30, minutes: [0, 30], dept: "Research and Verification" },
+  { id: "explorer", name: "Explorer", job: "Visits the front door of new shops and looks for their offers", every: 30, minutes: [15, 45], dept: "Research and Verification" },
   { id: "speaker", name: "Speaker", job: "Chooses five offers each morning and sends them out", every: 30, minutes: [0, 30], dept: "Growth and SEO" },
   { id: "watch", name: "Watchtower", job: "Warns the team when a source goes quiet", every: 30, minutes: [0, 30], dept: "Security" },
   // The business departments (worker/departments.ts). They share the quiet quarter hours with the brain.
@@ -283,7 +285,8 @@ export async function officeFeed(env: Env, admin: boolean) {
       one("SELECT SUM(v=1) up FROM heat"),
       one("SELECT COUNT(*) n FROM business_posts WHERE status='pending'"),
     ]);
-    out.finds = (await env.DB.prepare("SELECT id, shop, url, line, figure FROM finds WHERE status='new' ORDER BY at DESC, id LIMIT 12").all<Row>().catch(() => ({ results: [] as Row[] }))).results ?? [];
+    out.finds = ((await env.DB.prepare("SELECT id, shop, url, line, figure FROM finds WHERE status='new' LIMIT 40").all<Row>().catch(() => ({ results: [] as Row[] }))).results ?? [])
+      .sort((a, b) => strength(b as never) - strength(a as never));
     const day = (k: number) => new Date(Date.now() - k * 86400e3).toISOString().slice(0, 10), of = new Map((visits.results ?? []).map(r => [String(r.day), Number(r.n)]));
     out.visits = Array.from({ length: 14 }, (_, k) => ({ day: day(13 - k), n: of.get(day(13 - k)) ?? 0 }));
     out.from = from.results ?? [];

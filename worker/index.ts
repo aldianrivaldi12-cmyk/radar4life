@@ -12,6 +12,7 @@ import { FUEL_SCHEMA, fuelApi, syncFuel } from "./fuel";
 import { KIDS_SCHEMA, kidPlaces } from "./kids";
 import { SKY_SCHEMA, skyFor } from "./sky";
 import { CHECK_SCHEMA, answerFind, checkOffers } from "./checker";
+import { explore } from "./explore";
 import { AIR_SCHEMA, air, cardFor, dayFive, dayPosts, londonNow, telegramFind, telegramReady, telegramState, telegramUse, testTelegram } from "./speaker";
 import { readBranchItemId } from "./chains";
 import { BRANCH_SCHEMA, branchItemsById, chainMarks, nearBranches, nearestBranches, syncBranches } from "./branches";
@@ -416,6 +417,7 @@ const handler = {
       ctx.waitUntil((async () => {
         await ensureSchema(env);
         await guard(env, "mapper", async () => { await fixAreas(env).catch(bad); await runCollectors(env, OSM_ADAPTERS); await syncBranches(env).catch(bad); await backfillOgImages(env, 20).catch(bad); await geographPhotos(env, 10).catch(bad); await commonsPhotos(env, 6).catch(bad); await backfillBrandLogos(env, 4).catch(bad); }, bad);
+        await guard(env, "explorer", () => explore(env), bad);
       })());
       return;
     }
@@ -991,6 +993,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
                 else if (id === "janitor") await cleanup(env);
                 else if (id === "alerts") await notifyAll(env);
                 else if (id === "watch") await watchSources(env);
+                else if (id === "explorer") { await explore(env); await stamp(env, "explorer"); return; }
                 else if (id === "checker" || id === "sniffer") { const nose = !(await isPaused(env, "sniffer")); await checkOffers(env, undefined, nose); if (nose) await stamp(env, "sniffer"); await stamp(env, "checker"); return; }
                 else if (id === "speaker") await air(env, dto, (title, body) => pushAdmin(env, title, body, "/office#kirim", `r4l-post-${Math.floor(Date.now() / 1000)}`), c => draw(env, c));
                 else if (id === "brain") { await officeTick(env); return; }
@@ -1007,6 +1010,13 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
             if (b.off) { await removePushDevice(env, String(b.endpoint ?? "")); return json({ ok: true }); }
             const sub = (b.subscription ?? {}) as Row;
             return (await addPushDevice(env, String(sub.endpoint ?? ""), String(sub.keys?.p256dh ?? ""), String(sub.keys?.auth ?? ""))) ? json({ ok: true }) : json({ error: "Bad subscription" }, 400);
+          }
+          // Several finds answered together: the ticked ones go live, the others leave the desk.
+          if (p === "/api/admin/office/finds") {
+            const list = (x: unknown) => (Array.isArray(x) ? x : []).slice(0, 40), use = list(b.use) as { id: number; title?: string }[]; let live = 0, gone = 0;
+            for (const f of use) if (await answerFind(env, Number(f.id), true, String(f.title ?? ""))) live++;
+            for (const n of list(b.drop)) if (await answerFind(env, Number(n), false, "")) gone++;
+            return json({ ok: true, live, gone });
           }
           if (p === "/api/admin/office/find") return (await answerFind(env, Number(b.id), !!b.use, String(b.title ?? ""))) ? json({ ok: true }) : json({ error: "Not found" }, 404);
           if (p === "/api/admin/office/aired") { const at = b.done ? now() : null, post = Number(b.id); if (post > 0) await env.DB.prepare("UPDATE air_post SET wa_at=? WHERE id=?").bind(at, post).run(); else await env.DB.prepare("UPDATE air_day SET wa_at=? WHERE day=?").bind(at, londonNow().day).run(); return json({ ok: true }); }

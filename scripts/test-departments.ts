@@ -47,6 +47,9 @@ for (let k = 0; k < 12; k++) item(`${k}0% off lamps`, "Lamp Shop, UK", 20); item
 r = await runDept(env, "planner", d); assert.equal(r.steps[0].id, "stale"); assert.match(r.steps[0].ask!, /Lamp Shop \(12\)/); assert.equal(r.steps[1].id, "moment-newyear"); assert.match(r.line, /isinya baru 1/); assert.ok(r.list!.some(x => /Burns Night, 32 hari lagi/.test(x.t) && /1 di radar, masih kurang/.test(x.s!)));
 r = await runDept(env, "partner", d); assert.equal(r.level, "warn"); assert.match(r.line, /^0,4 klik keluar/); assert.match(JSON.stringify(r.facts), /Awin, 37 hari lagi/); assert.equal(r.list![0].t, "Lamp Shop");
 
+// 31 December: TGI leaves on 3 January by a day we chose ourselves. Bella Italia leaves too, but on the company's own date: nothing to do there.
+{ const was = clock; clock = Date.parse("2026-12-31T10:07:00Z") / 1000; const x = await runDept(env, "planner", d), s = x.steps.find(s => s.id === "chain-cliff"); assert.ok(s && /TGI/.test(s.ask!) && !/Bella/.test(s.ask!), "the cliff is announced"); clock = was; }
+
 // ---- deadlines ring once three days before and once on the day, and stop when ticked
 rung.length = 0; r = await runDept(env, "clerk", d); assert.equal(r.steps.length, 1); assert.equal(rung.length, 0); clock = Date.parse("2026-12-30T10:07:00Z") / 1000; r = await runDept(env, "clerk", d); await runDept(env, "clerk", d); assert.deepEqual(rung, ["Tenggat 3 hari lagi: Putuskan paket"]);
 clock = Date.parse("2027-01-02T03:07:00Z") / 1000; await runDept(env, "clerk", d); assert.equal(rung.length, 1, "not at night"); clock += 7 * 3600; r = await runDept(env, "clerk", d); await runDept(env, "clerk", d); assert.equal(rung.length, 2); assert.equal(r.steps[0].score, 95);

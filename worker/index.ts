@@ -14,7 +14,7 @@ import { SKY_SCHEMA, skyFor } from "./sky";
 import { CHECK_SCHEMA, answerFind, checkOffers } from "./checker";
 import { AIR_SCHEMA, air, cardFor, dayFive, dayPosts, londonNow, telegramFind, telegramReady, telegramState, telegramUse, testTelegram } from "./speaker";
 import { readBranchItemId } from "./chains";
-import { BRANCH_SCHEMA, branchItemsById, nearBranches, nearestBranches, syncBranches } from "./branches";
+import { BRANCH_SCHEMA, branchItemsById, chainMarks, nearBranches, nearestBranches, syncBranches } from "./branches";
 import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
 import { KID_CHAINS, ukDate } from "../src/kids.ts";
@@ -396,7 +396,7 @@ async function pages(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
 }
 
 /** What the business departments may use: our own pages (asked inside, not over the internet), the owner's phone and his list. */
-const deptDeps = (env: Env, ctx: ExecutionContext): Deps => ({ jobs: JOBS, push: (title, body) => pushAdmin(env, title, body, "/office#langkah", "r4l-step"), page: path => pages(new Request("https://radar4life.com" + path), env, ctx) });
+const deptDeps = (env: Env, ctx: ExecutionContext): Deps => ({ jobs: JOBS, marks: () => chainMarks(env), push: (title, body) => pushAdmin(env, title, body, "/office#langkah", "r4l-step"), page: path => pages(new Request("https://radar4life.com" + path), env, ctx) });
 
 const handler = {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> { return withCard(await pages(req, env, ctx), new URL(req.url)); },

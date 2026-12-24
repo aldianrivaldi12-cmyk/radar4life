@@ -1,5 +1,6 @@
 import type { Env } from "./index";
 import { CITIES } from "../src/cities";
+import { CHAINS, liveOffers, type Marks } from "./chains";
 import { ALL_DAY_POSTS } from "../src/dayPosts";
 import { MOMENTS, daysTo } from "../src/season";
 import { NOTICE, ukClock } from "../src/today";
@@ -17,7 +18,7 @@ export type Step = { id: string; dept: string; title: string; why: string; score
 export type Report = { at: number; level: Level; line: string; facts: [string, string][]; list?: { t: string; s?: string }[]; listName?: string; steps: Step[] };
 export type Job = { id: string; text: string; due?: string };
 /** What the departments need from the rest of the Worker. Handed in, so the tests run without it. */
-export type Deps = { page: (path: string) => Promise<Response>; push: (title: string, body: string) => Promise<unknown>; jobs: Job[]; post?: typeof fetch };
+export type Deps = { page: (path: string) => Promise<Response>; push: (title: string, body: string) => Promise<unknown>; jobs: Job[]; marks?: () => Promise<Marks>; post?: typeof fetch };
 
 const SITE = "https://radar4life.com", DAY = 86400;
 /** Our IndexNow key. It is public by design: the file /<key>.txt on our own site proves that the message comes from us. */
@@ -116,7 +117,9 @@ export async function analyst(env: Env, d: Deps): Promise<Report> {
 
 /* ---------- Planner: what the calendar asks for, what we already have, and which offers nobody has looked at ---------- */
 export const ENOUGH = 3, AHEAD = 40, STALE_DAYS = 14;
-export async function planner(env: Env, _d: Deps): Promise<Report> {
+/** Chain offers that leave the radar only because nobody read the page again: a day we chose ourselves counts too, a date of the company does not. */
+export const CLIFF_DAYS = 10;
+export async function planner(env: Env, d: Deps): Promise<Report> {
   const t = secs(), today = ukClock(t).date;
   const [live, stale] = await Promise.all([
     rows(env, "SELECT title, source, online, lat, lng FROM items WHERE hidden=0 AND end_at>? AND source!='osm'", t),
@@ -126,13 +129,14 @@ export async function planner(env: Env, _d: Deps): Promise<Report> {
   // A day that is only days away cannot be filled any more; the ones after it can.
   const thin = soon.filter(x => x.n !== null && x.n < ENOUGH && x.d >= 5), old = stale.reduce((a, r) => a + Number(r.n), 0), post = ALL_DAY_POSTS.filter(p => p.day >= today).sort((a, b) => a.day.localeCompare(b.day))[0];
   const towns = CITIES.map(c => ({ name: c.name, n: live.filter(i => !Number(i.online) && Math.hypot((i.lat - c.lat) * 69, (i.lng - c.lng) * 69 * Math.cos((c.lat * Math.PI) / 180)) <= 15).length })).sort((a, b) => a.n - b.n), low = towns[0];
-  const steps: Step[] = [];
+  const steps: Step[] = [], cliff = liveOffers(t, await d.marks?.()).filter(o => o.officialEndAt == null && o.endAt < t + CLIFF_DAYS * DAY).sort((a, b) => a.endAt - b.endAt).map(o => ({ shop: CHAINS.find(c => c.key === o.chain)?.name ?? o.chain, title: o.title, url: o.url, end: new Date(o.endAt * 1000).toISOString().slice(0, 10) }));
+  if (cliff.length) steps.push({ id: "chain-cliff", dept: "planner", title: `Baca ulang ${cliff.length === 1 ? cliff[0].shop : `${n2(cliff.length)} penawaran restoran dan toko besar`}`, why: `Hilang dari semua cabang ${idDay(cliff[0].end)} kalau halamannya tidak dibaca lagi`, score: 78, ask: `Baca lagi halaman resmi penawaran jaringan Radar4Life ini lewat Chrome, lalu perbarui tanggal ceknya hanya kalau masih berlaku: ${cliff.map(c => `${c.shop}: ${c.title} (hilang ${c.end}, ${c.url})`).join("; ")}.` });
   if (old >= 10) steps.push({ id: "stale", dept: "planner", title: `Cek ulang ${n2(old)} penawaran lama`, why: `Belum dilihat lagi lebih dari ${STALE_DAYS} hari. Mesin tidak bisa membaca halaman tokonya, dan yang lama hilang dari etalase`, score: 72, ask: `Cek ulang penawaran Radar4Life yang belum dilihat lebih dari ${STALE_DAYS} hari (${old} buah). Mulai dari toko ini: ${stale.slice(0, 15).map(r => `${String(r.shop).split(",")[0]} (${r.n})`).join(", ")}. Baca halaman resminya lewat Chrome, perbarui yang masih benar, keluarkan yang sudah habis.` });
   if (thin.length) steps.push({ id: `moment-${thin[0].m.id}`, dept: "planner", title: `Siapkan isi untuk ${thin[0].m.name}`, why: `${inDays(thin[0].d)}, baru ${thin[0].n} di radar`, score: thin[0].d <= 21 ? 66 : 48, ask: `Cari acara dan penawaran asli untuk ${thin[0].m.name} (${thin[0].m.start}) di seluruh UK dari sumber resmi, lalu siapkan untuk Radar4Life. Sekarang baru ada ${thin[0].n}.` });
   return {
     at: t, level: old >= 40 || thin.some(x => x.d <= 21) ? "warn" : "ok",
     line: thin.length ? `${thin[0].m.name} ${inDays(thin[0].d)}, isinya baru ${thin[0].n}` : soon[0] ? `Berikutnya ${soon[0].m.name}, ${inDays(soon[0].d)}` : "Tidak ada hari besar dalam waktu dekat",
-    facts: [["Penawaran belum dilihat lebih dari 14 hari", n2(old)], ["Kota paling tipis", low ? `${low.name}, ${n2(low.n)} acara dan penawaran` : "-"], ["Posting hari besar berikutnya", post ? `${idDay(post.day)}, terkirim sendiri ke Telegram` : "belum ada"]],
+    facts: [["Penawaran belum dilihat lebih dari 14 hari", n2(old)], [`Penawaran cabang yang hilang dalam ${CLIFF_DAYS} hari`, n2(cliff.length)], ["Kota paling tipis", low ? `${low.name}, ${n2(low.n)} acara dan penawaran` : "-"], ["Posting hari besar berikutnya", post ? `${idDay(post.day)}, terkirim sendiri ke Telegram` : "belum ada"]],
     listName: `Kalender ${AHEAD} hari ke depan`, list: soon.map(x => ({ t: `${x.m.name}, ${inDays(x.d)}`, s: x.n === null ? (x.m.to ? `Punya halaman sendiri: ${x.m.to}` : "Tidak butuh penawaran khusus") : `${n2(x.n)} di radar${x.n < ENOUGH ? ", masih kurang" : ""}` })), steps,
   };
 }

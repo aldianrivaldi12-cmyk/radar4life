@@ -23,8 +23,8 @@ function Ticket({ item, now, onOpen }: { item: Item; now: number; onOpen: (i: It
   return (
     <li className={`tw l-${f.look}${pic ? " pic" : ""}`}>
       <button type="button" className="twOpen" onClick={() => onOpen(item)}>
-        {pic ? <span className="twTop"><img src={pic} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} /><Solid shape="twHang" deep={5} step={1.2} edge="#6d2010" className="z-hang">{fig}</Solid></span>
-          : <span className="twTop"><Solid shape="twObj" deep={6} step={1.4} edge={EDGE[f.look]} className={`z-obj o-${f.look}`}>{fig}</Solid></span>}
+        {pic ? <span className="twTop"><img src={pic} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} /><Solid shape="twHang" deep={2} step={1.2} edge="#6d2010" className="z-hang">{fig}</Solid></span>
+          : <span className="twTop"><Solid shape="twObj" deep={2} step={1.4} edge={EDGE[f.look]} className={`z-obj o-${f.look}`}>{fig}</Solid></span>}
         <span className="twShop"><Mark domain={item.brandDomain} />{shop}{item.sponsored && <em>Ad</em>}</span>
         <span className="twWhat">{what(item)}</span>
         {code && <span className={"twSeen" + (end && !end.startsWith("Until") ? " soon" : "")}>{end ?? formatCheckedDate(item.checkedAt)}</span>}

@@ -23,7 +23,7 @@ function Doc({ icon: Icon, title, lede, updated, facts, plain, sign, book, child
       <header className="artHero">
         <span className="artSweep" aria-hidden="true" />
         <span className="artIcon" aria-hidden="true"><Icon size={26} /></span>
-        {sign && <span className="vnSign"><Solid shape="vnBoard" deep={8} step={1.5} edge="#8f6d1f" className="z-sign"><b>OPEN</b><small>for free listings</small></Solid></span>}
+        {sign && <span className="vnSign"><Solid shape="vnBoard" deep={3} step={1.3} edge="#04080f" className="z-sign"><b>OPEN</b><small>for free listings</small></Solid></span>}
         <h1>{title}</h1>
         {lede && <p className="artLede">{lede}</p>}
         {facts && <ul className="artFacts">{facts.map(t => <li key={t}><CheckCircle2 size={15} aria-hidden="true" />{t}</li>)}</ul>}
@@ -382,7 +382,7 @@ export function ContactPage() {
   return (
     <>
       <header className="yrTop"><h1>Talk to us. We read it all.</h1></header>
-      <a className="pc" href="mailto:hello@radar4life.com"><Solid shape="pcCard" deep={5} step={1.2} edge="#cfc8b4" className="z-pc">
+      <a className="pc" href="mailto:hello@radar4life.com"><Solid shape="pcCard" deep={2} step={1} edge="#c9d0d6" className="z-pc">
         <span className="pcMsg"><b>Wrong or missing?</b>Tell us what, where and what it costs. A link helps.</span>
         <span className="pcTo"><span className="pcStamp"><LogoMark size={36} /><b>£0</b></span><span>hello@</span><span>radar4life.com</span></span></Solid></a>
       <a className="yrGo pcGo" href="mailto:hello@radar4life.com">Write to us</a>

@@ -6,14 +6,14 @@ import "./depth.css";
 /* Free courses and free books, stacked like the books they are. Links to the official services only: nothing copied, nothing paid. */
 type Book = [href: string, name: string, line: string, c: string, on: string, w: number];
 const COURSES: Book[] = [
-  ["https://www.open.edu/openlearn/free-courses/full-catalogue", "OpenLearn", "Free short courses from the Open University", "#17566b", "#fff", 100],
-  ["https://www.gov.uk/guidance/free-courses-for-jobs", "Free Courses for Jobs", "England, Level 3, eligible adults", "#f0cd80", "#0b1626", 91],
-  ["https://nationalcareers.service.gov.uk/find-a-course", "Find a course", "National Careers Service", "#a8391f", "#fff", 96],
+  ["https://www.open.edu/openlearn/free-courses/full-catalogue", "OpenLearn", "Free short courses from the Open University", "#0b1626", "#fff", 100],
+  ["https://www.gov.uk/guidance/free-courses-for-jobs", "Free Courses for Jobs", "England, Level 3, eligible adults", "#ffffff", "#0b1626", 91],
+  ["https://nationalcareers.service.gov.uk/find-a-course", "Find a course", "National Careers Service", "#006c4d", "#fff", 96],
 ];
 const BOOKS: Book[] = [
   ["https://www.borrowbox.com/", "BorrowBox", "eBooks and audiobooks with your library card", "#006c4d", "#fff", 95],
-  ["https://libbyapp.com/", "Libby", "Also needs a library card", "#44388a", "#fff", 100],
-  ["https://librivox.org/", "LibriVox", "Public domain audiobooks, no card needed", "#e4e0f3", "#2c2266", 89],
+  ["https://libbyapp.com/", "Libby", "Also needs a library card", "#0b1626", "#fff", 100],
+  ["https://librivox.org/", "LibriVox", "Public domain audiobooks, no card needed", "#ffffff", "#0b1626", 89],
 ];
 const Pile = ({ list, id, name }: { list: Book[]; id: string; name: string }) => <section className="bk" aria-labelledby={id}><h2 id={id}>{name}</h2><ul ref={stand}>{list.map(([href, t, line, c, on, w]) => <li key={t} style={{ "--c": c, "--on": on, "--w": `${w}%` } as CSSProperties}><a href={href} target="_blank" rel="noopener noreferrer"><b>{t}</b><small>{line}</small><ArrowUpRight size={20} aria-hidden="true" /><i className="bkTop" aria-hidden="true" /><i className="bkSide" aria-hidden="true" /></a></li>)}</ul></section>;
 export function LearnPage() {

@@ -34,7 +34,7 @@ export function Slip({ item: i, now, saved, onSave }: P) {
   return <article className={`sp sp-${k}`} id={`offer-${i.id}`}>
     {k === "code" && <Scissors className="spCut" size={20} aria-hidden="true" />}
     <Go to={threadPath(`item:${i.id}`)} go={navigate} className="spMain" onClick={() => bump(i.category)}>
-      {k === "code" || k === "price" ? <span className="spFig">{fig}</span> : <Solid shape="spFig" deep={k === "off" ? 6 : 7} step={1.3} edge={k === "off" ? "#6d2010" : "#00402d"} className={`z-${k}`}>{fig}</Solid>}
+      {k === "code" || k === "price" ? <span className="spFig">{fig}</span> : <Solid shape="spFig" deep={2} step={1.3} edge={k === "off" ? "#6d2010" : "#00402d"} className={`z-${k}`}>{fig}</Solid>}
       <span className="spTxt"><span className="spShop">{i.brandDomain && !noLogo && <img src={`/api/brand/${i.brandDomain}`} alt="" loading="lazy" decoding="async" onError={() => setNoLogo(true)} />}{i.placeName}{a && <u>{a}</u>}</span><b>{what(i)}</b><small>{timeLine(i, now)}</small></span>
     </Go>
     <div className="spDo">

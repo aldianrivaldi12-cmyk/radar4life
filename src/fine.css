@@ -1,0 +1,95 @@
+/* One material for every thing (25 December 2026, 07:07, owner: "good, but does it not look cheap?").
+   The forms stay; the toy shop goes. White paper, ink, forest and one gold line: the colours of the logo and nothing else. No gloss, no stripes, no wood, no metal, no pastel. Loaded last. */
+@font-face{font-family:Fig;src:url(@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2) format("woff2");font-weight:200 800;font-display:swap;size-adjust:86%}
+:root{--gold:#c69a3f;--paper:#fff;--sheet:#fff;--sheetEdge:0 1px 2px rgba(11,22,38,.10),0 26px 44px -30px rgba(11,22,38,.42);--rule:rgba(11,22,38,.13)}
+.rk strong,.rkFig b,.tt li strong,.foF summary span,.twObj b,.twHang b,.spFig b,.wyFar b,.wyFig b,.thObj strong,.snMonth time b,.snTurn b,.snRows time b,.rmFig b,.saver .svBig,.saver .svTotal b,.pcStamp b,.vnBoard b,.clDays b,.biPaper b,.biPaper strong,.bkCard header span{letter-spacing:-.05em!important;font-weight:760!important;font-variant-numeric:tabular-nums}
+/* light on a thing: a breath, not a gloss */
+.soF::after{background:linear-gradient(112deg,rgba(255,255,255,.1),transparent 46%,rgba(11,22,38,.05))}.soGround{background:rgba(11,22,38,.24);filter:blur(11px);height:16px}.soBody{--calm:.72}
+.so{--bx:8deg;--by:-14deg}.z-radar{--bx:30deg;--by:-6deg}.z-tag,.z-ticket,.z-coupon,.z-leaf,.z-pump,.z-bill,.z-paper{--by:-14deg;--bx:7deg;--bz:0deg}
+/* the page: one quiet ground in every app */
+html[data-theme="light"][data-app][data-vibe]{--wash:#e4e9ec}
+/* the row of apps: ink on white, the open one in ink */
+html body .sxDock .sxIcon{background:none!important;color:var(--ink)!important;box-shadow:none!important}html[data-theme] body .sxDock a{background:transparent!important;color:var(--ink)!important;box-shadow:none!important}html[data-theme="light"] body .sxDock a[aria-current]{background:#0b1626!important;color:#fff!important}html[data-theme="dark"] body .sxDock a[aria-current]{background:#e2bd6c!important;color:#0b1626!important}html body .sxDock a[aria-current] :is(.sxIcon,b){color:inherit!important}
+
+/* Home: the things */
+.tTag{background:#0b1626}html body .soL.tTag{background:#26364d!important}
+.tLeaf small{background:#0b1626;font-weight:650}html body .soL.tLeaf,html body .soL.tLeaf:nth-of-type(2n){background:#d5dbe1!important}.tLeaf.soF small{box-shadow:none}
+.tCoupon{border-width:1.5px;background:#fff}html body .soL.tCoupon{background:#d5dbe1!important}
+.z-bill .cuS>.cuS>.cuF,.z-bill .cuS>.cuS>.cuS>.cuF{background:#fff}.z-paper .cuF.first{border-top:3px solid #006c4d;background:#fff}
+.tRadar.soF>u{background:#e9c987}.tPump.soF{box-shadow:inset 0 0 0 2px #2b2f36}.tPump strong{text-shadow:none}
+/* shelves: a hairline, not a plank */
+html body .tw .twTop{border-bottom:1px solid var(--line);border-image:none!important;margin-bottom:14px}.tw .twTop>img{border-radius:2px!important}
+.tw .z-hang{left:12px;bottom:-12px;width:auto;--by:-8deg;--bx:5deg}.twHang,.o-off .twObj,html body .l-price .twHang,html body .l-off .twHang{background:#0b1626;color:#fff;border-radius:2px}.twHang{width:auto;min-width:84px;max-width:132px;padding:8px 12px}.l-free .twHang{background:#006c4d}html body .soL.twHang{background:#33435a!important}
+.o-off .soF.twObj{background:radial-gradient(circle at 25px 50%,#dce4ea 0 4.5px,transparent 5.5px),#0b1626}html body .o-off .soL{background:#33435a!important}.o-free .soF.twObj{box-shadow:inset 0 0 0 5px #006c4d,inset 0 0 0 6px rgba(255,255,255,.5)}.o-code .twObj{background:#fff;border-width:1.5px}.o-price .twObj,.o-food .twObj{background:#fff;border-top:3px solid var(--gold);border-radius:2px}html body :is(.o-price,.o-food,.o-code) .soL{background:#d5dbe1!important}
+/* Online and Saved: the same family */
+.sp-off .spFig{background:#0b1626}html body .sp-off .soL.spFig{background:#33435a!important}
+html body .sp-free .soF.spFig{background:#006c4d;box-shadow:inset 0 0 0 5px #006c4d,inset 0 0 0 6px rgba(255,255,255,.5)}.sp-free .soF :is(b,i){text-shadow:none}
+.sp-code{border-width:1.5px;background:#fff;transform:none;box-shadow:var(--sheetEdge)}html body .spCode{border-width:1.5px;box-shadow:none}
+.sp-price{background:#fff;transform:none;margin-bottom:8px;border-top:3px solid var(--gold);border-bottom:0;box-shadow:var(--sheetEdge)}.sp-price::after{display:none}.sp-price :is(.spShop,.spTxt>small){color:#4a586b}
+.wyDot{box-shadow:none;background:#0b1626!important;color:#fff!important}.wy.k-free .wyDot{background:#006c4d!important}html[data-theme="dark"] .wyDot{background:#e8eef6!important;color:#0b1626!important}.wyDot svg{filter:none}.wy::before,html[data-theme="dark"] .wy::before{width:1px;margin-left:1px;background:var(--line);opacity:1}
+.wyFig,.k-deals .wyFig,.k-coupons .wyFig,.k-clearance .wyFig{color:var(--ink)}.k-free .wyFig{color:#006c4d}html[data-theme="dark"] .k-free .wyFig{color:#7fe3bd}
+html body .yrTicket .yrPaper{border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}html body .yrTicket:nth-child(2) .yrPaper{background:#fff;color:#0b1626}html body .yrTicket:nth-child(3) .yrPaper{background:#0b1626;color:#fff}html body .yrTicket:nth-child(2) .soL{background:#d5dbe1!important}html body .yrTicket:nth-child(3) .soL{background:#33435a!important}
+/* Best: one stone, the first in ink with a gold figure */
+.rkPod{gap:1px}.rkPod strong,.rkPod .p2,.rkPod .p3{--a:#fff;--b:#fff;--top:#f0f3f5;--on:#0b1626}.rkPod strong{background:#fff;color:#0b1626;box-shadow:0 26px 34px -26px rgba(11,22,38,.5)}.rkPod strong::before{height:9px;background:#eef2f4}.rkPod .p1 strong{background:#0b1626;color:#e2bd6c;font-size:78px}.rkPod .p1 strong::before{background:#26364d}
+/* Alerts: a slim switch */
+.swBox,.swRow.main .swBox{width:30px;height:52px;border-radius:15px;background:#c3ccd5;box-shadow:none;perspective:none;transition:background .2s}.swBox em,.swRow.main .swBox em{inset:auto 3px 3px;height:24px;border-radius:12px;background:#fff!important;box-shadow:0 1px 3px rgba(11,22,38,.35)!important;transform:none!important;transition:bottom .2s}.swBox em::after{display:none}.swRow.on .swBox{background:#006c4d}.swRow.on .swBox em,.swRow.main.on .swBox em{bottom:25px}html[data-theme="dark"] .swBox{background:#3a4a60}html[data-theme="dark"] .swRow.on .swBox{background:#1f9e76}.swRow:disabled .swBox{opacity:.6}.swRow.main b{font-size:21px}
+/* Feed: one small gold pin */
+.fxPost::before,.fxSlot:nth-child(n) .fxPost::before{width:9px;height:9px;top:-4px;margin-left:-4.5px;background:var(--gold);box-shadow:0 2px 3px rgba(11,22,38,.28)}
+/* Coming up: holes, not wire */
+.snMonth::before{left:18px;right:18px;top:12px;height:6px;background:radial-gradient(circle 3px at 50% 50%,#d3dbe2 92%,transparent) 0 0/22px 6px repeat-x}html[data-theme="dark"] .snMonth::before{background-image:radial-gradient(circle 3px at 50% 50%,#0b1626 92%,transparent)}html[data-theme] body main#main .snMonth{border-radius:3px}html body .snMonth h3{color:#0b1626!important}
+html[data-theme] body main#main .snTurn button{background:linear-gradient(#0b1626 0 24px,#fff 24px);box-shadow:var(--sheetEdge)}html[data-theme] body main#main .snTurn button.on{background:linear-gradient(#006c4d 0 24px,#fff 24px);box-shadow:0 0 0 1.5px #006c4d,0 20px 26px -18px rgba(11,22,38,.5);translate:0 -3px}
+/* Savings: a sheet under one slim clip */
+.svClip{height:24px;margin:30px 0 0;background:#fff;border-radius:3px 3px 0 0}.svClip::before{width:92px;height:22px;margin-left:-46px;top:-9px;border-radius:4px;background:#0b1626;box-shadow:none}.svClip::after{width:6px;height:6px;margin-left:-3px;top:-1px;background:var(--gold);box-shadow:none}.svFoot{height:14px;margin:0 0 26px;background:#fff;border-radius:0 0 3px 3px;box-shadow:0 26px 34px -26px rgba(11,22,38,.5)}html[data-theme] body main#main .saver .svQ{box-shadow:none}.saver{padding-inline:0}html[data-theme] body main#main .saver .svOpts .pill{border-bottom:1px solid var(--rule)}.saver .svOpts .pill::before{border-width:1.5px;border-radius:3px}
+html[data-theme="dark"] .svClip::before{box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+/* Free help: white folders, a gold line on the tab */
+.foF,.foF.fo1,.foF.fo2,.foF.fo3,.foF.fo4{--c:#fff;--d:#fff}.fo{filter:drop-shadow(0 1px 1px rgba(11,22,38,.12))}.foF summary,.foF summary :is(b,span){color:#0b1626!important}html[data-theme] body main#main .foF>summary{background:#fff;box-shadow:0 -9px 14px -13px rgba(11,22,38,.5)}.foF>summary::before{border-top:2px solid var(--gold);box-sizing:border-box;background:#fff}.foF summary span{color:#006c4d!important}html[data-theme] body main#main .foF ul{background:#f6f8f9;box-shadow:inset 0 1px 0 var(--rule);padding:6px 18px}
+html[data-theme] body main#main .rCrisis{background:#0b1626}
+/* Social tariffs: a printed table */
+.ttHead{background:#0b1626;color:#fff;font-weight:650}.tt li:nth-child(even){background:none}html[data-theme] body main#main .tt li{border-top:1px solid var(--rule)}html[data-theme] body main#main .tt .ttLow{background:#fff;box-shadow:inset 3px 0 0 #006c4d}
+/* January and How we are paid: a gold margin, no school lines through the words */
+html[data-theme] body main#main .jnStep{border-top-color:var(--rule)}html[data-theme] body main#main .jnStep::before{width:1px;background:var(--gold)}.jnStep h3 i{border-width:1.5px!important;border-radius:3px!important}
+html[data-theme] body main#main .bookLook .artBody{background:linear-gradient(90deg,transparent 53px,var(--gold) 53px 54px,transparent 54px 57px,var(--gold) 57px 58px,transparent 58px),#fff;border-left:0;border-top:3px solid #0b1626;padding-left:8px}
+html[data-theme] body main#main .plainLook .artPlain{background:#fff}
+/* Money: the bill */
+html body .biPaper,html body main .biPaper{border-top:3px solid #006c4d;box-shadow:var(--sheetEdge)}.biPaper>header{border-bottom-width:1px}.biPaper li:nth-child(n){background:none}html body .biPaper li a>:is(strong,b,em),html body .biPaper strong{color:#0b1626}.biSlip{background:#f6f8f9;border-top-width:1.5px;transform:none}
+/* Sales: bars lie flat */
+.clBar i{background:#0b1626!important}.clBar.later i{background:var(--gold)!important}.clBar.open i{background:linear-gradient(90deg,#0b1626,rgba(11,22,38,0))!important}.clBar.open.later i{background:linear-gradient(90deg,#c69a3f,rgba(198,154,63,0))!important}.clBar i::before,.clBar i::after{display:none}html[data-theme="dark"] .clBar:not(.later) i{background:#7f93ad!important}html[data-theme="dark"] .clBar.open:not(.later) i{background:linear-gradient(90deg,#7f93ad,transparent)!important}
+/* Learn: cloth covers in three tones */
+.bkCard,.bkCard>header{border-radius:3px 3px 0 0}.bkCard{border-radius:3px;box-shadow:var(--sheetEdge)}.bkCard>header{background:#006c4d}
+/* Contact: the card */
+.pcCard{background:#fff}.pcMsg{border-right:1px solid var(--rule)}.pcTo>span:not(.pcStamp){border-bottom:1px solid rgba(11,22,38,.28)}.pcStamp{background:#006c4d;color:#fff;outline-color:#fff}.pcStamp svg{filter:brightness(0) invert(1)}.z-pc{--by:-9deg;--bx:8deg;--bz:-1.5deg}
+/* Friday email: an ink envelope with a gold edge */
+html[data-theme] body main#main .nl .nlIssue{background:#fff}html[data-theme] body main#main .nl .nlJoin{background:#0b1626;box-shadow:0 30px 34px -24px rgba(11,22,38,.6);border-radius:0 0 4px 4px}.nl .nlJoin::before{background:#152439}.nl .nlJoin::after{background:var(--gold)}.nl .nlJoin .nlKick{display:none}html[data-theme="dark"] body main#main .nl .nlJoin{background:#1a2c45}
+html[data-theme] body main#main .nl .nlRow>:first-child{background:#f1f4f6!important;color:#0b1626!important;border-radius:3px}
+/* Add an offer: a slot */
+.lbox{height:30px;border-radius:4px;background:#0b1626;box-shadow:0 1px 0 rgba(255,255,255,.5)}.lbox::before{left:14px;right:14px;top:12px;height:6px;border-radius:3px;background:#000;box-shadow:0 0 0 1px var(--gold)}
+html[data-theme] body main#main form.panel.form.slip.slip{margin-top:-15px;background:linear-gradient(rgba(11,22,38,.22),transparent 10px),#fff!important}html[data-theme] body main#main :is(.panel.form.slip,.bpForm) :is(input:not([type=checkbox]),select,textarea){border-bottom:1px solid rgba(11,22,38,.55);padding-inline:2px}
+/* Business offer: a shop front, one board with a gold line */
+.awn{height:46px;margin:6px 0 0;background:linear-gradient(transparent 36px,var(--gold) 36px 37px,transparent 37px),#0b1626;-webkit-mask:none;mask:none;border-radius:3px 3px 0 0}.awn::before{content:"Your window";position:absolute;inset:0 0 10px;display:grid;place-items:center;color:#fff;font:600 16px/1 Fig,"Manrope Variable",sans-serif;font-size:19px;letter-spacing:-.02em}
+html[data-theme] body main#main .bpForm{margin:0 0 26px;padding-top:26px;background:#fff;box-shadow:inset 0 0 0 1.5px #0b1626,0 26px 34px -26px rgba(11,22,38,.5)}@media(min-width:760px){html[data-theme] body main#main .bpForm{margin-inline:0;max-width:732px}}
+/* For venues: the sign */
+.vnBoard{background:#0b1626;border-radius:4px;box-shadow:inset 0 0 0 5px #0b1626,inset 0 0 0 6px var(--gold)}.vnBoard b{font-size:52px}.z-sign{--by:-11deg;--bx:4deg;--bz:0deg}.vnSign .so::before{opacity:.55}
+/* Ideas: plain cards, one corner lifted */
+html[data-theme] body main#main .stk button,html[data-theme] body main#main .stk button:nth-child(n){--n:#fff!important;background:linear-gradient(315deg,transparent 17px,#fff 17.5px);border-radius:0;box-shadow:none;filter:drop-shadow(0 1px 1px rgba(11,22,38,.12)) drop-shadow(0 16px 14px rgba(11,22,38,.12));rotate:0deg;transform:none;aspect-ratio:5/4;font-size:20px;display:flex;align-items:flex-end}.stk button::after{content:"";position:absolute;right:0;bottom:0;width:24.5px;height:24.5px;background:linear-gradient(135deg,var(--gold) 50%,transparent 50%)}.stk button:is(:hover,:focus-visible){transform:translateY(-3px)!important}
+html[data-theme] body main#main .ideaForm{background:#fff;border-radius:3px;box-shadow:var(--sheetEdge)}html[data-theme] body main#main .ideaForm :is(input,textarea){border-bottom:1px solid rgba(11,22,38,.5)}.ideaForm :is(input,textarea)::placeholder{color:#5a6778}.ideaForm small{color:#4a586b!important}
+/* No such page: a slim post */
+.nf nav::before{width:3px;margin-left:-1.5px;border-radius:0;background:var(--gold)}html[data-theme] body main#main .nf nav a,html[data-theme] body main#main .nf nav a:nth-child(even){min-height:54px;font-size:20px;background:#0b1626}html[data-theme] body main#main .nf nav a:first-child{background:#006c4d}html[data-theme="dark"] body main#main .nf nav a,html[data-theme="dark"] body main#main .nf nav a:nth-child(even){background:#e8eef6;color:#0b1626}
+html[data-theme] body main#main .abNow{background:#0b1626;box-shadow:none;border-radius:4px}html[data-theme="dark"] body main#main .abNow{background:#1a2c45}
+html body .biPaper strong small,html body .biPaper strong em,html body .biPaper a>span b{letter-spacing:-.015em!important}
+html[data-theme] body main#main .stk button:nth-child(n){padding:16px 34px 14px 16px;rotate:0deg!important}
+.bpWrap>.awn+form,html[data-theme] body main#main .awn+.bpForm{margin-top:-18px!important}
+/* paper in the hand is white too, with a shadow only where it folds */
+.z-bill .cuF.last{background:#fff!important}.z-paper .cuS>.cuS>.cuF{background:#e9edf0}.z-paper .cuF.last{background:#fff!important}
+/* books: a gold line on the spine, a thin shelf */
+.bk ul::after{height:3px;background:var(--gold)}.bk ul::before{background:linear-gradient(transparent,rgba(11,22,38,.05))}
+.twCode{border:1px dashed rgba(11,22,38,.5);border-radius:2px;background:#fff}
+/* one colour of button: ink by day, gold by night, ink on paper */
+html[data-theme="light"] body main#main :is(.save,.nlGo,button[type=submit],.artSec a.save),html[data-theme] body main#main :is(.slip,.bpForm,.ideaForm) button[type=submit]{background:#0b1626!important;color:#fff!important;box-shadow:none}html[data-theme="dark"] body main#main .nlGo{background:#e2bd6c;color:#0b1626}html[data-theme] body main#main .nl .nlJoin .nlGo{background:var(--gold)!important;color:#0b1626!important}
+html[data-theme] body main#main .bpForm button[type=submit]:disabled{background:#dfe4e9!important;color:#4a586b!important;opacity:1}
+html[data-theme="light"] body main#main .artSec li>svg,html[data-theme="light"] body main#main .artSec li i{color:#006c4d}
+/* by night the ink things would vanish: they turn white */
+html[data-theme="dark"] :is(.tTag.soF,.sp-off .spFig.soF,.o-off .soF.twObj,.z-hang .twHang.soF){background-color:#fff;color:#0b1626}html[data-theme="dark"] .o-off .soF.twObj{background:radial-gradient(circle at 25px 50%,#0b1626 0 4.5px,transparent 5.5px),#fff}html[data-theme="dark"] body :is(.soL.tTag,.sp-off .soL.spFig,.o-off .soL,.soL.twHang){background:#aeb9c6!important}html[data-theme="dark"] body .l-free .z-hang .twHang.soF{background:#006c4d;color:#fff}
+html[data-theme="dark"] .rkPod .p1 strong{background:#e2bd6c;color:#0b1626}html[data-theme="dark"] .rkPod .p1 strong::before{background:#f0d9a4}html[data-theme="dark"] .awn{background:linear-gradient(transparent 36px,var(--gold) 36px 37px,transparent 37px),#1a2c45}html[data-theme="dark"] .lbox{background:#1a2c45}html[data-theme="dark"] body main#main .nf nav a:first-child{background:#006c4d;color:#fff}
+html[data-theme="dark"] .clBar i{color:#0b1626}html[data-theme="dark"] .clBar i small,html[data-theme="dark"] .clBar i~small.in{color:#0b1626!important}
+html[data-theme="dark"] .clBar small.in{color:#0b1626}html[data-theme] body main#main .artSec li::before{background-color:#006c4d}
+html body main#main .saver .svQ,.svClip,.svFoot{max-width:760px}.z-paper .cuF.first small{color:#0b1626}

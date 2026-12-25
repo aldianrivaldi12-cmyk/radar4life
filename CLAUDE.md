@@ -351,3 +351,10 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Short class names clash with old ones (`best`, `c2`, `on`): check `grep "\.name" src/*.css` first. On 25 Dec "best" painted rows green and "c2" hid a whole folder.
 - Book swaps and offers for some people never stand in the hand on Saved, in the alert example or in the letter (`usePicks`).
 - Our own test pictures never count as visits: `preview.py --prod-api` answers every POST itself.
+
+## One material (25 Dec 2026, 07:07, owner: "good, but does it not look cheap?")
+- He was right. The forms were good, the materials were a toy shop: wooden clipboard, striped awning, glossy pins, yellow and pink notes, butter-coloured paper, red letter box, gold and silver gradients. It also broke our own rule of 22 Dec (colours only from the logo).
+- `src/fine.css`, loaded last, is the one material for every thing: white paper, ink, forest, one gold line. No gloss, wood, metal, stripes, pastel or beige. Money off = ink tag, free = forest stamp, code = white dashed, good price = white label with a gold line. By night the ink things turn white, because ink vanishes on the dark ground.
+- Figures on the things are set in Manrope (`Fig`), not in the Poster lettering: that belongs to the guide and to the channel pictures. Buttons: ink by day, gold by night, ink on paper.
+- Things are thin (`deep` 2 to 7) and stand nearly straight. The kids ticket keeps its mint, petrol its board, the radar its scope.
+- A new thing: the form says what it does, the material never changes. Test: would it still be known in ink on white? If it needs a bright colour to be understood, the form is wrong.

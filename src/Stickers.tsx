@@ -1,15 +1,14 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { MARKS } from "./marks";
 import { pack } from "./pack";
 import { ShopMark } from "./ShopRow";
 import type { Win } from "./street";
 
 /*
-  Sale stickers on a shop window (25 December 2026, owner: "too stiff", about a street of square windows). Round, the deeper the cut the larger, laid close together.
+  Sale stickers on a shop window (25 December 2026, owner: "too stiff", about a street of square windows). Round, the deeper the cut the larger, laid close together. At most nine, all white, only the first in colour: fifty in four colours were "crowded and confusing" (13:21).
   They hang on springs: scrolling lets them bob, a finger pushes its neighbours aside, another choice lets them roll to their new places. When nothing moves nothing runs.
 */
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-export const sizeOf = (w: Win, k: number, width: number) => { const u = Math.min(1.12, Math.max(0.84, width / 361)), p = w.pct ?? 0; return Math.round(u * (k === 0 ? (p ? 226 : 176) : w.pic ? 176 : p >= 70 || w.word === "At least" ? 162 : p >= 60 ? 138 : p >= 50 ? 121 : p >= 40 ? 112 : 107)); };
+export const sizeOf = (w: Win, k: number, width: number) => { const u = Math.min(1.12, Math.max(0.84, width / 361)), p = w.pct ?? 0; return Math.round(u * (k === 0 ? 214 : p >= 70 || w.word === "At least" ? 160 : p >= 60 ? 138 : 122)); };
 type Ball = { x: number; y: number; vx: number; vy: number; el: HTMLElement; m: number };
 
 export function Stickers({ list, onOpen, chosen }: { list: Win[]; onOpen: (w: Win) => void; chosen: string | null }) {
@@ -49,9 +48,8 @@ export function Stickers({ list, onOpen, chosen }: { list: Win[]; onOpen: (w: Wi
   }, []);
   const push = (cx: number, cy: number, force: number) => { const e = box.current?.getBoundingClientRect(); if (!e || calm()) return; const x = cx - e.left, y = cy - e.top; for (const [id, b] of balls.current) { const s = home.current.get(id); if (!s) continue; const dx = s.x + b.x - x, dy = s.y + b.y - y, d = Math.hypot(dx, dy) || 1, reach = s.r + 90; if (d < s.r || d > reach) continue; const f = (force * (1 - d / reach)) / d; b.vx += dx * f; b.vy += dy * f; } loop.current(); };
   return <ul className="skWall" ref={box} style={{ height: height || undefined }} onPointerDown={e => push(e.clientX, e.clientY, 26)} onPointerMove={e => { if (e.pointerType === "mouse") push(e.clientX, e.clientY, 2.4); }}>
-    {list.map((w, k) => { const s = spots[k], logo = !!MARKS[w.shop]; return <li key={w.id} className={`sk${w.pic ? " pic" : logo ? " paper" : (w.pct ?? 0) >= 70 ? " deep" : " ink"}${(w.pct ?? 0) >= 60 || w.word === "At least" ? " hot" : ""}${chosen === w.id ? " on" : ""}`} style={(s ? { left: s.x - s.r, top: s.y - s.r, width: s.r * 2, height: s.r * 2, "--r": `${s.r}px` } : { visibility: "hidden" }) as CSSProperties}>
+    {list.map((w, k) => { const s = spots[k]; return <li key={w.id} className={`sk${k === 0 ? " deep" : ""}${chosen === w.id ? " on" : ""}`} style={(s ? { left: s.x - s.r, top: s.y - s.r, width: s.r * 2, height: s.r * 2, "--r": `${s.r}px` } : { visibility: "hidden" }) as CSSProperties}>
       <a href={w.url} target="_blank" rel="noopener noreferrer" onClick={e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); onOpen(w); }} aria-label={`${w.shop}: ${w.word} ${w.pct != null ? `${w.pct}% off` : w.gbp ? `${w.gbp} off` : "sale"}, ${w.line}`}>
-        {w.pic && <img className="skPic" src={w.pic} alt="" loading={k < 4 ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" draggable={false} />}
         <span className="skShop"><ShopMark name={w.shop} /></span>
         <span className="skFig">{(w.word || w.proof !== "shop") && <i>{w.proof === "shop" ? w.word : w.word ? `Reported ${w.word.toLowerCase()}` : "Reported"}</i>}<span><b data-len={w.pct == null ? "m" : undefined}>{w.pct ?? w.gbp ?? "Sale"}</b>{w.pct != null && <em>%</em>}</span></span>
       </a></li>; })}

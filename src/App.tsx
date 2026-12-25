@@ -12,7 +12,6 @@ import { LocationSheet } from "./LocationSheet";
 import { BackBar } from "./BackBar";
 import { LogoMark } from "./LogoMark";
 import { MoreSheet } from "./MoreSheet";
-import { AppDock } from "./AppDock";
 import { appFor } from "./apps";
 import { WelcomeJoin } from "./WelcomeJoin";
 import { holidayNote } from "./today";
@@ -158,7 +157,7 @@ export default function App() {
       <div className="brand"><span className="brandHome"><LogoMark className="brandLogo" size={34} /><span className="brandName">Radar4Life</span></span><nav className="brandTopNav" aria-label="Primary">{DESK.map(([p, label]) => <Go key={p} to={p} go={go} className={isTabOn(p) ? "on" : ""} aria-current={isTabOn(p) ? "page" : undefined}>{label}</Go>)}</nav><span className="brandEnd"><button type="button" className="locPill" aria-label={`Change location, currently ${geo.loc.label} within ${radius} miles`} onClick={pickPlace}><i aria-hidden="true" /><span>{geo.loc.label}<em> · {radius} mi</em></span><b aria-hidden="true">›</b></button><Go to="/post" go={go} className={"postTop" + (path === "/post" ? " on" : "")} aria-current={path === "/post" ? "page" : undefined}>Post an offer</Go><Go to="/saved" go={go} className="savTop" aria-label="Saved offers"><Bookmark size={20} aria-hidden="true" /></Go><ThemeButton /><AccountChip /></span></div>
       {/* page titles say what each page is; the tagline lives on the home hero */}
       <main id="main" tabIndex={-1} {...lookFor(kids ? "/kids" : path)}>
-      {app ? <AppDock app={app} /> : !TABS.some(t => t[0] === path) && <BackBar path={path} />}
+      {!TABS.some(t => t[0] === path) && <BackBar path={path} />}
       {(city !== null || kids || ["/", "/radar", "/best", "/free-day", "/map"].includes(path)) && <HolidayLine />}
       <Suspense fallback={<div className="pgWait" role="status" aria-label="Loading"><i /><i /><i /></div>}>{path === "/" ? <HomePage geo={geo} onMore={() => setMore(true)} />
         : kids ? <KidsPage geo={geo} citySlug={kidCity?.slug ?? null} />

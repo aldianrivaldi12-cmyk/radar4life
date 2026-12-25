@@ -8,8 +8,6 @@
 .so{--bx:8deg;--by:-14deg}.z-radar{--bx:30deg;--by:-6deg}.z-tag,.z-ticket,.z-coupon,.z-leaf,.z-pump,.z-bill,.z-paper{--by:-14deg;--bx:7deg;--bz:0deg}
 
 
-/* the row of apps: ink on white, the open one in ink */
-html body .sxDock .sxIcon{background:none!important;color:var(--ink)!important;box-shadow:none!important}html[data-theme] body .sxDock a{background:transparent!important;color:var(--ink)!important;box-shadow:none!important}html[data-theme="light"] body .sxDock a[aria-current]{background:#0b1626!important;color:#fff!important}html[data-theme="dark"] body .sxDock a[aria-current]{background:#e2bd6c!important;color:#0b1626!important}html body .sxDock a[aria-current] :is(.sxIcon,b){color:inherit!important}
 
 /* Home: the things */
 .tTag{background:#0b1626}html body .soL.tTag{background:#26364d!important}
@@ -103,3 +101,15 @@ html::before{background:radial-gradient(118% 62% at 104% 6%,var(--wash,#cfe0dc),
 html::after{background:repeating-radial-gradient(circle at 104% 9%,transparent 0 63px,var(--ring) 63px 64px);-webkit-mask:radial-gradient(130% 78% at 104% 9%,#000 12%,transparent 92%);mask:radial-gradient(130% 78% at 104% 9%,#000 12%,transparent 92%)}
 @media(min-width:760px){html::after{background:repeating-radial-gradient(circle at 96% 8%,transparent 0 109px,var(--ring) 109px 110px)}}
 @media print{html::before,html::after{display:none}}
+/* Not confusing (25 December 2026, 09:03, owner: "is it not confusing and messy?"): one order on Home, every thing stands the same way, and a name on every way out. */
+.so,.z-tag,.z-ticket,.z-coupon,.z-leaf,.z-pump,.z-bill,.z-paper,.z-book,.z-obj,.sp .soBody,.sp-off .soBody{--by:-9deg;--bx:5deg;--bz:0deg}.soBody{transform:rotateX(calc(var(--bx,5deg) + var(--rx)*.28)) rotateY(calc(var(--by,-9deg) + var(--ry)*.28)) rotateZ(var(--bz,0deg))}
+.z-hang,.tw .z-hang{--by:0deg;--bx:0deg;left:0;bottom:14px}.z-hang .soBody{transform:none}.z-hang .soL,.z-hang .soGround{display:none!important}.tw .z-hang{padding:0;justify-items:start}.z-hang .soF::after{display:none}.twHang{min-width:0;padding:8px 13px 9px;justify-content:flex-start}
+html body .hoTop~.thBy{margin-top:44px}html body .thBy h2{margin:0 0 6px;font-size:26px;font-weight:800;letter-spacing:-.035em;color:var(--ink)}
+html body .thBy .th{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin:0}html body .thBy .thOne{text-align:center}.thBy .thOne>b{font-size:15px;letter-spacing:-.015em}.thBy .thOne>small{display:none}.thBy .thObj{position:relative;display:block;height:102px;margin-bottom:6px}.thBy .thObj>*{position:absolute;left:50%;top:50%;translate:-50% -50%}html body .thBy .thObj>.so{width:176px;scale:.6}.thBy .soGround{display:none}
+.tBook{display:grid;align-content:space-between;width:112px;height:138px;padding:16px 12px 12px 24px;box-sizing:border-box;background:linear-gradient(90deg,rgba(255,255,255,.22) 0 1.5px,transparent 0) 13px 0/100% 100% no-repeat,#006c4d;color:#fff;border-radius:2px 5px 5px 2px;text-align:left}.tBook small{font-size:15px;font-weight:700}.tBook strong{font-size:46px}html body .z-book .soBody{width:112px}
+.tAll{display:grid;grid-template-columns:repeat(2,26px);gap:7px}.tAll i{height:26px;border:1.5px solid var(--ink);border-radius:7px;box-sizing:border-box}.tAll i:first-child{background:#006c4d;border-color:#006c4d}
+@media(min-width:760px){html body .thBy .th{grid-template-columns:repeat(9,minmax(0,1fr))}.thBy .thObj>.so{scale:.56}}
+@media(max-width:350px){html body .thBy .thObj>.so{scale:.5}}
+.hoCities{display:flex;flex-wrap:wrap;gap:0 16px;margin:4px 0 0}html[data-theme] body main#main .hoCities a{display:inline-flex;align-items:center;min-height:40px;color:var(--muted);font-size:14.5px;text-decoration:none}
+@media(min-width:760px){.hoTop{padding-bottom:230px}html body .hoTop~.thBy{margin-top:56px}}
+@media(max-width:759px){html body section[aria-labelledby="hoNear"] .hoHead{display:block}html body section[aria-labelledby="hoNear"] .hoHead>span{display:block;margin-top:3px}}

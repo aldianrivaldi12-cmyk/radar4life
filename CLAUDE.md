@@ -365,3 +365,10 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Tried and dropped: soft clouds of mint, cream and blue. That is the background every new AI site has.
 - White paper must still stand out: do not make the ground lighter than #eef3f2. A hole in a thing takes `var(--ground)`, never a typed colour.
 - To see dark, load the page in dark or press the button; switching `data-theme` by script right before a picture shows half-changed text.
+
+## Not confusing (25 Dec 2026, 09:03, owner: "is it not confusing and messy?")
+- Home was: 7.6 screens and 122 things to press for a first visitor, online and near offers mixed, codes and sales in three places, every thing at its own angle. Count again after any change to Home (screens, presses): it may not grow back.
+- The order now: guide, question, ONE shelf of best offers (best, then ending soon, then codes, nothing twice), radar with its answer, near you (four), by topic (nine things, 3 by 3, a name under each), WhatsApp, cities as one quiet line. Something new on Home takes the place of something else.
+- The row of icons without names on top of every app is gone: one way back on every page ("Home" or "Back"), and "More" below holds all apps.
+- Every thing stands at the same small angle and turns only a little; a price on a photo stands straight in the lower left corner. Different angles next to each other are what looked messy.
+- By topic never shows the same thing twice: a sale day is left to the Sales tag.

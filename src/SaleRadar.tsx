@@ -46,7 +46,7 @@ export function SalesPage() {
   const top = Math.max(0, ...on.filter(w => w.proof === "shop").map(w => w.pct ?? 0)), boxing = now < Date.UTC(2026, 11, 27) / 1000;
   return (
     <div className="sl stPage">
-      <header className="stHead"><h1>{items === null ? "Sales on now" : <><b>{on.length}</b> {on.length === 1 ? "sale" : "sales"} on now</>}</h1><p>{top ? `Up to ${top}% off. ` : ""}{ends ? "The first to end stand on top." : "Bigger sticker, bigger cut."}</p></header>
+      <header className="stHead"><h1>{items === null ? "Sales on now" : <><b>{on.length}</b> {on.length === 1 ? "sale" : "sales"} on now</>}</h1><p>{ends ? "The first to end stand on top." : top ? `Up to ${top}% off, read on the shops’ own pages.` : "The biggest cuts stand first."}</p></header>
       <Row className="slChips" label="Type of shop">{AISLES.map(([k, l]) => <button type="button" key={k} className={k === aisle ? "on" : ""} aria-pressed={k === aisle} onClick={() => { setAisle(k); }}>{l}</button>)}</Row>
       <div className="stSort" role="group" aria-label="Order"><button type="button" aria-pressed={!ends} onClick={() => setEnds(false)}>Biggest cut</button><button type="button" aria-pressed={ends} onClick={() => setEnds(true)}>Ends first</button></div>
       {items === null ? <div className="skWait" aria-hidden="true" /> : on.length ? <Stickers list={on} chosen={open?.id ?? null} onOpen={w => setOpen(o => (o?.id === w.id ? null : w))} /> : <p className="slNote">None that we have checked. Try another type.</p>}

@@ -1,3 +1,4 @@
+import { learnShops } from "./mind";
 import { officialEnd, withYear } from "./ends";
 import { runsToday, startOfToday, startedToday } from "./today";
 export { runsToday, startOfToday } from "./today";
@@ -322,7 +323,7 @@ export const cachedOnline = (): Item[] | null => onlineHold;
 export async function fetchOnline(): Promise<Item[]> {
   const r = await fetchAgain("/api/items?online=1");
   if (!r.ok) throw new Error("Could not load offers");
-  onlineHold = (await r.json()).items;
+  onlineHold = (await r.json()).items; learnShops(onlineHold);
   return onlineHold as Item[];
 }
 

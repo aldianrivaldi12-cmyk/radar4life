@@ -17,7 +17,9 @@ import { JoinBox } from "./Join";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf, TOPICS, CAT_TONE } from "./topics";
 import { CAT6_IDS, CAT6_MAP, cat6Of, isCat6, isFamilyItem, resolveLegacyCat } from "./categories";
-import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, saysIt, relax, score } from "./smart";
+import { Asked } from "./Asked";
+import { doorOnly } from "./mind";
+import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, nearness, relax, score } from "./smart";
 import { type Item, cachedItems, cachedOnline, effectiveType, endsToday, fetchItems, fetchOnline, loadStats, peekStats, isLiveNowItem, isOpenNow, isPastDated, navigate, readListMapCtx, report, reportMiss, shareLink, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
 import { TOPIC_TEXT, cityFor, cityTopic } from "./cities";
 
@@ -83,7 +85,7 @@ function useFilter(items: Item[] | null, online: boolean) {
       save: (a, b) => b.savingPence - a.savingPence, new: (a, b) => b.checkedAt - a.checkedAt,
     };
     out.sort(by[sort] ?? by.best);
-    if (online && parsed.words.length && sort === "best") out = [...out.filter(i => saysIt(i, parsed)), ...out.filter(i => !saysIt(i, parsed))];
+    if (q.trim() && sort === "best") { const n = new Map(out.map(i => [i.id, nearness(i, parsed)])); out = [...out].sort((a, b) => n.get(b.id)! - n.get(a.id)!); } // what answers the question best stands first; the order inside stays
     return sort === "best" ? spread(out) : out;
   };
   const active = q.trim() !== "" || kind !== "all" || openOnly;
@@ -131,6 +133,7 @@ function SmartSearch({ f, examples = EXAMPLES, tips = true }: { f: ReturnType<ty
       </label>
       {f.q.trim() && f.loose && <div className="smartLoose" aria-live="polite">No exact match, so these leave out {f.loose}.</div>}
       {f.q.trim() && f.parsed.labels.length > 0 && <div className="smartGot" aria-live="polite"><span>Understood:</span>{f.parsed.labels.map(l => <b key={l}>{l}</b>)}{f.parsed.words.length > 0 && <b className="w">“{f.parsed.words.join(" ")}”</b>}</div>}
+      {f.q.trim() && <Asked p={f.parsed} />}
       {!f.q && tips && <div className="smartTry">{examples.slice(0, 3).map(x => <button type="button" key={x} onClick={() => f.setQ(x)}>{x}</button>)}</div>}
     </div>
   );
@@ -297,6 +300,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   useEffect(() => { if (f.kind !== "all" && kindList.length > 0 && !kindList.some(([k]) => k === f.kind)) f.setKind("all"); }, [when, kindList]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keep distance-first ordering on local Radar (spread already caps repeats; interleave is for Online only).
   const list = useMemo(() => f.apply(base), [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  const page = f.q.trim() !== "" && doorOnly(f.parsed); // petrol, toilets, prescriptions: the page behind the link answers, not this list
   const openNowCount = useMemo(() => dedupedItems.filter(i => isOpenNow(i, now)).length, [dedupedItems, now]);
   // Radar view and filters stay out of the way: one row of kinds, everything else in a sheet from the bottom.
   const [sheet, setSheet] = useState(false);
@@ -329,7 +333,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   // Count searches that found nothing nearby and nothing online, once per search per visit. Anonymous counter, no device id.
   useEffect(() => {
     const q = f.q.trim().toLowerCase();
-    if (!empty || onlineAll === null || onlineN > 0 || q.length < 3) return;
+    if (!empty || page || onlineAll === null || onlineN > 0 || q.length < 3) return;
     const t = setTimeout(() => { try { const k = "r4l_miss:" + q; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch { /* ok */ } reportMiss(q); }, 1500);
     return () => clearTimeout(t);
   }, [empty, onlineAll, onlineN, f.q]);
@@ -347,7 +351,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       {pageTitle && <div className="cityBanner"><h1>{pageTitle}</h1></div>}
       <div className="nyTop">
         <div>
-          <CountTag>{items === null ? (err ? "Not loaded" : "Looking around…") : `${list.length} ${list.length === 1 ? "offer" : "offers"} near ${loc.label === "your location" ? "you" : loc.label}`}</CountTag>
+          <CountTag>{items === null ? (err ? "Not loaded" : "Looking around…") : page ? `Near ${loc.label === "your location" ? "you" : loc.label}` : `${list.length} ${list.length === 1 ? "offer" : "offers"} near ${loc.label === "your location" ? "you" : loc.label}`}</CountTag>
           <button type="button" className="nyLoc" onClick={() => setSheet(true)}><MapPin size={14} aria-hidden="true" />Within {radius} miles</button>
         </div>
         <button type="button" className={"nyScope" + (showScope ? " on" : "")} onClick={flipScope} aria-pressed={showScope}><RadarDisc n={list.length} on={showScope} /><span>{showScope ? "Hide radar" : "Radar"}</span></button>
@@ -435,10 +439,10 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           </div>
         </div>
       )}
-      {items !== null && f.q.trim() !== "" && <div className="fcount">{list.length} {list.length === 1 ? "result" : "results"}<button type="button" onClick={() => f.setQ("")}>Clear search</button></div>}
+      {items !== null && f.q.trim() !== "" && !page && <div className="fcount">{list.length} {list.length === 1 ? "result" : "results"}<button type="button" onClick={() => f.setQ("")}>Clear search</button></div>}
       {err && items === null && <div className="hrEmpty" role="alert"><p className="mNote">The offers did not load. Check your connection and try again.</p><button type="button" className="mQuickBtn" onClick={retry}>Try again</button></div>}
       {items === null && !err && <Skeleton />}
-      {items !== null && list.length === 0 && (() => {
+      {items !== null && list.length === 0 && !page && (() => {
         const onSp = new URLSearchParams();
         if (cat !== "all") onSp.set("cat", cat);
         if (familyOnly) onSp.set("tag", "family");
@@ -542,10 +546,13 @@ export function OnlinePage() {
   const [open, setOpen] = useState<SlipKind[]>([]);
   const [shown, setShown] = useState(40);
   useEffect(() => { setShown(40); setOpen([]); }, [at, cat, familyOnly, f.q, f.kind, f.sort]);
-  const list = useMemo(() => { const l = f.apply(base); if (f.sort !== "best") return l; const old = (i: Item) => now - i.checkedAt > LONG_AGO; return [...interleave(l.filter(i => !old(i))), ...interleave(l.filter(old))]; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => { const l = f.apply(base); if (f.sort !== "best" || searching) return l; /* a question: the nearest answer first, never shuffled */ const old = (i: Item) => now - i.checkedAt > LONG_AGO; return [...interleave(l.filter(i => !old(i))), ...interleave(l.filter(old))]; }, [base, f.q, f.sort, f.kind, f.openOnly, searching]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The group that holds the best answer stands first: "free food" opened with money off.
+  const lead = (k: SlipKind) => { const n = list.findIndex(i => slipKind(i) === k); return n < 0 ? 999 : n; };
+  const page = searching && doorOnly(f.parsed);
   return (
     <>
-      <PageHead icon={Globe} title={searching ? "Offers across the UK" : at === "shops" ? "In shops across the UK" : "Online offers"} tone="sky" sub={searching ? "Online and in shops, all UK." : at === "shops" ? "National offers. Check your branch before you go." : "Order or claim from home, anywhere in the UK."} stat={items ? list.length : undefined} statLabel={items ? "live" : undefined} />
+      <PageHead icon={Globe} title={searching ? "Offers across the UK" : at === "shops" ? "In shops across the UK" : "Online offers"} tone="sky" sub={searching ? "Online and in shops, all UK." : at === "shops" ? "National offers. Check your branch before you go." : "Order or claim from home, anywhere in the UK."} stat={items && !page ? list.length : undefined} statLabel={items && !page ? "live" : undefined} />
       <div className="onSide" role="group" aria-label="Where you use it">
         {([["online", "Online"], ["shops", "In shops and places"]] as const).map(([k, l]) => <button key={k} type="button" className={at === k && !searching ? "on" : ""} aria-pressed={at === k && !searching} onClick={() => { if (searching) f.setQ(""); setSide(k); }}>{l}{items && <small>{sides[k]}</small>}</button>)}
       </div>
@@ -584,17 +591,17 @@ export function OnlinePage() {
         </div>
       )}
       <SmartSearch f={f} examples={at === "shops" ? ["kids eat free", "2 for 1", "Nectar", "under £5"] : ["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} key={at} />
-      <Go className="onHunt" to="/hunt" go={navigate}>Rather one by one? Go on the hunt</Go>
+      {!searching && <Go className="onHunt" to="/hunt" go={navigate}>Rather one by one? Go on the hunt</Go>}
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
-      {items !== null && list.length === 0 && (
+      {items !== null && list.length === 0 && !page && (
         <div className="onNone">
           <h2>{searching ? `Nothing for “${f.q.trim().slice(0, 40)}” right now` : "Nothing of this kind right now"}</h2>
           <p>{searching ? "We only list what we have read on a shop's own page. Try one of these." : "Try one of these."}</p>
           <ul>{searching && <li><Go to={`/radar?q=${encodeURIComponent(f.q.trim())}`} go={navigate}>Look near you for “{f.q.trim().slice(0, 40)}”</Go></li>}<li><Go to="/sales" go={navigate}>The sales on now, shop by shop</Go></li><li><Go to="/hunt" go={navigate}>Twelve good offers, one by one</Go></li></ul>
         </div>
       )}
-      {SLIPS.map(g => { const l = list.filter(i => slipKind(i) === g.id), full = open.includes(g.id) || searching; if (!l.length) return null; return (
+      {(searching ? [...SLIPS].sort((a, b) => lead(a.id) - lead(b.id)) : SLIPS).map(g => { const l = list.filter(i => slipKind(i) === g.id), full = open.includes(g.id) || searching; if (!l.length) return null; return (
         <section key={g.id} className={`spSet s-${g.id}`} aria-labelledby={`sp-${g.id}`}>
           <header><h2 id={`sp-${g.id}`}>{g.name}</h2><p>{g.sub}</p></header>
           <div className="spList">{l.slice(0, full ? shown : 5).map(i => <Slip key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />)}</div>

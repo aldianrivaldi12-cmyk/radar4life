@@ -11,6 +11,8 @@ from playwright.sync_api import sync_playwright
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/walk"); OUT.mkdir(parents=True, exist_ok=True)
 LIVE = "https://radar4life.com"
 WORDS = ["toys", "trainers", "nappies", "nintendo switch", "lego", "perfume", "h&m", "nike", "school shoes", "coat", "sofa", "free makeup", "iphone", "kids eat free", "free samples", "half price", "sale", "primark", "pizza", "laptop", "swimming", "soft play", "makeup", "tv", "birthday present"]
+# Whole questions, half of them new every week, written before looking at the code: read the answers, a wrong one is worse than none.
+ASK = ["gift for dad under £10", "musuem free", "warm coat for my daughter", "help paying my rent", "date night", "second hand clothes", "cheap petrol", "2 for 1 meals", "where can i take my mum for lunch", "baby group"]
 CITIES = {"Hull": (53.7457, -0.3367), "Leeds": (53.8008, -1.5491), "Glasgow": (55.8642, -4.2518), "Brighton": (50.8284, -0.1395)}
 RULES = re.compile(r"terms|t-and-c|conditions|legal|/help|faq|policy|press|corporate|newsroom|\.pdf|storyblok|/hc/", re.I)
 
@@ -35,11 +37,11 @@ def main():
         for k in range(3): g.evaluate("k=>scrollTo(0,k*590)", k); g.wait_for_timeout(700); g.screenshot(path=str(OUT / f"home{k}.png"))
         items = g.evaluate("async()=>{const j=await(await fetch('/api/items?online=1')).json();return j.items||j}"); g.context.close()
         none = []
-        for q in WORDS:
+        for q in WORDS + ASK:
             g = page("Hull"); g.goto(f"{base}/online?q={quote_plus(q)}", wait_until="domcontentloaded"); g.wait_for_timeout(2000)
-            n = g.evaluate("document.querySelectorAll('main .sp').length"); first = g.evaluate("[...document.querySelectorAll('main .sp .spShop')].slice(0,4).map(e=>e.innerText).join(', ')")
+            n = g.evaluate("document.querySelectorAll('main .sp, .asked a').length"); first = g.evaluate("[...document.querySelectorAll('main .sp .spShop')].slice(0,4).map(e=>e.innerText).join(', ')")
             print(f"  {q}: {n}  {first}"); none += [q] if n == 0 else []; g.context.close()
-        print(f"WORDS that find nothing: {len(none)} of {len(WORDS)}: {', '.join(none)}")
+        print(f"WORDS and questions that find nothing: {len(none)} of {len(WORDS + ASK)}: {', '.join(none)}")
         for t in CITIES:
             g = page(t); g.goto(base + "/", wait_until="domcontentloaded"); g.wait_for_selector(".rxDisc", timeout=25000); g.wait_for_timeout(4500)
             say = lambda: g.evaluate("(document.querySelector('.hoScope')||{innerText:''}).innerText.replace(/\\s+/g,' ').slice(0,260)")

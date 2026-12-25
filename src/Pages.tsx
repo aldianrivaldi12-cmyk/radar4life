@@ -13,6 +13,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Armchair, Gift, Laptop, PawPrint, Shirt, SprayCan, Trophy, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
 import { Card, DensityToggle } from "./Card";
 import { PageHead } from "./PageHead";
+import { PromoHead } from "./PromoHead";
 import { JoinBox } from "./Join";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf, TOPICS, CAT_TONE } from "./topics";
@@ -555,7 +556,8 @@ export function OnlinePage() {
   const page = searching && doorOnly(f.parsed), aisle = !searching && cat !== "all"; // in an aisle its name stands on top and the offers begin at once
   return (
     <>
-      <PageHead plain={aisle} icon={Globe} title={aisle ? aisleName(cat) : searching ? "Offers across the UK" : at === "shops" ? "In shops across the UK" : "Online offers"} tone="sky" sub={searching ? "Online and in shops, all UK." : at === "shops" ? "National offers. Check your branch before you go." : "Order or claim from home, anywhere in the UK."} stat={items && !page ? list.length : undefined} statLabel={items && !page ? "live" : undefined} />
+      {searching ? <PageHead plain icon={Globe} title="Offers across the UK" tone="sky" sub="Online and in shops, all UK." stat={items && !page ? list.length : undefined} statLabel={items && !page ? "live" : undefined} />
+        : <PromoHead id={cat} title={aisle ? aisleName(cat) : at === "shops" ? "In shops and places" : "Online offers"} n={items ? list.length : undefined} />}
       <div className="onSide" role="group" aria-label="Where you use it">
         {([["online", "Online"], ["shops", "In shops and places"]] as const).map(([k, l]) => <button key={k} type="button" className={at === k && !searching ? "on" : ""} aria-pressed={at === k && !searching} disabled={!!items && !searching && sides[k] === 0} onClick={() => { if (searching) f.setQ(""); setSide(k); }}>{l}{items && <small>{sides[k]}</small>}</button>)}
       </div>

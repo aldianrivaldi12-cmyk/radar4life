@@ -475,3 +475,9 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - In an aisle its name is the title, without photo, example links or hunt link, so the first offer stands on the first screen. "Home" alone was confusing below the button "Home".
 - `Row.tsx` brings the chosen one into sight by itself, wherever that row is used.
 - Test: first line of `scripts/test-aisles.ts`; give it the saved online list and read every aisle after adding a shop.
+
+## The header of every category (25 December 2026, 19:32, owner: "can every header be creative, like good AI promo photos, for every category?")
+- `/online` and its twelve kinds open with their own campaign picture (`src/PromoHead.tsx`, `src/promo.css`, `public/promo/*.webp`, 11 to 37 KB each). One recipe: something weightless in mid-air, one studio ground in its own colour, light from the upper left, the left half empty for the name. A new kind gets its own idea and its own ground, never a picture used twice.
+- Made with Nano Banana 3 in his Flow project "Dec 12 - 14:30": 0 credits, read on the screen before every round. Canva AI was out of quota. Prompts under 450 signs, Enter sends. Pictures come here through a zoom screenshot of the tab, not a download.
+- Never a brand, a price, a product that is on offer or a meal in them. The footer says they were made with AI and show no real people. Only here: cards and offers keep the real-photo rule.
+- Edge to edge, no box, no rounded corner. On a phone it starts behind the way back. A search shows the plain header, so the answers come first.

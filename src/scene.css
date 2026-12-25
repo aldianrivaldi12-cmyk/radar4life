@@ -22,7 +22,7 @@ html[data-theme="dark"] .scnSeal::before{background:#fff}html[data-theme="dark"]
 @keyframes scnDrive{from{translate:-70% 0}}@keyframes scnRise{from{translate:0 26%;opacity:0}}@keyframes scnSwing{0%{rotate:-5deg}35%{rotate:3.4deg}65%{rotate:-1.8deg}to{rotate:0deg}}@keyframes scnLeap{from{translate:-46% 16%;rotate:-9deg}}
 .scnPic img{animation:scnRise .6s cubic-bezier(.16,.9,.3,1) both}
 /* Petrol: it drives in along the page, towards the price */
-.scn-fuel{--c:#ffcf33;--d:#4d3a00;--at:60% 84%}.scn-fuel .scnPic{margin:-34px -16px 0 0}.scn-fuel .scnPic img{width:112%;margin-left:-16%;animation:scnDrive 1.1s cubic-bezier(.12,.75,.2,1) both}.scn-fuel .scnSeal{right:12px;top:calc(var(--pt) + 146px)}
+.scn-fuel{--c:#ffcf33;--d:#4d3a00;--at:60% 84%}.scn-fuel .scnPic{margin:-34px -16px 0 0}.scn-fuel .scnPic img{width:112%;margin-left:-16%;animation:scnDrive 1.1s cubic-bezier(.12,.75,.2,1) both}.scn-fuel .scnSeal{right:6px;top:calc(var(--pt) + 164px)}
 /* Kids: the crayon line runs in from the edge */
 .scn-kids{--c:#ffa6cd;--d:#5a1b3c;--at:70% 74%}.scn-kids .scnPic{margin:-6px -16px 0}.scn-kids .scnPic img{animation:scnDrive 1.4s cubic-bezier(.12,.75,.2,1) both}.scn-kids .scnSeal{right:12px;top:calc(var(--pt) + 26px)}
 /* £0 day: the family walks in, in a row */

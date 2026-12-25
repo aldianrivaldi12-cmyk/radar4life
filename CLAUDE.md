@@ -467,3 +467,17 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - After a change always ask questions nobody has tuned for: write 50 new ones, compare main and the branch, put every wrong answer into `scripts/test-mind.ts` first. Test: its first line; give it saved lists and it prints answers to read.
 - On Online a question shows the group with the best answer first and nothing is shuffled. A question that only a page answers shows only the link, no "0 results".
 - Two official links came in for it: GOV.UK debt advice and help with rent (`src/rights.ts`, read 25 December). `/free-help?for=money` opens that folder.
+
+## The aisles of the shops (25 December 2026, 19:19, owner: "yes, and I want the best of it")
+- "Shops & deals" was one heap of 124 offers. `src/aisles.ts` divides it: Fashion, Home & garden, Beauty & health, Tech, Gifts & toys, Pets & more. The thing an offer names beats the shop; a department store's whole sale stands in every aisle it really has. What fits nowhere goes to Pets & more, never into a wrong aisle.
+- One row, no second one: the aisles took the place of "Shops & deals" on `/online`. The old address `?cat=shops` still works. Every aisle has its own address (`/online?cat=beauty`), and the choice is written into the address.
+- `inChoice` in Pages.tsx is the one rule for the list, the number on the button and the two sides. Student offers stand only under Students.
+- In an aisle its name is the title, without photo, example links or hunt link, so the first offer stands on the first screen. "Home" alone was confusing below the button "Home".
+- `Row.tsx` brings the chosen one into sight by itself, wherever that row is used.
+- Test: first line of `scripts/test-aisles.ts`; give it the saved online list and read every aisle after adding a shop.
+
+## The header of every category (25 December 2026, 19:32, owner: "can every header be creative, like good AI promo photos, for every category?")
+- `/online` and its twelve kinds open with their own campaign picture (`src/PromoHead.tsx`, `src/promo.css`, `public/promo/*.webp`, 11 to 37 KB each). One recipe: something weightless in mid-air, one studio ground in its own colour, light from the upper left, the left half empty for the name. A new kind gets its own idea and its own ground, never a picture used twice.
+- Made with Nano Banana 3 in his Flow project "Dec 12 - 14:30": 0 credits, read on the screen before every round. Canva AI was out of quota. Prompts under 450 signs, Enter sends. Pictures come here through a zoom screenshot of the tab, not a download.
+- Never a brand, a price, a product that is on offer or a meal in them. The footer says they were made with AI and show no real people. Only here: cards and offers keep the real-photo rule.
+- Edge to edge, no box, no rounded corner. On a phone it starts behind the way back. A search shows the plain header, so the answers come first.

@@ -576,3 +576,7 @@ html[data-theme="dark"] body .oc.mz .mzTile svg{color:#0b1626}
 .asked p{flex-basis:100%;margin:0;color:var(--muted);font-size:14.5px}
 .asked a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#07593f;font-weight:700;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 html[data-theme="dark"] .asked a{color:#7df0c6}
+
+html body main .onSide button:disabled{opacity:.5;cursor:default}
+html body main#main[data-look] header.pHead.pPlain{padding-right:0;min-height:0;margin-bottom:12px}
+html body main#main[data-look] header.pHead.pPlain::before{display:none!important}

@@ -404,7 +404,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - False alarms of the script, looked at: dates on the sale bars, "Leeds" on the scope, the petrol boards (11px, settled), h1 of the guide and the map (there for readers, not visible).
 - Tests that build something themselves (`test-sessions`, `test-many-sessions`, `test-sweep-dedupe`) run with plain `node`, not through esbuild.
 
-## The hunt (25 Dec 2026, 11:59, owner: "the go-to for shopping lovers and bargain hunters, liked by mums and young people, not boring"; branch `hunt`, waiting for his yes)
+## The hunt (25 Dec 2026, 11:59, owner: "the go-to for shopping lovers and bargain hunters, liked by mums and young people, not boring"; LIVE since 25 Dec 2026, his "Pasang" at 12:32)
 - `/hunt`: twelve real offers hang on a rail one by one, right goes in the bag, left is skipped, then it ends. Files: `src/hunt.ts` (which twelve), `src/HuntPage.tsx`, `src/hunt.css`. Test: first line of `scripts/test-hunt.ts`; give it the saved online list to read the real rounds.
 - "In the bag" is the same as Saved. Seen offers stay away for seven days, on the phone only (`r4l_hunt_seen`). Shops somebody loves (`r4l_shops`) come first here and in the news line on Home.
 - A bag is sent as a link with offer numbers only (`/hunt?bag=1,2`): nothing about the sender. Ended offers are counted openly.

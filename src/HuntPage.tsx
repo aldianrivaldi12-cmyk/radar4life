@@ -101,7 +101,7 @@ export function HuntPage() {
           <button type="button" className="hnBack" onClick={back} disabled={!run.past.length} aria-label="Bring the last one back"><Undo2 size={20} aria-hidden="true" /></button>
           <button type="button" className="hnSkip" onClick={() => answer(false)}><X size={22} aria-hidden="true" />Skip</button>
           <button type="button" className="hnKeep" onClick={() => answer(true)}><Plus size={22} aria-hidden="true" />In the bag</button>
-          {cur.sourceUrl ? <a className="hnBack" href={cur.sourceUrl} target="_blank" rel={cur.sponsored || cur.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"} onClick={() => trackOut(cur.source)} aria-label={`Open the page of ${shopOf(cur)}`}><ExternalLink size={20} aria-hidden="true" /></a> : <span />}
+          {cur.sourceUrl ? <a className="hnBack" href={cur.website ?? cur.sourceUrl} target="_blank" rel={cur.sponsored || cur.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"} onClick={() => trackOut(cur.source)} aria-label={`Open the page of ${shopOf(cur)}`}><ExternalLink size={20} aria-hidden="true" /></a> : <span />}
         </div>
       </> : <div className="hnEnd"><h2>{inBag.length ? `${inBag.length} in your bag` : "Nothing for you this time"}</h2>
         <p>{inBag.length ? "They wait in Saved, on this phone, until the offer ends." : "That happens. Good hunters skip a lot."}</p>

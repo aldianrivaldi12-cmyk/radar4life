@@ -155,7 +155,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
       {!mz && <button className={"bm" + (saved ? " on" : "")} onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={18} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>}
       {mz && <div className="mzAct">
         {code ? <button type="button" className={"mzMain" + (copied ? " ok" : "")} onClick={copy} aria-label={`Copy code ${code}`}>{copied ? "Copied" : "Copy code"}</button>
-          : item.sourceUrl ? <a className="mzMain" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a> : <button type="button" className="mzMain" onClick={() => setOpen(o => !o)}>Details</button>}
+          : item.sourceUrl ? <a className="mzMain" onClick={() => trackOut(item.source)} href={(item.online && item.website) || item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a> : <button type="button" className="mzMain" onClick={() => setOpen(o => !o)}>Details</button>}
         <button type="button" className={"mzSave" + (saved ? " on" : "")} onClick={onSave} aria-pressed={saved}><Bookmark size={15} fill={saved ? "currentColor" : "none"} aria-hidden="true" /> {saved ? "Saved" : "Save"}</button>
       </div>}
       {!mz && code && <button type="button" className={"fCode" + (copied ? " ok" : "")} onClick={copy} aria-label={`Copy code ${code}`}><span>{code}</span><em>{copied ? "Copied" : "Copy code"}</em></button>}
@@ -171,7 +171,7 @@ export function Card({ item, now, saved, reported, active, idx, art: _allowArt =
           {!item.online && <a className="o3main" href={`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`} target="_blank" rel="noopener noreferrer"><Navigation size={15} aria-hidden="true" /> Directions</a>}
           {!item.online && site && <a className="o3dir" onClick={() => trackOut(item.source)} href={site} target="_blank" rel={item.sponsored ? "sponsored noopener noreferrer" : "noopener noreferrer nofollow"}><Globe size={15} aria-hidden="true" /> Website</a>}
           {!item.online && !site && <a className="o3dir" href={`https://www.google.com/search?q=${encodeURIComponent(`${item.placeName ?? item.title} ${item.postcode ?? ""}`.trim())}`} target="_blank" rel="noopener noreferrer nofollow"><Search size={15} aria-hidden="true" /> Search online</a>}
-          {!mz && item.online && item.sourceUrl && <a className="o3main" onClick={() => trackOut(item.source)} href={item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
+          {!mz && item.online && item.sourceUrl && <a className="o3main" onClick={() => trackOut(item.source)} href={(item.online && item.website) || item.sourceUrl} target="_blank" rel={item.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}>Open offer</a>}
         </div>
         {hrs && !at && <div className={"hrs " + (hrs.open ? "yes" : "no")}>{hrs.text}</div>}
         {photo && <div className="trust">{ogDomain ? `Preview image from ${ogDomain}` : item.imagePage?.endsWith("#nearby") ? "Photo taken nearby." : "Photo of this place."}</div>}

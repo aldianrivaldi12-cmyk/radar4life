@@ -2,7 +2,7 @@ import { Horizon } from "./Horizon";
 import { vibeFor } from "./season";
 import { NextDoors } from "./PageHome";
 import { lookFor } from "./looks";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { SOCIAL } from "./social";
 import { Bookmark, CalendarClock, MessagesSquare, LayoutGrid, List, Map as MapIcon, Sun, Moon, House } from "lucide-react";
 import { AdminPage, AlertsPage, BestPage, OnlinePage, RadarPage, SavedPage } from "./Pages";
@@ -33,6 +33,8 @@ import "./things.css";
 import "./everyday.css";
 import "./fine.css";
 import "./alive.css";
+import "./glass.css";
+import { float, lens } from "./glass";
 import { Go } from "./Go";
 import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, HowPage, SeasonPage, ThreadPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
 
@@ -151,6 +153,9 @@ export default function App() {
   const [more, setMore] = useState(false);
   const closeMore = useCallback(() => setMore(false), []);
   const pickPlace = () => setLocOpen(true);
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => float(bar.current), []);
+  useEffect(() => lens(bar.current), [path, more]);
   return (
     <div className="wrap">
       {locOpen && <LocationSheet geo={real} onClose={() => { setLocOpen(false); if (spot) navigate("/"); }} />}
@@ -246,7 +251,8 @@ export default function App() {
       </footer>
       <p className="credit">Weather: <a href="https://api.met.no/" target="_blank" rel="noopener noreferrer">MET Norway</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>), rounded by us. Free and cheap session data: <a href="https://openactive.opensessions.io/" target="_blank" rel="noopener noreferrer">Open Sessions</a> (London Sport), <a href="https://www.goodgym.org/api/openactive/" target="_blank" rel="noopener noreferrer">GoodGym</a>, <a href="https://data.everyoneactive.com/OpenActive/" target="_blank" rel="noopener noreferrer">Everyone Active</a>, <a href="https://placesleisure.gs-signature.cloud/OpenActive/" target="_blank" rel="noopener noreferrer">Places Leisure</a>, <a href="https://better-admin.org.uk/api/openactive/better" target="_blank" rel="noopener noreferrer">Better</a>, <button type="button" className="linkBtn" onClick={() => navigate("/about")}>and 25 more UK leisure operators</button>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Free places: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL). Public toilets: <a href="https://www.toiletmap.org.uk" target="_blank" rel="noopener noreferrer">Toilet Map</a> (CC BY 4.0). Food banks: <a href="https://www.givefood.org.uk" target="_blank" rel="noopener noreferrer">Give Food</a> (CC BY 4.0). Hero photo: <a href="https://unsplash.com/@tanyabarrow" target="_blank" rel="noopener noreferrer">@tanyabarrow</a>. People in the guide and in our channel pictures are models, photographed by <a href="https://unsplash.com/@ahmed_nasiru" target="_blank" rel="noopener noreferrer">Ahmed Nasiru</a>, <a href="https://unsplash.com/@lookphoto" target="_blank" rel="noopener noreferrer">Look Studio</a>, <a href="https://unsplash.com/@bangunstockproductions" target="_blank" rel="noopener noreferrer">Bangun Stock Production</a>, <a href="https://unsplash.com/@seyce" target="_blank" rel="noopener noreferrer">Maiye Jeremiah</a>, <a href="https://unsplash.com/@maximilliany" target="_blank" rel="noopener noreferrer">Maximillian Younossi</a> and <a href="https://unsplash.com/@fadkheraofficial" target="_blank" rel="noopener noreferrer">Fadkhera Official</a>. Dogs and things in those pictures: <a href="https://unsplash.com/@jhungvisuals" target="_blank" rel="noopener noreferrer">Joycelyn Hung</a>, <a href="https://unsplash.com/@fattycorgi" target="_blank" rel="noopener noreferrer">fatty corgi</a>, <a href="https://unsplash.com/@shekatherine" target="_blank" rel="noopener noreferrer">Ekaterina Shevchenko</a>, <a href="https://unsplash.com/@nuvaproductions" target="_blank" rel="noopener noreferrer">Javier Miranda</a>, <a href="https://unsplash.com/@personal_graphic" target="_blank" rel="noopener noreferrer">personalgraphic.com</a> and <a href="https://unsplash.com/@nathanspowers" target="_blank" rel="noopener noreferrer">Nathan Powers</a>, all on <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></p>
       {more && <MoreSheet go={go} path={path} onClose={closeMore} />}
-      <nav className="nav nav6 navGlass" aria-label="Main">
+      <nav className="nav nav6 navGlass gl" aria-label="Main" ref={bar}>
+        <i className="glLens" aria-hidden="true" />
         {TABS.map(([p, Icon, label]) => (
           <Go key={p} to={p} go={go} className={"navbtn" + (isTabOn(p) ? " on" : "")} aria-label={label} aria-current={isTabOn(p) ? "page" : undefined}><Icon size={20} strokeWidth={2} aria-hidden="true" /><span>{label}</span></Go>
         ))}

@@ -379,3 +379,16 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - `src/Newest.tsx`: one line under the question, only real: when the radar last looked and what it found in the last 24 hours (`addedAt`). One round, then it waits; the arrow shows the next. Nothing older is called new.
 - Alive never means: invented visitors, counters or activity, urgency, things fading in while scrolling, everything moving at once. Reduced motion: nothing runs (checked: 0 animations).
 - To film it: step Playwright's clock and `document.getAnimations()` by hand, a real-time recording stutters here.
+
+## Glass for what floats (25 Dec 2026, 10:33, owner: "what if it gets the glassy iPhone style"; branch `kaca`, waiting for his judgement)
+- Apple's own rule, read that day (Human Interface Guidelines, Materials): glass is for controls and navigation that float above the page, never for the content. So: bottom bar, the buttons in the top bar, the back button, sheets ("All apps", offer details), the search and finder on the map. Cards, things, the guide, the scope, petrol and Best offers stay as they are.
+- Files: `src/glass.css` (loaded last) and `src/glass.ts` (the lens that slides to the open tab, the bar that shrinks while reading, light under the finger).
+- On 18 December glass painted card text through the menu on his real iPhone, with two blurred layers on screen. Now only ONE layer blurs over a moving page: the bottom bar. The top bar has none, the page fades out under it. Never add a second one.
+- Bending of light at the edge (SVG filter in backdrop-filter) works in Chrome only, not in Safari (WebKit bug 245510). Do not promise it on iPhone.
+- Labels on the bar over the darkest things: 6.1 or better, measured in pixels on four pages, light and dark. Less transparency or more contrast asked for: solid panes.
+- While pages change (`html.sxGo`) the bar is solid for a third of a second: blur inside a view transition paints a square behind it.
+- NOT seen on a real iPhone. Before it goes live he looks at the test address first (branch `uji-iphone`, see below).
+
+## A test address for his iPhone (found 25 Dec 2026)
+- Every branch build failed for one reason only: Cloudflare's `npx wrangler preview` wants a `previews` block in wrangler.jsonc. It says nothing about the branch itself; main builds were fine.
+- Branch `uji-iphone` (local until he says yes): a tiny Worker that serves the new pages, reads the public list from radar4life.com, stores nothing, has no database, no keys, no Office, and tells search engines to stay away. Never merge it.

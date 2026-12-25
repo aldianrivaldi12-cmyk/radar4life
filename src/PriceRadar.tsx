@@ -1,13 +1,15 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Navigation, Pause, Play, RotateCw } from "lucide-react";
 import { type Item, effectiveType, trackOut } from "./lib";
 import { compassWord } from "./radar";
-import { planRadar } from "./radarMap";
+import { echoes, planRadar } from "./radarMap";
 import { shortTitle } from "./priceTag";
 import { timeLine } from "./timeLine";
 import type { Light, Vibe } from "./season";
 
 const calm = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** One turn of the arm. Slow enough to read a price, quick enough to see at once that it runs. */
+const TURN = 5200;
 const guess = () => (typeof innerWidth === "undefined" ? 360 : innerWidth >= 760 ? 430 : Math.min(innerWidth - 32, 400));
 
 // The bezel: 120 fine marks, a longer one every 30 degrees, and the four compass points, gold for north.
@@ -50,6 +52,27 @@ export function PriceRadar({ scene, items, why, unsure, asked, lat, lng, me, now
   const { blips } = plan;
   const [stopped, setStopped] = useState(calm), [bad, setBad] = useState<number[]>([]);
   const k = Math.max(0, blips.findIndex(b => b.item === want)), cur = blips[k];
+  // Everything else the radar sees nearby, as small lights at their true place: they glow up when the arm passes, like on a real scope.
+  const dots = useMemo(() => echoes(items, blips, lat, lng, plan.reach, size), [items, blips, lat, lng, plan.reach, size]);
+  // The arm turns for as long as the radar is in sight. Arm, prices and lights hang on one clock (startTime), so a price answers exactly when the arm is over it.
+  useEffect(() => {
+    const el = disc.current; if (!el || stopped || !el.animate || !("IntersectionObserver" in window)) return;
+    let on: Animation[] = [];
+    const add = (e: Element | null, f: Keyframe[], deg: number) => { if (!e) return; const a = e.animate(f, { duration: TURN, iterations: Infinity }); a.startTime = (deg / 360 - 1) * TURN; on.push(a); };
+    const rest = () => { on.forEach(a => a.cancel()); on = []; };
+    const run = () => {
+      if (on.length) return;
+      add(el.querySelector(".rxArm"), [{ opacity: 1, transform: "rotate(0deg)" }, { opacity: 1, transform: "rotate(360deg)" }], 0);
+      el.querySelectorAll<HTMLElement>("[data-deg]").forEach(e => {
+        const deg = Number(e.dataset.deg);
+        if (e.classList.contains("rxEcho")) return add(e, [{ opacity: 1, scale: "1.9" }, { opacity: 0.75, scale: "1.15", offset: 0.12 }, { opacity: 0.22, scale: "1", offset: 0.7 }, { opacity: 0.22, scale: "1" }], deg);
+        add(e.querySelector("span"), [{ scale: "1", easing: "ease-out" }, { scale: "1.1", offset: 0.035, easing: "ease-in-out" }, { scale: "1", offset: 0.13 }, { scale: "1" }], deg);
+        add(e.querySelector(".rxPing"), [{ opacity: 0.95, scale: "1", easing: "ease-out" }, { opacity: 0, scale: "1.32 1.75", offset: 0.24 }, { opacity: 0, scale: "1.32 1.75" }], deg);
+      });
+    };
+    const io = new IntersectionObserver(([x]) => (x.isIntersecting ? run() : rest()), { threshold: 0.15 }); io.observe(el);
+    return () => { io.disconnect(); rest(); };
+  }, [stopped, blips, dots]);
   // The beam always turns clockwise, like a real one.
   const turn = useRef(0);
   if (cur) { const d = (cur.deg - (turn.current % 360) + 360) % 360; if (d > 0.01 && d < 359.99) turn.current += d; }
@@ -62,14 +85,15 @@ export function PriceRadar({ scene, items, why, unsure, asked, lat, lng, me, now
           <SceneLayer s={scene} />
           <span className="rxBeam" style={{ transform: `rotate(${turn.current}deg)` }} />
           <Dial rings={plan.rings} />
-          <i className="rxWave" /><i className="rxSweep" />
+          <i className="rxWave" /><i className="rxArm" />
+          {dots.map(d => <i key={d.id} className="rxEcho" data-deg={d.deg.toFixed(1)} style={{ left: `${50 + d.x * 50}%`, top: `${50 + d.y * 50}%` }} />)}
         </span>
         {plan.rings.filter(g => !blips.some(b => Math.abs(Math.sin(2.72) * g.r - b.x) * size / 2 < b.w / 2 + 22 && Math.abs(-Math.cos(2.72) * g.r - b.y) * size / 2 < 28)).map(g => <small key={g.mi} className="rxMi" aria-hidden="true" style={{ left: `${50 + Math.sin(2.72) * g.r * 50}%`, top: `${50 - Math.cos(2.72) * g.r * 50}%` }}>{g.mi === 0.1 ? "0.1" : g.mi === 0.25 ? "¼" : g.mi === 0.5 ? "½" : g.mi} mi</small>)}
         <span className="rxMe"><i aria-hidden="true" />{me}</span>
         {blips.map((b, j) => (
-          <button key={b.item.id} type="button" className={"rxTag k-" + effectiveType(b.item) + (j === k ? " on" : "") + (unsure.has(b.item.id) ? " soft" : "")} style={{ left: `${50 + b.x * 50}%`, top: `${50 + b.y * 50}%`, animationDelay: `${Math.round(b.r * 380)}ms` }}
+          <button key={b.item.id} type="button" data-deg={b.deg.toFixed(1)} className={"rxTag k-" + effectiveType(b.item) + (j === k ? " on" : "") + (unsure.has(b.item.id) ? " soft" : "")} style={{ left: `${50 + b.x * 50}%`, top: `${50 + b.y * 50}%`, animationDelay: `${Math.round(b.r * 380)}ms` }}
             aria-label={`${b.item.valueLabel}: ${b.item.title}, ${b.item.distanceMiles?.toFixed(1)} miles ${compassWord(b.deg)}`} aria-pressed={j === k} onClick={() => { const p = list.indexOf(b.item); if (p >= 0) setPlace(p); }}>
-            <span>{b.small && <i>{b.small}</i>}{b.big}{b.after && <i>{b.after}</i>}</span>
+            <em className="rxPing" aria-hidden="true" /><span>{b.small && <i>{b.small}</i>}{b.big}{b.after && <i>{b.after}</i>}</span>
           </button>
         ))}
         {<button type="button" className="rxStop" aria-label={stopped ? "Start the movement" : "Stop the movement"} onClick={() => setStopped(s => !s)}>{stopped ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}</button>}

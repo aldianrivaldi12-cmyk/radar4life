@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Globe, LocateFixed, Search, MessageCircle } from "lucide-react";
 import { WHATSAPP } from "./channel";
 import { Card } from "./Card";
+import { Stop } from "./Slip";
 import { CITIES } from "./cities";
 import { daypart, getTaste, groupRepeats, matches, score, spread } from "./smart";
 import { isShelf, type Hit, type SkyHour, answer, dayText, isWet, momentText, moments, nextGood, perHour, readAsk, scan, skyAt, skyText } from "./engine";
@@ -170,7 +171,7 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
 
   const here = loc.label === "your location" ? "near you" : /\d/.test(loc.label) ? `near ${loc.label.replace(/ /g, "\u00a0")}` : `in ${loc.label}`;
   const mins = stats?.lastChecked ? Math.max(1, Math.round((now - stats.lastChecked) / 60)) : null;
-  const card = (i: Item, k: number, open = false) => <Card key={i.id} item={i} idx={k} now={now} at={m.now ? undefined : m.at} reason={looking ? why.get(i.id)?.find(w => !/^(Open until|Check)/.test(w)) : undefined} startOpen={open} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />;
+  const card = (i: Item, k: number, open = false) => (open ? <Card key={i.id} item={i} idx={k} now={now} at={m.now ? undefined : m.at} reason={looking ? why.get(i.id)?.find(w => !/^(Open until|Check)/.test(w)) : undefined} startOpen={open} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} /> : <Stop key={i.id} item={i} now={now} from={loc} loose at={m.now ? undefined : m.at} reason={looking ? why.get(i.id)?.find(w => !/^(Open until|Check)/.test(w)) : undefined} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />);
 
   return (
     <div className="ho">

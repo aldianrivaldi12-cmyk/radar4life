@@ -82,6 +82,7 @@ def main():
         if live or not u.startswith(base):
             # local mode: real photos still load when the session allows those hosts; anything else is blocked
             return r.continue_() if live or any(h in u for h in ("images.unsplash.com", "wikimedia.org")) else r.abort()
+        if prod and "/api/" in u and r.request.method != "GET": return r.fulfill(json={"ok": True})  # our own looks never count as visits
         if prod and "/api/" in u:  # this build, real data: test changes before pushing
             try: return r.fulfill(response=r.fetch(url=u.replace(base, "https://radar4life.com")))
             except Exception: return  # page already closed

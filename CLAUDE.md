@@ -342,3 +342,12 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Reduced motion: everything stands still, the depth stays. Do not ask for the phone's motion sensor: iPhones show a question for it, and scrolling and touch do the same.
 - `mask`, `clip-path`, `overflow` and `filter` flatten what is inside: put them on the leaf, never on a parent with `preserve-3d`. The rolling digits are `<u>`: never style a bare `u` in a thing.
 - On a day without kids offers (25 December) the ticket says "£0 meals for children", never "today".
+
+## The whole site in things (25 Dec 2026, 00:22, owner: "have you done the whole website?")
+- Branch `rasa-3d`, waiting for his judgement. Styles in `src/everyday.css`, loaded after things.css. Each page and its thing: Best = podium (`src/Ranks.tsx`), Feed = notes pinned to a board, Coming up = ring-bound diary with day leaves, Saved = tickets in the hand and then the things themselves, Alerts = a plate of light switches, Savings = form on a clipboard with boxes to tick, Free help = folders with tabs, Social tariffs = printed timetable, January = exercise book with a checklist, How we are paid = account book, About = counter, Contact = postcard, Friday email = letter in its envelope, Add an offer = slip in a letter box, For venues = OPEN sign, Business offer = under the shop's awning, Ideas = sticky notes, no such page = signpost, legal pages = printed sheet, the shelves on Home = the same tag, stamp, coupon and label as on Online, standing on a shelf.
+- Left as he settled them: guide header, radar scope, petrol, kids tickets, the £0 receipt, season mood, the Office, channel posts. Also not touched: the game and the map itself.
+- A page with its own thing has no photo in the corner: the same photo corner everywhere is what made pages look alike.
+- Paper stays light in the dark theme: everything on it (buttons, boxes, prices) needs its own light colours and `color-scheme:light`. Look at dark after every change, also at what appears after answering a form.
+- Short class names clash with old ones (`best`, `c2`, `on`): check `grep "\.name" src/*.css` first. On 25 Dec "best" painted rows green and "c2" hid a whole folder.
+- Book swaps and offers for some people never stand in the hand on Saved, in the alert example or in the letter (`usePicks`).
+- Our own test pictures never count as visits: `preview.py --prod-api` answers every POST itself.

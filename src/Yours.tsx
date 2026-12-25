@@ -8,6 +8,7 @@ import { type Item, formatCheckedDate, loadStats, navigate, peekStats, type useL
 import { usePicks } from "./picks";
 import { TagText } from "./PriceTile";
 import { priceTag } from "./priceTag";
+import { Solid } from "./Solid";
 import { face, what } from "./steals";
 import { SHOW } from "./yoursLook";
 import "./rooms.css";
@@ -26,7 +27,7 @@ export function SavedTop({ count, pence, onSave }: { count: number; pence: numbe
     <header className="yrTop"><h1>Start your list</h1><p>Tap one to keep it. It stays on this phone, and leaves when the offer ends.</p>
       {picks.list.length > 0 && <div className="yrHand">{picks.list.slice(0, 3).map((i, k) => (
         <button key={i.id} type="button" className="yrTicket" style={{ "--k": k, "--n": Math.min(3, picks.list.length), "--c": SHOW[k].c, "--on": SHOW[k].on } as CSSProperties} aria-label={`Save: ${what(i)}`} onClick={() => { setKept(i.id); onSave(i.id); }}>
-          <span className="rmFig">{figure(i)}</span><span className="yrWhat">{what(i)}</span><small>{i.placeName.split(",")[0]}</small><Bookmark size={22} aria-hidden="true" /></button>))}</div>}
+          <Solid shape="yrPaper" deep={4} step={1.4} edge={["#00402d", "#87651c", "#6d2010"][k]} className="z-hand"><span className="rmFig">{figure(i)}</span><span className="yrWhat">{what(i)}</span><small>{i.placeName.split(",")[0]}</small><Bookmark size={22} aria-hidden="true" /></Solid></button>))}</div>}
       <Go to="/radar" go={navigate} className="yrGo">Find more near you</Go>
     </header>);
 }

@@ -1,9 +1,11 @@
-import { Tiles } from "./Tiles";
-import { PIC, bg } from "./pics";
+import { bg } from "./pics";
 import { cat6Of } from "./categories";
 import { CAT_STYLE } from "./catStyle";
 import { usePicks } from "./picks";
 import { Roll } from "./Deck";
+import { Solid } from "./Solid";
+import { LogoMark } from "./LogoMark";
+import { Go } from "./Go";
 import "./rooms.css";
 import { PageHome, num, useStats } from "./PageHome";
 import { useState } from "react";
@@ -12,15 +14,16 @@ import { effectiveType, deviceId, navigate } from "./lib";
 import { RIGHTS } from "./rights";
 import { OA_LEGEND, legendPage } from "./oaPublishers";
 import { CRISIS, NATIONAL } from "./crisis";
-import { PlusCircle, BadgeCheck, Building2, CheckCircle2, Clock, Database, Gift, HandCoins, Handshake, Lock, Mail, MessageCircle, Radar, ScrollText, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, PlusCircle, BadgeCheck, Building2, CheckCircle2, Clock, Database, Gift, HandCoins, Handshake, Lock, Mail, MessageCircle, Radar, ScrollText, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
 
 // Text pages: a dark header with a radar sweep, then one block per topic with its own icon.
-function Doc({ icon: Icon, title, lede, updated, facts, plain, children }: { plain?: boolean; icon: LucideIcon; title: string; lede?: React.ReactNode; updated?: string; facts?: string[]; children: React.ReactNode }) {
+function Doc({ icon: Icon, title, lede, updated, facts, plain, sign, book, children }: { plain?: boolean; sign?: boolean; book?: boolean; icon: LucideIcon; title: string; lede?: React.ReactNode; updated?: string; facts?: string[]; children: React.ReactNode }) {
   return (
-    <article className="art">
+    <article className={book ? "art bookLook" : sign ? "art signLook" : plain ? "art plainLook" : "art"}>
       <header className="artHero">
         <span className="artSweep" aria-hidden="true" />
         <span className="artIcon" aria-hidden="true"><Icon size={26} /></span>
+        {sign && <span className="vnSign"><Solid shape="vnBoard" deep={8} step={1.5} edge="#8f6d1f" className="z-sign"><b>OPEN</b><small>for free listings</small></Solid></span>}
         <h1>{title}</h1>
         {lede && <p className="artLede">{lede}</p>}
         {facts && <ul className="artFacts">{facts.map(t => <li key={t}><CheckCircle2 size={15} aria-hidden="true" />{t}</li>)}</ul>}
@@ -97,7 +100,8 @@ export function SubmitPage() {
       <ol className="phSteps">
         {([["Send it", "1648994605501-fe0a391d2653"], ["We check", "1585336261022-680e295ce3fe"], ["It goes live", "1609162554108-6490759499ef"]] as const).map(([t, p], k) => <li key={t} style={{ backgroundImage: bg(p, 400) }}><i>{k + 1}</i><b>{t}</b></li>)}
       </ol>
-      <form className="panel form" onSubmit={send}>
+      <span className="lbox" aria-hidden="true" />
+      <form className="panel form slip" onSubmit={send}>
         <div className="two">
           <label><span>Type</span><select value={f.type} onChange={set("type")}>{TYPE_OPTS.filter(([v]) => !(f.online && v === "events")).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
           <label><span>Category</span><select value={f.category} onChange={set("category")}>{CAT_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
@@ -153,11 +157,7 @@ export function NewsletterPage() {
   if (state === "left") return <div className="nlDone"><h2>Removed</h2><p>Your email address has been deleted from the list.</p></div>;
   return (
     <div className="nl">
-      <PageHome tone="email" icon={Mail} eyebrow="Radar4Life · Friday list" title="Free and cheap things," accent="in your inbox."
-        sub="One short email every Friday. Checked and dated."
-        stats={[["1", "email a week"], ["£0", "always free"]]}>
-        <button type="button" className="main" onClick={() => document.getElementById("nlEmail")?.focus()}>Join the list</button>
-      </PageHome>
+      <header className="yrTop"><h1>Free and cheap things, every Friday</h1><p>One short letter a week. £0, checked and dated.</p></header>
 
       <section className="nlIssue" aria-label="What the email looks like">
         <div className="nlIssueTop"><span className="nlKick">Friday list</span><span>Example layout</span></div>
@@ -258,7 +258,7 @@ export function TermsPage() {
 
 export function VenuesPage() {
   return (
-    <Doc icon={Store} title="Got a free or cheap offer? Get found." lede={<>Radar4Life puts your offer in front of people nearby, right when it matters. It is free to list.</>}>
+    <Doc sign icon={Store} title="Got a free or cheap offer? Get found." lede={<>Radar4Life puts your offer in front of people nearby, right when it matters. It is free to list.</>}>
       <Sec icon={Gift} tone="mint" title="What you get">
       <ul>
         <li>Your offer shows on a live radar and map for people within walking distance.</li>
@@ -326,19 +326,11 @@ export function AboutPage() {
 }
 
 export function RightsPage() {
-  const [g, setG] = useState("All");
   const [city, setCity] = useState("");
   const total = RIGHTS.reduce((n, x) => n + x.items.length, 0);
-  const groups = RIGHTS.filter(x => g === "All" || x.group === g);
   return (
     <div className="rights">
-      <section className="rHero">
-        <div className="hGridBg" aria-hidden="true" />
-        <span className="rKick">Official UK schemes</span>
-        <b className="rBig">{total}</b>
-        <h1>Free help you may be owed</h1>
-        <p>Links go straight to the official pages. Rules differ across England, Scotland, Wales and Northern Ireland, so check the page. We earn nothing from these links.</p>
-      </section>
+      <header className="yrTop"><h1>Free help you may be owed</h1><p>{total} official schemes, filed by kind. Rules differ across England, Scotland, Wales and Northern Ireland.</p></header>
       <section className="rCrisis" aria-labelledby="crisisH">
         <h3 id="crisisH">Need help today?</h3>
         <p>Pick your city. These links go to food banks, Citizens Advice and your council. Cities in England run a Crisis and Resilience Fund. In Scotland and Wales the schemes have other names.</p>
@@ -354,29 +346,17 @@ export function RightsPage() {
         <p className="fine">If you are in danger, call 999. Opening hours and rules change, so check each page.</p>
       </section>
       <button type="button" className="rTariff" onClick={() => navigate("/social-tariffs")}>Compare cheaper broadband and mobile plans for people on benefits</button>
-      <div className="chips rChips" role="group" aria-label="Kind of help">
-        {["All", ...RIGHTS.map(x => x.group)].map(x => <button key={x} type="button" className={"pill" + (g === x ? " on" : "")} aria-pressed={g === x} onClick={() => setG(x)}>{x}</button>)}
-      </div>
-      {groups.map(x => (
-        <section key={x.group} className="rGroup">
-          <h3>{x.group}<small>{x.items.length}</small></h3>
-          {x.items.map((r, k) => (
-            <a key={r.url} className={"rCard " + r.kind} style={{ ["--n" as string]: k }} href={r.url} target="_blank" rel="noopener noreferrer">
-              <span className="rKind">{r.kind === "free" ? "Free" : "Discount or help"}</span>
-              <b>{r.title}</b>
-              <span className="rBlurb">{r.blurb}</span>
-              <span className="rGo" aria-hidden="true">↗</span>
-            </a>
-          ))}
-        </section>
-      ))}
+      <div className="fo">{RIGHTS.map((x, k) => (
+        <details key={x.group} className={`foF fo${k % 5}`} open={k === 0}><summary><b>{x.group}</b><span>{x.items.length}</span></summary>
+          <ul>{x.items.map(r => <li key={r.url}><a href={r.url} target="_blank" rel="noopener noreferrer"><span><b>{r.title}</b><small>{r.blurb}</small></span><em>{r.kind === "free" ? "Free" : "Help"}</em><ArrowUpRight size={18} aria-hidden="true" /></a></li>)}</ul></details>))}</div>
+      <p className="rmFoot">Every link goes straight to the official page. We earn nothing from them.</p>
     </div>
   );
 }
 
 export function HowPaidPage() {
   return (
-    <Doc icon={HandCoins} title="How Radar4Life is paid" lede={<>Radar4Life is free to use. There are no ads from ad networks and we do not sell your data. Here is how we earn money, so you can judge our recommendations for yourself.</>} updated={UPDATED}>
+    <Doc book icon={HandCoins} title="How Radar4Life is paid" lede={<>Radar4Life is free to use. There are no ads from ad networks and we do not sell your data. Here is how we earn money, so you can judge our recommendations for yourself.</>} updated={UPDATED}>
       <Sec icon={Handshake} tone="sky" title="Affiliate links">
       <p>Some online offers link to a shop through an affiliate network. If you buy after clicking, the shop may pay us a commission. It never changes the price you pay. These offers are marked "Ad" and say "affiliate link" on the card.</p>
       <p>Radar4Life itself runs no affiliate tracking on its pages. Once you click an offer, the shop or its network may set its own cookie on their site. If we ever add affiliate tracking on our own pages, it will stay off until you choose to allow it, and you can say no and still use every offer.</p>
@@ -401,18 +381,15 @@ export function HowPaidPage() {
 export function ContactPage() {
   return (
     <>
-      <PageHome tone="contact" icon={Mail} eyebrow="Radar4Life · Contact" title="Talk to us." accent="We read it all."
-        sub="Wrong or missing? Tell us.">
-        <a className="main" href="mailto:hello@radar4life.com">Email us</a>
-        <button type="button" onClick={() => navigate("/submit")}>Add an offer</button>
-      </PageHome>
-      <Tiles wide tiles={[
-        { href: "mailto:hello@radar4life.com", photo: PIC.email2, name: "Email us", line: "hello@radar4life.com" },
-        { to: "/submit", photo: PIC.venue, name: "List your place", line: "It's free" },
-        { to: "/venues", photo: PIC.submit, name: "For venues", line: "Shops and local places" },
-        { href: "mailto:hello@radar4life.com?subject=Wrong%20offer", photo: PIC.wrong, name: "Something is wrong", line: "Or tap \"Not valid?\" on the offer" },
-        { to: "/privacy", photo: PIC.broadband, name: "Your data", line: "See, fix or delete it" },
-      ]} />
+      <header className="yrTop"><h1>Talk to us. We read it all.</h1></header>
+      <a className="pc" href="mailto:hello@radar4life.com"><Solid shape="pcCard" deep={5} step={1.2} edge="#cfc8b4" className="z-pc">
+        <span className="pcMsg"><b>Wrong or missing?</b>Tell us what, where and what it costs. A link helps.</span>
+        <span className="pcTo"><span className="pcStamp"><LogoMark size={36} /><b>£0</b></span><span>hello@</span><span>radar4life.com</span></span></Solid></a>
+      <a className="yrGo pcGo" href="mailto:hello@radar4life.com">Write to us</a>
+      <nav className="pcWays" aria-label="Other ways">
+        <a href="mailto:hello@radar4life.com?subject=Wrong%20offer"><b>Something is wrong</b><small>Or tap "Not valid?" on the offer</small><ArrowUpRight size={20} aria-hidden="true" /></a>
+        {[["/submit", "Add an offer", "Know something free?"], ["/venues", "List your place", "Shops and local places, free"], ["/privacy", "Your data", "See, fix or delete it"]].map(([to, t, d]) => <Go key={to} to={to} go={navigate}><b>{t}</b><small>{d}</small><ArrowUpRight size={20} aria-hidden="true" /></Go>)}
+      </nav>
       <h3 className="phHead">Follow us</h3>
       <p className="follow">{SOCIAL.map(([name, url]) => <a key={name} href={url} target="_blank" rel="me noopener noreferrer">{name}</a>)}</p>
     </>

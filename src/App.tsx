@@ -31,6 +31,7 @@ import "./easy.css";
 import "./super.css";
 import "./open.css";
 import "./things.css";
+import "./everyday.css";
 import { Go } from "./Go";
 import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, HowPage, SeasonPage, ThreadPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
 
@@ -196,14 +197,8 @@ export default function App() {
         : path === "/insights" ? <InsightsPage />
         : (path === "/radar" || city !== null) ? <RadarPage key={path} geo={geo} />
         : (
-          <section className="panel empty" aria-labelledby="nfTitle" style={{ margin: "24px 0" }}>
-            <h1 id="nfTitle">Page not found</h1>
-            <p className="sub">We could not find <code>{path}</code>. Head back to Home or open the live Radar.</p>
-            <div className="row">
-              <button type="button" className="save" onClick={() => go("/")}>Go to Home</button>
-              <button type="button" className="pill" onClick={() => go("/radar")}>Open Radar</button>
-            </div>
-          </section>
+          <section className="nf" aria-labelledby="nfTitle"><h1 id="nfTitle">Wrong turning</h1><p>There is no page at <code>{path}</code>. These go somewhere.</p>
+            <nav aria-label="Ways on">{[["/", "Home"], ["/radar", "Near you"], ["/online", "Online offers"], ["/map", "Map"]].map(([to, t]) => <Go key={to} to={to} go={go}>{t}</Go>)}</nav></section>
         )}</Suspense>
       </main>
       <NextDoors path={path} />

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Clock, Copy, MapPin, Store } from "lucide-react";
 import { type Item, formatCheckedDate, navigate } from "./lib";
 import { Go } from "./Go";
+import { Solid } from "./Solid";
 import { TagText } from "./PriceTile";
 import { codeOf, endWords, face, what, type Shelves } from "./steals";
 
@@ -14,14 +15,16 @@ function CopyCode({ code }: { code: string }) {
   const [done, setDone] = useState(false);
   return <button type="button" className={"twCode" + (done ? " ok" : "")} aria-label={`Copy code ${code}`} onClick={() => { try { navigator.clipboard.writeText(code).then(() => { setDone(true); setTimeout(() => setDone(false), 2200); }).catch(() => {}); } catch { /* clipboard blocked: the code can still be read */ } }}><b>{code}</b><span role="status">{done ? <><Check size={16} aria-hidden="true" />Copied</> : <><Copy size={16} aria-hidden="true" />Copy</>}</span></button>;
 }
+const EDGE = { free: "#00402d", code: "#c9c2ac", off: "#6d2010", price: "#a98a2a", food: "#a98a2a" } as const;
 function Ticket({ item, now, onOpen }: { item: Item; now: number; onOpen: (i: Item) => void }) {
   const [bad, setBad] = useState(false);
   // No food photos in the window, and a code keeps its own ink ticket.
-  const f = face(item), pic = !bad && f.look !== "food" && f.look !== "code" && item.ogImageUrl, code = codeOf(item), end = endWords(item, now), shop = item.placeName.split(",")[0];
+  const f = face(item), pic = !bad && f.look !== "food" && f.look !== "code" && item.ogImageUrl, code = codeOf(item), end = endWords(item, now), shop = item.placeName.split(",")[0], fig = <><TagText t={f.tag} />{f.was && <s>{f.was}</s>}</>;
   return (
     <li className={`tw l-${f.look}${pic ? " pic" : ""}`}>
       <button type="button" className="twOpen" onClick={() => onOpen(item)}>
-        <span className="twTop">{pic ? <img src={pic} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} /> : <i className="twArc" aria-hidden="true" />}<span className="twFig"><TagText t={f.tag} />{f.was && <s>{f.was}</s>}</span></span>
+        {pic ? <span className="twTop"><img src={pic} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} /><Solid shape="twHang" deep={5} step={1.2} edge="#6d2010" className="z-hang">{fig}</Solid></span>
+          : <span className="twTop"><Solid shape="twObj" deep={6} step={1.4} edge={EDGE[f.look]} className={`z-obj o-${f.look}`}>{fig}</Solid></span>}
         <span className="twShop"><Mark domain={item.brandDomain} />{shop}{item.sponsored && <em>Ad</em>}</span>
         <span className="twWhat">{what(item)}</span>
         {code && <span className={"twSeen" + (end && !end.startsWith("Until") ? " soon" : "")}>{end ?? formatCheckedDate(item.checkedAt)}</span>}

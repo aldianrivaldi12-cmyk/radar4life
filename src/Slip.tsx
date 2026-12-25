@@ -46,14 +46,14 @@ export function Slip({ item: i, now, saved, onSave }: P) {
 }
 
 /** A stop on the way: how far, which way (the arrow points to the true direction), then what it is. */
-export function Stop({ item: i, now, saved, onSave, from, active }: P & { from: { lat: number; lng: number }; active?: boolean }) {
-  const [bad, setBad] = useState(false), t = priceTag(i.valueLabel, i.title), h = i.online ? null : openState(i.hours, now), pic = !bad && (i.ogImageUrl || i.imageUrl), mi = i.distanceMiles, name = shortTitle(i), a = ad(i);
-  return <article className={`wy k-${effectiveType(i)}${active ? " on" : ""}`} id={`offer-${i.id}`}>
+export function Stop({ item: i, now, saved, onSave, from, active, at, reason, loose }: P & { from: { lat: number; lng: number }; active?: boolean; at?: number; reason?: string; /** not one way, so no line between the stops */ loose?: boolean }) {
+  const [bad, setBad] = useState(false), t = priceTag(i.valueLabel, i.title), h = i.online ? null : openState(i.hours, at ?? now), pic = !bad && (i.ogImageUrl || i.imageUrl), mi = i.distanceMiles, name = shortTitle(i), a = ad(i);
+  return <article className={`wy k-${effectiveType(i)}${active ? " on" : ""}${loose ? " loose" : ""}`} id={`offer-${i.id}`}>
     <span className="wyFar">{mi != null ? <><b>{mi < 10 ? mi.toFixed(1) : Math.round(mi)}</b><small>{mi.toFixed(1) === "1.0" ? "mile" : "miles"}</small></> : <small>Online</small>}</span>
     <span className="wyDot" aria-hidden="true">{mi != null && <Navigation2 size={17} style={{ rotate: `${bearingDeg(from, i)}deg` } as CSSProperties} />}</span>
     <Go to={threadPath(`item:${i.id}`)} go={navigate} className="wyMain" onClick={() => bump(i.category)}>
       <b>{name}</b>{name === i.title && <span>{i.placeName}</span>}
-      <small>{h && <em className={h.open ? "yes" : "no"}>{h.open ? "Open now" : "Closed now"}</em>}{timeLine(i, now)}{a && <u>{a}</u>}</small>
+      <small>{h && <em className={h.open ? "yes" : "no"}>{h.open ? (at ? "Open then" : "Open now") : at ? "Closed then" : "Closed now"}</em>}{timeLine(i, now)}{reason && <span>{reason}</span>}{a && <u>{a}</u>}</small>
     </Go>
     {!i.online && i.lat != null && <a className="wyGo" href={`https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}`} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${i.placeName}`}>Take me there</a>}
     <span className="wyEnd">{pic && <img src={pic} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} />}{t && <span className="wyFig"><TagText t={t} /></span>}</span>

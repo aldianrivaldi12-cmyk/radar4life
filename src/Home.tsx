@@ -13,7 +13,7 @@ import { holidayNote } from "./today";
 import { Deck } from "./Deck";
 import { dayLine, lightAt, vibeFor } from "./season";
 import { Horizon } from "./Horizon";
-import { Guide } from "./Guide";
+import { Leap } from "./Leap";
 import { TimeDial } from "./TimeDial";
 import { kindOf } from "./topics";
 import { useOffers } from "./Pages";
@@ -89,7 +89,6 @@ function useSky(lat: number, lng: number): SkyHour[] | null {
 }
 const EXAMPLES = ["Kids tomorrow", "Indoors", "Museums this weekend", "Under £5 tonight", "Swimming", "Cinema", "Free outdoors", "Food tonight"];
 
-const NONE: Item[] = [];
 export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
   const { loc, shareGps, lookupPostcode, setPlace, busy, error } = geo;
   const now = useNow();
@@ -181,7 +180,7 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
 
   return (
     <div className="ho">
-      {intro && <Guide items={items ?? NONE} onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
+      {intro && <Leap onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
       <section className="hoTop">
         <Horizon vibe={scene.lights} fall={scene.fall} />
         <div className="hoAsk">

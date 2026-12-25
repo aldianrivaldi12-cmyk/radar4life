@@ -517,3 +517,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - On lists colour carries meaning: the distance (clay nearest, plum, sky, forest farthest). Never colour for its own sake.
 - The loud grounds of the promotion headers (#ffcf33, #ffa6cd, #8ed4ff) are what he called "too prominent, less expensive" on Home: they go when the new headers come.
 - 3D words are rendered with Blender (`pip download bpy`, works here), saved as small pictures: matte, thin letters, light from above left, a soft shadow. Fat glossy letters look like a toy. No 3D library on the site.
+
+## Home, style A, and Post an offer (25 December 2026, 22:40 and 22:45)
+- Home opens with `src/Leap.tsx` (`leap.css`, `public/leap`): "go", the "o" is our radar ring in 3D, she leaps through it (the ring stands once behind her, its lower half once in front). Shorter than the old guide by about 190 px. The four chapters of the guide live on `/how-it-works`.
+- **Post an offer is a place to write, like on social media, not a registration leaflet** (his words). `src/Compose.tsx`: name, one large line, one small line, chips for price, dates, place, topic, website and email, and the post as people will see it. The button is never dead: it says what is missing and opens it. The rules and the data sent are the same as before, a person still reads every post. No photos: they need a risk assessment first (Online Safety Act).

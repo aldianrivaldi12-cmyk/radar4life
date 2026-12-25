@@ -1,24 +1,41 @@
-/* The header of a kind of offer (src/PromoHead.tsx): one campaign picture from edge to edge, the name on its empty side. No box, no rounded corner. */
-html body main .prHead{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:flex-end;height:216px;margin:10px -16px 16px;padding:0 16px 20px;background:var(--pg);color:#0b1626}
-html body main .prHead.dk{color:#fff}
-.prHead img{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:78% 50%;transform-origin:78% 60%;animation:prIn 1.1s cubic-bezier(.2,.8,.2,1) both}
-@keyframes prIn{from{transform:scale(1.09)}to{transform:none}}
-.prHead div{width:54%;min-width:0}
-html body main#main .prHead h1{margin:0;color:inherit;font-size:clamp(30px,8.9vw,36px);line-height:1;letter-spacing:-.04em;font-weight:800;text-wrap:balance}
-html body main#main .prHead p{margin:9px 0 0;color:inherit;font-size:16px;font-weight:650;line-height:1.2}
-.prHead p b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
-@media(max-width:350px){html body main .prHead{height:190px}html body main#main .prHead h1{font-size:27px}}
+/* The opening of a kind of offer (src/PromoHead.tsx): one ivory campaign. The studio wall runs from the top of the screen, behind the bar, and its floor dissolves into the page. No box, no edge. */
+html body main .prHead{position:relative;isolation:isolate;margin:-52px -16px 14px;padding:60px 0 0;color:#0b1626}
+.prSky{position:absolute;z-index:-2;left:0;width:100vw;top:-330px;bottom:0;pointer-events:none;background:var(--pg);-webkit-mask-image:linear-gradient(#000 calc(100% - 130px),transparent calc(100% - 28px));mask-image:linear-gradient(#000 calc(100% - 130px),transparent calc(100% - 28px))}
+.prTxt{position:relative;z-index:1;padding:0 16px}
+html body main#main .prHead h1{margin:0;color:inherit;font-size:16.5px;line-height:1.2;letter-spacing:-.015em;font-weight:760}
+.prHead h1 span{font-weight:560;opacity:.78;font-variant-numeric:tabular-nums}
+/* the lettering of the campaign (owner, 25 December 2026: "model the lettering too", "modern and cool but professional"): Archivo at its widest, the family of the giant words on Home (OFL, licence in src/fonts).
+   The large word is a 3D picture since 22:41 ("the lettering to match how it is now"). */
+@font-face{font-family:Stretch;src:url(./fonts/stretch-small.woff2) format("woff2");font-weight:500;font-stretch:62% 125%;font-display:swap}
+html body main#main .prHead .prSays{margin:7px 0 0;max-width:none;color:inherit;font-family:Stretch,"Manrope Variable",sans-serif;font-size:22px;font-weight:500;line-height:1.05;letter-spacing:-.04em}
+.prSays b{display:block}.prSays i{display:block;font-style:normal;white-space:nowrap;animation:prSay .7s cubic-bezier(.2,.8,.2,1) both}.prSays b.prW{margin:0 -16px -8px -24px;line-height:0}.prW img{display:block;width:100%;height:auto;max-width:500px;transform-origin:0 100%}
+/* each word comes in once, the way it means it */
+.w-all img,.w-tickets img,.w-more img{animation:pwRise .9s .1s cubic-bezier(.2,1.2,.4,1) both}.w-fashion img{animation:pwPop .8s .1s cubic-bezier(.2,1.5,.4,1) both}.w-home img,.w-places img{animation:pwWide 1s .1s cubic-bezier(.2,.9,.2,1) both}.w-beauty img{animation:pwFloat 1.3s .1s cubic-bezier(.2,.8,.2,1) both}.w-tech img{animation:pwRun .9s .1s cubic-bezier(.12,.8,.2,1) both}.w-gifts img,.w-students img{animation:pwLess 1s .1s cubic-bezier(.3,.8,.3,1) both}.w-food img{animation:pwRise .9s .1s cubic-bezier(.2,1.4,.4,1) both}.w-sessions img{animation:pwDive 1s .1s cubic-bezier(.3,1.3,.5,1) both}.w-money img{animation:pwCut 1s .1s cubic-bezier(.6,0,.2,1) both}
+@keyframes pwRise{from{transform:translateY(34px) rotate(-3deg);opacity:0}}@keyframes pwPop{from{transform:scale(.6) rotate(-8deg);opacity:0}}@keyframes pwWide{from{transform:scaleX(.35);opacity:0}}@keyframes pwFloat{from{transform:translateY(-40px);opacity:0}}@keyframes pwRun{from{transform:translateX(-60%) skewX(14deg);opacity:0}}@keyframes pwLess{from{transform:scale(1.35);opacity:0}}@keyframes pwDive{from{transform:translateY(-60px) rotate(9deg);opacity:0}}@keyframes pwCut{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -5% -20% 0)}}
+.prSays i:last-child{animation-delay:.25s}
+html body main#main .prStar{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-height:44px;margin-top:4px;padding:7px 0 4px;color:#0b1626;font-size:16px;line-height:1.2;text-decoration:none}
+.prStar span{white-space:nowrap}.prStar b{font-size:27px;font-weight:820;letter-spacing:-.045em}.prStar :is(i,em){font-style:normal;font-weight:620}.prStar em{padding-left:9px;border-left:1.5px solid #c69a3f}.prStar small{width:100%;max-width:23em;margin-top:2px;font-size:14px;line-height:1.3;font-weight:560;opacity:.86;text-wrap:pretty}.prStar svg{align-self:center;flex:none}
+.prPic{position:relative;z-index:-1;margin-top:calc(var(--up)*-1px);overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 26%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 26%,#000 80%,transparent)}
+.prPic img{display:block;width:calc(var(--z)*1%);height:auto;max-width:none;margin-left:calc((100 - var(--z))*.5% + var(--x)*1%);animation:prIn 1.3s cubic-bezier(.16,.8,.2,1) both}
+@keyframes prIn{from{transform:translateX(7%) scale(1.05);opacity:0}}@keyframes prSay{from{transform:translateY(12px);opacity:0}}
+/* the shops, in one quiet tone: whose offers these are, never "our partners" */
+.prShops{position:relative;margin-top:-14px}html body main#main .prShops p{margin:0 16px;color:var(--muted);font-size:13px;line-height:1.3;font-weight:600}
+.prShops ul{display:flex;gap:4px;margin:0;padding:0 8px;list-style:none;overflow-x:auto;scrollbar-width:none}.prShops ul::-webkit-scrollbar{display:none}.prShops li{flex:none}
+html[data-theme] body main#main .prShops button{display:grid;place-items:center;height:44px;padding:0 10px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);cursor:pointer}
+.prShops img{display:block;width:auto;max-width:78px;height:24px;object-fit:contain;filter:grayscale(1) contrast(1.15);mix-blend-mode:multiply}.prShops b{font-size:16px;font-weight:760}
+html[data-theme="dark"] .prShops img{filter:grayscale(1) invert(1) contrast(1.2);mix-blend-mode:screen}
+/* the name of the aisle stands beside the way back: that keeps the offers higher */
+@media(max-width:699px){html body main#main .prHead h1{display:flex;flex-direction:column;justify-content:center;min-height:42px;margin:-52px 0 0;padding-left:98px;font-size:15.5px}.prHead h1 span{font-size:13.5px}html body main#main .prHead .prSays{margin-top:12px}html body .backBar:has(+.prHead) .backBtn{background:#f7faf9;color:#0b1626}}
+@media(max-width:350px){html body main#main .prHead .prSays{font-size:19px}}
+/* by day the name in the bar stands on ivory; by night as well, so it is ink there too */
+@media(max-width:759px){html[data-theme="dark"]:not(.glUnder) body:has(.prHead) .brand .brandName{color:#0b1626!important}html[data-theme="dark"]:not(.glUnder) body:has(.prHead) .brandLogo{--logoInk:#0b1626}}
+/* Wide: the words left, the scene right, one wall across the window */
 @media(min-width:700px){
-  html body main .prHead{height:330px;margin:12px 0 22px;padding:0 44px 40px}
-  .prHead img{left:auto;right:0;width:auto;aspect-ratio:16/9;object-position:50%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);mask-image:linear-gradient(90deg,transparent,#000 38%)}
-  html body main#main .prHead h1{font-size:clamp(44px,5.2vw,68px)}html body main#main .prHead p{font-size:18px}.prHead p b{font-size:22px}
+  html body main .prHead{margin:-52px 0 20px;padding:0;display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);align-items:center}
+  .prSky{left:50%;translate:-50% 0}
+  .prTxt{padding:56px 0 30px;grid-area:1/1}.prPic{grid-area:1/2;margin:0 -40px 0 -30px;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 82%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 82%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
+  .prPic img{width:100%;margin:0}html body main#main .prHead h1{font-size:20px}html body main#main .prHead .prSays{font-size:clamp(24px,2.5vw,34px);margin-top:12px}.prW img{max-width:none}html body main#main .prSays b.prW{margin:0 -10px 0 -34px}
+  html body main#main .prStar{margin-top:14px;font-size:19px}.prStar b{font-size:38px}.prStar small{font-size:16px}
+  .prShops{grid-area:2/1/3/3;display:flex;align-items:center;gap:18px;margin-top:-26px}html body main#main .prShops p{margin:0;white-space:nowrap;font-size:14px}.prShops ul{padding:0}.prShops img{height:28px;max-width:92px}
 }
-@media(prefers-reduced-motion:reduce){.prHead img{animation:none}}
-/* On a phone the picture starts behind the way back, so the offers do not move down for it. */
-@media(max-width:699px){html body main .prHead{margin-top:-52px;height:234px;z-index:0}html body main .prHead img{object-position:72% 50%}html body main .prHead div{width:50%}}
-@media(max-width:350px){html body main .prHead{height:222px}}
-/* The name must be readable on every ground (4.5 or more). */
-.prHead::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
-.prHead.dk::after{background:linear-gradient(90deg,rgba(24,4,2,.36),rgba(24,4,2,.26) 40%,transparent 62%)}
-.prHead:not(.dk)::after{background:linear-gradient(90deg,rgba(255,255,255,.16),transparent 58%)}
-@media(max-width:699px){html body .backBar:has(+.prHead) .backBtn{background:#f7faf9!important;color:#0b1626!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+@media(prefers-reduced-motion:reduce){.prPic img,.prSays i,.prW img{animation:none!important}}

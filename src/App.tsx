@@ -36,7 +36,7 @@ import "./alive.css";
 import "./glass.css";
 import { float, lens } from "./glass";
 import { Go } from "./Go";
-import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, HowPage, SeasonPage, ThreadPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
+import { AboutPage, BusinessPostPage, ContactPage, ExplorePage, FeedPage, FreeDayPage, FuelPage, GamePage, HowPaidPage, HuntPage, IdeasPage, InsightsPage, JanuaryPage, SalesPage, HowPage, SeasonPage, ThreadPage, KidsPage, LearnPage, MapPage, ModerationQueuePage, MoneyPage, NewsletterPage, PrivacyPage, RightsPage, SaverPage, SubmitPage, TariffsPage, TermsPage, VenuesPage } from "./lazyPages";
 
 function ThemeButton() {
   const [t, setT] = useState<Theme>(getTheme);
@@ -78,6 +78,7 @@ const TITLES: Record<string, string> = {
   "/january": "January Shield | Radar4Life",
   "/free-day": "Your £0 day | Radar4Life",
   "/learn": "Learn and borrow | Radar4Life",
+  "/hunt": "The hunt: twelve offers, one bag | Radar4Life",
   "/ideas": "Ideas | Radar4Life",
   "/venues": "For venues | Radar4Life",
   "/submit": "Add an offer | Radar4Life",
@@ -177,6 +178,7 @@ export default function App() {
         : path === "/free-day" ? <FreeDayPage geo={geo} />
         : path === "/explore" ? <ExplorePage geo={geo} />
         : path === "/learn" ? <LearnPage />
+        : path === "/hunt" ? <HuntPage />
         : path === "/money" ? <MoneyPage geo={geo} />
         : path === "/best" ? <BestPage geo={geo} />
         : path === "/ideas" ? <IdeasPage />
@@ -218,6 +220,7 @@ export default function App() {
           <Go to="/free-help" go={go}>Free help</Go>
           <Go to="/sales" go={go}>Winter sales</Go>
           <Go to="/january" go={go}>January Shield</Go>
+          <Go to="/hunt" go={go}>The hunt</Go>
           <Go to="/learn" go={go}>Learn and borrow</Go>
         </nav>
         <nav aria-label="Out and about"><b>Out and about</b>

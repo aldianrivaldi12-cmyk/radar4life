@@ -1,4 +1,4 @@
-import { Baby, Bell, Bookmark, CalendarDays, CalendarHeart, Fuel, Gamepad2, GraduationCap, PiggyBank, ShoppingBag, Tag, type LucideIcon } from "lucide-react";
+import { Baby, Bell, Bookmark, CalendarDays, CalendarHeart, Fuel, Gamepad2, GraduationCap, Handbag, PiggyBank, ShoppingBag, Tag, type LucideIcon } from "lucide-react";
 import { SALES_OVER } from "./sales";
 
 /*
@@ -9,6 +9,7 @@ import { SALES_OVER } from "./sales";
 export type App = { id: string; to: string; name: string; line: string; Icon: LucideIcon; c: string; on: string; also?: RegExp };
 export const APPS: readonly App[] = [
   { id: "online", to: "/online", name: "Online", line: "Codes, samples, sales", Icon: ShoppingBag, c: "#a8391f", on: "#fff" },
+  { id: "hunt", to: "/hunt", name: "The hunt", line: "Twelve offers, one bag", Icon: Handbag, c: "#0b1626", on: "#fff" },
   { id: "fuel", to: "/fuel", name: "Petrol", line: "Official prices near you", Icon: Fuel, c: "#0b1626", on: "#f0cd80" },
   { id: "kids", to: "/kids", name: "Kids eat free", line: "Which days, which places", Icon: Baby, c: "#c69a3f", on: "#0b1626", also: /^\/kids\// },
   { id: "sales", to: "/sales", name: "Sales", line: "Who is on, who is next", Icon: Tag, c: "#8a2f3f", on: "#fff" },

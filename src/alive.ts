@@ -14,6 +14,7 @@ const DOES: Record<string, (e: Element) => void> = {
   "z-leaf": e => move(e.querySelector(".soF strong"), [{ transform: "perspective(260px) rotateX(0deg)" }, { transform: "perspective(260px) rotateX(-88deg)", offset: 0.42 }, { transform: "perspective(260px) rotateX(16deg)", offset: 0.74 }, { transform: "perspective(260px) rotateX(0deg)" }], 1100),
   "z-bill": e => unfold(e, 42), "z-paper": e => unfold(e, -46),
   "z-book": e => move(e.querySelector(".soF"), [{ rotate: "y 0deg" }, { rotate: "y -44deg", offset: 0.4 }, { rotate: "y -44deg", offset: 0.55 }, { rotate: "y 0deg" }], 1700),
+  "z-hunt": e => move(e.querySelector(".soBody"), [{ translate: "0 0", scale: "1" }, { translate: "0 -9px", scale: ".97 1.04", offset: 0.35 }, { translate: "0 0", scale: "1.06 .92", offset: 0.6 }, { translate: "0 0", scale: "1" }], 760),
   "z-sign": e => move(e.querySelector(".soBody"), SWING.map(f => ({ ...f, rotate: `${parseFloat(String(f.rotate)) * 0.6}deg` })), 2200, 0, "ease-in-out"),
   "z-free": e => move(e.querySelector(".soBody"), [{ scale: "1" }, { scale: "1.16", offset: 0.4 }, { scale: ".96", offset: 0.7 }, { scale: "1" }], 620),
 };

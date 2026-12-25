@@ -1,3 +1,5 @@
+import "./hunt.css";
+import { Go } from "./Go";
 import { Row } from "./Row";
 import { atPlace, isYouth } from "./where";
 import { PICKS, takeTurns } from "./choices";
@@ -581,6 +583,7 @@ export function OnlinePage() {
         </div>
       )}
       <SmartSearch f={f} examples={at === "shops" ? ["kids eat free", "2 for 1", "Nectar", "under £5"] : ["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} key={at} />
+      <Go className="onHunt" to="/hunt" go={navigate}>Rather one by one? Go on the hunt</Go>
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (

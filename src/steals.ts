@@ -7,9 +7,9 @@ import { forSome, priceTag, type Tag } from "./priceTag";
 // Nothing is worked out for the reader: a percentage, an old price, a code or an end date is shown only when the offer itself says it.
 const DAY = 86400;
 const YOUTH = /\b(students?|unidays|u25|under[- ]?(22|25|30)s?|youth|blue light|nhs|teachers?|groups?|carers?|credit)\b/i;
-const ADULT = /\b(18\+|whisk(e)?y|gin|wine|vodka|rum|beer|prosecco|champagne|cocktails?|jack daniel'?s?)\b/i;
+export const ADULT = /\b(18\+|whisk(e)?y|gin|wine|vodka|rum|beer|prosecco|champagne|cocktails?|jack daniel'?s?)\b/i;
 // True offers that do not belong in a window everybody walks past.
-const QUIET = /\b(tena|incontinence|period|dog|cat|puppy|kitten|pets?|litter tray|felix|adventuros|pet food)\b/i;
+export const QUIET = /\b(tena|incontinence|period|dog|cat|puppy|kitten|pets?|litter tray|felix|adventuros|pet food)\b/i;
 const NOT_CODES = /^(with|when|from|this|that|your|only|must|needed|required|online|valid|available|applies|below)$/i;
 
 /** The code to type at the till, exactly as the shop writes it. */
@@ -23,7 +23,7 @@ export function wasNow(i: Pick<Item, "title" | "valueLabel">): { now: string; wa
   return m ? { now: m[1], was: m[2] } : null;
 }
 /** One product at one price goes stale fast: after ten days it no longer stands in the window. A sale or a code may stay three weeks. */
-const stale = (i: Item, now: number) => now - i.checkedAt > (wasNow(i) && officialEnd(i) == null ? 10 : 21) * DAY;
+export const stale = (i: Item, now: number) => now - i.checkedAt > (wasNow(i) && officialEnd(i) == null ? 10 : 21) * DAY;
 const pct = (s: string) => Number(/(\d{1,2})\s?(?:%|per ?cent)/i.exec(s)?.[1] ?? 0);
 const pounds = (s: string) => Number(s.replace(/[£,]/g, ""));
 

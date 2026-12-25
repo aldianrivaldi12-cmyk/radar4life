@@ -1,5 +1,6 @@
+import { readShops } from "./hunt";
 import { type CSSProperties, useEffect, useState } from "react";
-import { Bell, Bookmark, BookmarkCheck, ChevronRight, HeartHandshake, Mail, MapPin, Trash2 } from "lucide-react";
+import { Bell, Bookmark, BookmarkCheck, ChevronRight, Handbag, HeartHandshake, Mail, MapPin, Trash2 } from "lucide-react";
 import { CAT6_LIST } from "./categories";
 import { CAT_STYLE } from "./catStyle";
 import { Roll } from "./Deck";
@@ -47,6 +48,7 @@ export function ThisPhone({ geo }: { geo?: ReturnType<typeof useLocation> }) {
   const rows = [
     { to: "/radar", Icon: MapPin, c: "#006c4d", on: "#fff", t: "Your place", d: geo?.loc.label === "your location" ? "Where you are now" : geo?.loc.label ?? "Set it on the radar" },
     { to: "/saved", Icon: BookmarkCheck, c: "#c69a3f", on: "#0b1626", t: "Your list", d: n ? `${n} saved ${n === 1 ? "offer" : "offers"}` : "Nothing saved yet" },
+    { to: "/hunt", Icon: Handbag, c: "#0b1626", on: "#fff", t: "Your shops", d: readShops().length ? `${readShops().length} chosen, first in the hunt` : "Choose the shops you love" },
     { to: "/alerts", Icon: Bell, c: "#44388a", on: "#fff", t: "Alerts", d: "Choose what you hear about" },
     { to: "/newsletter", Icon: Mail, c: "#17566b", on: "#fff", t: "Friday email", d: "One short email a week" },
     { to: "/submit", Icon: HeartHandshake, c: "#a8391f", on: "#fff", t: "Seen something?", d: "Send it in, we check it" },

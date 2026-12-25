@@ -1,3 +1,4 @@
+import { Row } from "./Row";
 import { useState } from "react";
 import { BadgeCheck, BellPlus, ExternalLink, Newspaper, Share2 } from "lucide-react";
 import { HOURS_26, SALES_OVER, STRIP_OVER, WAITING, gap, saleIcs, split, startOf, type Kind, type Proof, type Sale } from "./sales";
@@ -57,7 +58,7 @@ export function SalesPage() {
         </div>
       </header>}
 
-      <div className="slChips" role="group" aria-label="Type of shop">{KINDS.map(([k, l]) => <button type="button" key={k} className={k === kind ? "on" : ""} aria-pressed={k === kind} onClick={() => setKind(k)}>{l}</button>)}</div>
+      <Row className="slChips" label="Type of shop">{KINDS.map(([k, l]) => <button type="button" key={k} className={k === kind ? "on" : ""} aria-pressed={k === kind} onClick={() => setKind(k)}>{l}</button>)}</Row>
 
       <SaleCalendar sales={[...shown, ...soon]} now={now} pic={s => <Pic shop={s.shop} small />} proof={s => <ProofTag proof={s.proof} src={s.src} read={s.read} />} />
       {!shown.length && <p className="slNote">None that we have checked. Try another type.</p>}

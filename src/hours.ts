@@ -64,6 +64,8 @@ export function openState(raw: string | null | undefined, now: number): OpenStat
   if (ukMonthDay(now) === "12-25") return { open: false, text: "Closed today: Christmas Day" };
   const today = week[dow] ?? [], yest = week[(dow + 6) % 7] ?? [];
   for (const [, b] of yest) if (b > 1440 && min < b - 1440) return { open: true, text: `Open now · closes ${fmt(b)}` };
+  // Boxing Day and New Year's Day: the usual hours do not hold, so "open until 22:00" would be a guess. Say nothing; the radar then says "Check the hours".
+  if (["12-26", "01-01"].includes(ukMonthDay(now)) && today.some(([a, b]) => min >= a && min < b)) return null;
   for (const [a, b] of today) if (min >= a && min < b) return { open: true, text: `Open now · closes ${fmt(b)}` };
   for (const [a] of today) if (a > min) return { open: false, text: `Closed · opens ${fmt(a)}` };
   for (let k = 1; k <= 7; k++) {

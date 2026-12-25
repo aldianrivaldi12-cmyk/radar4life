@@ -1,4 +1,4 @@
-import { NOTICE } from "../src/today.ts";
+import { NOTICE, feedGuess } from "../src/today.ts";
 import type { Env } from "./index";
 import type { Candidate } from "./collector";
 import { saveSport } from "./sport";
@@ -268,6 +268,7 @@ export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candida
     let sched: Sched[] | null = null;
     try { sched = row.sched ? JSON.parse(row.sched) : null; } catch { continue; }
     for (const o of occurrences({ ...row, sched }, nowSec, OA_WINDOW_DAYS)) {
+      if (feedGuess({ title: row.title, source: "openactive", sourceUrl: row.url, startAt: o.start })) continue; // a timetable does not know about Christmas
       out.push({
         extId: `${row.key}:${o.start}`,
         type: row.price > 0 ? "events" : "free",

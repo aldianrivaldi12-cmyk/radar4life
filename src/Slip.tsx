@@ -40,7 +40,8 @@ export function Slip({ item: i, now, saved, onSave }: P) {
     </Go>
     <div className="spDo">
       {code && <button type="button" className="spCode" onClick={copy} aria-label={`Copy code ${code}`}><span>{code}</span><em>{done ? "Copied" : "Copy"}</em></button>}
-      {i.sourceUrl && <a className="spOpen" href={i.sourceUrl} target="_blank" rel={a ? "sponsored noopener noreferrer" : "noopener noreferrer"} onClick={() => trackOut(i.source)}>{code ? "Shop" : k === "free" ? "Claim it" : "Get it"}</a>}
+      {i.sourceUrl && <a className="spOpen" href={i.website ?? i.sourceUrl} target="_blank" rel={a ? "sponsored noopener noreferrer" : "noopener noreferrer"} onClick={() => trackOut(i.source)}>{code ? "Shop" : k === "free" ? "Claim it" : "Get it"}</a>}
+      {i.online && i.website && i.sourceUrl && i.website !== i.sourceUrl && <a className="spRules" href={i.sourceUrl} target="_blank" rel="noopener noreferrer">The rules</a>}
       <Keep saved={saved} onSave={onSave} />
     </div>
   </article>;

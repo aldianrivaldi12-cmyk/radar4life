@@ -421,3 +421,12 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Why not the shops' own icons: on 25 Dec half of the 170 stored ones did not load (Tesco, Boots, Currys, H&M, TK Maxx refuse robots), and a row of letters looks poor.
 - A shop stands there only with something on right now; without an offer of ours but with a sale it leads to `/sales`.
 - Never two files whose names differ only in capitals (`marks.ts` and `Marks.tsx`): the Worker build fails while the page build is green.
+
+## Why people leave (25 Dec 2026, 12:43, owner said yes to a walk through the site as different visitors; branch `alasan-pergi`)
+- Done by using the site as a first visitor on a 393 x 660 phone, with 25 everyday searches and every link counted. The "visitors" are imagined, the faults are real. Never show an imagined visitor's words on the site.
+- **A timetable feed does not know holidays.** On 25 December it gave 1,102 sessions at 290 places and a shut pool led the radar with "On until 13:00". `feedGuess` in `src/today.ts`: on 25 and 26 December and 1 January a session counts only when it was written for that day (GoodGym, parkrun, the day in its name). The collector no longer stores them and `hideGuesses` sets the old ones aside (hidden = 5). On Boxing Day and New Year's Day no closing time is claimed, the radar says "Check the hours"; Aldi, Lidl, M&S, Waitrose and Next are shut on Boxing Day.
+- Before every bank holiday open Home for four cities with the clock of that day.
+- **People type things, shops write sales.** Ten of 25 words found nothing. `src/kin.ts` knows which shops sell what; add a word only after reading what it finds. A search without an answer names three ways on, never "add an offer".
+- **"Get it" goes to the shop, "The rules" to the page we read** (`frontDoor` in `worker/online.ts`): 30 of 251 led to terms or a press release.
+- Test: first line of `scripts/test-leavers.ts`, with the saved online list to read the answers.
+- Open, his to decide: on a phone the first offer stands 1.8 screens down, below the guide (settled, never move it without asking).

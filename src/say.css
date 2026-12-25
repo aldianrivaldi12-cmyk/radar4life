@@ -30,7 +30,7 @@ html body main#main :is(.fxHead,.snHead,.stHead,.nyTop) .pgWord+h1{font-size:19p
 html body main#main .stHead .pgWord+h1 b{font-family:inherit;font-weight:inherit}
 @media(min-width:760px){.pgWord{max-width:460px;max-height:150px;margin-left:-13px}html body main#main :is(.fxHead,.snHead,.stHead,.nyTop) .pgWord+h1{font-size:24px}}
 /* The round mark never lies on a word */
-@media(max-width:759px){html body main .scn:is(.scn-kids,.scn-freeday,.scn-explore,.scn-learn) .scnSeal{top:calc(var(--pt) + 122px)}html body main .scn-january .scnSeal{top:calc(var(--pt) + 128px);right:14px;top:calc(var(--pt) + 112px)}html body main#main .scn-january .scnLine p{max-width:9.6em}html body main .scn-fuel .scnSeal{top:calc(var(--pt) + 190px)}html body main .scn-saved .scnSeal{left:20px;top:auto;bottom:70px}html body main .scn-ideas .scnSeal{top:auto;bottom:60px}html body main .scn-submit .scnSeal{bottom:44px}html body main#main .scn:is(.scn-kids,.scn-freeday,.scn-explore,.scn-learn) .scnTxt :is(.scnLine p,h1){max-width:13.5em}}
+@media(max-width:759px){html body main .scn:is(.scn-kids,.scn-freeday,.scn-explore,.scn-learn) .scnSeal{top:calc(var(--pt) + 122px)}html body main .scn-january .scnSeal{top:calc(var(--pt) + 128px);right:14px;top:calc(var(--pt) + 112px)}html body main#main .scn-january .scnLine p{max-width:9.6em}html body main .scn-fuel .scnSeal{top:calc(var(--pt) + 206px)}html body main .scn-saved .scnSeal{left:20px;top:auto;bottom:70px}html body main .scn-ideas .scnSeal{top:auto;bottom:60px}html body main .scn-submit .scnSeal{bottom:44px}html body main#main .scn:is(.scn-kids,.scn-freeday,.scn-explore,.scn-learn) .scnTxt :is(.scnLine p,h1){max-width:13.5em}}
 /* on its own: the build folds it into "font", where a percentage is not allowed */
 html body main .scn :is(.scnBig,.scnSeal) b{font-variation-settings:"wdth" 96}
 html body .fxHead{min-height:176px}html body main#main .fxHead .pgWord{max-width:200px;max-height:72px}@media(min-width:760px){html body .fxHead{min-height:240px}html body main#main .fxHead .pgWord{max-width:320px;max-height:110px}}
@@ -39,5 +39,5 @@ html body main#main .nyGroup h2{font-size:23px}
 /* on a coloured or dark ground the title takes the lettering colour of that ground; on paper it keeps its own by night */
 html[data-theme] body main :is(.bkCard header,.nlJoin) .say{color:#fff}
 html[data-theme="dark"] body main :is(.lpHead,.nlIssue,.jnStep,.bookLook .artBody,.plainLook .artBody,.cmSheet,.howSec>header) .say{color:var(--say)}
-@media(max-width:759px){html body main#main .scn-fuel .scnLine p{max-width:10.6em}}
+@media(max-width:759px){html body main#main .scn-fuel .scnLine p{max-width:9.6em}}
 @media(max-width:350px){html body main#main .fxHead .pgWord{max-width:132px}html body main .scn-kids .scnSeal,html body main .scn-freeday .scnSeal{top:calc(var(--pt) + 74px);width:78px;height:78px}html[data-theme] body main#main .lpX{right:-4px}html[data-theme] body main#main .lpGo{padding:0 13px}.lpDo{gap:6px 12px}}

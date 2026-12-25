@@ -3,6 +3,7 @@
   "name": "radar4life",
   "main": "worker/uji.ts",
   "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["global_fetch_strictly_public"], // without it a Worker that asks its own domain gets 522
   "assets": { "binding": "ASSETS", "directory": "./dist", "not_found_handling": "single-page-application", "run_worker_first": true },
   "previews": {}
 }

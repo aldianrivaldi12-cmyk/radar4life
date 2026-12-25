@@ -47,7 +47,7 @@ export const SALES: Sale[] = [
   own("seasalt", "Seasalt", "Sale up to 50% off", ["fashion"], "https://www.seasaltcornwall.com/sale/all-sale", "2026-12-24"),
   own("bonas", "Oliver Bonas", "Sale up to 50% off", ["fashion", "home"], "https://www.oliverbonas.com/sale", "2026-12-24"),
   own("sephora", "Sephora UK", "Up to 60% off gift sets", ["beauty"], "https://www.sephora.co.uk/offers", "2026-12-10"),
-  own("heals", "Heal's", "Home accessories up to 40% off", ["home"], "https://www.heals.com/collections/home-accessories-clearance", "2026-12-10"),
+  own("heals", "Heal's", "Home accessories up to 50% off", ["home"], "https://www.heals.com/collections/home-accessories-clearance", "2026-12-25"),
 ];
 
 /** No 2026 date from the shop when we looked. `day` is last year's date, used only to order the list. */

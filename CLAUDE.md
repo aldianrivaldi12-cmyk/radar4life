@@ -442,3 +442,11 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Every December: check `OVER_XMAS`, `HOURS_26` and `WAITING`.
 - The skill "ui-ux-pro-max" (he asked 13:56, wanted to see it 15:32): a searchable catalogue of styles, palettes and checks (MIT, scripts read first: tables only, no network). Not in the repo, asked from a folder of its own. Its look for us is generic (blue, green prices, Rubik), but its order for a marketplace is good: search first, kinds with an icon and a count, no choice hidden behind an arrow, a trust line on every card. Use it as a second opinion on structure, never for our colours and letters. Three pictures sent (1 skill as it is, 2 mix, 3 his B): he chooses.
 - **The whole site stays as it is (16:44, owner about the drawing of one frame for every page: "not needed, it is not much different").** He saw Home, Near you, Online and Free help beside the present ones. Do not bring this up again and do not slip it in with other work. What it taught: a rearrangement that he cannot see at a glance is not worth his time; offer a change of the whole site only when the difference is plain in one look.
+
+## Reading old offers in his Chrome (25 December 2026, his "Ya" at 16:50)
+- The 91 oldest offers (68 shops): 54 unchanged, 14 changed, 15 gone, 8 could not be read and keep their old date (McDonald's Snack Wrap price, H&M, Amazon, HelloFresh, English Heritage, Historic Royal Palaces, Essex and Suffolk Water, GOV.UK crisis fund). The checker had called Co-op offers "missing" that were there: pages drawn on the phone need a person every two weeks.
+- A page that only draws after loading gives empty text: wait 6 to 8 seconds, then read `textContent`. A tab that "had been asleep" gets a new id: ask for the list of tabs again.
+- **Before adding an offer read what is live of that shop**: the sniffer had already put four of my "new" ones on the radar the same day.
+- Taking a row out of `ROWS` leaves the old one live: its key goes into `RETIRED`.
+- A date on the page is not always the end of the offer: "3 January" at TGI Fridays was the end of a competition. Read the sentence around it.
+- Percentages of the shop can differ from the sum (Schuh wrote "save 36%" beside £150 and £89.99): show the two prices only.

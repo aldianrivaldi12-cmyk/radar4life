@@ -467,3 +467,11 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - After a change always ask questions nobody has tuned for: write 50 new ones, compare main and the branch, put every wrong answer into `scripts/test-mind.ts` first. Test: its first line; give it saved lists and it prints answers to read.
 - On Online a question shows the group with the best answer first and nothing is shuffled. A question that only a page answers shows only the link, no "0 results".
 - Two official links came in for it: GOV.UK debt advice and help with rent (`src/rights.ts`, read 25 December). `/free-help?for=money` opens that folder.
+
+## The aisles of the shops (25 December 2026, 19:19, owner: "yes, and I want the best of it")
+- "Shops & deals" was one heap of 124 offers. `src/aisles.ts` divides it: Fashion, Home & garden, Beauty & health, Tech, Gifts & toys, Pets & more. The thing an offer names beats the shop; a department store's whole sale stands in every aisle it really has. What fits nowhere goes to Pets & more, never into a wrong aisle.
+- One row, no second one: the aisles took the place of "Shops & deals" on `/online`. The old address `?cat=shops` still works. Every aisle has its own address (`/online?cat=beauty`), and the choice is written into the address.
+- `inChoice` in Pages.tsx is the one rule for the list, the number on the button and the two sides. Student offers stand only under Students.
+- In an aisle its name is the title, without photo, example links or hunt link, so the first offer stands on the first screen. "Home" alone was confusing below the button "Home".
+- `Row.tsx` brings the chosen one into sight by itself, wherever that row is used.
+- Test: first line of `scripts/test-aisles.ts`; give it the saved online list and read every aisle after adding a shop.

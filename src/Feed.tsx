@@ -1,3 +1,5 @@
+import { Word } from "./Word";
+import { Say } from "./Say";
 import { Row } from "./Row";
 import { atPlace } from "./where";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -226,7 +228,7 @@ export function FeedPage({ geo }: { geo: Geo }) {
     <div className="fx">
       <header className="fxHead">
         <Horizon vibe={vibe} />
-        <div><h1>Feed</h1><p>{news > 0 ? <><b>{news} new</b> since you last looked</> : <>Free and cheap {place}</>}</p></div>
+        <div><Word id="feed" /><h1>Feed</h1><p>{news > 0 ? <><b>{news} new</b> since you last looked</> : <>Free and cheap {place}</>}</p></div>
         <Go to="/submit" go={navigate} className="fxPlus"><Plus size={18} aria-hidden="true" />Add a find</Go>
       </header>
       {ready ? <StoryRow decks={stories} now={tick} onOpen={setStory} /> : <ul className="stRow wait" aria-hidden="true">{[0, 1, 2, 3].map(k => <li key={k}><span className="stDisc" /></li>)}</ul>}
@@ -273,7 +275,7 @@ function Comments({ k, ask }: { k: string; ask: string }) {
   const tell = (id: number) => { setTold(t => [...t, id]); fetch("/api/feed/comment/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ commentId: id, deviceId: deviceId() }) }).catch(() => { /* one report less */ }); };
   return (
     <section className="fxCom" aria-labelledby="fxComT">
-      <h2 id="fxComT">{list?.length ? `${list.length} ${list.length === 1 ? "comment" : "comments"}` : "Comments"}</h2>
+      <h2 id="fxComT"><Say>{list?.length ? `${list.length} ${list.length === 1 ? "comment" : "comments"}` : "Comments"}</Say></h2>
       <form onSubmit={send}>
         <textarea aria-label="Your comment" placeholder={ask} maxLength={400} rows={3} value={body} onChange={e => setBody(e.target.value)} />
         <div><input aria-label="Nickname, if you like" placeholder="Nickname, if you like" maxLength={24} value={nick} onChange={e => setNick(e.target.value)} /><button type="submit" disabled={busy || body.trim().length < 3}>{busy ? "Sending…" : "Post comment"}</button></div>
@@ -306,7 +308,7 @@ export function ThreadPage({ geo, path }: { geo: Geo; path: string }) {
   const item = held ?? got, title = isTalk ? askOf(key!.slice(5)) : item?.title;
   useEffect(() => { document.title = title ? `${title} | Radar4Life` : "Feed | Radar4Life"; }, [title]);
   const next = useMemo(() => (item ? rank(pool.filter(i => i.id !== item.id && cat6Of(i) === cat6Of(item)), { now, taste: {} }).slice(0, 4) : pool.length && isTalk ? rank(pool, { now }).slice(0, 4) : []), [pool, item, isTalk]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!key || (!isTalk && item === null)) return <div className="fx fxOne"><div className="hrEmpty"><h1>This one has ended</h1><p className="mNote">Offers leave by themselves when they are over. There is more in the Feed.</p><button type="button" className="mQuickBtn" onClick={() => navigate("/feed")}>Open the Feed</button></div></div>;
+  if (!key || (!isTalk && item === null)) return <div className="fx fxOne"><div className="hrEmpty"><h1><Say>This one has ended</Say></h1><p className="mNote">Offers leave by themselves when they are over. There is more in the Feed.</p><button type="button" className="mQuickBtn" onClick={() => navigate("/feed")}>Open the Feed</button></div></div>;
   if (!isTalk && !item) return <div className="fx fxOne"><div className="fxWait" role="status" aria-label="Loading"><i /></div></div>;
   const when = item ? whenLine(item, now, venueHours(pool)) : null, site = item ? siteOf(item) : null, on = !!item && saved.ids.includes(item.id);
   return (
@@ -331,7 +333,7 @@ export function ThreadPage({ geo, path }: { geo: Geo; path: string }) {
         </article>
       )}
       <Comments key={key} k={key} ask={isTalk ? "I found…" : "Been there? Tell others what to expect."} />
-      {next.length > 0 && <section className="fxNext" aria-labelledby="fxNextT"><h2 id="fxNextT">{isTalk ? "From the Feed" : "More like this"}</h2>{next.map(i => <Post key={i.id} item={i} me={geo.loc} now={now} vh={venueHours(pool)} fresh={false} talk={talk[`item:${i.id}`] ?? 0} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />)}</section>}
+      {next.length > 0 && <section className="fxNext" aria-labelledby="fxNextT"><h2 id="fxNextT"><Say>{isTalk ? "From the Feed" : "More like this"}</Say></h2>{next.map(i => <Post key={i.id} item={i} me={geo.loc} now={now} vh={venueHours(pool)} fresh={false} talk={talk[`item:${i.id}`] ?? 0} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />)}</section>}
     </div>
   );
 }

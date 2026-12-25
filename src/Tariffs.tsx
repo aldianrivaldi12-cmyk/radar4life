@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { Scene } from "./Scene";
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, Search, Smartphone, Wifi } from "lucide-react";
@@ -69,7 +70,7 @@ export function TariffsPage() {
           <small className="ttNote">{best && <em>Lowest here</em>}{x.where}{!x.everywhere && ". Only in some areas, so check your address with the provider"}{x.note ? `. ${x.note}` : ""}</small></li>; })}</ul></div>}
 
       <section className="tfSrc">
-        <h3>Where this comes from</h3>
+        <h3><Say>Where this comes from</Say></h3>
         <p>Source: Ofcom, "{TARIFF_SOURCE.title}", updated {TARIFF_SOURCE.updated}. © Ofcom. We copied the plans, prices and speeds as Ofcom shows them and last checked on {TARIFF_SOURCE.checked}. Providers can change prices at any time, so confirm the price and your address with the provider before you switch.</p>
         <a className="save tfGo" href={TARIFF_SOURCE.url} target="_blank" rel="noopener noreferrer">Open the official Ofcom list <ExternalLink size={14} aria-hidden="true" /></a>
         <p className="fine">We earn nothing from this page. There are no commissions, no tracked links and no sign-up. Ofcom is not connected to Radar4Life. This is a guide, not advice.</p>

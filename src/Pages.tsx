@@ -1,3 +1,5 @@
+import { Word } from "./Word";
+import { Say } from "./Say";
 import { face } from "./steals";
 import "./hunt.css";
 import { Go } from "./Go";
@@ -177,7 +179,7 @@ function ListGroup({ name, total, first, all, children }: { name: string; total:
   const cut = !open && !all && total > first + 2;
   return (
     <section className="nyGroup" aria-label={name || undefined}>
-      {name && <h2>{name}<span>{total}</span></h2>}
+      {name && <h2><Say>{name}</Say><span>{total}</span></h2>}
       <div className="cardGrid">{cut ? children.slice(0, first) : children}</div>
       {cut && <button type="button" className="nyMore" onClick={() => setOpen(true)}>Show {total - first} more</button>}
     </section>
@@ -352,9 +354,10 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   }, [sheet]);
   return (
     <>
-      {pageTitle && <div className="cityBanner"><h1>{pageTitle}</h1></div>}
+      {pageTitle && <div className="cityBanner"><h1><Say>{pageTitle}</Say></h1></div>}
       <div className="nyTop">
         <div>
+          {!pageTitle && <Word id="near" />}
           <CountTag>{items === null ? (err ? "Not loaded" : "Looking around…") : page ? `Near ${loc.label === "your location" ? "you" : loc.label}` : `${list.length} ${list.length === 1 ? "offer" : "offers"} near ${loc.label === "your location" ? "you" : loc.label}`}</CountTag>
           <button type="button" className="nyLoc" onClick={() => setSheet(true)}><MapPin size={14} aria-hidden="true" />Within {radius} miles</button>
         </div>
@@ -464,7 +467,7 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           </div>
         </div>
         {onlineN > 0 && <section className="ukToo" aria-labelledby="ukToo">
-          <h2 id="ukToo">These work anywhere in the UK</h2>
+          <h2 id="ukToo"><Say>These work anywhere in the UK</Say></h2>
           <div className="cardGrid">{onlineList.slice(0, 6).map((i, ix) => <Card key={i.id} item={i} idx={ix + 1} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />)}</div>
           <div className="row"><button type="button" className="pill" onClick={() => navigate(onlineUrl)}>See all {onlineN} online</button><button type="button" className="pill" onClick={() => navigate(kidsHref)}>Where kids eat free</button></div>
         </section>}
@@ -610,7 +613,7 @@ export function OnlinePage() {
       )}
       {(searching ? [...SLIPS].sort((a, b) => lead(a.id) - lead(b.id)) : SLIPS).map(g => { const l = list.filter(i => slipKind(i) === g.id), full = open.includes(g.id) || searching; if (!l.length) return null; return (
         <section key={g.id} className={`spSet s-${g.id}`} aria-labelledby={`sp-${g.id}`}>
-          <header><h2 id={`sp-${g.id}`}>{g.name}</h2><p>{g.sub}</p></header>
+          <header><h2 id={`sp-${g.id}`}><Say>{g.name}</Say></h2><p>{g.sub}</p></header>
           <div className="spList">{l.slice(0, full ? shown : 5).map(i => <Slip key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />)}</div>
           {!full && l.length > 5 && <button type="button" className="spAll" onClick={() => setOpen(o => [...o, g.id])}>All {l.length}</button>}
           {full && l.length > shown && <button type="button" className="spAll" onClick={() => setShown(n => n + 40)}>Show more ({l.length - shown} left)</button>}
@@ -693,7 +696,7 @@ export function AlertsPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       <section className="sw" aria-label="Your alerts">
         <button type="button" className={"swRow main" + (state === "on" ? " on" : "")} aria-pressed={state === "on"} disabled={busy || (state !== "on" && state !== "off")} onClick={state === "on" ? turnOff : turnOn}><span><b>{busy ? "One moment…" : state === "on" ? "Alerts are on" : "Alerts"}</b><small>{state === "on" ? `Within ${radius} miles of ${geo.loc.label}` : state === "needsInstall" ? "On iPhone, first tap Share, then Add to Home Screen. Open Radar4Life from there." : state === "denied" ? "Blocked for this site. Allow notifications in your browser settings, then come back." : state === "unsupported" ? "This browser cannot receive alerts. Try Chrome or Safari on your phone." : state === "soon" ? "Being switched on. Check back soon." : state === "checking" ? "Checking…" : "Off. Press to turn on."}</small></span><i className="swBox" aria-hidden="true"><em /></i></button>
         {msg && <div className="err" role="alert">{msg}</div>}
-        <h2>What do you want to hear about?</h2>
+        <h2><Say>What do you want to hear about?</Say></h2>
         {CATS.slice(1).map(c => { const I = isCat6(c) ? CAT_STYLE[c].Icon : Tag; return <button key={c} type="button" className={"swRow" + (cats.includes(c) ? " on" : "")} aria-pressed={cats.includes(c)} onClick={() => toggle(c)}><I size={22} aria-hidden="true" /><span><b>{isCat6(c) ? CAT_STYLE[c].label : cap(c)}</b></span><i className="swBox" aria-hidden="true"><em /></i></button>; })}
       </section>
       <p className="sub" style={{ margin: "14px 2px" }}>Alerts use the location and distance you set on the Radar page. Your location is only used to match offers.</p>

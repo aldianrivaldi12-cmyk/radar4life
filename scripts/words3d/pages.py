@@ -1,0 +1,30 @@
+# The 3D words that open the pages (25 December 2026): one word a page, one colour, at most one accent, and the word does what the page is for.
+import re
+exec(re.split(r"\nlay\('all'",open('/tmp/bl/on.py').read())[0].replace("open('/tmp/bl/r.py').read()","open('/tmp/bl/r.py').read().replace('-.55))','-1.15))')"))
+_out=out
+def out(n): _out(n.replace('on-','pg-'))
+F2='#2f7f68'; B1='#2f6680'; DP='#83394a'; OCH='#b07d22'
+A95,A120,A150,A72,A52=A(95),A(120),A(150),A(72),A(52)
+lay('kids',W,400,w('kids eat'[:4],A95,2.4,CLAY,y=lambda k:[0,.34,.04,.26][k],r=lambda k:[6,-5,4,-7][k],z=lambda k:[.1,.4,.1,.3][k])+[sp]+w('free',A95,2.4,CLAY))
+lay('sales',W,400,w('the',A72,1.5,PLUM)+[sp]+w('sales',[A150,A120,A95,A72,A52],[2.5,2.15,1.8,1.5,1.2],PLUM))
+lay('near',W,400,w('near','unb8',[1.35,1.75,2.25,2.9],FOR,z=lambda k:[-.3,0,.3,.7][k]))
+lay('freeday',W,400,w('£0',A150,2.5,FOR)+[sp]+w('day',A95,2.5,FOR,y=lambda k:k*.1))
+lay('explore',W,400,w('l',A95,2.4,B1)+w('oo',A150,2.4,INK,z=lambda k:.35)+w('k',A95,2.4,B1)+[sp]+w('here',A95,2.4,B1))
+lay('january',W,400,w('brrr',A120,2.6,B1,y=lambda k:[0,.14,-.05,.12][k],r=lambda k:[-7,6,-8,9][k]))
+lay('learn',W,400,w('learn',A95,2.4,PLUM,y=lambda k:k*.2,z=lambda k:k*.08))
+lay('venues',W,400,w('be',A95,1.7,FOR)+[sp]+w('seen',[A95,A120,A120,A150],[1.9,2.2,2.5,2.9],FOR,z=lambda k:k*.15))
+lay('about',W,400,w('hello','unb8',2.3,FOR,y=lambda k:[0,.1,.22,.1,0][k],r=lambda k:[8,4,0,-4,-8][k]))
+lay('contact',W,400,w('say',A95,2.4,CLAY)+[sp]+w('hi',A150,2.6,CLAY,y=lambda k:[.1,.4][k],r=lambda k:[0,-9][k],z=lambda k:.3))
+lay('newsletter',W,400,w('friday',[A52,A52,A72,A95,A120,A150],2.4,F2,z=lambda k:k*.07))
+lay('saved',W,400,w('keep',A120,2.4,OCH)+[sp]+w('it',A95,2.4,OCH,r=lambda k:-7,y=lambda k:.2))
+lay('best',W,400,w('t',A150,2.6,INK,y=lambda k:.0)+w('o',A150,2.6,OCH,y=lambda k:.55,z=lambda k:.45)+w('p',A150,2.6,INK,y=lambda k:-.15))
+lay('savings',W,400,w('hidden',A95,2.4,B1,y=lambda k:[.4,.28,.14,0,-.16,-.34][k],z=lambda k:-k*.09))
+lay('money',W,400,w('bills',[A150,A150,A95,A72,A52],2.4,FOR))
+lay('tariffs',W,400,w('broad',A150,2.2,B1)+w('band',A72,2.2,B1))
+lay('alerts',W,400,w('psst','unb8',[2.9,2.4,1.95,1.6],PLUM,z=lambda k:.5-k*.15))
+lay('ideas',W,400,w('what',A95,2.4,INK)+[sp]+w('if',A120,2.6,OCH,y=lambda k:.35,z=lambda k:.4,r=lambda k:-5))
+lay('help',W,400,w('hand',A95,2.4,FOR)+[sp]+w('up',A120,2.5,FOR,y=lambda k:[.4,.65][k],z=lambda k:.4))
+lay('submit',W,400,w('sp',A95,2.4,CLAY)+w('o',A150,2.7,INK,z=lambda k:.45)+w('t',A95,2.4,CLAY)+[sp]+w('it',A95,2.4,CLAY))
+lay('feed',W,400,w('fresh',A120,2.4,B1,r=lambda k:-6,y=lambda k:[0,.12,0,.12,0][k]))
+lay('season',W,400,w('s',A72,1.5,PLUM)+w('oo',[A120,A150],[1.95,2.5],PLUM,z=lambda k:.2+k*.3)+w('n',A150,3.0,PLUM,z=lambda k:.8))
+

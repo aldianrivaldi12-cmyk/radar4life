@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { gain, Scene } from "./Scene";
 import { readShops } from "./hunt";
 import { type CSSProperties, useEffect, useState } from "react";
@@ -22,7 +23,7 @@ const figure = (i: Item) => (priceTag(i.valueLabel, i.title) ? <TagText t={face(
 export function SavedTop({ count, pence, onSave }: { count: number; pence: number; onSave: (id: number) => void }) {
   const picks = usePicks(3), [kept, setKept] = useState(0);
   if (count > 0 || kept) return (
-    <header className="yrTop"><h1>Your list</h1>
+    <header className="yrTop"><h1><Say>Your list</Say></h1>
       <div className="yrWorth"><span className="yrBig">{pence >= 100 ? <>£<Roll text={String(Math.floor(pence / 100))} /></> : <Roll text={String(count)} />}</span><p>{pence >= 100 ? <>could stay in your pocket, on {count} saved {count === 1 ? "offer" : "offers"}.</> : <>saved {count === 1 ? "offer" : "offers"}. We drop each one when it ends.</>}</p></div>
     </header>);
   return (
@@ -55,7 +56,7 @@ export function ThisPhone({ geo }: { geo?: ReturnType<typeof useLocation> }) {
     { to: "/submit", Icon: HeartHandshake, c: "#a8391f", on: "#fff", t: "Seen something?", d: "Send it in, we check it" },
   ];
   const forget = () => { for (const k of mine()) try { localStorage.removeItem(k); } catch { /* private mode */ } setDone(true); setTimeout(() => location.assign("/"), 1400); };
-  return <div className="yr"><header className="yrTop"><h1>Yours, on this phone</h1><p>No account, no password. What you set here stays on this phone.</p></header>
+  return <div className="yr"><header className="yrTop"><h1><Say act="wide">Yours, on this phone</Say></h1><p>No account, no password. What you set here stays on this phone.</p></header>
     <nav className="yrRows" aria-label="Your things">{rows.map(r => <Go key={r.to} to={r.to} go={navigate} style={{ "--c": r.c, "--on": r.on } as CSSProperties}><i><r.Icon size={22} aria-hidden="true" /></i><span><b>{r.t}</b><small>{r.d}</small></span><ChevronRight size={20} aria-hidden="true" /></Go>)}</nav>
     <section className="yrForget" aria-live="polite">{done ? <p><b>Forgotten.</b> Taking you to a fresh start.</p> : ask ? <><p><b>Clear this phone?</b> Your place, list and choices go. Alerts stay on until you turn them off.</p><div><button type="button" className="yes" onClick={forget}>Yes, clear it</button><button type="button" onClick={() => setAsk(false)}>Keep it</button></div></>
       : <button type="button" onClick={() => setAsk(true)}><Trash2 size={18} aria-hidden="true" />Forget everything on this phone</button>}</section></div>;
@@ -69,10 +70,10 @@ export function InsightsBoard() {
   const by = s?.byCategory6, places = by?.places?.local ?? 0;
   const rows = by ? CAT6_LIST.filter(c => c.id !== "places").map(c => ({ c, local: by[c.id]?.local ?? 0, online: by[c.id]?.online ?? 0 })).sort((a, b) => b.local + b.online - a.local - a.online) : [];
   const top = Math.max(1, ...rows.map(r => r.local + r.online));
-  return <div className="yr"><header className="yrTop"><h1>Britain for less, in numbers</h1><p>What is on the radar this minute. Counts only, no personal data.</p></header>
+  return <div className="yr"><header className="yrTop"><h1><Say act="wide">Britain for less, in numbers</Say></h1><p>What is on the radar this minute. Counts only, no personal data.</p></header>
     {!s ? <p className="rmFoot">{bad ? "The numbers did not load. Please try again in a minute." : "Counting…"}</p> : <>
       <div className="inBig"><span className="yrBig"><Roll text={nf(places)} /></span><p><b>free places</b> to visit: museums, galleries, libraries and more.</p></div>
-      <section aria-labelledby="inKind"><h2 id="inKind" className="abHead">And the offers</h2>
+      <section aria-labelledby="inKind"><h2 id="inKind" className="abHead"><Say>And the offers</Say></h2>
         <p className="inKey"><i className="a" />To visit<i className="b" />Online</p>
         <ul className="inBars">{rows.map(({ c, local, online }, k) => { const I = CAT_STYLE[c.id].Icon; return <li key={c.id} style={{ "--k": k } as CSSProperties}><Go to={c.id === "money" ? "/savings" : c.to} go={navigate} aria-label={`${c.short}: ${local} to visit, ${online} online`}><I size={20} aria-hidden="true" /><b>{c.short}</b><strong>{nf(local + online)}</strong><span className="inBar">{local > 0 && <i className="a" style={{ width: `${(local / top) * 100}%` }} />}{online > 0 && <i className="b" style={{ width: `${(online / top) * 100}%` }} />}</span></Go></li>; })}</ul></section>
       {!!s.forecourts && <Go to="/fuel" go={navigate} className="inFuel"><span className="yrBig"><Roll text={nf(s.forecourts)} /></span><p><b>petrol stations</b> with their official price</p><ChevronRight size={20} aria-hidden="true" /></Go>}

@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Baby, BadgeCheck, Bell, Bookmark, CalendarDays, CalendarHeart, ChevronRight, Dumbbell, Fuel, Globe, HandCoins, HeartHandshake, Landmark, LocateFixed, type LucideIcon, Map as MapIcon, MapPin, MessageCircle, MessagesSquare, PiggyBank, Radar, Route, Send, UserX } from "lucide-react";
 import { Go } from "./Go";
@@ -61,38 +62,38 @@ export function HowPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   return (
     <div className="how">
       <Tour items={local} level={1} />
-      <section className="howSec" aria-labelledby="gInside"><header style={{ background: week.grounds.inside }}><div><h2 id="gInside">What’s inside</h2><p>Twelve ways to spend less.</p></div><HeadPic head={week.pics.inside} lazy /></header>
+      <section className="howSec" aria-labelledby="gInside"><header style={{ background: week.grounds.inside }}><div><h2 id="gInside"><Say>What’s inside</Say></h2><p>Twelve ways to spend less.</p></div><HeadPic head={week.pics.inside} lazy /></header>
         <ul className="howRooms">{ROOMS.map(([to, Icon, a, x]) => <li key={to}><Go to={to} go={navigate}><Icon size={22} aria-hidden="true" /><b>{a}</b><small>{x}</small></Go></li>)}</ul></section>
-      <section className="howSec" aria-labelledby="gFor"><header style={{ background: week.grounds.for }}><div><h2 id="gFor">What it’s for</h2><p>Spending less on normal life.</p></div><HeadPic head={week.pics.for} lazy /></header>
+      <section className="howSec" aria-labelledby="gFor"><header style={{ background: week.grounds.for }}><div><h2 id="gFor"><Say>What it’s for</Say></h2><p>Spending less on normal life.</p></div><HeadPic head={week.pics.for} lazy /></header>
         <ul className="howFor">{FOR.map(([a, x, to]) => <li key={to}><Go to={to} go={navigate}><span><b>{a}</b><small>{x}</small></span><ChevronRight size={20} aria-hidden="true" /></Go></li>)}</ul></section>
-      <section className="howSec" aria-labelledby="gWhy"><header style={{ background: week.grounds.why }}><div><h2 id="gWhy">Why you’ll like it</h2><p>Six things we stand by.</p></div><HeadPic head={week.pics.why} lazy /></header>
+      <section className="howSec" aria-labelledby="gWhy"><header style={{ background: week.grounds.why }}><div><h2 id="gWhy"><Say>Why you’ll like it</Say></h2><p>Six things we stand by.</p></div><HeadPic head={week.pics.why} lazy /></header>
         <ul className="howGains">{GAINS.map(([Icon, a, x]) => <li key={a}><Icon size={24} aria-hidden="true" /><b>{a}</b><span>{x}</span></li>)}</ul></section>
-      <section className="howSec" aria-labelledby="gHow"><header style={{ background: week.grounds.how }}><div><h2 id="gHow">How to use it</h2><p>Five steps. Try them here.</p></div><HeadPic head={week.pics.how} lazy /></header>
+      <section className="howSec" aria-labelledby="gHow"><header style={{ background: week.grounds.how }}><div><h2 id="gHow"><Say>How to use it</Say></h2><p>Five steps. Try them here.</p></div><HeadPic head={week.pics.how} lazy /></header>
       <ol className="howSteps">
-        <li><div className="howSay"><h3>Say where you are</h3><p>A postcode is enough.</p></div>
+        <li><div className="howSay"><h3><Say>Say where you are</Say></h3><p>A postcode is enough.</p></div>
           <div className="howTry">
             <form className="hoFind" onSubmit={e => { e.preventDefault(); if (pc.trim()) void lookupPostcode(pc.trim()); }}><input aria-label="Your postcode" placeholder="Your postcode" autoComplete="postal-code" enterKeyHint="go" value={pc} onChange={e => setPc(e.target.value)} /><button type="submit" disabled={busy || !pc.trim()}>{busy ? "Looking…" : "Try it"}</button></form>
             <div className="howChips"><button type="button" onClick={shareGps} disabled={busy}><LocateFixed size={16} aria-hidden="true" />Use my location</button>{CITIES.slice(0, 5).map(c => <button key={c.slug} type="button" aria-pressed={loc.label === c.name} onClick={() => setPlace(c.lat, c.lng, c.name)}>{c.name}</button>)}</div>
             <p className="howNow" role="status">{error || `Now looking around ${name}.`}</p>
           </div></li>
-        <li><div className="howSay"><h3>Read the radar</h3><p>You are in the middle. Tap a price.</p></div>
+        <li><div className="howSay"><h3><Say>Read the radar</Say></h3><p>You are in the middle. Tap a price.</p></div>
           <div className="howTry howRadar">
             <div className="howDisc"><Dial rings={[{ mi: 0, r: 0.4 }, { mi: 1, r: 0.72 }]} />{b && <i className="howBeam" style={{ transform: `rotate(${b.deg}deg)` }} aria-hidden="true" />}<span className="howMe" aria-hidden="true" />
               {blips.map((x, k) => <button key={x.item.id} type="button" className={x === b ? "on" : ""} style={{ left: `${50 + x.x * 50}%`, top: `${50 + x.y * 50}%` }} aria-pressed={x === b} onClick={() => setPick(k)}>{x.small && <small>{x.small} </small>}<b>{x.big}</b>{x.after && <small> {x.after}</small>}</button>)}</div>
             <p className="howNow" role="status">{b ? <><b>{b.item.placeName.split(",")[0]}</b> is {(b.item.distanceMiles ?? 0).toFixed(1)} miles {compassWord(b.deg)} of {name}. {shortTitle(b.item) === b.item.placeName ? "" : `${shortTitle(b.item)}. `}Price: {b.item.valueLabel}.</> : items ? "Nothing close enough for a sticker here yet. Try a city above." : "Looking around…"}</p>
           </div></li>
-        <li><div className="howSay"><h3>Turn the time</h3><p>Pull the dial. High bars have the most on.</p></div>
+        <li><div className="howSay"><h3><Say>Turn the time</Say></h3><p>Pull the dial. High bars have the most on.</p></div>
           <div className="howTry"><TimeDial ms={ms} counts={counts} step={step} sky={null} onStep={setStep} /><p className="howNow" role="status">{counts ? <><b>{counts[step]}</b> {counts[step] === 1 ? "thing" : "things"} to choose from {ms[step].now ? "now" : momentText(ms[step]).replace("Today", "today").replace("Tomorrow", "tomorrow")}.</> : "Counting…"}</p></div></li>
-        <li><div className="howSay"><h3>Know your card</h3><p>Tap a number.</p></div>
+        <li><div className="howSay"><h3><Say>Know your card</Say></h3><p>Tap a number.</p></div>
           <div className="howTry">{card && t && <div className={"howCard p" + part}>
             <span className="howTag" data-p="0"><TagText t={t} /></span><div><b data-p="1">{shortTitle(card)}</b><small data-p="1">{card.placeName}</small><span className="howMeta">{card.distanceMiles != null && !card.online ? <em data-p="2">{card.distanceMiles.toFixed(1)} miles</em> : <em data-p="2">Online</em>}<em data-p="3">{formatCheckedDate(card.checkedAt)}</em></span></div></div>}
             <div className="howNums">{PARTS.map(([a], k) => <button key={a} type="button" aria-pressed={k === part} onClick={() => setPart(k)}><i>{k + 1}</i>{a}</button>)}</div>
             <p className="howNow" role="status">{PARTS[part][1]}</p></div></li>
-        <li><div className="howSay"><h3>Or just ask</h3><p>In your own words.</p></div>
+        <li><div className="howSay"><h3><Say>Or just ask</Say></h3><p>In your own words.</p></div>
           <div className="howTry"><div className="howChips ask">{ASKS.map(a => <button key={a} type="button" onClick={() => navigate(`/radar?q=${encodeURIComponent(a)}`)}>“{a}”</button>)}</div><p className="howNow">Tap one to see the answer around {name}.</p></div></li>
       </ol>
       </section>
-      <section className="howKeep" aria-labelledby="howK"><h2 id="howK">Let the good ones come to you</h2>
+      <section className="howKeep" aria-labelledby="howK"><h2 id="howK"><Say>Let the good ones come to you</Say></h2>
         <div><Go to="/saved" go={navigate}><Bookmark size={22} aria-hidden="true" /><span><b>Save</b><small>Tap the ribbon on a card</small></span><ChevronRight size={18} aria-hidden="true" /></Go>
           <Go to="/alerts" go={navigate}><Bell size={22} aria-hidden="true" /><span><b>Alerts</b><small>Hear about new ones near you</small></span><ChevronRight size={18} aria-hidden="true" /></Go>
           <a href={WHATSAPP} target="_blank" rel="noopener noreferrer"><MessageCircle size={22} aria-hidden="true" /><span><b>WhatsApp</b><small>Our best finds, on our channel</small></span><ChevronRight size={18} aria-hidden="true" /></a>

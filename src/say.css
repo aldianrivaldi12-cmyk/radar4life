@@ -1,0 +1,43 @@
+/* The lettering of every title (src/Say.tsx) and the 3D word that opens a page (src/Word.tsx). One colour a part, written once here. */
+@font-face{font-family:Say;src:url(./fonts/say.woff2) format("woff2");font-weight:800;font-stretch:50% 150%;font-display:swap}
+:root{--say:#16263f}
+html:is([data-room=kids],[data-room=contact],[data-room=submit],[data-room=post]){--say:#9c4327}
+html:is([data-room=sales],[data-room=season],[data-room=learn],[data-room=alerts]){--say:#643550}
+html:is([data-room=feed],[data-room=explore],[data-room=january],[data-room=savings],[data-room=social-tariffs],[data-room=me]){--say:#2f6680}
+html:is([data-room=radar],[data-room=money],[data-room=free-day],[data-room=free-help],[data-room=about],[data-room=venues],[data-room=newsletter],[data-room=insights]){--say:#0f6a50}
+/* parts of a page with a colour of their own: on Home every part, on Online every kind of offer */
+.twHero .twShelf{--say:#9c4327}.mkRow{--say:#2f6680}.ho>section:has(>.hoHead){--say:#0f6a50}.thBy{--say:#643550}
+.s-off{--say:#9c4327}.s-code{--say:#643550}.s-free{--say:#0f6a50}.s-price{--say:#2f6680}
+.nyGroup:nth-of-type(3n+2){--say:#2f6680}.nyGroup:nth-of-type(3n){--say:#9c4327}
+.svShelf:nth-of-type(4n+2){--say:#9c4327}.svShelf:nth-of-type(4n+3){--say:#0f6a50}.svShelf:nth-of-type(4n+4){--say:#2f6680}
+.kd:nth-of-type(even){--say:#2f6680}
+html body .say{font-family:Say,"Manrope Variable",sans-serif;font-weight:800;font-stretch:88%;letter-spacing:-.012em;line-height:1;color:var(--say)}
+html[data-theme="dark"] body .say{color:color-mix(in oklab,var(--say) 38%,#fff)}
+s-word{display:inline-block;white-space:nowrap}s-letter{position:relative;display:inline-block;line-height:1}
+/* the word that acts comes into its own once, when you get there */
+.say.go .a-wide s-letter{animation:syWide .7s calc(var(--j)*35ms) cubic-bezier(.2,.9,.2,1) both}.say.go .a-cut s-letter{animation:syCut .6s calc(var(--j)*50ms) cubic-bezier(.3,.8,.3,1) both}.say.go .a-grow s-letter{animation:syGrow .7s calc(var(--j)*50ms) cubic-bezier(.2,1.2,.4,1) both}.say.go .a-hop s-letter{animation:syHop .6s calc(var(--j)*70ms) cubic-bezier(.3,.7,.4,1) both}.say.go .a-slim s-letter{animation:sySlim .7s calc(var(--j)*30ms) cubic-bezier(.3,.8,.3,1) both}.say.go .a-lift s-letter{animation:syLift .6s calc(var(--j)*50ms) cubic-bezier(.2,1.2,.4,1) both}
+@keyframes syWide{from{transform:scaleX(.62)}}@keyframes syCut{from{transform:scale(1.3)}}@keyframes syGrow{from{transform:scale(.72)}}@keyframes syHop{45%{transform:translateY(-.32em)}}@keyframes sySlim{from{transform:scaleX(1.3)}}@keyframes syLift{from{transform:translateY(.24em)}}
+@media(prefers-reduced-motion:reduce){.say.go s-letter,.pgWord{animation:none!important}}
+/* the counts beside a title stay quiet */
+html body main h2:has(>.say)>span{font-family:"Manrope Variable",sans-serif}
+
+/* The 3D word: as wide as it needs, never higher than a hand */
+.pgWord{display:block;width:auto;height:auto;max-width:min(100%,340px);max-height:104px;margin:0 0 2px -9px;transform-origin:0 100%;animation:wdIn .8s .05s cubic-bezier(.2,1.1,.35,1) both}
+@keyframes wdIn{from{transform:translateY(26px) rotate(-2deg);opacity:0}}@keyframes wdLess{from{transform:scale(1.3);opacity:0}}@keyframes wdNear{from{transform:scale(.55);opacity:0}}@keyframes wdSink{from{transform:translateY(-26px);opacity:0}}@keyframes wdCold{0%{transform:translateX(-5px);opacity:0}20%{opacity:1}30%,60%,90%{transform:translateX(3px)}45%,75%{transform:translateX(-3px)}}
+.wd-sales,.wd-alerts,.wd-money{animation-name:wdLess}.wd-near,.wd-season,.wd-venues{animation-name:wdNear}.wd-savings{animation-name:wdSink}.wd-january{animation-name:wdCold;animation-timing-function:linear}
+html[data-theme="dark"] :is(.fxHead,.snHead,.stHead,.nyTop) .pgWord{filter:brightness(1.75) saturate(.85)}
+html body main#main :is(.fxHead,.snHead,.stHead,.nyTop) .pgWord+h1{font-size:19px;line-height:1.2;letter-spacing:-.02em;font-weight:760;color:var(--ink)}
+html body main#main .stHead .pgWord+h1 b{font-family:inherit;font-weight:inherit}
+@media(min-width:760px){.pgWord{max-width:460px;max-height:150px;margin-left:-13px}html body main#main :is(.fxHead,.snHead,.stHead,.nyTop) .pgWord+h1{font-size:24px}}
+/* The round mark never lies on a word */
+@media(max-width:759px){html body main .scn:is(.scn-kids,.scn-freeday,.scn-explore,.scn-learn) .scnSeal{top:calc(var(--pt) + 122px)}html body main .scn-january .scnSeal{top:calc(var(--pt) + 128px);right:14px;top:calc(var(--pt) + 112px)}html body main#main .scn-january .scnLine p{max-width:9.6em}html body main .scn-fuel .scnSeal{top:calc(var(--pt) + 190px)}html body main .scn-saved .scnSeal{left:20px;top:auto;bottom:70px}html body main .scn-ideas .scnSeal{top:auto;bottom:60px}html body main .scn-submit .scnSeal{bottom:44px}html body main#main .scn:is(.scn-kids,.scn-freeday,.scn-explore,.scn-learn) .scnTxt :is(.scnLine p,h1){max-width:13.5em}}
+/* on its own: the build folds it into "font", where a percentage is not allowed */
+html body main .scn :is(.scnBig,.scnSeal) b{font-variation-settings:"wdth" 96}
+html body .fxHead{min-height:176px}html body main#main .fxHead .pgWord{max-width:200px;max-height:72px}@media(min-width:760px){html body .fxHead{min-height:240px}html body main#main .fxHead .pgWord{max-width:320px;max-height:110px}}
+html body .inBig .yrBig{font-size:min(20vw,150px)}
+html body main#main .nyGroup h2{font-size:23px}
+/* on a coloured or dark ground the title takes the lettering colour of that ground; on paper it keeps its own by night */
+html[data-theme] body main :is(.bkCard header,.nlJoin) .say{color:#fff}
+html[data-theme="dark"] body main :is(.lpHead,.nlIssue,.jnStep,.bookLook .artBody,.plainLook .artBody,.cmSheet,.howSec>header) .say{color:var(--say)}
+@media(max-width:759px){html body main#main .scn-fuel .scnLine p{max-width:10.6em}}
+@media(max-width:350px){html body main#main .fxHead .pgWord{max-width:132px}html body main .scn-kids .scnSeal,html body main .scn-freeday .scnSeal{top:calc(var(--pt) + 74px);width:78px;height:78px}html[data-theme] body main#main .lpX{right:-4px}html[data-theme] body main#main .lpGo{padding:0 13px}.lpDo{gap:6px 12px}}

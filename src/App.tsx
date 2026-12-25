@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { Horizon } from "./Horizon";
 import { vibeFor } from "./season";
 import { NextDoors } from "./PageHome";
@@ -148,6 +149,8 @@ export default function App() {
   const vibe = vibeFor(Date.now() / 1000);
   useEffect(() => { document.documentElement.dataset.vibe = vibe; }, [vibe]);
   const app = appFor(path);
+  const room = path.split("/")[1] || "home";
+  useEffect(() => { document.documentElement.dataset.room = room; }, [room]);
   useEffect(() => { if (app) document.documentElement.dataset.app = app.id; else delete document.documentElement.dataset.app; }, [app]);
   const [radius] = useRadius();
   const [locOpen, setLocOpen] = useState(false);
@@ -205,7 +208,7 @@ export default function App() {
         : path === "/insights" ? <InsightsPage />
         : (path === "/radar" || city !== null) ? <RadarPage key={path} geo={geo} />
         : (
-          <section className="nf" aria-labelledby="nfTitle"><h1 id="nfTitle">Wrong turning</h1><p>There is no page at <code>{path}</code>. These go somewhere.</p>
+          <section className="nf" aria-labelledby="nfTitle"><h1 id="nfTitle"><Say>Wrong turning</Say></h1><p>There is no page at <code>{path}</code>. These go somewhere.</p>
             <nav aria-label="Ways on">{[["/", "Home"], ["/radar", "Near you"], ["/online", "Online offers"], ["/map", "Map"]].map(([to, t]) => <Go key={to} to={to} go={go}>{t}</Go>)}</nav></section>
         )}</Suspense>
       </main>

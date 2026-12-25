@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { Scene } from "./Scene";
 import { bg } from "./pics";
 import { cat6Of } from "./categories";
@@ -24,7 +25,7 @@ function Doc({ icon: Icon, title, lede, updated, facts, plain, sign, book, scene
       {scene ? <><Scene id={scene} title={title} {...(scene === "venues" ? { big: "£0", unit: "to list", seal: { pre: "Live on", big: "radar", post: "and map" }, go: { to: "/post", label: "Post an offer" } } : { seal: { pre: "every offer", big: "dated", post: "and checked" } })}>{lede && <p>{lede}</p>}</Scene>{facts && <ul className="artFacts">{facts.map(t => <li key={t}><CheckCircle2 size={15} aria-hidden="true" />{t}</li>)}</ul>}</> : <header className="artHero">
         <span className="artSweep" aria-hidden="true" />
         <span className="artIcon" aria-hidden="true"><Icon size={26} /></span>
-        <h1>{title}</h1>
+        <h1><Say>{title}</Say></h1>
         {lede && <p className="artLede">{lede}</p>}
         {facts && <ul className="artFacts">{facts.map(t => <li key={t}><CheckCircle2 size={15} aria-hidden="true" />{t}</li>)}</ul>}
         {updated && <p className="artMeta"><Clock size={13} aria-hidden="true" /> Last updated {updated}</p>}
@@ -37,7 +38,7 @@ function Sec({ icon: Icon, tone = "mint", title, children }: { icon: LucideIcon;
   return (
     <section className={"artSec k-" + tone}>
       <span className="artIc" aria-hidden="true"><Icon size={20} /></span>
-      <div><h3>{title}</h3>{children}</div>
+      <div><h3><Say>{title}</Say></h3>{children}</div>
     </section>
   );
 }
@@ -86,7 +87,7 @@ export function SubmitPage() {
   };
   if (state === "done") return (
     <>
-      <h2>Thank you!</h2>
+      <h2><Say>Thank you!</Say></h2>
       <div className="panel"><p style={{ margin: 0 }}>We check every offer before it goes live, usually within a day. Offers with a clear link get approved fastest.</p>
         <button className="save" style={{ marginTop: 12 }} onClick={() => { setF({ ...f, title: "", placeName: "", postcode: "", valueLabel: "", sourceUrl: "" }); setLogo(""); setLogoOk(false); setState("idle"); }}>Send another</button></div>
     </>
@@ -148,17 +149,17 @@ export function NewsletterPage() {
     try { await post("/api/newsletter/leave", { email }); setState("left"); } catch { setErr("Something went wrong"); }
   };
   if (state === "done") return (
-    <div className="nlDone"><span className="nlTick" aria-hidden="true"><CheckCircle2 size={34} /></span><h2>Almost there</h2>
+    <div className="nlDone"><span className="nlTick" aria-hidden="true"><CheckCircle2 size={34} /></span><h2><Say>Almost there</Say></h2>
       <p>We sent a message to <b>{email}</b>. Open it and tap the confirm link, then you are on the Friday list. If you cannot see it, look in your spam or promotions folder.</p>
       <p className="nlFine">We only email about free and cheap things. We never sell your address.</p></div>);
-  if (state === "left") return <div className="nlDone"><h2>Removed</h2><p>Your email address has been deleted from the list.</p></div>;
+  if (state === "left") return <div className="nlDone"><h2><Say>Removed</Say></h2><p>Your email address has been deleted from the list.</p></div>;
   return (
     <div className="nl">
       <Scene id="newsletter" title="Free things, delivered every" big="Friday" seal={{ big: "£0", post: "always" }}><p>One short letter a week, checked and dated.</p></Scene>
 
       <section className="nlIssue" aria-label="What the email looks like">
         <div className="nlIssueTop"><span className="nlKick">Friday list</span><span>Example layout</span></div>
-        <h3 className="nlIssueH">This week near you</h3>
+        <h3 className="nlIssueH"><Say>This week near you</Say></h3>
         {picks.list.length > 0 ? (
           <ul className="nlRows">{picks.list.map(i => (
             <li key={i.id} className="nlRow">
@@ -177,7 +178,7 @@ export function NewsletterPage() {
 
       <form className="nlJoin" onSubmit={join}>
         <span className="nlKick">Join the Friday list</span>
-        <h3>Never miss a free thing.</h3>
+        <h3><Say>Never miss a free thing.</Say></h3>
         <div className="nlField">
           <input id="nlEmail" type="email" required maxLength={254} placeholder="you@example.com" aria-label="Your email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
           <button className="nlGo" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Join"}</button>
@@ -293,7 +294,7 @@ function AboutNow() {
   const way: [LucideIcon, string, string, string, string][] = [[Radar, "#006c4d", "#fff", "We find it", "On shops’ own pages, open data and council lists, or because you sent it in."], [ShieldCheck, "#44388a", "#fff", "We read the page", "The offer must stand on the official page, with its conditions."], [Clock, "#c69a3f", "#0b1626", "We write the day on it", "Every card says when it was last checked."], [Gift, "#a8391f", "#fff", "It leaves when it ends", "Over, or reported as gone: it comes off the radar."]];
   return <>
     {s && <div className="abNow"><div><b><Roll text={s.total.toLocaleString("en-GB")} /></b><small>offers and places live</small></div>{!!s.online && <div><b><Roll text={s.online.toLocaleString("en-GB")} /></b><small>of them online</small></div>}{!!s.forecourts && <div><b><Roll text={s.forecourts.toLocaleString("en-GB")} /></b><small>petrol stations</small></div>}</div>}
-    <h2 className="abHead">How an offer gets here</h2>
+    <h2 className="abHead"><Say>How an offer gets here</Say></h2>
     <ol className="abWay">{way.map(([Icon, c, on, t, d]) => <li key={t} style={{ "--c": c, "--on": on } as React.CSSProperties}><Icon aria-hidden="true" /><b>{t}</b><span>{d}</span></li>)}</ol>
   </>;
 }
@@ -390,7 +391,7 @@ export function ContactPage() {
         <a href="mailto:hello@radar4life.com?subject=Wrong%20offer"><b>Something is wrong</b><small>Or tap "Not valid?" on the offer</small><ArrowUpRight size={20} aria-hidden="true" /></a>
         {[["/submit", "Add an offer", "Know something free?"], ["/venues", "List your place", "Shops and local places, free"], ["/privacy", "Your data", "See, fix or delete it"]].map(([to, t, d]) => <Go key={to} to={to} go={navigate}><b>{t}</b><small>{d}</small><ArrowUpRight size={20} aria-hidden="true" /></Go>)}
       </nav>
-      <h3 className="phHead">Follow us</h3>
+      <h3 className="phHead"><Say>Follow us</Say></h3>
       <p className="follow">{SOCIAL.map(([name, url]) => <a key={name} href={url} target="_blank" rel="me noopener noreferrer">{name}</a>)}</p>
     </>
   );

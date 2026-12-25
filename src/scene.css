@@ -1,66 +1,64 @@
 /* The openings of the pages (src/Scene.tsx): a promotion without a frame. Colour runs from the top of the screen and dissolves into the page;
    the gain is written very large; the picture acts it out and stands free; a seal carries the second reason. Every page has its own colour and its own way of standing. */
-.scn{--pt:62px}html body main .scn{--sky:var(--c);position:relative;isolation:isolate;margin:-52px -16px 10px;padding:var(--pt) 16px 0;color:var(--ink);display:flex;flex-direction:column;overflow:visible}
+.scn{--pt:62px}html body main .scn{--sky:var(--c);position:relative;isolation:isolate;margin:-52px -16px 10px;padding:var(--pt) 16px 0;color:#0b1626;display:flex;flex-direction:column;overflow:visible}
 html[data-theme="dark"] body main .scn{--sky:var(--d)}
-.scnSky{position:absolute;z-index:-1;left:0;width:100vw;top:-330px;bottom:0;pointer-events:none;background:repeating-radial-gradient(circle at var(--at),rgba(255,255,255,.17) 0 34px,transparent 34px 76px),var(--sky);-webkit-mask-image:linear-gradient(#000 66%,transparent 97%);mask-image:linear-gradient(#000 66%,transparent 97%)}
-html[data-theme="dark"] .scnSky{background:repeating-radial-gradient(circle at var(--at),rgba(255,255,255,.045) 0 34px,transparent 34px 76px),var(--sky)}
+.scnSky{position:absolute;z-index:-1;left:0;width:100vw;top:-330px;bottom:0;pointer-events:none;background:repeating-radial-gradient(circle at var(--at),rgba(255,255,255,.2) 0 34px,transparent 34px 76px),var(--sky);-webkit-mask-image:linear-gradient(#000 66%,transparent 97%);mask-image:linear-gradient(#000 66%,transparent 97%)}
+html[data-theme="dark"] .scnSky{background:repeating-radial-gradient(circle at var(--at),rgba(255,255,255,.2) 0 34px,transparent 34px 76px),var(--sky)}
 .scnTxt{position:relative;z-index:1;min-width:0}
-html body main#main .scn h1{margin:0;color:inherit;font-size:clamp(35px,10.4vw,44px);line-height:.98;letter-spacing:-.052em;font-weight:820;text-wrap:balance}
-html body main#main .scn.hasBig h1{font-size:clamp(22px,6.1vw,26px);line-height:1.08;letter-spacing:-.036em}
+html body main#main .scn h1{margin:0;color:inherit;font-size:20px;line-height:1.16;letter-spacing:-.026em;font-weight:760;text-wrap:balance;max-width:15em}
 html body main#main .scn .scnBig{margin:3px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 9px;color:inherit;font-size:19px;font-weight:720;line-height:1;letter-spacing:-.03em;max-width:none}
-html body main#main .scn .scnBig b{font:820 min(28vw,calc(178vw/var(--len)),124px)/.94 "Manrope Variable",sans-serif;letter-spacing:-.075em;margin-left:-.045em;animation:scnPop .5s cubic-bezier(.2,1.3,.4,1) both;transform-origin:0 90%}
+html body main#main .scn .scnBig b{font:800 min(15.5vw,64px)/.96 Say,"Manrope Variable",sans-serif;letter-spacing:-.03em;margin-left:-.02em;animation:scnPop .5s cubic-bezier(.2,1.3,.4,1) both;transform-origin:0 90%}
 html body main#main .scn .scnBig i{width:100%;font-style:normal;font-size:17px;margin:2px 0 -4px}
 html body main#main .scn .scnLine p{margin:7px 0 0;color:inherit;font-size:16.5px;line-height:1.36;font-weight:580;max-width:21em}html body main#main .scn .scnLine p b{font-weight:800}
-html[data-theme] body main#main .scn .scnGo{display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-top:12px;padding:0 20px;border-radius:99px;background:#0b1626;color:#fff;font-size:16px;font-weight:720;text-decoration:none}html[data-theme="dark"] body main#main .scn .scnGo{background:#fff;color:#0b1626}
+html[data-theme] body main#main .scn .scnGo{display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-top:12px;padding:0 20px;border-radius:99px;background:#0b1626;color:#fff;font-size:16px;font-weight:720;text-decoration:none}
 .scnPic{position:relative;margin:8px -4px 0;pointer-events:none}.scnPic img{display:block;width:100%;height:auto;max-width:none}
 /* The seal: ink on every colour, turned a little, stamped once */
-.scnSeal{position:absolute;z-index:2;width:104px;height:104px;margin:0!important;display:grid;place-items:center;text-align:center;color:#fff!important;rotate:-9deg;animation:scnStamp .45s .45s cubic-bezier(.2,1.5,.4,1) both}
-.scnSeal::before{content:"";position:absolute;inset:0;z-index:-1;background:#0b1626;clip-path:polygon(50% 0,58% 7%,69% 4%,74% 13%,85% 15%,87% 26%,96% 31%,93% 42%,100% 50%,93% 58%,96% 69%,87% 74%,85% 85%,74% 87%,69% 96%,58% 93%,50% 100%,42% 93%,31% 96%,26% 87%,15% 85%,13% 74%,4% 69%,7% 58%,0 50%,7% 42%,4% 31%,13% 26%,15% 15%,26% 13%,31% 4%,42% 7%)}
-html[data-theme="dark"] .scnSeal::before{background:#fff}html[data-theme="dark"] .scnSeal{color:#0b1626!important}
-.scnSeal>span{display:grid;gap:1px;justify-items:center}.scnSeal b{font:820 min(34px,calc(112px/var(--len)))/1 "Manrope Variable",sans-serif;letter-spacing:-.055em}.scnSeal small{max-width:80px;font-size:12.5px;font-weight:700;line-height:1.1;letter-spacing:-.01em}
+.scnSeal{position:absolute;z-index:2;width:92px;height:92px;margin:0!important;display:grid;place-items:center;text-align:center;color:#fff!important;rotate:-9deg;animation:scnStamp .45s .45s cubic-bezier(.2,1.5,.4,1) both}
+.scnSeal::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:#16263f}
+.scnSeal>span{display:grid;gap:1px;justify-items:center}.scnSeal b{font:800 min(27px,calc(96px/var(--len)))/1 Say,"Manrope Variable",sans-serif;letter-spacing:-.02em}.scnSeal small{max-width:80px;font-size:12.5px;font-weight:700;line-height:1.1;letter-spacing:-.01em}
 @keyframes scnPop{from{scale:.72;opacity:0}}@keyframes scnStamp{from{scale:1.7;opacity:0}}
 @keyframes scnDrive{from{translate:-70% 0}}@keyframes scnRise{from{translate:0 26%;opacity:0}}@keyframes scnSwing{0%{rotate:-5deg}35%{rotate:3.4deg}65%{rotate:-1.8deg}to{rotate:0deg}}@keyframes scnLeap{from{translate:-46% 16%;rotate:-9deg}}
 .scnPic img{animation:scnRise .6s cubic-bezier(.16,.9,.3,1) both}
 /* Petrol: it drives in along the page, towards the price */
-.scn-fuel{--c:#ffcf33;--d:#4d3a00;--at:60% 84%}.scn-fuel .scnPic{margin:-34px -16px 0 0}.scn-fuel .scnPic img{width:112%;margin-left:-16%;animation:scnDrive 1.1s cubic-bezier(.12,.75,.2,1) both}.scn-fuel .scnSeal{right:6px;top:calc(var(--pt) + 164px)}
+.scn-fuel{--c:#efe2c4;--d:#efe2c4;--at:60% 84%}.scn-fuel .scnPic{margin:-34px -16px 0 0}.scn-fuel .scnPic img{width:112%;margin-left:-16%;animation:scnDrive 1.1s cubic-bezier(.12,.75,.2,1) both}.scn-fuel .scnSeal{right:6px;top:calc(var(--pt) + 164px)}
 /* Kids: the crayon line runs in from the edge */
-.scn-kids{--c:#ffa6cd;--d:#5a1b3c;--at:70% 74%}.scn-kids .scnPic{margin:-6px -16px 0}.scn-kids .scnPic img{animation:scnDrive 1.4s cubic-bezier(.12,.75,.2,1) both}.scn-kids .scnSeal{right:12px;top:calc(var(--pt) + 26px)}
+.scn-kids{--c:#f3dfd4;--d:#f3dfd4;--at:70% 74%}.scn-kids .scnPic{margin:-6px -16px 0}.scn-kids .scnPic img{animation:scnDrive 1.4s cubic-bezier(.12,.75,.2,1) both}.scn-kids .scnSeal{right:12px;top:calc(var(--pt) + 26px)}
 /* £0 day: the family walks in, in a row */
-.scn-freeday{--c:#8ed4ff;--d:#0c3d5e;--at:84% 66%}.scn-freeday .scnPic{margin:-14px -10px 0}.scn-freeday .scnPic img{animation:scnDrive 1.6s cubic-bezier(.12,.75,.2,1) both}.scn-freeday .scnSeal{right:12px;top:calc(var(--pt) + 40px)}
+.scn-freeday{--c:#d5e6dc;--d:#d5e6dc;--at:84% 66%}.scn-freeday .scnPic{margin:-14px -10px 0}.scn-freeday .scnPic img{animation:scnDrive 1.6s cubic-bezier(.12,.75,.2,1) both}.scn-freeday .scnSeal{right:12px;top:calc(var(--pt) + 40px)}
 /* Look around: six of them, from edge to edge */
-.scn-explore{--c:#ffb45e;--d:#5a3204;--at:34% 78%}.scn-explore .scnPic{margin:14px -12px 0}.scn-explore .scnSeal{right:12px;top:calc(var(--pt) + 26px)}
+.scn-explore{--c:#d4e2ea;--d:#d4e2ea;--at:34% 78%}.scn-explore .scnPic{margin:14px -12px 0}.scn-explore .scnSeal{right:12px;top:calc(var(--pt) + 26px)}
 /* January: the scarf is as long as the page is wide */
-.scn-january{--c:#b4cdff;--d:#1a2f63;--at:50% 60%}.scn-january .scnPic{margin:-58px -16px 0}.scn-january .scnPic img{width:142%;margin-left:-5%}.scn-january .scnPic{overflow:clip;overflow-clip-margin:0}.scn-january .scnSeal{right:14px;top:calc(var(--pt) + 26px)}
+.scn-january{--c:#d2dfe8;--d:#d2dfe8;--at:50% 60%}.scn-january .scnPic{margin:-58px -16px 0}.scn-january .scnPic img{width:142%;margin-left:-5%}.scn-january .scnPic{overflow:clip;overflow-clip-margin:0}.scn-january .scnSeal{right:14px;top:calc(var(--pt) + 26px)}
 /* Learn */
-.scn-learn{--c:#cdbcff;--d:#33246b;--at:64% 72%}.scn-learn .scnPic{margin:-4px -6px 0}.scn-learn .scnSeal{right:12px;top:calc(var(--pt) + 26px)}
+.scn-learn{--c:#e6d9e1;--d:#e6d9e1;--at:64% 72%}.scn-learn .scnPic{margin:-4px -6px 0}.scn-learn .scnSeal{right:12px;top:calc(var(--pt) + 26px)}
 /* For venues: she leans out over the words */
-.scn-venues{--c:#86e3b6;--d:#0c4a33;--at:70% 66%}.scn-venues .scnPic{width:74%;margin:-34px -10px 0 auto}.scn-venues .scnSeal{left:18px;bottom:60px}
+.scn-venues{--c:#d8e6dc;--d:#d8e6dc;--at:70% 66%}.scn-venues .scnPic{width:74%;margin:-34px -10px 0 auto}.scn-venues .scnSeal{left:18px;bottom:60px}
 /* About: the telescope looks at the words */
-.scn-about{--c:#bfe37d;--d:#2f4a0d;--at:66% 74%}.scn-about .scnPic{margin:4px -16px 0}.scn-about .scnPic img{width:108%;margin-left:-3%}.scn-about .scnPic{overflow:clip}.scn-about .scnSeal{left:18px;bottom:44px}
+.scn-about{--c:#d8e5d8;--d:#d8e5d8;--at:66% 74%}.scn-about .scnPic{margin:4px -16px 0}.scn-about .scnPic img{width:108%;margin-left:-3%}.scn-about .scnPic{overflow:clip}.scn-about .scnSeal{left:18px;bottom:44px}
 /* Contact: one speaks, one listens; both come in from the sides */
-.scn-contact{--c:#ffc7a3;--d:#5c2c10;--at:50% 60%}.scn-contact .scnPic{margin:0 -16px}.scn-contact .scnPic img{-webkit-mask-image:linear-gradient(#000 84%,transparent);mask-image:linear-gradient(#000 84%,transparent)}.scn-contact .scnSeal{left:46%;bottom:14px}
+.scn-contact{--c:#f3e0d4;--d:#f3e0d4;--at:50% 60%}.scn-contact .scnPic{margin:0 -16px}.scn-contact .scnPic img{-webkit-mask-image:linear-gradient(#000 84%,transparent);mask-image:linear-gradient(#000 84%,transparent)}.scn-contact .scnSeal{left:46%;bottom:14px}
 /* Newsletter: the longest postman */
-.scn-newsletter{--c:#ffa283;--d:#662410;--at:60% 72%}.scn-newsletter .scnPic{margin:-6px -8px 0}.scn-newsletter .scnPic img{animation:scnDrive 1.5s cubic-bezier(.12,.75,.2,1) both}.scn-newsletter .scnSeal{right:12px;top:calc(var(--pt) + 128px)}
+.scn-newsletter{--c:#d4e6df;--d:#d4e6df;--at:60% 72%}.scn-newsletter .scnPic{margin:-6px -8px 0}.scn-newsletter .scnPic img{animation:scnDrive 1.5s cubic-bezier(.12,.75,.2,1) both}.scn-newsletter .scnSeal{right:12px;top:calc(var(--pt) + 128px)}
 /* Saved */
-.scn-saved{--c:#ffdb70;--d:#524106;--at:70% 66%}.scn-saved .scnPic{width:92%;margin:-6px -16px 0 auto}.scn-saved .scnSeal{left:16px;top:calc(var(--pt) + 130px)}
+.scn-saved{--c:#f1e5c9;--d:#f1e5c9;--at:70% 66%}.scn-saved .scnPic{width:92%;margin:-6px -16px 0 auto}.scn-saved .scnSeal{left:16px;top:calc(var(--pt) + 130px)}
 /* Best: the goat */
-.scn-best{--c:#86c8ff;--d:#0c3a66;--at:72% 60%}.scn-best .scnPic{width:78%;margin:2px -14px 0 auto}.scn-best .scnSeal{left:22px;bottom:64px}
+.scn-best{--c:#e1e4e8;--d:#e1e4e8;--at:72% 60%}.scn-best .scnPic{width:78%;margin:2px -14px 0 auto}.scn-best .scnSeal{left:22px;bottom:64px}
 /* Savings */
-.scn-savings{--c:#aee6a0;--d:#1d4a18;--at:50% 74%}.scn-savings .scnPic{margin:-6px -10px 0}.scn-savings .scnSeal{right:4px;bottom:104px}
+.scn-savings{--c:#d4e1ea;--d:#d4e1ea;--at:50% 74%}.scn-savings .scnPic{margin:-6px -10px 0}.scn-savings .scnSeal{right:4px;bottom:104px}
 /* Bills */
-.scn-money{--c:#bba9ff;--d:#33227a;--at:44% 62%}.scn-money .scnPic{width:96%;margin:0 -16px 0 auto}.scn-money .scnSeal{left:16px;bottom:150px}
+.scn-money{--c:#d8e5db;--d:#d8e5db;--at:44% 62%}.scn-money .scnPic{width:96%;margin:0 -16px 0 auto}.scn-money .scnSeal{left:16px;bottom:150px}
 /* Social tariffs: hangs in from above, the words below */
-.scn-tariffs{--c:#ffc39c;--d:#5b2f0d;--at:56% 34%}html body main .scn-tariffs{flex-direction:column-reverse;padding-top:34px}.scn-tariffs .scnPic{margin:0 -16px}.scn-tariffs .scnPic img{transform-origin:50% 0;animation:scnSwing 1.9s cubic-bezier(.3,.1,.3,1) both}.scn-tariffs .scnSeal{right:18px;top:calc(var(--pt) + 40px)}.scn-tariffs .scnTxt{padding-bottom:18px}
+.scn-tariffs{--c:#d7e3ea;--d:#d7e3ea;--at:56% 34%}html body main .scn-tariffs{flex-direction:column-reverse;padding-top:34px}.scn-tariffs .scnPic{margin:0 -16px}.scn-tariffs .scnPic img{transform-origin:50% 0;animation:scnSwing 1.9s cubic-bezier(.3,.1,.3,1) both}.scn-tariffs .scnSeal{right:18px;top:calc(var(--pt) + 40px)}.scn-tariffs .scnTxt{padding-bottom:18px}
 /* Alerts */
-.scn-alerts{--c:#ff9a62;--d:#662b08;--at:50% 62%}.scn-alerts .scnPic{width:62%;margin:0 auto}.scn-alerts .scnPic img{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}.scn-alerts .scnSeal{right:14px;bottom:150px}
+.scn-alerts{--c:#e8dae2;--d:#e8dae2;--at:50% 62%}.scn-alerts .scnPic{width:62%;margin:0 auto}.scn-alerts .scnPic img{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}.scn-alerts .scnSeal{right:14px;bottom:150px}
 /* Ideas */
-.scn-ideas{--c:#ffe169;--d:#514300;--at:52% 70%}.scn-ideas .scnPic{width:92%;margin:-18px -8px 0 auto}.scn-ideas .scnSeal{left:12px;top:calc(var(--pt) + 124px)}
+.scn-ideas{--c:#f0e6cf;--d:#f0e6cf;--at:52% 70%}.scn-ideas .scnPic{width:92%;margin:-18px -8px 0 auto}.scn-ideas .scnSeal{left:12px;top:calc(var(--pt) + 124px)}
 /* Free help: to the rescue, across the page */
-.scn-help{--c:#8ce0e8;--d:#0b4650;--at:62% 62%}.scn-help .scnPic{margin:-6px -16px 0}.scn-help .scnPic img{animation:scnLeap .9s cubic-bezier(.16,.9,.3,1) both}.scn-help .scnSeal{right:12px;top:calc(var(--pt) + 112px)}
+.scn-help{--c:#d6e6dd;--d:#d6e6dd;--at:62% 62%}.scn-help .scnPic{margin:-6px -16px 0}.scn-help .scnPic img{animation:scnLeap .9s cubic-bezier(.16,.9,.3,1) both}.scn-help .scnSeal{right:12px;top:calc(var(--pt) + 112px)}
 /* Post */
-.scn-post{--c:#ffb0a8;--d:#5d1f1a;--at:26% 58%}.scn-post .scnPic{margin:4px -8px 0}.scn-post .scnPic img{-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}.scn-post .scnSeal{right:12px;top:calc(var(--pt) + 26px)}
+.scn-post{--c:#f3dfd4;--d:#f3dfd4;--at:26% 58%}.scn-post .scnPic{margin:4px -8px 0}.scn-post .scnPic img{-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}.scn-post .scnSeal{right:12px;top:calc(var(--pt) + 26px)}
 /* Add a find: she is already on her way */
-.scn-submit{--c:#c9ee4a;--d:#3a4b00;--at:66% 58%}html body main .scn-submit{min-height:480px}.scn-submit .scnPic{position:absolute;right:-6px;bottom:0;width:66%;margin:0}.scn-submit .scnPic img{animation:scnDrive .9s cubic-bezier(.16,.9,.3,1) both}.scn-submit .scnTxt{max-width:86%}html body main#main .scn-submit .scnLine p{max-width:7.4em}.scn-submit .scnSeal{left:30px;bottom:60px}
+.scn-submit{--c:#f3dfd3;--d:#f3dfd3;--at:66% 58%}html body main .scn-submit{min-height:480px}.scn-submit .scnPic{position:absolute;right:-6px;bottom:0;width:66%;margin:0}.scn-submit .scnPic img{animation:scnDrive .9s cubic-bezier(.16,.9,.3,1) both}.scn-submit .scnTxt{max-width:86%}html body main#main .scn-submit .scnLine p{max-width:7.4em}.scn-submit .scnSeal{left:30px;bottom:60px}
 html body main#main .scn:is(.scn-newsletter,.scn-help) .scnLine p{max-width:12.6em}html body main#main .scn-january .scnLine p{max-width:11em}
 html body main#main .scn-fuel .scnLine p{margin-top:15px}
 /* A line about the holiday above it: the colour then starts at the title */
@@ -74,15 +72,15 @@ html body main .scnAct button.main{background:#0b1626;border-color:#0b1626;color
 @media(min-width:760px){
   html body main .scn{margin:-52px 0 14px;padding:78px 0 0;display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);column-gap:24px;align-items:center;min-height:420px}
   .scnSky{left:50%;right:auto;width:100vw;translate:-50% 0;top:-330px;--at:70% 66%}
-  html body main#main .scn h1{font-size:clamp(46px,5.2vw,68px)}html body main#main .scn.hasBig h1{font-size:clamp(28px,2.9vw,38px)}
-  html body main#main .scn .scnBig{font-size:24px}html body main#main .scn .scnBig b{font-size:min(13vw,calc(64vw/var(--len)),186px)}
+  html body main#main .scn h1{font-size:28px}
+  html body main#main .scn .scnBig{font-size:24px}html body main#main .scn .scnBig b{font-size:clamp(70px,7vw,104px)}
   html body main#main .scn .scnLine p{font-size:19px;margin-top:10px}html[data-theme] body main#main .scn .scnGo{min-height:52px;font-size:18px;padding:0 26px;margin-top:18px}
   .scnTxt{padding-bottom:44px}
   html body main .scn .scnPic{position:relative;width:auto;margin:0;right:auto;bottom:auto;align-self:end}html body main .scn .scnPic img{width:100%;margin-left:0}
   html body main .scn:is(.scn-alerts,.scn-best,.scn-venues,.scn-saved,.scn-ideas,.scn-money) .scnPic img{width:auto;height:min(420px,34vw);margin:0 auto}html body main .scn-submit .scnPic img{width:auto;height:min(440px,36vw);margin:0 auto}html body main .scn-submit{min-height:420px}
   .scn-january .scnPic img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}.scn-contact .scnPic img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%);mask-image:linear-gradient(90deg,transparent,#000 12%)}
   html body main .scn-tariffs{padding-top:0}.scn-tariffs .scnTxt{order:0}.scn-tariffs .scnPic{align-self:start!important;order:1}
-  html body main .scn .scnSeal{width:138px;height:138px;left:auto;right:2%;top:-14px;bottom:auto}.scnSeal b{font-size:min(46px,calc(150px/var(--len)))}.scnSeal small{font-size:15px}
+  html body main .scn .scnSeal{width:118px;height:118px;left:auto;right:2%;top:-14px;bottom:auto}.scnSeal b{font-size:min(36px,calc(126px/var(--len)))}.scnSeal small{font-size:15px}
   html body main .scn{grid-column:1/-1}
   html body main :is(.fd,.jn)>.scn{width:min(1148px,calc(100vw - 80px));left:50%;translate:-50% 0}html body main .scn :is(.scnSeal small){max-width:104px}
 }
@@ -104,3 +102,8 @@ html body .wrap .brand .brandHome{transition:translate .28s cubic-bezier(.3,.8,.
   html.backUp .brandName{opacity:0}}
 @media(min-width:760px){html body main .backBar{top:76px}}@media(min-width:1270px){html[data-theme] body main .backBar.far .backBtn{translate:-60px 0}}
 @media(prefers-reduced-motion:reduce){html body .wrap .brand .brandHome{transition:none}}
+
+/* Quiet since 25 December 2026, late (owner: the loud grounds were "too prominent, less expensive"; "colour, but professional, artistic, not overdone"): one pale tone a page, the same by night, so the 3D word can be read. */
+@media(max-width:759px){html[data-theme="dark"]:not(.glUnder) body:has(.scn) .brand .brandName{color:#0b1626!important}html[data-theme="dark"]:not(.glUnder) body:has(.scn) .brandLogo{--logoInk:#0b1626}}
+html[data-theme="dark"] .scnSky{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.scn .scnTxt b,.scn .scnTxt a:not(.scnGo){color:inherit}

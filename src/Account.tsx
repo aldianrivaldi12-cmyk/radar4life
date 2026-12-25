@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { ThisPhone } from "./Yours";
 import type { useLocation } from "./lib";
 import { useEffect, useRef, useState } from "react";
@@ -29,7 +30,7 @@ export function AccountPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 
   if (!a.user) return (
     <div className="doc">
-      <h1>Join Radar4Life</h1>
+      <h1><Say>Join Radar4Life</Say></h1>
       <p>It is free. Sign in with Google to keep your saved offers on every device, tell others when a code worked, and earn points for adding offers.</p>
       <div ref={btn} className="gbtn" />
       {err && <p className="err" role="alert">{err}</p>}

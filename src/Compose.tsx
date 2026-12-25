@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Check, CheckCircle2, Link2, MapPin, PoundSterling, Send, Tag, UserRound } from "lucide-react";
 import { CAT6_LIST, type Cat6 } from "./categories";
@@ -72,7 +73,7 @@ export function BusinessPostPage() {
 
   if (done) return (
     <div className="cmWrap cmDone" role="status">
-      <h1>It is with us</h1>
+      <h1><Say>It is with us</Say></h1>
       <p><CheckCircle2 size={20} aria-hidden="true" />A person reads it within 1 working day. If it is right, it goes live.</p>
       {Post}
       <button type="button" className="cmSend" onClick={() => { setDone(null); setTried(false); setTitle(""); setNote(""); setType(""); setPrice(""); setWas(""); }}>Write another</button>
@@ -80,7 +81,7 @@ export function BusinessPostPage() {
   );
   return (
     <div className="cmWrap">
-      <div className="cmTop"><h1>New post</h1><small>Free to post. People near you see it.</small></div>
+      <div className="cmTop"><h1><Say>New post</Say></h1><small>Free to post. People near you see it.</small></div>
       <form className="cmBox" noValidate onSubmit={e => { e.preventDefault(); void post(); }}>
         <div className="cmWho">{Avatar}<input ref={name} aria-label="Business name" placeholder="Your business name" maxLength={80} autoComplete="organization" value={shop} onChange={e => setShop(e.target.value)} /></div>
         <textarea ref={words} className="cmType" aria-label="Your offer" rows={2} maxLength={100} placeholder="What are you offering?" value={title} onChange={e => setTitle(e.target.value.replace(/\n/g, " "))} />
@@ -112,7 +113,7 @@ export function BusinessPostPage() {
         {err && <p className="cmStop" role="alert">{err}</p>}
         <div className="cmBar"><small>{next ? next[0] : "Ready. A person reads it first."}</small><button type="submit" className={"cmSend" + (left ? " soon" : "")} disabled={busy}>{busy ? "Sending…" : "Post"}<Send size={17} aria-hidden="true" /></button></div>
       </form>
-      <section className="cmSee" aria-label="How people see it"><h2>How people see it</h2>{Post}</section>
+      <section className="cmSee" aria-label="How people see it"><h2><Say>How people see it</Say></h2>{Post}</section>
     </div>
   );
 }

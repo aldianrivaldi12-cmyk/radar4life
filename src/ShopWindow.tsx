@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Clock, Copy, MapPin, Store } from "lucide-react";
 import { type Item, formatCheckedDate, navigate } from "./lib";
@@ -33,13 +34,13 @@ function Ticket({ item, now, onOpen }: { item: Item; now: number; onOpen: (i: It
 export function Shelf({ id, title, note, side, items, now, onOpen }: { id: string; title: string; note?: string; side?: { to: string; text: string }; items: Item[]; now: number; onOpen: (i: Item) => void }) {
   const row = useRef<HTMLUListElement>(null), go = (d: number) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.8, behavior: "smooth" });
   if (items.length < 2) return null;
-  return <section className="twShelf" aria-labelledby={id}><div className="hoHead"><h2 id={id}>{title}</h2><div className="twNav">{side && <Go to={side.to} go={navigate}>{side.text}</Go>}<button type="button" aria-label={`${title}: back`} onClick={() => go(-1)}><ChevronLeft size={20} aria-hidden="true" /></button><button type="button" aria-label={`${title}: more`} onClick={() => go(1)}><ChevronRight size={20} aria-hidden="true" /></button></div></div>{note && <p className="twNote">{note}</p>}<ul className="twRow" ref={row}>{items.map(i => <Ticket key={i.id} item={i} now={now} onOpen={onOpen} />)}</ul></section>;
+  return <section className="twShelf" aria-labelledby={id}><div className="hoHead"><h2 id={id}><Say>{title}</Say></h2><div className="twNav">{side && <Go to={side.to} go={navigate}>{side.text}</Go>}<button type="button" aria-label={`${title}: back`} onClick={() => go(-1)}><ChevronLeft size={20} aria-hidden="true" /></button><button type="button" aria-label={`${title}: more`} onClick={() => go(1)}><ChevronRight size={20} aria-hidden="true" /></button></div></div>{note && <p className="twNote">{note}</p>}<ul className="twRow" ref={row}>{items.map(i => <Ticket key={i.id} item={i} now={now} onOpen={onOpen} />)}</ul></section>;
 }
 export function ShopsRow({ shops, total }: { shops: Shelves["shops"]; total: number }) {
   if (shops.length < 6) return null;
-  return <section className="twShelf" aria-labelledby="twShops"><div className="hoHead"><h2 id="twShops">Shops with offers on</h2></div>
+  return <section className="twShelf" aria-labelledby="twShops"><div className="hoHead"><h2 id="twShops"><Say>Shops with offers on</Say></h2></div>
     <ul className="twShops">{shops.map(s => <li key={s.name}><Go to={`/online?q=${encodeURIComponent(s.name)}`} go={navigate}><Mark domain={s.domain} /><b>{s.name}</b><small>{s.n === 1 ? "1 offer" : `${s.n} offers`}</small></Go></li>)}</ul>
     <Go to="/online" go={navigate} className="hoAll">See all {total} online offers<ChevronRight size={18} aria-hidden="true" /></Go></section>;
 }
 /** The shelf while its offers load: the same height, so nothing jumps. */
-export const ShelfWait = ({ title }: { title: string }) => <section className="twShelf" aria-hidden="true"><div className="hoHead"><h2>{title}</h2></div><ul className="twRow">{[0, 1, 2, 3, 4].map(k => <li key={k} className="tw wait"><span className="twTop" /></li>)}</ul></section>;
+export const ShelfWait = ({ title }: { title: string }) => <section className="twShelf" aria-hidden="true"><div className="hoHead"><h2><Say still>{title}</Say></h2></div><ul className="twRow">{[0, 1, 2, 3, 4].map(k => <li key={k} className="tw wait"><span className="twTop" /></li>)}</ul></section>;

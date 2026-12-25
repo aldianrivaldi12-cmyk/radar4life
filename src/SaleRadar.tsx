@@ -1,3 +1,5 @@
+import { Say } from "./Say";
+import { Word } from "./Word";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BadgeCheck, BellPlus, Bookmark, ChevronDown, ExternalLink, Newspaper, Share2, X } from "lucide-react";
@@ -56,17 +58,17 @@ export function SalesPage() {
   const hour = Math.floor(now / 3600), all = useMemo(() => street(items ?? [], now), [items, hour]); // eslint-disable-line react-hooks/exhaustive-deps
   const ends = aisle === "ends", on = useMemo(() => all.on.filter(w => aisle === "all" || (aisle === "ends" ? w.end != null : w.kinds.includes(aisle))).sort(aisle === "ends" ? soonest : deepest), [all, aisle]), rows = useMemo(() => shelves(all.on, w => !!picOf(w)), [all]);
   const soon = all.soon.filter(w => aisle === "all" || ends || w.kinds.includes(aisle as Aisle)), wait = [...WAITING].sort((a, b) => a.day.localeCompare(b.day));
-  if (now > SALES_OVER) return <div className="sl"><h1>The winter sales are over</h1><p className="slNote">See what is cheap today instead.</p><button type="button" className="slBtn" onClick={() => navigate("/online")}>Online offers</button></div>;
+  if (now > SALES_OVER) return <div className="sl"><h1><Say>The winter sales are over</Say></h1><p className="slNote">See what is cheap today instead.</p><button type="button" className="slBtn" onClick={() => navigate("/online")}>Online offers</button></div>;
   const pick = (k: Pick) => { setAisle(k); setOpen(null); if (scrollY > 200) scrollTo({ top: 0 }); };
   const press = (w: Win) => setOpen(o => (o?.id === w.id ? null : w)), top = Math.max(0, ...on.filter(w => w.proof === "shop").map(w => w.pct ?? 0)), boxing = now < Date.UTC(2026, 11, 27) / 1000;
   return (
     <div className="sl stPage">
-      <header className="stHead"><h1>{items === null ? "Sales on now" : <><b>{on.length}</b> {ends ? "with an end date" : on.length === 1 ? "sale on now" : "sales on now"}</>}</h1><p>{ends ? "The first to end stand on top." : top ? `Up to ${top}% off, read on the shops’ own pages.` : "The biggest cuts stand first."}</p></header>
+      <header className="stHead"><Word id="sales" /><h1>{items === null ? "Sales on now" : <><b>{on.length}</b> {ends ? "with an end date" : on.length === 1 ? "sale on now" : "sales on now"}</>}</h1><p>{ends ? "The first to end stand on top." : top ? `Up to ${top}% off, read on the shops’ own pages.` : "The biggest cuts stand first."}</p></header>
       <Row className="slChips" label="Type of shop">{AISLES.map(([k, l]) => <button type="button" key={k} className={k === aisle ? "on" : ""} aria-pressed={k === aisle} onClick={() => pick(k)}>{l}</button>)}</Row>
-      {items === null ? <div className="skWait" aria-hidden="true" /> : aisle === "all" ? rows.map(r => <section className="svShelf" key={r.key} aria-labelledby={"sv-" + r.key}><h2 id={"sv-" + r.key}>{r.title}{r.key !== "top" && r.all > r.list.length && <button type="button" onClick={() => pick(r.key as Aisle)}>See all {r.all}</button>}</h2><ul>{r.list.map((w, k) => <Card key={w.id} w={w} eager={r.key === "top" && k < 2} onOpen={press} />)}</ul></section>) : on.length ? <ul className="svAll">{on.map(w => <Card key={w.id} w={w} ends={ends} onOpen={press} />)}</ul> : <p className="slNote">None that we have checked. Try another type.</p>}
+      {items === null ? <div className="skWait" aria-hidden="true" /> : aisle === "all" ? rows.map(r => <section className="svShelf" key={r.key} aria-labelledby={"sv-" + r.key}><h2 id={"sv-" + r.key}><Say>{r.title}</Say>{r.key !== "top" && r.all > r.list.length && <button type="button" onClick={() => pick(r.key as Aisle)}>See all {r.all}</button>}</h2><ul>{r.list.map((w, k) => <Card key={w.id} w={w} eager={r.key === "top" && k < 2} onOpen={press} />)}</ul></section>) : on.length ? <ul className="svAll">{on.map(w => <Card key={w.id} w={w} ends={ends} onOpen={press} />)}</ul> : <p className="slNote">None that we have checked. Try another type.</p>}
       {open && <Pane w={open} now={now} onClose={() => setOpen(null)} />}
 
-      {soon.length > 0 && <section aria-labelledby="stSoon" className="stNext"><h2 id="stSoon">Opening next</h2>
+      {soon.length > 0 && <section aria-labelledby="stSoon" className="stNext"><h2 id="stSoon"><Say>Opening next</Say></h2>
         <ul>{soon.map(w => <li key={w.id}><span className="stSign"><ShopMark name={w.shop} /></span><span className="stDay"><b>{F(w.start, { weekday: "long" })}</b><small>{F(w.start, { day: "numeric", month: "long" })}{w.dayOnly ? "" : `, ${F(w.start, { hour: "numeric", hour12: true }).replace(/\s/g, "").toLowerCase()}`}</small></span><button type="button" onClick={() => remind(w.id)}><BellPlus size={18} aria-hidden="true" />Remind me</button></li>)}</ul></section>}
 
       <Go className="stHunt" to="/hunt" go={navigate}><b>Not sure where to start?</b><span>Twelve good offers, one by one</span></Go>

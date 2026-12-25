@@ -74,7 +74,7 @@ const TITLES: Record<string, string> = {
   "/best": "Best near you this week | Radar4Life",
   "/free-help": "Free official help | Radar4Life",
   "/social-tariffs": "Social tariffs | Radar4Life",
-  "/sales": "Winter sales 2026: who is on and what starts next | Radar4Life",
+  "/sales": "Winter sales 2026: the biggest cuts first | Radar4Life",
   "/january": "January Shield | Radar4Life",
   "/free-day": "Your £0 day | Radar4Life",
   "/learn": "Learn and borrow | Radar4Life",

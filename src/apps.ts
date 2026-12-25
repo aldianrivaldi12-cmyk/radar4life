@@ -12,7 +12,7 @@ export const APPS: readonly App[] = [
   { id: "hunt", to: "/hunt", name: "The hunt", line: "Twelve offers, one bag", Icon: Handbag, c: "#0b1626", on: "#fff" },
   { id: "fuel", to: "/fuel", name: "Petrol", line: "Official prices near you", Icon: Fuel, c: "#0b1626", on: "#f0cd80" },
   { id: "kids", to: "/kids", name: "Kids eat free", line: "Which days, which places", Icon: Baby, c: "#c69a3f", on: "#0b1626", also: /^\/kids\// },
-  { id: "sales", to: "/sales", name: "Sales", line: "Who is on, who is next", Icon: Tag, c: "#8a2f3f", on: "#fff" },
+  { id: "sales", to: "/sales", name: "Sales", line: "The biggest cuts first", Icon: Tag, c: "#8a2f3f", on: "#fff" },
   { id: "day", to: "/free-day", name: "£0 day", line: "A free day on one receipt", Icon: CalendarHeart, c: "#006c4d", on: "#fff" },
   { id: "money", to: "/savings", name: "Bills", line: "Grants, broadband, council tax", Icon: PiggyBank, c: "#7c5714", on: "#fff", also: /^\/(money|social-tariffs|free-help|january)$/ },
   { id: "season", to: "/season", name: "Coming up", line: "Christmas, sales, half term", Icon: CalendarDays, c: "#44388a", on: "#fff" },

@@ -13,7 +13,7 @@ import { holidayNote } from "./today";
 import { Deck } from "./Deck";
 import { dayLine, lightAt, vibeFor } from "./season";
 import { Horizon } from "./Horizon";
-import { Guide } from "./Guide";
+import { Power } from "./Power";
 import { TimeDial } from "./TimeDial";
 import { kindOf } from "./topics";
 import { useOffers } from "./Pages";
@@ -181,7 +181,7 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
 
   return (
     <div className="ho">
-      {intro && <Guide items={items ?? NONE} onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
+      {intro && <Power items={items ?? NONE} onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
       <section className="hoTop">
         <Horizon vibe={scene.lights} fall={scene.fall} />
         <div className="hoAsk">

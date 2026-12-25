@@ -24,11 +24,11 @@ export const CHAPTERS: { id: ChapterId; tab: string; title: string; move: "roll"
   { id: "why", tab: "Why", title: "Why you’ll like it", move: "pop", big: ["IT’S", "FREE"], two: ["NO", "ACCOUNT", "NEEDED"], says: "It’s free, no account needed", size: 28.5, chips: [[Layers, "One place"], [BadgeCheck, "Checked, dated"], [MapIcon, "All of the UK"], [HeartHandshake, "Fair order"]], tags: [["Checked", "with a date"], ["UK", "wide"]] },
   { id: "how", tab: "How", title: "How to use it", move: "climb", big: ["3", "STEPS"], two: ["AND", "YOU’RE", "OFF"], says: "3 steps and you’re off", size: 31, chips: [], steps: ["Say where you are", "Tap a price", "Go, and pay less"], tags: [["Free", "near you"]] },
 ];
-const STAY = 5200;
+export const STAY = 5200;
 const at = (i: number, more?: CSSProperties) => ({ "--i": i, ...more }) as CSSProperties;
 
 /** One real price near the visitor for each of two kinds, such as "Free museum" or "£2.80 swim"; the plain examples stand there until one is known. */
-function nearby(items: Item[], now: number): Tagged[] {
+export function nearby(items: Item[], now: number): Tagged[] {
   const out: Tagged[] = [];
   for (const i of [...items].sort((a, b) => (a.distanceMiles ?? 99) - (b.distanceMiles ?? 99))) {
     if (i.online || i.distanceMiles == null || i.distanceMiles > 10 || isPastDated(i, now) || isShelf(i) || forSome(i)) continue;
@@ -39,7 +39,7 @@ function nearby(items: Item[], now: number): Tagged[] {
   return out;
 }
 
-function Letters({ words, from = 0 }: { words: Word[]; from?: number }) {
+export function Letters({ words, from = 0 }: { words: Word[]; from?: number }) {
   let n = from;
   return <>{words.map((w, k) => typeof w === "string"
     ? <span key={k} className="gqW">{[...w].map((c, j) => <span key={j} className="gqL" style={at(n++)}><i>{c}</i></span>)}</span>

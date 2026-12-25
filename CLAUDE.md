@@ -482,6 +482,14 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Never a brand, a price, a product that is on offer or a meal in them. The footer says they were made with AI and show no real people. Only here: cards and offers keep the real-photo rule.
 - Edge to edge, no box, no rounded corner. On a phone it starts behind the way back. A search shows the plain header, so the answers come first.
 
+## The header of Home (25 December 2026, 21:02, owner: "I cancel the plan that Muse makes the header of Home that changes, I want it only through Flow, and Home must be different from the new headers, so that its power is felt")
+- `src/Power.tsx`, `src/power.css`, `src/scenes.ts`, `public/hero/*`. Same four chapters, words, links and ways of moving as the guide (`CHAPTERS` in Tour.tsx); the guide page `/how-it-works` keeps the older look with `src/heads.ts`.
+- What makes it Home: a blockbuster. Heroes come straight at the visitor, the giant word stands BEHIND them, one ring of light at the first beat, deep colour from the top of the screen to one wide arc, white words. The other pages: one funny cut-out on a light colour. Do not let them grow alike.
+- Two layers a scene: `-b` only light on black (laid on with "screen", so it fits every colour), `-f` the cut-out. He does not like dark pages: the night of the picture never shows, only the colour.
+- Twelve scenes, three or more per chapter, change by themselves on Monday; four different colours a week, no scene twice running. Test: first line of `scripts/test-scenes.ts`. New ones come from his Flow (0 credits, read it on the screen; the free pictures of a day run out after about 35: then stop and wait, never buy). The prompt recipe is in `src/scenes.ts`, the cutting in `scripts/hero_layers.py`.
+- Muse's Wednesday task "Radar4Life bahan desain" is switched off. Muse gathers no design material any more.
+- It is 77 px shorter than the old guide with its link: it may not grow, the first offer stands below it.
+
 ## The openings of the pages are promotions, and the way back (25 December 2026, 20:21 to 20:41)
 - Owner: "funny like the header of a big startup, not old-fashioned or stiff", "not in a card, free like the header of the Feed", "do not only draw a picture, draw what is good about it, for petrol: cheap petrol near me", "like the headers of apps in Indonesia, full of promotion". The first version (seventeen serious pictures: storm, lighthouse, doors) was never installed. Do not bring it back.
 - `src/Scene.tsx`, `src/scene.css`, `public/top/*.webp`: twenty pages, petrol and kids included. Four parts: a short title, THE GAIN very large (pump price, £0, 60%, days left), one funny cut-out that acts it out, a seal with the second good reason. Colour runs from the top of the screen and dissolves into the page: no box, no frame, no rounded corner.
@@ -489,5 +497,5 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Each page has its own animal or person, its own colour (`--c` light, `--d` dark) and its own way of coming in once (drives, walks, leaps, swings). A new page gets a new idea, never a used picture.
 - The seal never covers words: check 320, 393, 1366, light and dark, with and without the holiday line.
 - Pictures: his Flow project, Nano Banana 3, 16:9, 0 credits (read it on the screen first). Prompt: "Funny high-end advertising photo, photoreal, crisp", the scene, a plain flat background in a colour the subject does not have. Cut out with rembg plus what differs in hue from the background, colours cleaned with pymatting; the real ground shadow is kept. No brand, no price, no food in them.
-- Left as he settled them: Home, the scope, the price boards below the petrol header, the kids tickets, the receipt, Feed, Sales, season, map, game, Online.
+- Left as he settled them: the scope, the price boards below the petrol header, the kids tickets, the receipt, Feed, Sales, season, map, game, Online.
 - The way back is sticky. On a phone it becomes an arrow in the top bar beside the logo mark, so it covers no words; on a wide screen it goes out into the margin. The word "Home" or "Back" stays its label for screen readers.

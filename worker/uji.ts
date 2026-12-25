@@ -9,7 +9,7 @@ export default {
       if (req.method !== "GET") return Response.json({ ok: true, test: true }); // likes, forms and visits go nowhere
       if (!OPEN.test(url.pathname)) return Response.json({}, { status: 404 });
       res = await fetch(LIVE + url.pathname + url.search, { headers: { accept: req.headers.get("accept") ?? "*/*", "user-agent": "Radar4LifeBot (design test, headless)" } });
-    } else res = await env.ASSETS.fetch(req);
+    } else res = await env.ASSETS.fetch(/\.[a-z0-9]+$/i.test(url.pathname) ? req : new Request(url.origin + "/", req)); // every page is the one page
     const out = new Response(res.body, res); out.headers.set("x-robots-tag", "noindex, nofollow"); return out;
   },
 };

@@ -17,7 +17,7 @@ import { JoinBox } from "./Join";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf, TOPICS, CAT_TONE } from "./topics";
 import { CAT6_IDS, CAT6_MAP, cat6Of, isCat6, isFamilyItem, resolveLegacyCat } from "./categories";
-import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score } from "./smart";
+import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, saysIt, relax, score } from "./smart";
 import { type Item, cachedItems, cachedOnline, effectiveType, endsToday, fetchItems, fetchOnline, loadStats, peekStats, isLiveNowItem, isOpenNow, isPastDated, navigate, readListMapCtx, report, reportMiss, shareLink, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
 import { TOPIC_TEXT, cityFor, cityTopic } from "./cities";
 
@@ -83,6 +83,7 @@ function useFilter(items: Item[] | null, online: boolean) {
       save: (a, b) => b.savingPence - a.savingPence, new: (a, b) => b.checkedAt - a.checkedAt,
     };
     out.sort(by[sort] ?? by.best);
+    if (online && parsed.words.length && sort === "best") out = [...out.filter(i => saysIt(i, parsed)), ...out.filter(i => !saysIt(i, parsed))];
     return sort === "best" ? spread(out) : out;
   };
   const active = q.trim() !== "" || kind !== "all" || openOnly;
@@ -587,10 +588,10 @@ export function OnlinePage() {
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && (
-        <div className="panel">
-          <b>{at === "shops" ? "No shop offers here right now" : "No online offers live right now"}</b>
-          <p className="sub" style={{ margin: "4px 0 10px" }}>Found a good voucher code or sale? Share it with everyone.</p>
-          <button className="save" onClick={() => navigate("/submit?online=1")}>Add an online offer</button>
+        <div className="onNone">
+          <h2>{searching ? `Nothing for “${f.q.trim().slice(0, 40)}” right now` : "Nothing of this kind right now"}</h2>
+          <p>{searching ? "We only list what we have read on a shop's own page. Try one of these." : "Try one of these."}</p>
+          <ul>{searching && <li><Go to={`/radar?q=${encodeURIComponent(f.q.trim())}`} go={navigate}>Look near you for “{f.q.trim().slice(0, 40)}”</Go></li>}<li><Go to="/sales" go={navigate}>The sales on now, shop by shop</Go></li><li><Go to="/hunt" go={navigate}>Twelve good offers, one by one</Go></li></ul>
         </div>
       )}
       {SLIPS.map(g => { const l = list.filter(i => slipKind(i) === g.id), full = open.includes(g.id) || searching; if (!l.length) return null; return (

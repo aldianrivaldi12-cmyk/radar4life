@@ -1,5 +1,6 @@
 import { geocode, now, type Env } from "./index";
 import { fetchOpenActive } from "./openactive";
+import { feedGuess } from "../src/today.ts";
 import { fetchOsm } from "./osm";
 import { hideTwins } from "./twins";
 import { onlineOffers, localOffers, RETIRED } from "./online";
@@ -290,6 +291,13 @@ export async function save(env: Env, source: string, c: Candidate, ogBudget: { r
 
 // OpenActive brings well over a thousand sessions at a time. Saving them one by one would pass D1's limit of 1000 queries per run, so they are compared and written in groups.
 const NEW_PER_RUN = 220; // two statements each; the rest is picked up by the next run, 30 minutes later
+/** Sessions stored before we knew better: a timetable's guess for Christmas Day, Boxing Day or New Year's Day is set aside (hidden = 5) and never comes back. */
+export async function hideGuesses(env: Env): Promise<number> {
+  const { results } = await env.DB.prepare("SELECT id, title, source, source_url sourceUrl, start_at startAt FROM items WHERE hidden=0 AND source='openactive' AND end_at>? AND strftime('%m-%d',start_at,'unixepoch') IN ('12-25','12-26','01-01')").bind(now()).all<{ id: number; title: string; source: string; sourceUrl: string | null; startAt: number }>();
+  const ids = (results ?? []).filter(feedGuess).map(r => r.id);
+  for (let i = 0; i < ids.length; i += 90) { const part = ids.slice(i, i + 90); await env.DB.prepare(`UPDATE items SET hidden=5 WHERE id IN (${part.map(() => "?").join(",")})`).bind(...part).run(); }
+  return ids.length;
+}
 export async function saveSessions(env: Env, list: Candidate[]): Promise<{ saved: number; skipped: number }> {
   const t = now(), ready = list.filter(c => c.title && c.endAt > t && c.lat != null && c.lng != null && inUk(c.lat, c.lng));
   const have = new Map<string, any>();
@@ -350,6 +358,7 @@ export async function runCollectors(env: Env, adapters: Adapter[] = ADAPTERS) {
       const ogBudget = { rem: 20 };
       let one = list;
       if (a.name === "openactive") {
+        await hideGuesses(env);
         const many = await saveSessions(env, list.filter(c => c.lat != null && c.lng != null));
         saved = many.saved; skipped = many.skipped;
         one = list.filter(c => c.lat == null || c.lng == null).slice(0, 40); // only a postcode is known: looked up one at a time

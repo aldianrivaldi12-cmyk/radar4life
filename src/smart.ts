@@ -6,6 +6,7 @@
 import { type Item, isFreeWithSpend, isOpenNow, officialEnd } from "./lib";
 import { openState } from "./hours";
 import { outdoors } from "./engine";
+import { kinMatch } from "./kin";
 
 const TASTE_KEY = "r4l_taste";
 type Taste = Record<string, number>;
@@ -65,7 +66,7 @@ export function why(i: Item, now: number): string {
 // ---------- plain-English search ----------
 const TYPE_WORDS: [RegExp, string, string][] = [
   [/\b(free|gratis|no cost)\b/g, "free", "Free"], [/\b(coupons?|codes?|vouchers?|promo)\b/g, "coupons", "Coupons"],
-  [/\b(deals?|discounts?)\b/g, "deals", "Deals"], [/\b(clearance|sale|reduced|yellow stickers?)\b/g, "clearance", "Clearance"],
+  [/\b(deals?|discounts?)\b/g, "deals", "Deals"], [/\b(clearance|sales?|reduced|yellow stickers?)\b/g, "clearance", "On sale"],
   [/\b(events?|what'?s on|things to do)\b/g, "events", "Events"],
 ];
 const CAT_WORDS: [RegExp, string, string][] = [
@@ -75,7 +76,7 @@ const CAT_WORDS: [RegExp, string, string][] = [
   [/\b(cinema|films?|movies?|comedy|music|gigs?|museums?|galler(y|ies)|art|shows?)\b/g, "entertainment", "Culture"],
   [/\b(markets?|community|librar(y|ies)|festivals?|volunteer(ing)?)\b/g, "community", "Community"],
   [/\b(samples?|freebies?|giveaways?)\b/g, "freebies", "Freebies"],
-  [/\b(clothes|fashion|shoes|coats?)\b/g, "fashion", "Fashion"],
+  [/\b(clothes|fashion)\b/g, "fashion", "Fashion"],
   [/\b(fuel|petrol|diesel)\b/g, "fuel", "Fuel"],
   [/\b(books?)\b/g, "books", "Books"],
 ];
@@ -84,6 +85,8 @@ export function parseQuery(raw: string): Parsed {
   let q = ` ${raw.toLowerCase()} `;
   const p: Parsed = { cats: [], hints: [], words: [], openNow: false, labels: [] };
   const take = (re: RegExp) => { const hit = re.test(q); re.lastIndex = 0; if (hit) q = q.replace(re, " "); return hit; };
+  q = q.replace(/\b(boxing day|january|new year|winter)(?=\s+(sales?|deals?|offers?)\b)/g, " "); // "boxing day sale" is a sale, no shop writes the day in every title
+  if (/\bschool shoes\b/.test(q)) q = q.replace(/\bschool shoes\b/, " shoes "); // nobody has these apart: the shoe shops do
   for (const [re, t, l] of TYPE_WORDS) if (take(re) && !p.type) { p.type = t; p.labels.push(l); }
   for (const [re, c, l] of CAT_WORDS) { const found = q.match(re); re.lastIndex = 0; if (found) { p.hints.push(...found.map(w => w.replace(/s$/, ""))); take(re); p.cats.push(c); p.labels.push(l); } }
   // "under £3" as before; also "under 3" / "below 5" / "less than 2" / "max 4" without the £ (not when the number is a distance, time or percentage).
@@ -118,7 +121,8 @@ export const stem = (w: string): string => {
 
 export function matches(i: Item, p: Parsed, now: number, kindText: string): boolean {
   const text = `${i.title} ${i.placeName} ${i.postcode} ${i.valueLabel} ${kindText} ${i.category}`.toLowerCase();
-  if (p.type && (isFreeWithSpend(i) ? "deals" : i.type) !== p.type && !(p.type === "free" && !isFreeWithSpend(i) && /\bfree\b/i.test(i.valueLabel))) return false;
+  const sale = p.type === "clearance" && /\b(sale|clearance|reduced|half[- ]price)\b/i.test(`${i.title} ${i.valueLabel}`);
+  if (p.type && !sale && (isFreeWithSpend(i) ? "deals" : i.type) !== p.type && !(p.type === "free" && !isFreeWithSpend(i) && /\bfree\b/i.test(i.valueLabel))) return false;
   // A category matches by its own category, or when the offer mentions the word you typed ("coffee" in a freebie still counts).
   if (p.cats.length && !p.cats.some(c => (i.category === c && c !== "entertainment") || (c === "books" ? /book/.test(text) : c === "entertainment" ? /museum|galler|cinema|film|comedy|music|\bart\b|show/.test(text) : c === "family" ? /kid|child|family|baby|toddler|junior|parent/.test(text) : text.includes(c))) && !p.hints.some(h => text.includes(h))) return false;
   if (p.place && outdoors(i) !== (p.place === "out")) return false;
@@ -131,7 +135,7 @@ export function matches(i: Item, p: Parsed, now: number, kindText: string): bool
   if (p.openNow && !isOpenNow(i, now)) return false;
   const wordMatch = (w: string) => {
     if (/^(christmas|xmas|festive)$/.test(w)) return /christmas|xmas|festive|santa|carol|grotto|nativity|panto/.test(text);
-    if (text.includes(w) || text.includes(stem(w))) return true;
+    if (text.includes(w) || text.includes(stem(w)) || (i.online && kinMatch(w, i))) return true;
     if (w === "coffee" || w === "cafe" || w === "café") {
       return /\b(coffee|caf[eé]s?|espresso|latte|cappuccino|hot drink|reusable cup|barista|costa|pret|starbucks|nero|gail'?s)\b/i.test(text);
     }
@@ -140,6 +144,8 @@ export function matches(i: Item, p: Parsed, now: number, kindText: string): bool
   return p.words.every(wordMatch);
 }
 
+/** Offers that say the word themselves stand before shops that merely sell it. */
+export const saysIt = (i: Item, p: Parsed) => { const t = `${i.title} ${i.placeName}`.toLowerCase(); return p.words.every(w => t.includes(w) || t.includes(stem(w))); };
 // No exact match? Drop optional constraints one at a time, NEVER dropping the user's core search words (e.g. "coffee").
 export function relax(p: Parsed): { p: Parsed; dropped: string }[] {
   const out: { p: Parsed; dropped: string }[] = [];

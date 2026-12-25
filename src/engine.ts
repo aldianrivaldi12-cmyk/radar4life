@@ -2,7 +2,7 @@
 // It never invents: every reason comes from the opening hours, the dates, the forecast, the price label or the distance we hold.
 import { type Item, isFreeWithSpend, isStanding, officialEnd } from "./lib";
 import { openState, openUntil } from "./hours";
-import { NOTICE, runsToday, startedToday, ukClock } from "./today";
+import { NOTICE, feedGuess, runsToday, startedToday, ukClock } from "./today";
 import { forSome, freeForAll } from "./priceTag";
 import { type Light, seasonLift } from "./season";
 import { daypart, matches, parseQuery, relax, score, tasteTotal, type Parsed } from "./smart";
@@ -53,7 +53,7 @@ const short = (i: Item) => i.endAt - i.startAt <= 14 * HOUR && i.startAt > 0;
 /** Can somebody use this at that hour? `sure` is false when we hold no opening hours and only the usual ones fit. */
 export function usableAt(i: Item, at: number, venueHours?: Map<string, string>): { ok: boolean; sure: boolean } {
   const no = { ok: false, sure: true };
-  if (i.online || i.endAt <= at + 600 || NOTICE.test(i.title)) return no;
+  if (i.online || i.endAt <= at + 600 || NOTICE.test(i.title) || feedGuess(i)) return no;
   const same = ukClock(at).date;
   if (i.type === "events" || i.source === "openactive") {
     if (i.startAt > at) return ukClock(i.startAt).date === same && i.startAt - at <= 4 * HOUR ? { ok: true, sure: true } : no;

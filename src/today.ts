@@ -56,7 +56,16 @@ const ukNow = ukClock;
 export const ukMonthDay = (now: number) => ukClock(now).date.slice(5);
 /** Shops, cafes, museums and libraries are shut on Christmas Day. Dated events and things on the street (book swaps) are not touched. */
 const shutForChristmas = (i: { title: string; source?: string; online?: boolean }, now: number) =>
-  !i.online && (i.source === "curated" || (i.source === "osm" && /: free (entry|to use)$/.test(i.title))) && ukMonthDay(now) === "12-25";
+  !i.online && ukMonthDay(now) === "12-25" && (i.source === "curated" || (i.source === "osm" && /: free (entry|to use)$/.test(i.title))
+    || (i.source !== "osm" && ((i as { startAt?: number }).startAt ?? now) < startOfToday(now) && !/christmas|xmas|lights/i.test(i.title))); // an exhibition that runs for weeks is shut that day too
+/*
+  A timetable feed repeats "every Friday" and does not know that it is Christmas: on 25 December 2026 it gave 1,102 sessions at 290 places, and a pool that was shut led the radar with "On until 13:00".
+  So on these three days a session counts only when somebody wrote it for that very day (GoodGym, parkrun) or its name says the day.
+*/
+export const feedGuess = (i: { title: string; source?: string; sourceUrl?: string | null; startAt: number }) =>
+  i.source === "openactive" && ["12-25", "12-26", "01-01"].includes(ukMonthDay(i.startAt)) && !/goodgym\.org/.test(i.sourceUrl ?? "") && !/\b(parkrun|christmas|xmas|boxing day|new year)/i.test(i.title);
+/** Chains that keep their shops shut on Boxing Day (read for 2026, sources in HOURS_26 of sales.ts; look again next December). */
+const shutBoxing = (i: { source?: string; online?: boolean }, now: number) => !i.online && ukMonthDay(now) === "12-26" && /^(aldi|lidl|m&s|waitrose|next)\b/i.test((i as { placeName?: string }).placeName ?? "");
 /** One honest line for the days when opening hours are not the usual ones, or null. */
 export function holidayNote(now: number): { day: string; text: string } | null {
   const N: Record<string, [string, string]> = {
@@ -69,7 +78,8 @@ export function holidayNote(now: number): { day: string; text: string } | null {
   return { day: n[0], text: n[1] };
 }
 /** Does this run today? False for a Thursday class on a Tuesday, for one that has already finished today, and for dates still to come. */
-export function runsToday(i: { title: string; startAt: number; source?: string; online?: boolean }, now: number): boolean {
+export function runsToday(i: { title: string; startAt: number; source?: string; sourceUrl?: string | null; online?: boolean }, now: number): boolean {
+  if (feedGuess(i) || shutBoxing(i, now)) return false;
   if (shutForChristmas(i, now)) return false;
   if (/not bank holidays/i.test(i.title) && /^(Bank holiday|Christmas Day|New Year's Day)$/.test(holidayNote(now)?.day ?? "")) return false;
   if (i.startAt >= startOfToday(now) + 86400) return false;

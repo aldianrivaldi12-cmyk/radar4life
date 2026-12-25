@@ -317,6 +317,18 @@ const LONG_FROM = "2026-12-14";
 // Official end dates (`until`) are the only end dates shown to visitors; ongoing offers keep a separate internal recheck window (`recheckAt`).
 const SAFETY_DAYS = 90;
 
+/*
+  Where "Get it" goes. We read many offers on a page of rules or a press release; a visitor who lands there leaves (25 December 2026: 30 of 251 did).
+  For such a page the visitor goes to the shop's own front door, and "The rules" beside it still leads to the page we read.
+*/
+const RULES = /terms|t-and-c|conditions|press|corporate|newsroom|media|\/faq|help\.|storyblok|\.pdf/i;
+const FRONT: Record<string, string> = {
+  Morrisons: "https://groceries.morrisons.com/", "River Island": "https://www.riverisland.com/", "Sainsbury's": "https://www.sainsburys.co.uk/", Asda: "https://www.asda.com/", "Co-op": "https://www.coop.co.uk/", "Dr. Martens": "https://www.drmartens.com/uk/en_gb/",
+  "ATG Tickets": "https://www.atgtickets.com/", "Kurt Geiger": "https://www.kurtgeiger.com/", "Gordon Ramsay Restaurants": "https://www.gordonramsayrestaurants.com/", "Turtle Bay": "https://turtlebay.co.uk/", PizzaExpress: "https://www.pizzaexpress.com/",
+  Aldi: "https://www.aldi.co.uk/", "REEL Cinemas": "https://reelcinemas.co.uk/", TENA: "https://www.tena.co.uk/", "Rangers Shop (Castore)": "https://shop.rangers.co.uk/", KFC: "https://www.kfc.co.uk/", Deliveroo: "https://deliveroo.co.uk/", "Space NK": "https://www.spacenk.com/uk/",
+};
+export const frontDoor = (brand: string, url: string): string | undefined => (RULES.test(url) ? FRONT[brand] : undefined);
+
 export function onlineOffers(nowSec: number): Candidate[] {
   const out: Candidate[] = [];
   for (const r of ROWS) {
@@ -329,7 +341,7 @@ export function onlineOffers(nowSec: number): Candidate[] {
       extId: `curated:${r.brand}:${r.was ?? r.title}`.slice(0, 190), // `was` keeps the stored row when a title is put right
       type: r.kind, category: r.category, title: r.title, placeName: r.brand, startAt: checked, endAt: end,
       officialEndAt, recheckAt,
-      valueLabel: r.label, sourceUrl: r.url, website: r.website, online: true, checkedAt: checked,
+      valueLabel: r.label, sourceUrl: r.url, website: r.website ?? frontDoor(r.brand, r.url), online: true, checkedAt: checked,
     });
   }
   return out;

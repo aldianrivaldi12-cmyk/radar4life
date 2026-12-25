@@ -103,6 +103,7 @@ export const PAGE_SEO: Record<string, [string, string]> = {
   "/radar": ["Live radar: free and cheap things near you | Radar4Life", "Free entry, deals, clearance and events near you across the UK, nearest first. Each one shows its source and when it was checked."],
   "/map": ["Map of free and cheap places, toilets, petrol and walks | Radar4Life", "A UK map of free museums, deals, public toilets, petrol prices, playgrounds, food banks and walks near you."],
   "/january": ["January energy price rise: what to do now | Radar4Life", "A short checklist for the 1 January energy price change: your new monthly cost, when to send a meter reading and where to get help."],
+  "/hunt": ["The hunt: twelve real offers, one bag | Radar4Life", "Go through twelve UK sales, codes and freebies one by one, keep what you like and send the bag to a friend. Your favourite shops come first."],
   "/learn": ["Free courses, library books and audiobooks in the UK | Radar4Life", "Free online courses, jobs training, ebooks and audiobooks you can borrow in the UK, with links to the official pages."],
   "/explore": ["Browse free and cheap things by kind | Radar4Life", "Free places, sessions, food, shops, tickets and money help near you in the UK, one tap each."],
   "/submit": ["Add a free or cheap offer you spotted | Radar4Life", "Seen something free or cheap? Send it in. Free to list, and we check each one before it goes live."],

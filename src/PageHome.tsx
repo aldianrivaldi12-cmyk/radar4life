@@ -1,7 +1,7 @@
 // A page's own "front door": people who land on it from search or a shared link see what it is,
 // real numbers, what to do first and where to go next.
 import { useEffect, useState } from "react";
-import { Bell, Bookmark, Compass, HandCoins, Lightbulb, Mail, Map as MapIcon, PlusCircle, Radar, Sparkles, Trophy, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, Bookmark, Compass, HandCoins, Handbag, Lightbulb, Mail, Map as MapIcon, PlusCircle, Radar, Sparkles, Trophy, Wallet, type LucideIcon } from "lucide-react";
 import { PIC, bg } from "./pics";
 import { loadStats, peekStats } from "./lib";
 import { Tiles } from "./Tiles";
@@ -44,12 +44,13 @@ const DOORS: Record<string, Door> = {
   email: ["/newsletter", "Weekly email", "Free things, once a week", Mail],
   ideas: ["/ideas", "Ideas board", "Tell us what to add", Lightbulb],
   add: ["/submit", "Add an offer", "Know something free?", PlusCircle],
+  hunt: ["/hunt", "The hunt", "Twelve offers, one bag", Handbag],
   explore: ["/explore", "Explore", "See every topic", Compass],
 };
 const NEXT: Record<string, string[]> = {
-  "/money": ["day", "radar", "alerts"], "/best": ["day", "map", "email"], "/saved": ["best", "map", "alerts"],
+  "/money": ["day", "radar", "alerts"], "/best": ["day", "map", "email"], "/saved": ["hunt", "best", "alerts"],
   "/alerts": ["radar", "email", "saved"], "/ideas": ["add", "explore", "email"], "/newsletter": ["best", "day", "alerts"],
-  "/submit": ["radar", "ideas", "map"], "/learn": ["money", "day", "email"], "/contact": ["add", "ideas", "explore"],
+  "/submit": ["radar", "ideas", "map"], "/hunt": ["saved", "alerts", "best"], "/learn": ["money", "day", "email"], "/contact": ["add", "ideas", "explore"],
 };
 
 export function NextDoors({ path }: { path: string }) {

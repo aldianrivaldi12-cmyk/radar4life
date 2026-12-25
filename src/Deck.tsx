@@ -7,6 +7,7 @@ import { Curl, Solid } from "./Solid";
 import { STRIP_OVER, split } from "./sales";
 import { codeOf, face } from "./steals";
 import { wake } from "./alive";
+import "./hunt.css";
 import { comingUp, daysTo } from "./season";
 
 /*
@@ -36,6 +37,7 @@ export function Deck({ loc, now, moneyN, code, onMore }: { code?: Item; loc: { l
   const next = comingUp(now).find(m => daysTo(m, now) > 0 && !/sale/i.test(m.name)), days = next ? daysTo(next, now) : 0;
   return (
     <section className="thBy" aria-labelledby="thBy"><h2 id="thBy">By topic</h2><div className="th" ref={wake}>
+      <Thing to="/hunt" name="The hunt" line="Twelve offers, one bag"><Solid shape="tHunt" deep={4} step={1.6} edge="#3a4a61" className="z-hunt"><strong>12</strong><small>offers</small></Solid></Thing>
       <Thing to="/fuel" name="Petrol" line={pump ? `${pumpName(pump)}${pump.miles != null ? `, ${pump.miles.toFixed(1)} miles` : ""}` : "Official prices"}><Solid shape="tPump" deep={7} step={2} edge="#2b2f36" className="z-pump"><small>E10 PETROL</small><strong>{pump ? <Roll text={pump.pence.toFixed(1)} /> : "---.-"}</strong><small>PENCE / LITRE</small></Solid></Thing>
       <Thing to="/kids" name="Kids eat free" line={kids.length > 2 ? "Today, across the UK" : "Which days, which places"}><Solid shape="tTicket" deep={2} step={1.5} edge="#6fae92" className="z-ticket"><strong>{kids.length > 2 ? <Roll text={String(kids.length)} /> : "£0"}</strong><span>{kids.length > 2 ? <>places<br />feed kids<br />free</> : <>meals<br />for<br />children</>}</span></Solid></Thing>
       <Thing to="/online" name="Codes" line={code ? `${code.placeName.split(",")[0]}: ${face(code).tag.big} ${face(code).tag.post}` : "Copy and pay less"}><Solid shape="tCoupon" deep={2} step={1.3} edge="#c9c2ac" className="z-coupon"><Scissors size={18} aria-hidden="true" /><small>{code ? `${face(code).tag.big} ${face(code).tag.post}` : "Your code"}</small><strong>{code ? codeOf(code) : "COPY ME"}</strong></Solid></Thing>
@@ -43,7 +45,7 @@ export function Deck({ loc, now, moneyN, code, onMore }: { code?: Item; loc: { l
       <Thing to="/free-day" name="A £0 day out" line="All of it on one receipt"><Curl className="z-bill" turn={[-10, 5, 9, 13]} rows={[<>Museum<i>£0.00</i></>, <>Library<i>£0.00</i></>, <>Park<i>£0.00</i></>, <strong key="t">£0.00</strong>]} /></Thing>
       {next && <Thing to="/season" name={next.name} line={days === 1 ? "Tomorrow" : `In ${days} days`}><Solid shape="tLeaf" deep={6} step={1.5} edge="#d9d3c2" className="z-leaf"><small>{new Date(`${next.start}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long" })}</small><strong>{Number(next.start.slice(8, 10))}</strong></Solid></Thing>}
       <Thing to="/money" name="Your bills" line="Energy, broadband, council tax"><Curl className="z-paper" turn={[16, -30, 24]} rows={[<small key="h">What could come off</small>, <><u /><u /></>, <strong key="n">{moneyN > 0 ? <><Roll text={String(moneyN)} /> <em>ways</em></> : "£"}</strong>]} /></Thing>
-      <Thing to="/learn" name="Free courses" line="And books, with a library card"><Solid shape="tBook" deep={5} step={1.6} edge="#d5dbe1" className="z-book"><small>Learn</small><strong>£0</strong></Solid></Thing>
+      
       <button type="button" className="thOne" onClick={onMore} aria-haspopup="dialog"><span className="thObj"><span className="tAll" aria-hidden="true"><i /><i /><i /><i /></span></span><b>All apps</b><small>Everything on the radar</small></button>
     </div>    </section>
   );

@@ -107,3 +107,5 @@ html body .thBy .th{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));g
 .hoCities{display:flex;flex-wrap:wrap;gap:0 16px;margin:4px 0 0}html[data-theme] body main#main .hoCities a{display:inline-flex;align-items:center;min-height:40px;color:var(--muted);font-size:14.5px;text-decoration:none}
 @media(min-width:760px){.hoTop{padding-bottom:230px}html body .hoTop~.thBy{margin-top:56px}}
 @media(max-width:759px){html body section[aria-labelledby="hoNear"] .hoHead{display:block}html body section[aria-labelledby="hoNear"] .hoHead>span{display:block;margin-top:3px}}
+/* "1p" over "More Card": letters that hang down need room */
+.sp-price .spFig b{line-height:1.12}

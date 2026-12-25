@@ -45,6 +45,8 @@ const ROWS: Row[] = [
   { title: "Snack Wrap £1.99 on the Saver Menu, in store", brand: "McDonald's", kind: "deals", category: "food", label: "£1.99", url: "https://www.mcdonalds.com/gb/en-gb.html", checked: "2026-12-05", days: 7 },
   { title: "£10 voucher with a qualifying purchase, off your next £50+ order", brand: "Currys", kind: "deals", category: "tech", label: "£10 voucher", url: "https://www.currys.co.uk/deals", until: "2026-12-22", checked: "2026-12-05", days: 7 },
   { title: "Lenovo IdeaPad Slim 3 laptop £499, save £180", brand: "Currys", kind: "deals", category: "tech", label: "£499, save £180", url: "https://www.currys.co.uk/epic-deals", checked: "2026-12-05", days: 7 },
+  { title: "Early Boxing Day Sale: sofas from £265, rugs from £35", brand: "Wayfair", kind: "deals", category: "home", label: "Sofas from £265", url: "https://www.wayfair.co.uk/", checked: "2026-12-25", days: 7 },
+  { title: "Nintendo Switch 2 console £389.99, save £30", brand: "Smyths Toys", kind: "deals", category: "family", label: "£389.99, save £30", url: "https://www.smythstoys.com/uk/en-gb", checked: "2026-12-25", days: 7 },
   { title: "15% off any indoor furniture", brand: "B&M", kind: "deals", category: "home", label: "15% off", url: "https://www.bmstores.co.uk/offers", checked: "2026-12-05", days: 7 },
   { title: "2 for £20 on selected Christmas toys", brand: "B&M", kind: "deals", category: "family", label: "2 for £20", url: "https://www.bmstores.co.uk/offers", checked: "2026-12-05", days: 7 },
   { title: "3 for 2 mix and match deals", brand: "Boots", kind: "deals", category: "beauty", label: "3 for 2", url: "https://www.boots.com/offers", checked: "2026-12-05", days: 7 },

@@ -1,3 +1,4 @@
+import { Scene } from "./Scene";
 import { readShops } from "./hunt";
 import { type CSSProperties, useEffect, useState } from "react";
 import { Bell, Bookmark, BookmarkCheck, ChevronRight, Handbag, HeartHandshake, Mail, MapPin, Trash2 } from "lucide-react";
@@ -25,20 +26,20 @@ export function SavedTop({ count, pence, onSave }: { count: number; pence: numbe
       <div className="yrWorth"><span className="yrBig">{pence >= 100 ? <>£<Roll text={String(Math.floor(pence / 100))} /></> : <Roll text={String(count)} />}</span><p>{pence >= 100 ? <>could stay in your pocket, on {count} saved {count === 1 ? "offer" : "offers"}.</> : <>saved {count === 1 ? "offer" : "offers"}. We drop each one when it ends.</>}</p></div>
     </header>);
   return (
-    <header className="yrTop"><h1>Start your list</h1><p>Tap one to keep it. It stays on this phone, and leaves when the offer ends.</p>
+    <><Scene id="saved" title="Start your list"><p>Tap one to keep it. It stays on this phone, and leaves when the offer ends.</p></Scene><div className="yrTop">
       {picks.list.length > 0 && <div className="yrHand">{picks.list.slice(0, 3).map((i, k) => (
         <button key={i.id} type="button" className="yrTicket" style={{ "--k": k, "--n": Math.min(3, picks.list.length), "--c": SHOW[k].c, "--on": SHOW[k].on } as CSSProperties} aria-label={`Save: ${what(i)}`} onClick={() => { setKept(i.id); onSave(i.id); }}>
           <Solid shape="yrPaper" deep={2} step={1.4} edge={["#00402d", "#87651c", "#6d2010"][k]} className="z-hand"><span className="rmFig">{figure(i)}</span><span className="yrWhat">{what(i)}</span><small>{i.placeName.split(",")[0]}</small><Bookmark size={22} aria-hidden="true" /></Solid></button>))}</div>}
       <Go to="/radar" go={navigate} className="yrGo">Find more near you</Go>
-    </header>);
+    </div></>);
 }
 
 /** Alerts: how one looks, with real offers. */
 export function AlertsTop({ place }: { place: string }) {
   const picks = usePicks(3);
-  return <header className="yrTop"><h1>Hear it before it’s gone</h1><p>New things around {place}. One alert every 30 minutes at most, and no marketing.</p>
+  return <><Scene id="alerts" title="Hear it before it’s gone"><p>New things around {place}. One alert every 30 minutes at most, and no marketing.</p></Scene><div className="yrTop">
     {picks.list.length > 0 && <div className="yrPhone" role="img" aria-label="What an alert looks like"><small>What an alert looks like</small>{picks.list.slice(0, 3).map((i, k) => <div key={i.id} style={{ "--k": k } as CSSProperties}><i><Bell size={18} /></i><span><b>{what(i)}</b><em>{i.placeName.split(",")[0]}</em></span></div>)}</div>}
-  </header>;
+  </div></>;
 }
 
 /** Account, while there is no sign-in: what this phone keeps for you, and one button that forgets it. */

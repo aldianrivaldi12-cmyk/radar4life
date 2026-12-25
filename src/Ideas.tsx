@@ -1,6 +1,7 @@
-import { PageHome } from "./PageHome";
+import { Scene } from "./Scene";
+
 import { useEffect, useState } from "react";
-import { ChevronUp, Flag, Lightbulb } from "lucide-react";
+import { ChevronUp, Flag } from "lucide-react";
 import { deviceId } from "./lib";
 
 type Idea = { id: number; title: string; body: string; nick: string; at: number; votes: number; mine: number };
@@ -36,11 +37,8 @@ export function IdeasPage() {
   };
   return (
     <section className="ideas">
-      <PageHome tone="ideas" icon={Lightbulb} eyebrow="Radar4Life · Ideas board" title="You say it." accent="We build it."
-        sub="Suggest it, or vote. No sign-up."
-        stats={list && list.length ? [[list.length, "ideas on the board"], [list.reduce((s, i) => s + i.votes, 0), "votes so far"]] : []}>
-        <button type="button" className="main" onClick={() => document.getElementById("ideaTitle")?.focus()}>Share an idea</button>
-      </PageHome>
+      <Scene id="ideas" title="You say it. We build it."><p>Suggest it, or vote. No sign-up.</p>{list && list.length > 0 && <p><b>{list.length}</b> {list.length === 1 ? "idea" : "ideas"} on the board</p>}</Scene>
+      <div className="phActions scnAct"><button type="button" className="main" onClick={() => document.getElementById("ideaTitle")?.focus()}>Share an idea</button></div>
       <h3 className="phHead">Tap one to start</h3>
       <div className="stk">{["Free days out near me", "Cheaper food shopping", "Free things for kids", "Cheaper travel"].map(name => <button key={name} type="button" onClick={() => { setF({ ...f, title: name }); document.getElementById("ideaTitle")?.focus(); }}>{name}</button>)}</div>
       <form className="ideaForm" onSubmit={post}>

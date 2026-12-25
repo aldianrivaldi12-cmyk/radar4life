@@ -1,6 +1,7 @@
+import { Scene } from "./Scene";
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, Search, Smartphone, Wifi } from "lucide-react";
-import { PageHead } from "./PageHead";
+
 import { navigate } from "./lib";
 import { TARIFFS, TARIFF_SOURCE, gbp2, type Nation } from "./tariffs";
 
@@ -29,7 +30,7 @@ export function TariffsPage() {
 
   return (
     <div className="tf">
-      <PageHead icon={Wifi} tone="sky" title="Social tariffs compared" sub="Cheaper broadband and mobile plans for people on certain benefits." stat={TARIFFS.length} statLabel="plans" />
+      <Scene id="tariffs" title="Social tariffs compared"><p><b>{TARIFFS.length}</b> cheaper broadband and mobile plans for people on certain benefits.</p></Scene>
 
       <section className="tfIntro">
         <p>A social tariff is a normal package at a lower price, from {gbp2(cheapest)} a month. They are for people claiming Universal Credit, Pension Credit and some other benefits. Many are not advertised, so <b>ask your provider for the social tariff by name</b>.</p>

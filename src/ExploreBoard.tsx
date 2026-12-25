@@ -1,3 +1,4 @@
+import { Scene } from "./Scene";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Shuffle } from "lucide-react";
 import { CAT6_LIST, type Cat6, cat6Of } from "./categories";
@@ -37,7 +38,8 @@ export function ExploreBoard({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const place = loc.label === "your location" ? "near you" : `around ${loc.label}`;
   return (
     <div className="rm">
-      <header className="rmHead opHead"><h1>Look around</h1><p>Six rooms, each with something real in the window.</p>
+      <Scene id="explore" title="Look around"><p>Six rooms, each with something real in the window.</p></Scene>
+      <header className="rmHead opHead">
         <form role="search" onSubmit={e => { e.preventDefault(); navigate(q.trim() ? `/radar?q=${encodeURIComponent(q.trim())}` : "/radar"); }}><Search size={20} aria-hidden="true" /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search all of it" aria-label="Search the radar" enterKeyHint="search" /></form>
       </header>
       <section className="bnDraw" aria-label="Surprise me">

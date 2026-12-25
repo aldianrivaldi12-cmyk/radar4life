@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { navigate } from "./lib";
 
@@ -11,9 +12,14 @@ export function BackBar({ path }: { path: string }) {
   const inApp = depth > 0;
   const up = path.startsWith("/feed/") ? "/feed" : "/"; // a shared post leads into the Feed
   const go = () => { if (inApp) window.history.back(); else navigate(up); };
+  // It stays with you while you read, below the top bar; further down only the arrow, so it covers no words.
+  const [far, setFar] = useState(false);
+  useEffect(() => { const on = () => setFar(window.scrollY > 160); on(); window.addEventListener("scroll", on, { passive: true }); return () => window.removeEventListener("scroll", on); }, [path]);
+  useEffect(() => { document.documentElement.classList.toggle("backUp", far); return () => document.documentElement.classList.remove("backUp"); }, [far]);
+  const name = inApp ? "Back" : up === "/feed" ? "Feed" : "Home";
   return (
-    <nav className="backBar" aria-label="Back">
-      <button type="button" className="backBtn" onClick={go}><ChevronLeft size={16} aria-hidden="true" />{inApp ? "Back" : up === "/feed" ? "Feed" : "Home"}</button>
+    <nav className={"backBar" + (far ? " far" : "")} aria-label="Back">
+      <button type="button" className="backBtn" aria-label={name} onClick={go}><ChevronLeft size={16} aria-hidden="true" /><span>{name}</span></button>
       <span className="backCrumb">Home › <b>{pretty(path)}</b></span>
     </nav>
   );

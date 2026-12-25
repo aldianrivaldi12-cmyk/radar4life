@@ -1,0 +1,104 @@
+/* The openings of the pages (src/Scene.tsx). Three families, and inside each no two stand alike:
+   a place you look into (edge to edge), a picture that dissolves into the page, a single thing without any frame. */
+html body main .scn{position:relative;isolation:isolate;margin:-52px -16px 20px;padding:64px 16px 22px;color:var(--ink);display:flex;min-height:400px}
+.scnPic{position:absolute;inset:0;z-index:-1;pointer-events:none}.scnPic img{display:block}
+.scnTxt{position:relative;width:100%;min-width:0}
+html body main#main .scn h1{margin:0;color:inherit;font-size:clamp(33px,9.6vw,41px);line-height:1.01;letter-spacing:-.046em;font-weight:800;text-wrap:balance}
+html body main#main .scn p{margin:10px 0 0;color:inherit;font-size:16.5px;line-height:1.42;font-weight:550;max-width:34em}
+html body main#main .scn p b{font-weight:800}
+.scnBig{font-size:21px;font-variant-numeric:tabular-nums}
+/* 1. Places: edge to edge */
+:is(.scn-explore,.scn-january,.scn-learn,.scn-venues,.scn-about,.scn-contact,.scn-saved,.scn-savings) .scnPic img{width:100%;height:100%;object-fit:cover}
+html body main .scn:is(.scn-january,.scn-learn,.scn-venues,.scn-saved){color:#fff}
+html body main .scn:is(.scn-explore,.scn-about,.scn-contact,.scn-savings){color:#0b1626}
+/* Look around: the sand runs out into the page, the name stands alone in the sky */
+html body main .scn-explore{min-height:440px;margin-bottom:0;text-align:center}
+.scn-explore .scnPic{-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent)}.scn-explore .scnPic img{object-position:50% 100%}
+.scn-explore .scnTxt{padding-top:18px}html body main#main .scn-explore p{margin-inline:auto;max-width:15em}
+/* January: the storm is high, the house is safe below; the days stand in the snow */
+html body main .scn-january{min-height:520px}.scn-january .scnPic img{object-position:46% 100%}
+.scn-january .scnPic::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(5,14,28,.62),rgba(5,14,28,.12) 46%,transparent 78%,rgba(5,14,28,.3))}
+.scn-january .scnTxt{display:flex;flex-direction:column}html body main#main .scn-january .scnDays{margin-top:auto;font-size:17px;text-shadow:0 1px 8px rgba(5,14,28,.75)}.scnDays b{font-size:44px;letter-spacing:-.05em;margin-right:5px}
+/* Learn: up the stairs to the window; the name in the dark */
+html body main .scn-learn{min-height:450px;background:#0e0a07}.scn-learn .scnPic img{object-position:72% 100%}html body main#main .scn-learn h1{max-width:5.6em}html body main#main .scn-learn p{max-width:7.4em}
+.scn-learn .scnPic::after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,rgba(10,7,4,.78) 22%,transparent 56%)}
+/* For venues: one lit shop, its light rolls out towards you in rings */
+html body main .scn-venues{min-height:560px;background:#071a2c}.scn-venues .scnPic{overflow:hidden}.scn-venues .scnPic img{object-position:50% 100%;height:auto;aspect-ratio:1;position:absolute;bottom:0;left:-11%;width:122%;max-width:none}
+.scn-venues .scnPic{background:linear-gradient(#0a3458,#0b3a62)}.scn-venues .scnPic img{-webkit-mask-image:linear-gradient(transparent,#000 24%);mask-image:linear-gradient(transparent,#000 24%)}
+/* About: a panorama, wide and low, the words on the horizon */
+html body main .scn-about{min-height:480px}.scn-about .scnPic img{object-position:54% 60%}.scn-about .scnPic{-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.scn-about .scnPic::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.42),transparent 48%)}
+/* Contact: the letters fly out of the page, so there is no upper edge */
+html body main .scn-contact{min-height:470px;align-items:flex-start}.scn-contact .scnPic{-webkit-mask-image:linear-gradient(transparent,#000 26%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 26%,#000 82%,transparent)}.scn-contact .scnPic img{object-position:82% 100%}
+html body main#main .scn-contact h1{max-width:7em}html[data-theme="dark"] body main .scn-contact{color:#fff}html[data-theme="dark"] .scn-contact .scnPic img{filter:brightness(.55) saturate(.9)}
+/* Saved: the pocket itself, with its own gold stitching along the hem */
+html body main .scn-saved{min-height:440px;border-bottom:2px dashed #c69a3f;outline:7px solid #16283d;outline-offset:0;margin-bottom:28px;background:#1a2f47}.scn-saved .scnPic img{object-position:86% 62%}html body main#main .scn-saved p{max-width:8.4em}
+.scn-saved .scnPic::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(9,20,36,.6),transparent 56%)}
+/* Savings: the wall becomes the page, the sofa stands on its floor */
+html body main .scn-savings{min-height:520px}.scn-savings .scnPic img{object-position:50% 100%}.scn-savings .scnPic::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(238,243,242,.7),rgba(238,243,242,.3) 46%,transparent 60%)}
+/* 2. Best: a round look at one in many; it hangs over the right edge */
+html body main .scn-best{min-height:270px;margin-top:0;padding:16px;overflow:hidden;align-items:center}.scn-best .scnPic{inset:auto;right:-92px;top:0;width:262px;height:262px;border-radius:50%;overflow:hidden;box-shadow:0 24px 50px -28px rgba(11,22,38,.55)}
+.scn-best .scnPic img{width:640px;max-width:none;height:640px;margin:-320px 0 0 -345px}html body main#main .scn-best .scnTxt{width:52%}
+/* 3. Things without a frame */
+html body main .scn:is(.scn-money,.scn-tariffs,.scn-alerts,.scn-ideas,.scn-help,.scn-post,.scn-submit,.scn-newsletter){overflow:hidden}
+.scnPic .night,html[data-theme="dark"] .scnPic .day{display:none}html[data-theme="dark"] .scnPic .night{display:block}
+/* Bills: the cut goes right across, the name under the blades */
+html body main .scn-money{min-height:452px;align-items:flex-end}.scn-money .scnPic img{position:absolute;width:440px;height:440px;left:-24px;top:-34px;max-width:none}
+/* Social tariffs: the cord runs round the words */
+html body main .scn-tariffs{min-height:556px}.scn-tariffs .scnPic img{position:absolute;right:6px;bottom:0;width:338px;height:auto}html body main#main .scn-tariffs p{max-width:20em}
+/* Alerts: the bell hangs in from above and rings once */
+html body main .scn-alerts{min-height:400px;align-items:flex-end}.scn-alerts .scnPic img{position:absolute;right:-44px;top:-46px;width:300px;height:auto;transform-origin:78% 4%;animation:scnRing 1.7s .5s cubic-bezier(.3,.1,.3,1) both}
+@keyframes scnRing{0%,100%{rotate:0deg}14%{rotate:-9deg}30%{rotate:7deg}48%{rotate:-5deg}66%{rotate:3deg}84%{rotate:-1.2deg}}
+/* Ideas: it rises beside the words */
+html body main .scn-ideas{min-height:420px;align-items:center}.scn-ideas .scnPic img{position:absolute;right:14px;top:36px;width:176px;height:auto;animation:scnUp 2.2s cubic-bezier(.16,.8,.3,1) both}html body main#main .scn-ideas .scnTxt{width:52%}
+@keyframes scnUp{from{translate:0 74px;rotate:-3deg}to{translate:0 0;rotate:0deg}}
+/* Free help: a ring thrown to you, half of it still outside */
+html body main .scn-help{min-height:372px}.scn-help .scnPic img{position:absolute;right:-128px;top:56px;width:292px;height:auto;rotate:-10deg}html body main#main .scn-help .scnTxt{width:62%}
+/* Post: the flowers go over the words, the megaphone below */
+html body main .scn-post{min-height:510px}.scn-post .scnPic img{position:absolute;right:-34px;bottom:-4px;width:426px;height:auto;max-width:none}
+/* Add a find: the hand comes in from the side and sets your pin */
+html body main .scn-submit{min-height:540px}html body main#main .scn-submit p{max-width:9em}.scn-submit .scnPic img{position:absolute;right:0;bottom:-46px;width:430px;height:430px;max-width:none}
+/* Friday: the letter lies open under the words */
+html body main .scn-newsletter{min-height:520px;text-align:center}.scn-newsletter .scnPic img{position:absolute;left:50%;translate:-50% 0;bottom:6px;width:380px;max-width:104%;height:auto;filter:drop-shadow(0 22px 22px rgba(11,22,38,.24))}
+/* the buttons under an opening */
+.scnAct{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 26px}html body main .scnAct button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:1.5px solid var(--ink);border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:700}
+html body main .scnAct button.main{background:#0b1626;border-color:#0b1626;color:#fff}html[data-theme="dark"] body main .scnAct button.main{background:#e2bd6c;border-color:#e2bd6c;color:#0b1626}
+@media(max-width:350px){html body main .scn .scnTxt{font-size:15px}html body main#main .scn h1{font-size:31px}.scn-ideas .scnPic img{width:142px}}
+@media(min-width:700px){
+  html body main .scn{margin:0 0 28px;padding:58px 48px 44px;min-height:470px}html body main#main .scn h1{font-size:clamp(50px,5.6vw,76px)}html body main#main .scn p{font-size:19px}
+  html body main .scn .scnTxt{width:54%}
+  
+  /* wide: the whole picture stands on the right and runs out into its own ground; nothing important is cut off */
+  :is(.scn-explore,.scn-january,.scn-learn,.scn-venues,.scn-about,.scn-contact,.scn-saved,.scn-savings) .scnPic{background:var(--gr);overflow:hidden;-webkit-mask-image:none;mask-image:none}
+  .scn:is(.scn-explore,.scn-january,.scn-learn,.scn-venues,.scn-about,.scn-contact,.scn-saved,.scn-savings) .scnPic img{position:absolute;inset:auto 0 0 auto;width:min(62%,640px);height:100%;aspect-ratio:auto;object-fit:cover;object-position:50% 100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 36%);mask-image:linear-gradient(90deg,transparent,#000 36%)}
+  :is(.scn-explore,.scn-january,.scn-learn,.scn-venues,.scn-about,.scn-contact,.scn-saved,.scn-savings) .scnPic::after{display:none}
+  html body main .scn:is(.scn-explore,.scn-january,.scn-learn,.scn-venues,.scn-about,.scn-contact,.scn-saved,.scn-savings){min-height:540px;align-items:center;text-align:left}
+  .scn-explore{--gr:linear-gradient(#cfccd2,#ecd7c8 55%,#cbb29b)}.scn-january{--gr:linear-gradient(#0d2236,#112a40 60%,#5f7d98)}.scn-learn{--gr:#0f0b08}.scn-venues{--gr:linear-gradient(#063a63,#12406a 48%,#0c141d 76%)}.scn-about{--gr:linear-gradient(#b9c4c2,#e6dcc4 36%,#8f9c90)}.scn-contact{--gr:none}.scn-saved{--gr:#22384f}.scn-savings{--gr:linear-gradient(#8d957f,#a5ac9b 72%,#8a6a4c 82%)}
+  .scn-explore .scnPic{-webkit-mask-image:linear-gradient(#000 80%,transparent)!important;mask-image:linear-gradient(#000 80%,transparent)!important}
+  html body main .scn .scnTxt{width:46%}html body main#main .scn:is(.scn-explore,.scn-learn,.scn-saved,.scn-submit) p{margin-inline:0;max-width:18em}html body main#main .scn-learn h1{max-width:7em}
+  .bkPage>.scn{grid-column:1/-1}html body main .scn-january .scnTxt{align-self:stretch}html body main#main .scn-january h1{font-size:58px}
+  html body main#main .scn-newsletter p{margin-inline:auto}
+  .scn-best .scnPic{right:40px;top:10px;width:440px;height:440px}.scn-best .scnPic img{width:900px;height:900px;margin:-400px 0 0 -390px}html body main .scn-best{margin:0 0 20px;min-height:460px;padding:40px 48px}
+  .scn-money .scnPic img{left:auto;right:0;top:-40px;width:560px;height:560px}html body main .scn-money{align-items:center}
+  .scn-tariffs .scnPic img{right:30px;bottom:-20px;width:450px}.scn-alerts .scnPic img{right:60px;top:-30px;width:400px}html body main .scn-alerts{align-items:center}.scn-ideas .scnPic img{right:130px;top:10px;width:224px}
+  .scn-help .scnPic img{right:20px;top:24px;width:350px}.scn-post .scnPic img{right:0;bottom:20px;width:600px}.scn-submit .scnPic img{width:600px;height:600px;bottom:-80px;-webkit-mask-image:linear-gradient(270deg,transparent,#000 16%);mask-image:linear-gradient(270deg,transparent,#000 16%)}html body main .scn-ideas{min-height:510px}
+  html body main .scn-newsletter{min-height:640px}html body main .scn.scn-newsletter .scnTxt{width:100%}.scn-newsletter .scnPic img{width:520px}
+}
+@media(prefers-reduced-motion:reduce){.scnPic img{animation:none!important}}
+
+/* The way back stays with you (25 December 2026, 19:59, owner: "let the back button follow when I scroll down"): below the top bar, after a while only its arrow. */
+html body main .backBar{position:sticky;top:66px;z-index:15;width:max-content;pointer-events:none}html body main .backBar .backBtn{pointer-events:auto}
+html[data-theme] body main .backBar .backBtn{transition:padding .25s,scale .3s}
+html[data-theme] body main .backBar .backBtn span{display:inline-block;overflow:hidden;max-width:90px;white-space:nowrap;transition:max-width .28s cubic-bezier(.3,.8,.3,1),opacity .18s}
+html[data-theme] body main .backBar.far .backBtn{padding:0 13px;background:#fbfcfc;color:#0b1626;box-shadow:0 0 0 1px rgba(11,22,38,.1),0 8px 20px -8px rgba(11,22,38,.4)}
+html[data-theme="dark"] body main .backBar.far .backBtn{background:#1a2b43;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 8px 20px -8px #000}
+html[data-theme] body main .backBar.far .backBtn span{max-width:0;opacity:0}
+html[data-theme] body main .backBar:has(+.scn,+*>.scn) .backBtn{background:#f7faf9;color:#0b1626}
+@media(prefers-reduced-motion:reduce){html[data-theme] body main .backBar .backBtn,html[data-theme] body main .backBar .backBtn span{transition:none}}
+
+/* On a phone it moves up into the top bar beside the logo, so it never lies on what you read; on a wide screen it goes out into the margin. */
+html body .wrap .brand .brandHome{transition:translate .28s cubic-bezier(.3,.8,.3,1)}.brandName{transition:opacity .2s}
+@media(max-width:759px){html body main .backBar.far{top:9px;z-index:22}html.backUp body .wrap .brand .brandHome{translate:52px 0}
+  html.backUp .brandName{opacity:0}}
+@media(min-width:760px){html body main .backBar{top:76px}}@media(min-width:1270px){html[data-theme] body main .backBar.far .backBtn{translate:-60px 0}}
+@media(prefers-reduced-motion:reduce){html body .wrap .brand .brandHome{transition:none}}

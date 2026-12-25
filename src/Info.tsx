@@ -1,3 +1,4 @@
+import { Scene } from "./Scene";
 import { bg } from "./pics";
 import { cat6Of } from "./categories";
 import { CAT_STYLE } from "./catStyle";
@@ -7,28 +8,27 @@ import { Solid } from "./Solid";
 import { LogoMark } from "./LogoMark";
 import { Go } from "./Go";
 import "./rooms.css";
-import { PageHome, num, useStats } from "./PageHome";
+import { useStats } from "./PageHome";
 import { useEffect, useState } from "react";
 import { SOCIAL } from "./social";
 import { effectiveType, deviceId, navigate } from "./lib";
 import { RIGHTS } from "./rights";
 import { OA_LEGEND, legendPage } from "./oaPublishers";
 import { CRISIS, NATIONAL } from "./crisis";
-import { ArrowUpRight, PlusCircle, BadgeCheck, Building2, CheckCircle2, Clock, Database, Gift, HandCoins, Handshake, Lock, Mail, MessageCircle, Radar, ScrollText, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Building2, CheckCircle2, Clock, Database, Gift, HandCoins, Handshake, Lock, Mail, MessageCircle, Radar, ScrollText, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
 
 // Text pages: a dark header with a radar sweep, then one block per topic with its own icon.
-function Doc({ icon: Icon, title, lede, updated, facts, plain, sign, book, children }: { plain?: boolean; sign?: boolean; book?: boolean; icon: LucideIcon; title: string; lede?: React.ReactNode; updated?: string; facts?: string[]; children: React.ReactNode }) {
+function Doc({ icon: Icon, title, lede, updated, facts, plain, sign, book, scene, children }: { scene?: "about" | "venues"; plain?: boolean; sign?: boolean; book?: boolean; icon: LucideIcon; title: string; lede?: React.ReactNode; updated?: string; facts?: string[]; children: React.ReactNode }) {
   return (
     <article className={book ? "art bookLook" : sign ? "art signLook" : plain ? "art plainLook" : "art"}>
-      <header className="artHero">
+      {scene ? <><Scene id={scene} title={title}>{lede && <p>{lede}</p>}</Scene>{facts && <ul className="artFacts">{facts.map(t => <li key={t}><CheckCircle2 size={15} aria-hidden="true" />{t}</li>)}</ul>}</> : <header className="artHero">
         <span className="artSweep" aria-hidden="true" />
         <span className="artIcon" aria-hidden="true"><Icon size={26} /></span>
-        {sign && <span className="vnSign"><Solid shape="vnBoard" deep={3} step={1.3} edge="#04080f" className="z-sign"><b>OPEN</b><small>for free listings</small></Solid></span>}
         <h1>{title}</h1>
         {lede && <p className="artLede">{lede}</p>}
         {facts && <ul className="artFacts">{facts.map(t => <li key={t}><CheckCircle2 size={15} aria-hidden="true" />{t}</li>)}</ul>}
         {updated && <p className="artMeta"><Clock size={13} aria-hidden="true" /> Last updated {updated}</p>}
-      </header>
+      </header>}
       <div className="artBody">{plain ? <div className="artPlain">{children}</div> : children}</div>
     </article>
   );
@@ -48,7 +48,6 @@ const DUR_OPTS = [[3600, "1 hour"], [28800, "Today (8h)"], [86400, "24 hours"], 
 const ONLINE_DUR_OPTS = [[86400, "24 hours"], [259200, "3 days"], [604800, "7 days"], [1209600, "14 days"], [2592000, "30 days"]] as const;
 
 export function SubmitPage() {
-  const stats = useStats();
   const [f, setF] = useState(() => { const q = new URLSearchParams(window.location.search); const ty = q.get("type") ?? "", ca = q.get("cat") ?? ""; return { online: q.get("online") === "1", type: TYPE_OPTS.some(([v]) => v === ty) ? ty : "free", category: CAT_OPTS.some(([v]) => v === ca) ? ca : "food", title: "", placeName: "", postcode: "", valueLabel: "", durationSec: 28800, sourceUrl: "", contact: "", website: "" }; });
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [err, setErr] = useState("");
@@ -94,9 +93,7 @@ export function SubmitPage() {
   );
   return (
     <>
-      <PageHome tone="submit" icon={PlusCircle} eyebrow="Radar4Life · Add an offer" title="Know something free?" accent="Put it on the radar."
-        sub="Free to list. We check each one."
-        stats={[[num(stats?.total), "things live now"], [num(stats?.places), "places"], ["£0", "to list"]]} />
+      <Scene id="submit" title="Know something free? Put it on the radar."><p>Free to list. We check each one.</p></Scene>
       <ol className="phSteps">
         {([["Send it", "1648994605501-fe0a391d2653"], ["We check", "1585336261022-680e295ce3fe"], ["It goes live", "1609162554108-6490759499ef"]] as const).map(([t, p], k) => <li key={t} style={{ backgroundImage: bg(p, 400) }}><i>{k + 1}</i><b>{t}</b></li>)}
       </ol>
@@ -157,7 +154,7 @@ export function NewsletterPage() {
   if (state === "left") return <div className="nlDone"><h2>Removed</h2><p>Your email address has been deleted from the list.</p></div>;
   return (
     <div className="nl">
-      <header className="yrTop"><h1>Free and cheap things, every Friday</h1><p>One short letter a week. £0, checked and dated.</p></header>
+      <Scene id="newsletter" title="Free and cheap things, every Friday"><p>One short letter a week. £0, checked and dated.</p></Scene>
 
       <section className="nlIssue" aria-label="What the email looks like">
         <div className="nlIssueTop"><span className="nlKick">Friday list</span><span>Example layout</span></div>
@@ -258,7 +255,7 @@ export function TermsPage() {
 
 export function VenuesPage() {
   return (
-    <Doc sign icon={Store} title="Got a free or cheap offer? Get found." lede={<>Radar4Life puts your offer in front of people nearby, right when it matters. It is free to list.</>}>
+    <Doc sign scene="venues" icon={Store} title="Got a free or cheap offer? Get found." lede={<>Radar4Life puts your offer in front of people nearby, right when it matters. It is free to list.</>}>
       <Sec icon={Gift} tone="mint" title="What you get">
       <ul>
         <li>Your offer shows on a live radar and map for people within walking distance.</li>
@@ -302,7 +299,7 @@ function AboutNow() {
 }
 export function AboutPage() {
   return (
-    <Doc icon={Radar} title="About Radar4Life" lede={<>A live radar of free and cheap things across the UK. What is on near you, when it ends, and where we found it.</>} facts={["Source on every offer","Removed when it ends","No account needed"]}>
+    <Doc scene="about" icon={Radar} title="About Radar4Life" lede={<>A live radar of free and cheap things across the UK. What is on near you, when it ends, and where we found it.</>} facts={["Source on every offer","Removed when it ends","No account needed"]}>
       <AboutNow />
       <Sec icon={Gift} tone="amber" title="Why we built it">
       <p>Good offers are scattered across shop windows, social posts, council pages and apps, and many have ended by the time you find them. We bring them into one place and remove them when they end.</p>
@@ -333,7 +330,7 @@ export function RightsPage() {
   useEffect(() => { if (want < 1) return; const t = setTimeout(() => { const el = document.getElementById(`fo-${want}`); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 96 }); }, 450); return () => clearTimeout(t); }, [want]); // after the change of page has put us at the top
   return (
     <div className="rights">
-      <header className="yrTop"><h1>Free help you may be owed</h1><p>{total} official schemes, filed by kind. Rules differ across England, Scotland, Wales and Northern Ireland.</p></header>
+      <Scene id="help" title="Free help you may be owed"><p><b>{total}</b> official schemes, filed by kind. Rules differ across England, Scotland, Wales and Northern Ireland.</p></Scene>
       <section className="rCrisis" aria-labelledby="crisisH">
         <h3 id="crisisH">Need help today?</h3>
         <p>Pick your city. These links go to food banks, Citizens Advice and your council. Cities in England run a Crisis and Resilience Fund. In Scotland and Wales the schemes have other names.</p>
@@ -384,7 +381,7 @@ export function HowPaidPage() {
 export function ContactPage() {
   return (
     <>
-      <header className="yrTop"><h1>Talk to us. We read it all.</h1></header>
+      <Scene id="contact" title="Talk to us. We read it all." />
       <a className="pc" href="mailto:hello@radar4life.com"><Solid shape="pcCard" deep={2} step={1} edge="#c9d0d6" className="z-pc">
         <span className="pcMsg"><b>Wrong or missing?</b>Tell us what, where and what it costs. A link helps.</span>
         <span className="pcTo"><span className="pcStamp"><LogoMark size={36} /><b>£0</b></span><span>hello@</span><span>radar4life.com</span></span></Solid></a>

@@ -392,7 +392,10 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 
 ## A test address for his iPhone (found 25 Dec 2026)
 - Every branch build failed for one reason only: Cloudflare's `npx wrangler preview` wants a `previews` block in wrangler.jsonc. It says nothing about the branch itself; main builds were fine.
-- Branch `uji-iphone` (local until he says yes): a tiny Worker that serves the new pages, reads the public list from radar4life.com, stores nothing, has no database, no keys, no Office, and tells search engines to stay away. Never merge it.
+- Switched on with his yes on 25 Dec 2026, 11:32: https://uji-iphone-radar4life.radar4life-team.workers.dev/ . Branch `uji-iphone`: a tiny Worker (`worker/uji.ts`) that serves the new pages, reads the public list from radar4life.com, stores nothing, has no database, no keys, no Office (404), and tells search engines to stay away. Never merge it. To renew: merge the design branch into it and push; it is ready in a minute.
+- It needs `global_fetch_strictly_public`: without it a Worker that asks its own domain gets 522 and every list is empty (seen on the first try). Open the lists after a push, not only the page.
+- Seen there in his Chrome (computer width): offers with photos, no broken picture, the map with streets and pins under the glass search.
+- When the design is live or turned down, delete the preview.
 
 ## The full check (25 Dec 2026, 11:04, owner: "have you corrected and checked everything?")
 - All 81 addresses (78 of the sitemap, Saved, Account, an address that does not exist), light and dark on 393, light on 320, dark on 1280: no page wider than the screen, no script error, one h1 each, contrast and letter size measured by script. All 40 test files, the press test and `wrangler deploy --dry-run`.

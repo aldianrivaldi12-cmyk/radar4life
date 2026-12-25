@@ -334,3 +334,11 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - On Online the four kinds stand in four groups, never mixed: that is what made it messy. Five each, then "All 81".
 - A new page: first name the thing. No thing, no page style yet. Never the same thing for two jobs. Made of CSS shapes and real data only: no drawn scenes, no invented bar code, serial number or end date (a sale without a last day gets a bar that fades).
 - Check before showing: put all pages next to each other without their titles. If two look alike, start again.
+
+## Things with depth (24 Dec 2026, 23:58, owner: "is this the maximum? I want a website that feels 3D too")
+- Not a 3D map and not blocks (he turned those down on 23 Dec), no 3D library, nothing drawn by hand: the things themselves got thickness, light and a place in one room. Branch `rasa-3d`.
+- `src/Solid.tsx`: `Solid` repeats the thing's own outline backwards, so a ticket keeps its notches and a tag its hole on the side; `Curl` is paper whose strips hang on each other (receipt, folded bill). `src/tilt.ts` is the one loop: what stands high or left on the screen is seen from below or from the right, a finger or mouse turns it. It works only for what can be seen and only while something moves. Styles in `src/depth.css`.
+- One light from above left, one way of standing, one soft shadow on the ground: that keeps it tidy. Words stay flat enough to read (no more than about 20 degrees on anything that must be read).
+- Reduced motion: everything stands still, the depth stays. Do not ask for the phone's motion sensor: iPhones show a question for it, and scrolling and touch do the same.
+- `mask`, `clip-path`, `overflow` and `filter` flatten what is inside: put them on the leaf, never on a parent with `preserve-3d`. The rolling digits are `<u>`: never style a bare `u` in a thing.
+- On a day without kids offers (25 December) the ticket says "£0 meals for children", never "today".

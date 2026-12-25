@@ -7,6 +7,7 @@ import { TagText } from "./PriceTile";
 import { priceTag, shortTitle } from "./priceTag";
 import { bearingDeg } from "./radar";
 import { bump } from "./smart";
+import { Solid } from "./Solid";
 import { codeOf, face, what } from "./steals";
 import { threadPath } from "./talk";
 import { timeLine } from "./timeLine";
@@ -28,12 +29,12 @@ const Keep = ({ saved, onSave }: { saved: boolean; onSave: () => void }) => <but
 const ad = (i: Item) => (i.sponsored ? "Sponsored" : i.affiliate ? "Ad" : null);
 
 export function Slip({ item: i, now, saved, onSave }: P) {
-  const k = slipKind(i), code = codeOf(i), [done, setDone] = useState(false), [noLogo, setNoLogo] = useState(false), t = priceTag(i.valueLabel, i.title) || code ? face(i).tag : null, a = ad(i);
+  const k = slipKind(i), code = codeOf(i), [done, setDone] = useState(false), [noLogo, setNoLogo] = useState(false), t = priceTag(i.valueLabel, i.title) || code ? face(i).tag : null, a = ad(i), fig = t ? <TagText t={t} /> : <b data-len="l">{i.valueLabel || "Deal"}</b>;
   const copy = () => { try { void navigator.clipboard.writeText(code!).then(() => { setDone(true); setTimeout(() => setDone(false), 2200); }); } catch { /* the code can still be read */ } };
   return <article className={`sp sp-${k}`} id={`offer-${i.id}`}>
     {k === "code" && <Scissors className="spCut" size={20} aria-hidden="true" />}
     <Go to={threadPath(`item:${i.id}`)} go={navigate} className="spMain" onClick={() => bump(i.category)}>
-      <span className="spFig">{t ? <TagText t={t} /> : <b data-len="l">{i.valueLabel || "Deal"}</b>}</span>
+      {k === "code" || k === "price" ? <span className="spFig">{fig}</span> : <Solid shape="spFig" deep={k === "off" ? 6 : 7} step={1.3} edge={k === "off" ? "#6d2010" : "#00402d"} className={`z-${k}`}>{fig}</Solid>}
       <span className="spTxt"><span className="spShop">{i.brandDomain && !noLogo && <img src={`/api/brand/${i.brandDomain}`} alt="" loading="lazy" decoding="async" onError={() => setNoLogo(true)} />}{i.placeName}{a && <u>{a}</u>}</span><b>{what(i)}</b><small>{timeLine(i, now)}</small></span>
     </Go>
     <div className="spDo">

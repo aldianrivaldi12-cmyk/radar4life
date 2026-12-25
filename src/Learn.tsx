@@ -1,5 +1,7 @@
 import { type CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { stand } from "./tilt";
+import "./depth.css";
 
 /* Free courses and free books, stacked like the books they are. Links to the official services only: nothing copied, nothing paid. */
 type Book = [href: string, name: string, line: string, c: string, on: string, w: number];
@@ -13,7 +15,7 @@ const BOOKS: Book[] = [
   ["https://libbyapp.com/", "Libby", "Also needs a library card", "#44388a", "#fff", 100],
   ["https://librivox.org/", "LibriVox", "Public domain audiobooks, no card needed", "#e4e0f3", "#2c2266", 89],
 ];
-const Pile = ({ list, id, name }: { list: Book[]; id: string; name: string }) => <section className="bk" aria-labelledby={id}><h2 id={id}>{name}</h2><ul>{list.map(([href, t, line, c, on, w]) => <li key={t} style={{ "--c": c, "--on": on, "--w": `${w}%` } as CSSProperties}><a href={href} target="_blank" rel="noopener noreferrer"><b>{t}</b><small>{line}</small><ArrowUpRight size={20} aria-hidden="true" /></a></li>)}</ul></section>;
+const Pile = ({ list, id, name }: { list: Book[]; id: string; name: string }) => <section className="bk" aria-labelledby={id}><h2 id={id}>{name}</h2><ul ref={stand}>{list.map(([href, t, line, c, on, w]) => <li key={t} style={{ "--c": c, "--on": on, "--w": `${w}%` } as CSSProperties}><a href={href} target="_blank" rel="noopener noreferrer"><b>{t}</b><small>{line}</small><ArrowUpRight size={20} aria-hidden="true" /><i className="bkTop" aria-hidden="true" /><i className="bkSide" aria-hidden="true" /></a></li>)}</ul></section>;
 export function LearnPage() {
   return (
     <div className="bkPage">

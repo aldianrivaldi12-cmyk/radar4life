@@ -5,6 +5,8 @@ import { Go } from "./Go";
 import { navigate, type useLocation } from "./lib";
 import { RIGHTS } from "./rights";
 import { TARIFFS } from "./tariffs";
+import { stand } from "./tilt";
+import "./depth.css";
 import { ukClock } from "./today";
 
 /* Money help is a bill read the other way round: what could come off, line by line, with the amount where a bill has it. Every figure comes from our own checked lists or the live pump prices. */
@@ -16,7 +18,7 @@ export function MoneyBoard({ geo }: { geo: ReturnType<typeof useLocation> }) {
   return (
     <div className="bi">
       <h1>What could come off your bills</h1>
-      <section className="biPaper" aria-label="Money help">
+      <section className="biPaper" ref={stand} aria-label="Money help">
         <header><b>Worth checking</b><span>{new Date(now).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric" })}</span></header>
         <ul>
           {jan && <Line to="/january" name="Energy payment" line="Most homes in council tax bands A to D"><i>£</i><Roll text="100" /></Line>}

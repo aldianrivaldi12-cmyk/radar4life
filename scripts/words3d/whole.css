@@ -1,0 +1,20 @@
+@font-face{font-family:Any;src:url(ANYF);font-weight:100 900;font-stretch:50% 150%}
+html,body{overflow-x:clip}
+.ff{position:relative;isolation:isolate;padding:46px 0 40px!important;margin:0!important}
+.ff>.fb,.fz{position:absolute;z-index:-1;left:50%;width:100vw;margin-left:-50vw;top:0;bottom:-46px;background:var(--f);pointer-events:none}
+.ff.up>.fb,.fz.up{border-radius:50% 50% 0 0/44px 44px 0 0}.ff.dn>.fb{border-radius:0 0 50% 50%/0 0 44px 44px}
+html body main h2.ww{display:flex!important;align-items:baseline;flex-wrap:wrap;gap:0 .2em;font-family:Any!important;font-weight:900!important;font-size:38px!important;line-height:.98!important;letter-spacing:-.012em!important;color:var(--t)!important;margin:0 0 4px!important}
+html body main h2.ww span.wd{display:inline-flex;align-items:baseline;white-space:nowrap}html body main h2.ww i{font-style:normal;display:inline-block}
+html body main h2.ww .sm{font:600 15px "Manrope Variable",sans-serif;letter-spacing:0;opacity:.8;margin-left:4px}
+/* near: colour tells how far */
+.wyDot{background:var(--dc,#16263f)!important}.wyFar b{color:var(--dc)!important}.wyFig b,.wyFig{color:var(--pc,#16263f)!important}
+.wyGo{color:var(--dc)!important;border-color:currentColor!important}
+/* topics */
+.foot{position:relative;isolation:isolate;color:#dfeae4!important;border:0!important;margin-top:0!important;padding-top:64px!important}
+.foot::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;margin-left:-50vw;top:0;bottom:-300px;background:#17453a;border-radius:50% 50% 0 0/50px 50px 0 0}
+.foot *{color:#e4eee8!important;border-color:rgba(255,255,255,.22)!important}.foot b,.foot h2,.foot h3,.foot strong{color:#e9c274!important}
+.foot a,.foot button{background:none!important}
+.skPane{display:none}
+
+.nav{display:none!important}.foot p,.foot small,.foot p *{color:#a9c4b8!important;opacity:1!important}
+html body main h2#mkRow.ww{font-size:27px!important}html body main h2.ww{margin-bottom:8px!important}

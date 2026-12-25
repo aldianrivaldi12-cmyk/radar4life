@@ -559,7 +559,7 @@ export function OnlinePage() {
   return (
     <>
       {searching ? <PageHead plain icon={Globe} title="Offers across the UK" tone="sky" sub="Online and in shops, all UK." stat={items && !page ? list.length : undefined} statLabel={items && !page ? "live" : undefined} />
-        : <PromoHead id={cat} title={aisle ? aisleName(cat) : at === "shops" ? "In shops and places" : "Online offers"} n={items ? list.length : undefined} />}
+        : <PromoHead id={cat} title={aisle ? aisleName(cat) : at === "shops" ? "In shops and places" : "Online offers"} items={items ? list : null} now={now} onShop={f.setQ} />}
       <div className="onSide" role="group" aria-label="Where you use it">
         {([["online", "Online"], ["shops", "In shops and places"]] as const).map(([k, l]) => <button key={k} type="button" className={at === k && !searching ? "on" : ""} aria-pressed={at === k && !searching} disabled={!!items && !searching && sides[k] === 0} onClick={() => { if (searching) f.setQ(""); setSide(k); }}>{l}{items && <small>{sides[k]}</small>}</button>)}
       </div>

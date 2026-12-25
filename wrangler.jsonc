@@ -1,44 +1,8 @@
 {
+  // Branch uji-iphone only: a look at the new design on a real phone. No database, no keys, no timers. Never merge.
   "name": "radar4life",
-  "main": "worker/index.ts",
+  "main": "worker/uji.ts",
   "compatibility_date": "2026-11-01",
-  "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true },
-  // A film for the channel takes about four seconds of computing (worker/film.ts); the usual limit is 30 for a whole run.
-  "limits": { "cpu_ms": 120000 },
-  // The lettering of the channel pictures (worker/draw.ts).
-  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
-  "assets": {
-    "binding": "ASSETS",
-    "directory": "./dist",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": [
-      "/api/*", "/mcp", "/sitemap.xml",
-      "/", "/kids*", "/box", "/box-kit", "/poster",
-      "/radar*", "/map*", "/online*",
-      "/savings", "/money", "/free-day", "/sales", "/fuel", "/social-tariffs", "/free-help", "/newsletter", "/venues", "/post", "/about", "/how-we-are-paid", "/feed*", "/season", "/how-it-works", "/best",
-      "/january", "/learn", "/explore", "/submit", "/ideas", "/insights", "/alerts", "/game", "/contact", "/privacy", "/terms",
-      "/brighton*", "/london*", "/manchester*", "/birmingham*", "/bristol*",
-      "/leeds*", "/liverpool*", "/glasgow*", "/edinburgh*", "/cardiff*"
-    ]
-  },
-  "images": { "binding": "IMAGES" }, // small copies of heavy venue photos (worker/imgproxy.ts)
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "radar4life"
-    }
-  ],
-  "triggers": {
-    "crons": [
-      "*/30 * * * *",
-      "15,45 * * * *",
-      "7,22,37,52 * * * *"
-    ]
-  },
-  "vars": {
-    "VAPID_PUBLIC": "BFMyIYrWiEXy-aKVIQ38zjP82zp9IYUj0BcCnGrk8ft5AYlqmRWlGOzfhV0ABvNC1sIkDdXHgY7CEgr3dBo0-9M",
-    "VAPID_SUBJECT": "mailto:hello@radar4life.com",
-    "SENTRY_DSN": "https://cc7affe8b19358deda37ae47652658c5@o4512494125252608.ingest.de.sentry.io/4512528677273680"
-  }
+  "assets": { "binding": "ASSETS", "directory": "./dist", "not_found_handling": "single-page-application", "run_worker_first": true },
+  "previews": {}
 }

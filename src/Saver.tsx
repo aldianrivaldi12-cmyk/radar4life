@@ -105,6 +105,7 @@ export function SaverPage() {
       {old && !touched(a) && <div className="svOld" role="status"><p><b>You answered this before on this device.</b></p><div><button type="button" className="save" onClick={() => { setA(old); setOld(null); }}>Use my last answers</button><button type="button" className="ghost" onClick={forget}>Forget them</button></div></div>}
 
       <button type="button" className="ghost svParents" onClick={() => shareHelp(0, 0, "parents")}>Send to a parent or grandparent</button>
+      <span className="svClip" aria-hidden="true" />
       <Q title="Where do you live?" opts={[["eng", "England"], ["sco", "Scotland"], ["wal", "Wales"], ["ni", "Northern Ireland"]]} val={a.nation} set={v => set("nation", v)} />
       <Q title="Who lives with you?" opts={[["alone", "Just me"], ["couple", "Me and a partner"], ["family", "Family with children"]]} val={a.home} set={v => set("home", v)} />
       <QM<Kid> title="Children or pregnancy" hint="Pick all that apply, or skip." opts={[["preg", "Pregnant"], ["u4", "Under 4"], ["s4_7", "Age 4 to 7"], ["s8_11", "Age 8 to 11"], ["t12_16", "Age 12 to 16"]]} val={a.kids} toggle={v => set("kids", flip(a.kids, v))} />
@@ -112,6 +113,7 @@ export function SaverPage() {
       <QM<Ben> title="Benefits you get" hint="Pick all that apply, or skip if none or not sure." opts={[["uc", "Universal Credit"], ["pc", "Pension Credit"], ["other", "Other (Income Support, JSA, ESA)"]]} val={a.ben} toggle={v => set("ben", flip(a.ben, v))} />
       <QM<Extra> title="Good to know" opts={[["work", "I work and pay for childcare"], ["banded", "My home is council tax band A to D"], ["disab", "I have a disability"]]} val={a.extra} toggle={v => set("extra", flip(a.extra, v))} />
 
+      <span className="svFoot" aria-hidden="true" />
       {!ready && <p className="svNudge">Answer the first, second and fourth questions to see your list.</p>}
       {ready && (
         <>

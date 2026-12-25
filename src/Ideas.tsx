@@ -1,5 +1,3 @@
-import { Tiles } from "./Tiles";
-import { PIC } from "./pics";
 import { PageHome } from "./PageHome";
 import { useEffect, useState } from "react";
 import { ChevronUp, Flag, Lightbulb } from "lucide-react";
@@ -44,7 +42,7 @@ export function IdeasPage() {
         <button type="button" className="main" onClick={() => document.getElementById("ideaTitle")?.focus()}>Share an idea</button>
       </PageHome>
       <h3 className="phHead">Tap one to start</h3>
-      <Tiles tiles={([["Free days out near me", PIC.saved], ["Cheaper food shopping", PIC.food], ["Free things for kids", PIC.day], ["Cheaper travel", PIC.map]] as const).map(([name, photo]) => ({ name, photo, onClick: () => { setF({ ...f, title: name }); document.getElementById("ideaTitle")?.focus(); } }))} />
+      <div className="stk">{["Free days out near me", "Cheaper food shopping", "Free things for kids", "Cheaper travel"].map(name => <button key={name} type="button" onClick={() => { setF({ ...f, title: name }); document.getElementById("ideaTitle")?.focus(); }}>{name}</button>)}</div>
       <form className="ideaForm" onSubmit={post}>
         <input id="ideaTitle" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Your idea in one line" maxLength={90} required />
         <textarea value={f.body} onChange={e => setF({ ...f, body: e.target.value })} placeholder="Details (optional)" maxLength={500} rows={3} />

@@ -2,18 +2,21 @@ import { Row } from "./Row";
 import { atPlace, isYouth } from "./where";
 import { PICKS, takeTurns } from "./choices";
 import { CAT_STYLE } from "./catStyle";
+import { forSome } from "./priceTag";
+import { Ranks } from "./Ranks";
+import { SLIPS, Slip, type SlipKind, Stop, slipKind } from "./Slip";
+import { AlertsTop, SavedTop } from "./Yours";
 import { PageHome } from "./PageHome";
-import { usePicks } from "./picks";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Bell, Trophy, BellRing, Bookmark, Check, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
-import { Card, DensityToggle, artIds } from "./Card";
+import { Trophy, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
+import { Card, DensityToggle } from "./Card";
 import { PageHead } from "./PageHead";
 import { JoinBox } from "./Join";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
 import { kindOf, TOPICS, CAT_TONE } from "./topics";
 import { CAT6_IDS, CAT6_MAP, cat6Of, isCat6, isFamilyItem, resolveLegacyCat } from "./categories";
 import { daypart, getTaste, groupRepeats, interleave, spread, matches, parseQuery, relax, score } from "./smart";
-import { type Item, cachedItems, cachedOnline, effectiveType, endsToday, fetchItems, fetchOnline, loadStats, peekStats, isLiveNowItem, isOpenNow, isPastDated, pounds, navigate, readListMapCtx, report, reportMiss, shareLink, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
+import { type Item, cachedItems, cachedOnline, effectiveType, endsToday, fetchItems, fetchOnline, loadStats, peekStats, isLiveNowItem, isOpenNow, isPastDated, navigate, readListMapCtx, report, reportMiss, shareLink, useLocation, useNow, useRadius, useReported, useSaved, writeListMapCtx, heatOf, isStanding } from "./lib";
 import { TOPIC_TEXT, cityFor, cityTopic } from "./cities";
 
 const TYPES = ["all", "free", "coupons", "deals", "clearance", "events"];
@@ -312,7 +315,8 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const groups = useMemo(() => {
     if (when !== "all" || f.q.trim() || !["best", "near"].includes(f.sort)) return [{ id: "", name: "", list }];
     const on = list.filter(i => !isStanding(i) && isLiveNow(i)), next = list.filter(i => !isStanding(i) && !isLiveNow(i)).sort((a, b) => Number(a.startAt <= now) - Number(b.startAt <= now) || a.startAt - b.startAt), always = list.filter(isStanding);
-    return [{ id: "on", name: "On now", list: f.sort === "best" ? takeTurns(on) : on }, { id: "next", name: "Coming up", list: next }, { id: "always", name: "Always free to visit", list: always }].filter(g => g.list.length);
+    const near = (l: Item[]) => [...l].sort((a, b) => (a.distanceMiles ?? 99) - (b.distanceMiles ?? 99)); // the page is a way: nearest stop first
+    return [{ id: "on", name: "On now", list: near(on) }, { id: "next", name: "Coming up", list: near(next) }, { id: "always", name: "Always free to visit", list: near(always) }].filter(g => g.list.length);
   }, [list, when, f.q, f.sort, now]); // eslint-disable-line react-hooks/exhaustive-deps
   // Nothing nearby? Offer the online ones of the same kind instead of a dead end.
   const [onlineAll, setOnlineAll] = useState<Item[] | null>(null);
@@ -457,9 +461,8 @@ export function RadarPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
         );
       })()}
       {groups.map(g => <ListGroup key={g.id + pickId} name={g.name} total={g.list.length} first={groups.length > 1 ? 8 : 20} all={showScope}>
-        {g.list.map((i, ix) => (
-          <Card key={i.id} item={i} idx={ix} now={now} active={i.id === activeId} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
-            onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
+        {g.list.map(i => (
+          <Stop key={i.id} item={i} now={now} from={loc} active={i.id === activeId} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />
         ))}
       </ListGroup>)}
       {items !== null && list.length > 0 && <JoinBox where="radar" />}
@@ -504,7 +507,7 @@ export function OnlinePage() {
       }
     }
   }, []);
-  const saved = useSaved(), reported = useReported(), now = useNow();
+  const saved = useSaved(), now = useNow();
   useEffect(() => { fetchOnline().then(setItems).catch(e => setErr(e.message)); }, []); // the last list is already on screen while this refreshes
   const f = useFilter(items, true);
   // Student and youth offers need proof of age or study, so they sit in their own tab and stay out of the main list unless you search for them.
@@ -533,8 +536,9 @@ export function OnlinePage() {
     }
     return c;
   }, [items, cat, at]);
+  const [open, setOpen] = useState<SlipKind[]>([]);
   const [shown, setShown] = useState(40);
-  useEffect(() => { setShown(40); }, [at, cat, familyOnly, f.q, f.kind, f.sort]);
+  useEffect(() => { setShown(40); setOpen([]); }, [at, cat, familyOnly, f.q, f.kind, f.sort]);
   const list = useMemo(() => { const l = f.apply(base); if (f.sort !== "best") return l; const old = (i: Item) => now - i.checkedAt > LONG_AGO; return [...interleave(l.filter(i => !old(i))), ...interleave(l.filter(old))]; }, [base, f.q, f.sort, f.kind, f.openOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
@@ -586,53 +590,29 @@ export function OnlinePage() {
           <button className="save" onClick={() => navigate("/submit?online=1")}>Add an online offer</button>
         </div>
       )}
-      <div className="cardGrid">
-      {list.slice(0, shown).map(i => (
-        <Card key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
-          onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
-      ))}
-      </div>
-      {list.length > shown && (
-        <div className="fdPager"><button type="button" className="save" onClick={() => setShown(n => n + 40)}>Show more ({list.length - shown} left)</button></div>
-      )}
+      {SLIPS.map(g => { const l = list.filter(i => slipKind(i) === g.id), full = open.includes(g.id) || searching; if (!l.length) return null; return (
+        <section key={g.id} className={`spSet s-${g.id}`} aria-labelledby={`sp-${g.id}`}>
+          <header><h2 id={`sp-${g.id}`}>{g.name}</h2><p>{g.sub}</p></header>
+          <div className="spList">{l.slice(0, full ? shown : 5).map(i => <Slip key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />)}</div>
+          {!full && l.length > 5 && <button type="button" className="spAll" onClick={() => setOpen(o => [...o, g.id])}>All {l.length}</button>}
+          {full && l.length > shown && <button type="button" className="spAll" onClick={() => setShown(n => n + 40)}>Show more ({l.length - shown} left)</button>}
+        </section>); })}
       {items !== null && <TrustLine />}
     </>
   );
 }
 
 export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
-  const saved = useSaved(), reported = useReported(), now = useNow();
+  const saved = useSaved(), now = useNow();
   const key = saved.ids.join(",");
   const { items, err } = useOffers({ ids: key || "0", lat: String(geo.loc.lat), lng: String(geo.loc.lng) }, key);
   const total = (items ?? []).reduce((s, i) => s + i.savingPence, 0);
-  const picks = usePicks(3);
   return (
     <>
-      <PageHome tone="saved" icon={Bookmark} eyebrow="Radar4Life · Saved" title="Your own" accent="short list."
-        sub="Kept on this device only."
-        stats={[[saved.ids.length || null, "saved"], [total > 0 ? pounds(total) : null, "you could save"]]}>
-        <button type="button" className="main" onClick={() => navigate("/radar")}>Find offers near me</button>
-      </PageHome>
+      <SavedTop count={saved.ids.length} pence={total} onSave={id => saved.toggle(id)} />
       {err && <p className="err">{err}</p>}
-      {saved.ids.length === 0 && (
-        <div className="panel empty">
-          <b>No saved offers yet</b>
-          <p className="sub" style={{ margin: "4px 0 0" }}>Tap the bookmark icon on any card to keep it in your short list on this device.</p>
-        </div>
-      )}
-      {saved.ids.length === 0 && picks.list.length > 0 && <>
-        <h3 className="phHead">Start your list: near {picks.place}</h3>
-        <div className="cardGrid big">
-          {picks.list.map(i => <Card key={i.id} item={i} art now={now} saved={false} reported={reported.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />)}
-        </div>
-      </>}
       {saved.ids.length > 0 && items && items.length === 0 && <p className="sub">Your saved offers have ended.</p>}
-      {saved.ids.length > 0 && <div className="cardGrid big">
-      {(items ?? []).map(i => (
-        <Card key={i.id} item={i} art now={now} saved reported={reported.ids.includes(i.id)}
-          onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
-      ))}
-      </div>}
+      {saved.ids.length > 0 && <div className="spList svKept">{(items ?? []).map(i => (i.online ? <Slip key={i.id} item={i} now={now} saved onSave={() => saved.toggle(i.id)} /> : <Stop key={i.id} item={i} now={now} from={geo.loc} saved onSave={() => saved.toggle(i.id)} />))}</div>}
       {saved.ids.length > 0 && <JoinBox where="saved" />}
     </>
   );
@@ -641,7 +621,6 @@ export function SavedPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 const b64ToBytes = (s: string) => { const pad = "=".repeat((4 - (s.length % 4)) % 4); const raw = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
 
 export function AlertsPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
-  const picks = usePicks(1);
   const [cats, setCats] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("r4l_alert_cats") || "[]"); } catch { return []; } });
   const [radius] = useRadius();
   const [state, setState] = useState<"checking" | "off" | "on" | "unsupported" | "needsInstall" | "denied" | "soon">("checking");
@@ -692,30 +671,13 @@ export function AlertsPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
 
   return (
     <>
-      <PageHome tone="alerts" icon={Bell} eyebrow="Radar4Life · Alerts" title="Hear about it" accent="before it's gone."
-        sub="New free things near you. No marketing."
-        stats={[["30 min", "at most one"], [geo.loc.label, "your area"]]} />
-      {picks.list[0] && <div className="phPeek"><span><Bell size={18} aria-hidden="true" /></span><div><b>{picks.list[0].title}</b><small>Example of an alert · {picks.list[0].placeName}</small></div></div>}
-      <div className="hero2">
-        <div className="heroIcon"><BellRing size={26} /></div>
-        <b>{state === "on" ? "Alerts are on" : "Turn alerts on"}</b>
-        {state === "on" && <p>Offers within {radius} mi of {geo.loc.label}.</p>}
-        {state === "off" && <button className="save" onClick={turnOn} disabled={busy}>{busy ? "Turning on…" : "Turn on alerts"}</button>}
-        {state === "on" && <button className="pill" onClick={turnOff} disabled={busy}>Turn off alerts</button>}
-        {state === "needsInstall" && <p className="sub">On iPhone, first add Radar4Life to your Home Screen: tap Share, then Add to Home Screen. Open it from there to turn on alerts.</p>}
-        {state === "denied" && <p className="sub">Notifications are blocked for this site. Allow them in your browser settings, then come back.</p>}
-        {state === "unsupported" && <p className="sub">This browser cannot receive alerts. Try Chrome or Safari on your phone.</p>}
-        {state === "soon" && <p className="sub">Alerts are being switched on. Check back soon.</p>}
+      <AlertsTop place={geo.loc.label === "your location" ? "you" : geo.loc.label} />
+      <section className="sw" aria-label="Your alerts">
+        <button type="button" className={"swRow main" + (state === "on" ? " on" : "")} aria-pressed={state === "on"} disabled={busy || (state !== "on" && state !== "off")} onClick={state === "on" ? turnOff : turnOn}><span><b>{busy ? "One moment…" : state === "on" ? "Alerts are on" : "Alerts"}</b><small>{state === "on" ? `Within ${radius} miles of ${geo.loc.label}` : state === "needsInstall" ? "On iPhone, first tap Share, then Add to Home Screen. Open Radar4Life from there." : state === "denied" ? "Blocked for this site. Allow notifications in your browser settings, then come back." : state === "unsupported" ? "This browser cannot receive alerts. Try Chrome or Safari on your phone." : state === "soon" ? "Being switched on. Check back soon." : state === "checking" ? "Checking…" : "Off. Press to turn on."}</small></span><i className="swBox" aria-hidden="true"><em /></i></button>
         {msg && <div className="err" role="alert">{msg}</div>}
-      </div>
-      <p className="sub" style={{ margin: "14px 2px 8px" }}>{cats.length ? `${cats.length} selected` : "What do you want to hear about?"}</p>
-      <div className="picPick">
-        {CATS.slice(1).map(c => (
-          <button key={c} type="button" className={cats.includes(c) ? "on" : ""} aria-pressed={cats.includes(c)} onClick={() => toggle(c)}>
-            {(() => { const I = cats.includes(c) ? Check : isCat6(c) ? CAT_STYLE[c].Icon : Tag; return <i data-cat={c}><I size={20} strokeWidth={2.2} aria-hidden="true" /></i>; })()}<b>{isCat6(c) ? CAT_STYLE[c].label : cap(c)}</b>
-          </button>
-        ))}
-      </div>
+        <h2>What do you want to hear about?</h2>
+        {CATS.slice(1).map(c => { const I = isCat6(c) ? CAT_STYLE[c].Icon : Tag; return <button key={c} type="button" className={"swRow" + (cats.includes(c) ? " on" : "")} aria-pressed={cats.includes(c)} onClick={() => toggle(c)}><I size={22} aria-hidden="true" /><span><b>{isCat6(c) ? CAT_STYLE[c].label : cap(c)}</b></span><i className="swBox" aria-hidden="true"><em /></i></button>; })}
+      </section>
       <p className="sub" style={{ margin: "14px 2px" }}>Alerts use the location and distance you set on the Radar page. Your location is only used to match offers.</p>
     </>
   );
@@ -809,17 +771,16 @@ export function AdminPage() {
 export function BestPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const { loc } = geo;
   const [radius] = useRadius();
-  const saved = useSaved(), reported = useReported(), now = useNow();
+  const saved = useSaved(), now = useNow();
   const { items, err } = useOffers({ lat: String(loc.lat), lng: String(loc.lng), radius: String(radius) }, `${loc.lat},${loc.lng},${radius}`);
   // Same judgement as "Best right now", plus what people confirmed; one card per repeated session, no place twice.
   const top = useMemo(() => {
     const t = getTaste(), lift = daypart(now).lift;
-    const list = groupRepeats(items ?? []).map(i => [i, score(i, now, t, lift) + (i.worked - i.failed * 2) * 0.5] as const).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const list = groupRepeats(items ?? []).filter(i => !forSome(i)).map(i => [i, score(i, now, t, lift) + (i.worked - i.failed * 2) * 0.5] as const).sort((a, b) => b[1] - a[1]).map(x => x[0]);
     const seen = new Set<string>(), out: Item[] = [];
-    for (const i of list) { const k = i.placeName.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(i); if (out.length === 10) break; }
-    return out;
+    for (const i of list) { const k = i.placeName.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(i); }
+    return takeTurns(out).slice(0, 10); // one of each kind in turn, food never first
   }, [items, now]);
-  const bestArts = useMemo(() => artIds(top), [top]);
   const [shareMsg, setShareMsg] = useState("");
   const share = () => {
     const text = `Best free and cheap offers near ${loc.label} right now:`;
@@ -839,12 +800,7 @@ export function BestPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
       </PageHome>
       {err && <p className="err">{err}</p>}
       {items === null && !err && <p className="sub">Scanning…</p>}
-      <div className="cardGrid big">
-      {top.map((i, k) => (
-        <Card key={i.id} item={i} idx={k} art={bestArts.has(i.id)} now={now} saved={saved.ids.includes(i.id)} reported={reported.ids.includes(i.id)}
-          onSave={() => saved.toggle(i.id)} onReport={() => { reported.add(i.id); report(i.id); }} />
-      ))}
-      </div>
+      <Ranks list={top} now={now} saved={saved.ids} onSave={id => saved.toggle(id)} />
     </>
   );
 }

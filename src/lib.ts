@@ -305,9 +305,15 @@ export const canGoBack = () => ((window.history.state as { n?: number } | null)?
 export function goBack() { if (canGoBack()) window.history.back(); else navigate("/"); }
 export function navigate(p: string) {
   window.history.pushState({ n: ((window.history.state as { n?: number } | null)?.n ?? 0) + 1 }, "", p);
-  flushSync(() => { window.dispatchEvent(new PopStateEvent("popstate")); });
   const top = () => { window.scrollTo(0, 0); document.scrollingElement?.scrollTo(0, 0); };
-  top();
+  const swap = () => { flushSync(() => { window.dispatchEvent(new PopStateEvent("popstate")); }); top(); };
+  // The tapped tile travels into the page it opens. Browsers without it, and people who asked for less motion, get the plain change.
+  const root = document.documentElement, calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!calm && document.visibilityState === "visible" && typeof document.startViewTransition === "function") {
+    root.classList.add("sxGo");
+    const t = document.startViewTransition(swap), done = () => root.classList.remove("sxGo");
+    t.ready.catch(() => { /* skipped: the new page is there anyway */ }); t.finished.then(done, done);
+  } else swap();
   requestAnimationFrame(top); // iOS Safari can apply the new page height a frame later
 }
 

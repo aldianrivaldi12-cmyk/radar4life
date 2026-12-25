@@ -302,3 +302,104 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Not a robot in the Office: our own numbers are still too small to sniff (24 Dec: 4 failed searches, 14 clicks out). It is a research run that looks outside, at official pages and dated news, and compares what it finds with what the site already has. Notes in the Project doc `claude/radar4life-radar-peluang.md`: read it first, never bring the same find twice.
 - A find counts only with a date, an official source, the number of people it touches, and a look in our own code. Bring at most three; say what was dropped and why.
 - First catch: the £100 energy payment. Our January page still said "details are due" for Scotland and Wales three weeks after both had published them. A page about a government scheme names its source and is read again when a date in it has passed.
+
+## One radar, many small apps (24 Dec 2026, 22:35, owner: "still plain and stiff; make it look and feel like a super app, not messy")
+- `src/apps.ts` is the one list: name, icon, colour and address of every small app. The live tiles on Home (`src/Deck.tsx`), the row of icons on top of every app (`src/AppDock.tsx`) and "All apps" (`src/MoreSheet.tsx`) read it. A new page that is an app gets one line there and nothing else; `scripts/test-apps.ts` checks its page, its contrast and its length.
+- A tile carries its real answer (pump price, sales on, days to go) and opens its app. No answer yet: words, never a 0 or an invented figure. A number that is national says so ("8 across the UK"), because the Kids page counts what is near.
+- Styles only in `src/super.css`, loaded last. Figures are set in the Poster lettering everywhere. Deep colour on a few tiles, pale ground on the rest, so it stays calm.
+- Pages change with a View Transition in `navigate()`: only the icon that was pressed travels. Never name more than that one: a whole row of flying icons covered the back button.
+- Home: the guide header first, exactly as he set it, then question, best offers, tiles, radar, ending soon, codes, shops, WhatsApp, today near you. The tiles replaced "More ways to pay less" and "Coming up".
+- **What the owner has settled stays (24 Dec 2026, 22:56: "I do not want you to change what I have settled, such as the header; judge what I have never judged, and develop that").** Settled: the guide header at the top of Home and its style, the logo, photos inside cards, the radar scope, the season mood, Feed in the menu, the Office, the petrol page with its own price board (he turned down making it look like the rest), the channel posts, the tickets of the kids picture. A new idea never moves or restyles these: first ask, with a picture. Before a redesign, search the notes for what he said about each part.
+
+## Rooms of the site he had never judged (24 Dec 2026, 23:00, owner: "judge again what I never judged, and develop that")
+- Redone: `/explore` (`src/ExploreBoard.tsx`: six rooms, each with its best real offer in the window, "Surprise me"), `/money` (`src/MoneyBoard.tsx`), `/about`, `/saved` (three real tickets to keep), `/alerts`, `/me` (what this phone keeps, and forgetting it), `/insights` (whole UK). Styles in `src/rooms.css`. Still to do: `/free-help`, `/venues`, `/post`, `/social-tariffs`, `/savings`.
+- "Broadband from £x" is read from plans that are not mobile (`!t.mobile`): the cheapest social tariff of all is a SIM card.
+- `/best` and `usePicks` let the kinds take turns: food never first, never three in a row.
+- Anything that moves for ever rests when nobody can see it (`src/still.ts`): 27 of 42 endless animations on Home ran below the screen.
+- Heavy venue photos are made small in the Worker (`lighter` in `worker/imgproxy.ts`, Cloudflare Images binding `IMAGES`, free up to 5,000 different pictures a month, then the original goes out, never a bill). 1,006 KB became 31 KB.
+- The Kids list is drawn once, when the branches are known (`known`): drawing it twice made the page jump (0.324, now 0).
+- Measure before saying "faster": build main and the branch, serve both the same way, Lighthouse three times each.
+- LottieFiles was looked at on 24 Dec: free ones may be used, but most are the green tick and the sad magnifying glass everybody has. Use one only when he has chosen it, small, loaded on demand.
+
+## Not everything is a card (24 Dec 2026, 23:24, owner: "is that card style yours? nearly everything is a box with rounded corners, and it annoys me")
+- He is right: Home had 104 surfaces with rounded corners, Online 66. A white rounded box is our lazy default. Do not reach for it.
+- Example on branch `tanpa-kotak` (`src/open.css`, waiting for his judgement): colour that runs from edge to edge, the circle of our radar, a thin line between things. Home tiles became circles, Explore fields of colour, Money, Account and Insights lines with large figures.
+- Before a new page or part: say in one sentence which shape carries it and why. If the answer is "a grid of cards", think again. Two neighbouring pages never have the same composition.
+- The offer cards themselves (photo inside the card) are his own rule of 20 Dec: ask him, with a picture, before changing them.
+
+## One function, one thing (24 Dec 2026, 23:37, owner: "less creative, nearly everything in the same style, messy, not easy to tell apart by what each is for")
+- Ten pages side by side proved him right: title, small photo in the corner, pills, a list of cards, on every one. Only two were known at once: the petrol board and the £0 receipt, because they look like the real thing. That is the rule: **a page takes the form of the everyday thing that does the same job.**
+- The things (branch `bentuk-sesuai-guna`, waiting for his judgement): petrol = price board, kids = ticket, £0 day = receipt (all three as they were), codes = coupon to cut out, money off = swing tag, free = round stamp, good price = shelf label (`src/Slip.tsx`), sales = wall calendar with bars (`src/SaleCalendar.tsx`), near you = a way with stops, miles first and an arrow in the true direction (`Stop` in Slip.tsx), money help = a bill (`src/MoneyBoard.tsx`), learn = a pile of books and a library card (`src/Learn.tsx`), coming up = a calendar leaf. Styles in `src/things.css`.
+- The same thing stands on Home above the name (`src/Deck.tsx`), so people know the page before they open it. Tidy: one grid, all straight, name and one line under each.
+- On Online the four kinds stand in four groups, never mixed: that is what made it messy. Five each, then "All 81".
+- A new page: first name the thing. No thing, no page style yet. Never the same thing for two jobs. Made of CSS shapes and real data only: no drawn scenes, no invented bar code, serial number or end date (a sale without a last day gets a bar that fades).
+- Check before showing: put all pages next to each other without their titles. If two look alike, start again.
+
+## Things with depth (24 Dec 2026, 23:58, owner: "is this the maximum? I want a website that feels 3D too")
+- Not a 3D map and not blocks (he turned those down on 23 Dec), no 3D library, nothing drawn by hand: the things themselves got thickness, light and a place in one room. Branch `rasa-3d`.
+- `src/Solid.tsx`: `Solid` repeats the thing's own outline backwards, so a ticket keeps its notches and a tag its hole on the side; `Curl` is paper whose strips hang on each other (receipt, folded bill). `src/tilt.ts` is the one loop: what stands high or left on the screen is seen from below or from the right, a finger or mouse turns it. It works only for what can be seen and only while something moves. Styles in `src/depth.css`.
+- One light from above left, one way of standing, one soft shadow on the ground: that keeps it tidy. Words stay flat enough to read (no more than about 20 degrees on anything that must be read).
+- Reduced motion: everything stands still, the depth stays. Do not ask for the phone's motion sensor: iPhones show a question for it, and scrolling and touch do the same.
+- `mask`, `clip-path`, `overflow` and `filter` flatten what is inside: put them on the leaf, never on a parent with `preserve-3d`. The rolling digits are `<u>`: never style a bare `u` in a thing.
+- On a day without kids offers (25 December) the ticket says "£0 meals for children", never "today".
+
+## The whole site in things (25 Dec 2026, 00:22, owner: "have you done the whole website?")
+- Branch `rasa-3d`, waiting for his judgement. Styles in `src/everyday.css`, loaded after things.css. Each page and its thing: Best = podium (`src/Ranks.tsx`), Feed = notes pinned to a board, Coming up = ring-bound diary with day leaves, Saved = tickets in the hand and then the things themselves, Alerts = a plate of light switches, Savings = form on a clipboard with boxes to tick, Free help = folders with tabs, Social tariffs = printed timetable, January = exercise book with a checklist, How we are paid = account book, About = counter, Contact = postcard, Friday email = letter in its envelope, Add an offer = slip in a letter box, For venues = OPEN sign, Business offer = under the shop's awning, Ideas = sticky notes, no such page = signpost, legal pages = printed sheet, the shelves on Home = the same tag, stamp, coupon and label as on Online, standing on a shelf.
+- Left as he settled them: guide header, radar scope, petrol, kids tickets, the £0 receipt, season mood, the Office, channel posts. Also not touched: the game and the map itself.
+- A page with its own thing has no photo in the corner: the same photo corner everywhere is what made pages look alike.
+- Paper stays light in the dark theme: everything on it (buttons, boxes, prices) needs its own light colours and `color-scheme:light`. Look at dark after every change, also at what appears after answering a form.
+- Short class names clash with old ones (`best`, `c2`, `on`): check `grep "\.name" src/*.css` first. On 25 Dec "best" painted rows green and "c2" hid a whole folder.
+- Book swaps and offers for some people never stand in the hand on Saved, in the alert example or in the letter (`usePicks`).
+- Our own test pictures never count as visits: `preview.py --prod-api` answers every POST itself.
+
+## One material (25 Dec 2026, 07:07, owner: "good, but does it not look cheap?")
+- He was right. The forms were good, the materials were a toy shop: wooden clipboard, striped awning, glossy pins, yellow and pink notes, butter-coloured paper, red letter box, gold and silver gradients. It also broke our own rule of 22 Dec (colours only from the logo).
+- `src/fine.css`, loaded last, is the one material for every thing: white paper, ink, forest, one gold line. No gloss, wood, metal, stripes, pastel or beige. Money off = ink tag, free = forest stamp, code = white dashed, good price = white label with a gold line. By night the ink things turn white, because ink vanishes on the dark ground.
+- Figures on the things are set in Manrope (`Fig`), not in the Poster lettering: that belongs to the guide and to the channel pictures. Buttons: ink by day, gold by night, ink on paper.
+- Things are thin (`deep` 2 to 7) and stand nearly straight. The kids ticket keeps its mint, petrol its board, the radar its scope.
+- A new thing: the form says what it does, the material never changes. Test: would it still be known in ink on white? If it needs a bright colour to be understood, the form is wrong.
+
+## The ground of the page (25 Dec 2026, 08:37, owner: "is the base grey too plain, and is that why it looks less modern?")
+- Yes: flat blue-grey (#dce4ea) looks like old office software. Now nearly white (`--ground`), with the rings of our own radar very faint in the top right corner and the light of the season behind them (`--wash`). Two fixed layers on `html`, end of `src/fine.css`; they stand still while the page moves. Dark has the same rings on ink.
+- One light for the whole site: the season's. No colour of its own per app any more (peach, beige, violet pages looked like different sites).
+- Tried and dropped: soft clouds of mint, cream and blue. That is the background every new AI site has.
+- White paper must still stand out: do not make the ground lighter than #eef3f2. A hole in a thing takes `var(--ground)`, never a typed colour.
+- To see dark, load the page in dark or press the button; switching `data-theme` by script right before a picture shows half-changed text.
+
+## Not confusing (25 Dec 2026, 09:03, owner: "is it not confusing and messy?")
+- Home was: 7.6 screens and 122 things to press for a first visitor, online and near offers mixed, codes and sales in three places, every thing at its own angle. Count again after any change to Home (screens, presses): it may not grow back.
+- The order now: guide, question, ONE shelf of best offers (best, then ending soon, then codes, nothing twice), radar with its answer, near you (four), by topic (nine things, 3 by 3, a name under each), WhatsApp, cities as one quiet line. Something new on Home takes the place of something else.
+- The row of icons without names on top of every app is gone: one way back on every page ("Home" or "Back"), and "More" below holds all apps.
+- Every thing stands at the same small angle and turns only a little; a price on a photo stands straight in the lower left corner. Different angles next to each other are what looked messy.
+- By topic never shows the same thing twice: a sale day is left to the Sales tag.
+
+## Best offers stay as they are, and the site is alive (25 Dec 2026, 09:56, owner: "best offer right now stays in the same style" and "make the website feel alive")
+- **Settled:** the cards of "Best offers right now" look exactly as on the live site of 25 Dec 2026 (white rounded card, photo inside, terracotta sticker low on the photo, dashed line, 214 x 286 on the phone), with the line "Each one checked on the shop's own page." under the title. No later stylesheet may touch `.tw*`; no code tickets in that row, they make it taller. Before a restyle, compare with a render of main.
+- `src/alive.ts`: a thing moves the way the real thing moves (digits roll, tag swings, scissors cut, book opens, receipt unfolds, leaf turns). A wave when it comes into sight, then one at a time, two rounds, then rest; a finger on it stops it. `src/tilt.ts` lets hanging tags swing with the scrolling. The arrow of a stop finds its true direction once, like a compass. The bookmark hops when pressed. One faint ring leaves the corner of the ground every 11 seconds.
+- `src/Newest.tsx`: one line under the question, only real: when the radar last looked and what it found in the last 24 hours (`addedAt`). One round, then it waits; the arrow shows the next. Nothing older is called new.
+- Alive never means: invented visitors, counters or activity, urgency, things fading in while scrolling, everything moving at once. Reduced motion: nothing runs (checked: 0 animations).
+- To film it: step Playwright's clock and `document.getAnimations()` by hand, a real-time recording stutters here.
+
+## Glass for what floats (25 Dec 2026, 10:33, owner: "what if it gets the glassy iPhone style"; branch `kaca`, waiting for his judgement)
+- Apple's own rule, read that day (Human Interface Guidelines, Materials): glass is for controls and navigation that float above the page, never for the content. So: bottom bar, the buttons in the top bar, the back button, sheets ("All apps", offer details), the search and finder on the map. Cards, things, the guide, the scope, petrol and Best offers stay as they are.
+- Files: `src/glass.css` (loaded last) and `src/glass.ts` (the lens that slides to the open tab, the bar that shrinks while reading, light under the finger).
+- On 18 December glass painted card text through the menu on his real iPhone, with two blurred layers on screen. Now only ONE layer blurs over a moving page: the bottom bar. The top bar has none, the page fades out under it. Never add a second one.
+- Bending of light at the edge (SVG filter in backdrop-filter) works in Chrome only, not in Safari (WebKit bug 245510). Do not promise it on iPhone.
+- Labels on the bar over the darkest things: 6.1 or better, measured in pixels on four pages, light and dark. Less transparency or more contrast asked for: solid panes.
+- While pages change (`html.sxGo`) the bar is solid for a third of a second: blur inside a view transition paints a square behind it.
+- "All apps" and the other panes are nearly closed now (.92 to .95), only the bottom bar is really glassy.
+- NOT seen on a real iPhone. Before it goes live he looks at the test address first (branch `uji-iphone`, see below).
+
+## A test address for his iPhone (found 25 Dec 2026)
+- Every branch build failed for one reason only: Cloudflare's `npx wrangler preview` wants a `previews` block in wrangler.jsonc. It says nothing about the branch itself; main builds were fine.
+- Switched on with his yes on 25 Dec 2026, 11:32: https://uji-iphone-radar4life.radar4life-team.workers.dev/ . Branch `uji-iphone`: a tiny Worker (`worker/uji.ts`) that serves the new pages, reads the public list from radar4life.com, stores nothing, has no database, no keys, no Office (404), and tells search engines to stay away. Never merge it. To renew: merge the design branch into it and push; it is ready in a minute.
+- It needs `global_fetch_strictly_public`: without it a Worker that asks its own domain gets 522 and every list is empty (seen on the first try). Open the lists after a push, not only the page.
+- Seen there in his Chrome (computer width): offers with photos, no broken picture, the map with streets and pins under the glass search.
+- When the design is live or turned down, delete the preview.
+
+## The full check (25 Dec 2026, 11:04, owner: "have you corrected and checked everything?")
+- All 81 addresses (78 of the sitemap, Saved, Account, an address that does not exist), light and dark on 393, light on 320, dark on 1280: no page wider than the screen, no script error, one h1 each, contrast and letter size measured by script. All 40 test files, the press test and `wrangler deploy --dry-run`.
+- Found and put right on branch `kaca`: "Location & filters" was see-through by night (`--card` has no body in dark; it is so on the live site too) and its sort box was white on white; "Any time" chips cut off at the edge there; pale words on white paper by night (Feed "On until", links on Privacy); the row of shop kinds on `/sales` had no arrow.
+- **A pane must be readable when the blur fails.** An `opacity` animation around a pane switches the blur off without a word (it did in the filter sheet). Test it: switch every `backdrop-filter` off and look. `--glS` stays at .92 or more.
+- False alarms of the script, looked at: dates on the sale bars, "Leeds" on the scope, the petrol boards (11px, settled), h1 of the guide and the map (there for readers, not visible).
+- Tests that build something themselves (`test-sessions`, `test-many-sessions`, `test-sweep-dedupe`) run with plain `node`, not through esbuild.

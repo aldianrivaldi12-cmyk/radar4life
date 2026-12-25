@@ -262,6 +262,17 @@ function strip(res: Response): Response {
   return new Response(res.body, { status: res.status, headers: h });
 }
 
+export const HEAVY = 120_000, CARD_W = 900;
+/** A card is at most 900 points wide, but shops send pictures of up to a megabyte. Cloudflare Images makes a small copy (5,000 a month free, then an error, never a bill). Anything goes wrong: the original. */
+export async function lighter(env: { IMAGES?: ImagesBinding }, bytes: Uint8Array, mime: string): Promise<{ bytes: Uint8Array; mime: string }> {
+  if (!env.IMAGES || bytes.length < HEAVY || mime === "image/gif") return { bytes, mime };
+  try {
+    const out = await env.IMAGES.input(new Blob([bytes as unknown as BlobPart]).stream()).transform({ width: CARD_W, fit: "scale-down" }).output({ format: "image/webp", quality: 76 });
+    const small = new Uint8Array(await out.response().arrayBuffer());
+    return sniffImage(small) === "image/webp" && small.length < bytes.length ? { bytes: small, mime: "image/webp" } : { bytes, mime };
+  } catch { return { bytes, mime }; }
+}
+
 export async function serveImage(req: Request, env: Env, ctx: ExecutionContext, rawId: string): Promise<Response> {
   const m = /^([ib])(\d{1,9})$/.exec(rawId);
   if (!m) return notFound(3600, "badid");
@@ -287,7 +298,7 @@ export async function serveImage(req: Request, env: Env, ctx: ExecutionContext, 
   const r = await fetchImageSafely(stored, host => hostIsBlocked(host, blocked));
   if (!r.ok) { const nf = notFound(r.why === "limited" ? Math.min(Math.max(r.retryAfter ?? 3600, 3600), 21600) : FAIL_TTL[r.why], r.why); ctx.waitUntil(cache.put(key, nf.clone())); return nf; }
 
-  const res = okResponse(r.bytes, r.mime, r.host);
+  const lean = await lighter(env, r.bytes, r.mime), res = okResponse(lean.bytes, lean.mime, r.host);
   ctx.waitUntil(cache.put(key, res.clone()));
   return strip(res);
 }

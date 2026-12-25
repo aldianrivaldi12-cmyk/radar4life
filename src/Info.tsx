@@ -1,24 +1,29 @@
-import { Tiles } from "./Tiles";
-import { PIC, bg } from "./pics";
+import { bg } from "./pics";
 import { cat6Of } from "./categories";
 import { CAT_STYLE } from "./catStyle";
 import { usePicks } from "./picks";
+import { Roll } from "./Deck";
+import { Solid } from "./Solid";
+import { LogoMark } from "./LogoMark";
+import { Go } from "./Go";
+import "./rooms.css";
 import { PageHome, num, useStats } from "./PageHome";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { SOCIAL } from "./social";
 import { effectiveType, deviceId, navigate } from "./lib";
 import { RIGHTS } from "./rights";
 import { OA_LEGEND, legendPage } from "./oaPublishers";
 import { CRISIS, NATIONAL } from "./crisis";
-import { PlusCircle, BadgeCheck, Building2, CheckCircle2, Clock, Database, Gift, HandCoins, Handshake, Lock, Mail, MessageCircle, Radar, ScrollText, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, PlusCircle, BadgeCheck, Building2, CheckCircle2, Clock, Database, Gift, HandCoins, Handshake, Lock, Mail, MessageCircle, Radar, ScrollText, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
 
 // Text pages: a dark header with a radar sweep, then one block per topic with its own icon.
-function Doc({ icon: Icon, title, lede, updated, facts, plain, children }: { plain?: boolean; icon: LucideIcon; title: string; lede?: React.ReactNode; updated?: string; facts?: string[]; children: React.ReactNode }) {
+function Doc({ icon: Icon, title, lede, updated, facts, plain, sign, book, children }: { plain?: boolean; sign?: boolean; book?: boolean; icon: LucideIcon; title: string; lede?: React.ReactNode; updated?: string; facts?: string[]; children: React.ReactNode }) {
   return (
-    <article className="art">
+    <article className={book ? "art bookLook" : sign ? "art signLook" : plain ? "art plainLook" : "art"}>
       <header className="artHero">
         <span className="artSweep" aria-hidden="true" />
         <span className="artIcon" aria-hidden="true"><Icon size={26} /></span>
+        {sign && <span className="vnSign"><Solid shape="vnBoard" deep={3} step={1.3} edge="#04080f" className="z-sign"><b>OPEN</b><small>for free listings</small></Solid></span>}
         <h1>{title}</h1>
         {lede && <p className="artLede">{lede}</p>}
         {facts && <ul className="artFacts">{facts.map(t => <li key={t}><CheckCircle2 size={15} aria-hidden="true" />{t}</li>)}</ul>}
@@ -95,7 +100,8 @@ export function SubmitPage() {
       <ol className="phSteps">
         {([["Send it", "1648994605501-fe0a391d2653"], ["We check", "1585336261022-680e295ce3fe"], ["It goes live", "1609162554108-6490759499ef"]] as const).map(([t, p], k) => <li key={t} style={{ backgroundImage: bg(p, 400) }}><i>{k + 1}</i><b>{t}</b></li>)}
       </ol>
-      <form className="panel form" onSubmit={send}>
+      <span className="lbox" aria-hidden="true" />
+      <form className="panel form slip" onSubmit={send}>
         <div className="two">
           <label><span>Type</span><select value={f.type} onChange={set("type")}>{TYPE_OPTS.filter(([v]) => !(f.online && v === "events")).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
           <label><span>Category</span><select value={f.category} onChange={set("category")}>{CAT_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
@@ -151,11 +157,7 @@ export function NewsletterPage() {
   if (state === "left") return <div className="nlDone"><h2>Removed</h2><p>Your email address has been deleted from the list.</p></div>;
   return (
     <div className="nl">
-      <PageHome tone="email" icon={Mail} eyebrow="Radar4Life · Friday list" title="Free and cheap things," accent="in your inbox."
-        sub="One short email every Friday. Checked and dated."
-        stats={[["1", "email a week"], ["£0", "always free"]]}>
-        <button type="button" className="main" onClick={() => document.getElementById("nlEmail")?.focus()}>Join the list</button>
-      </PageHome>
+      <header className="yrTop"><h1>Free and cheap things, every Friday</h1><p>One short letter a week. £0, checked and dated.</p></header>
 
       <section className="nlIssue" aria-label="What the email looks like">
         <div className="nlIssueTop"><span className="nlKick">Friday list</span><span>Example layout</span></div>
@@ -193,29 +195,7 @@ export function NewsletterPage() {
   );
 }
 
-type Insights = { area: string; asOf: number; total: number; byCategory: { k: string; n: number }[]; bySource: { k: string; n: number }[]; eventsNext7Days: number };
-const SRC_NAME: Record<string, string> = { osm: "OpenStreetMap", openactive: "OpenActive (Open Sessions, GoodGym, Everyone Active, Places Leisure, Better)", manual: "Checked by hand", curated: "Checked by hand", community: "Sent by neighbours and venues" };
-
-export function InsightsPage() {
-  const [d, setD] = useState<Insights | null>(null), [bad, setBad] = useState(false);
-  useEffect(() => { fetch("/api/insights").then(r => r.json()).then(j => Array.isArray(j?.byCategory) && Array.isArray(j?.bySource) ? setD(j) : setBad(true)).catch(() => setBad(true)); }, []);
-  if (bad) return <div className="doc"><h1>Brighton free things: snapshot</h1><p>We could not load the numbers. Please try again.</p></div>;
-  if (!d) return <div className="doc"><h1>Brighton free things: snapshot</h1><p className="sub">Loading…</p></div>;
-  const label = (k: string) => CAT_OPTS.find(([v]) => v === k)?.[1] ?? k;
-  const when = new Date(d.asOf * 1000).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-  return (
-    <div className="doc">
-      <h1>Brighton free things: snapshot</h1>
-      <p className="sub">{d.area}. Live at {when}. Counts only, no personal data.</p>
-      <div className="panel"><p style={{ margin: 0 }}><b>{d.total}</b> free or cheap places and sessions are live in this area right now, and <b>{d.eventsNext7Days}</b> more events start in the next 7 days.</p></div>
-      <h3>By kind</h3>
-      <ul>{d.byCategory.map(x => <li key={x.k}>{label(x.k)}: {x.n}</li>)}</ul>
-      <h3>Where the information comes from</h3>
-      <ul>{[...d.bySource.reduce((m, x) => { const k = SRC_NAME[x.k] ?? x.k; return m.set(k, (m.get(k) ?? 0) + x.n); }, new Map<string, number>())].sort((a, b) => b[1] - a[1]).map(([k, n]) => <li key={k}>{k}: {n}</li>)}</ul>
-      <p className="sub">A free view for councils and charities, showing today's picture. Want one for your area? <a href="mailto:hello@radar4life.com?subject=Radar4Life%20for%20our%20council%20or%20charity">hello@radar4life.com</a></p>
-    </div>
-  );
-}
+export { InsightsBoard as InsightsPage } from "./Yours";
 
 const UPDATED = "5 December 2026";
 
@@ -278,7 +258,7 @@ export function TermsPage() {
 
 export function VenuesPage() {
   return (
-    <Doc icon={Store} title="Got a free or cheap offer? Get found." lede={<>Radar4Life puts your offer in front of people nearby, right when it matters. It is free to list.</>}>
+    <Doc sign icon={Store} title="Got a free or cheap offer? Get found." lede={<>Radar4Life puts your offer in front of people nearby, right when it matters. It is free to list.</>}>
       <Sec icon={Gift} tone="mint" title="What you get">
       <ul>
         <li>Your offer shows on a live radar and map for people within walking distance.</li>
@@ -310,12 +290,20 @@ export function VenuesPage() {
   );
 }
 
+/** What the radar holds this minute, and the way an offer takes to get there. */
+function AboutNow() {
+  const s = useStats();
+  const way: [LucideIcon, string, string, string, string][] = [[Radar, "#006c4d", "#fff", "We find it", "On shops’ own pages, open data and council lists, or because you sent it in."], [ShieldCheck, "#44388a", "#fff", "We read the page", "The offer must stand on the official page, with its conditions."], [Clock, "#c69a3f", "#0b1626", "We write the day on it", "Every card says when it was last checked."], [Gift, "#a8391f", "#fff", "It leaves when it ends", "Over, or reported as gone: it comes off the radar."]];
+  return <>
+    {s && <div className="abNow"><div><b><Roll text={s.total.toLocaleString("en-GB")} /></b><small>offers and places live</small></div>{!!s.online && <div><b><Roll text={s.online.toLocaleString("en-GB")} /></b><small>of them online</small></div>}{!!s.forecourts && <div><b><Roll text={s.forecourts.toLocaleString("en-GB")} /></b><small>petrol stations</small></div>}</div>}
+    <h2 className="abHead">How an offer gets here</h2>
+    <ol className="abWay">{way.map(([Icon, c, on, t, d]) => <li key={t} style={{ "--c": c, "--on": on } as React.CSSProperties}><Icon aria-hidden="true" /><b>{t}</b><span>{d}</span></li>)}</ol>
+  </>;
+}
 export function AboutPage() {
   return (
     <Doc icon={Radar} title="About Radar4Life" lede={<>A live radar of free and cheap things across the UK. What is on near you, when it ends, and where we found it.</>} facts={["Source on every offer","Removed when it ends","No account needed"]}>
-      <Sec icon={Radar} tone="mint" title="What it is">
-      <p>Radar4Life is a live radar of free and cheap things across the UK: free events and community sessions, coupons, deals and clearance. You see what is on near you, when it ends, and where the information came from.</p>
-      </Sec>
+      <AboutNow />
       <Sec icon={Gift} tone="amber" title="Why we built it">
       <p>Good offers are scattered across shop windows, social posts, council pages and apps, and many have ended by the time you find them. We bring them into one place and remove them when they end.</p>
       </Sec>
@@ -338,19 +326,11 @@ export function AboutPage() {
 }
 
 export function RightsPage() {
-  const [g, setG] = useState("All");
   const [city, setCity] = useState("");
   const total = RIGHTS.reduce((n, x) => n + x.items.length, 0);
-  const groups = RIGHTS.filter(x => g === "All" || x.group === g);
   return (
     <div className="rights">
-      <section className="rHero">
-        <div className="hGridBg" aria-hidden="true" />
-        <span className="rKick">Official UK schemes</span>
-        <b className="rBig">{total}</b>
-        <h1>Free help you may be owed</h1>
-        <p>Links go straight to the official pages. Rules differ across England, Scotland, Wales and Northern Ireland, so check the page. We earn nothing from these links.</p>
-      </section>
+      <header className="yrTop"><h1>Free help you may be owed</h1><p>{total} official schemes, filed by kind. Rules differ across England, Scotland, Wales and Northern Ireland.</p></header>
       <section className="rCrisis" aria-labelledby="crisisH">
         <h3 id="crisisH">Need help today?</h3>
         <p>Pick your city. These links go to food banks, Citizens Advice and your council. Cities in England run a Crisis and Resilience Fund. In Scotland and Wales the schemes have other names.</p>
@@ -366,29 +346,17 @@ export function RightsPage() {
         <p className="fine">If you are in danger, call 999. Opening hours and rules change, so check each page.</p>
       </section>
       <button type="button" className="rTariff" onClick={() => navigate("/social-tariffs")}>Compare cheaper broadband and mobile plans for people on benefits</button>
-      <div className="chips rChips" role="group" aria-label="Kind of help">
-        {["All", ...RIGHTS.map(x => x.group)].map(x => <button key={x} type="button" className={"pill" + (g === x ? " on" : "")} aria-pressed={g === x} onClick={() => setG(x)}>{x}</button>)}
-      </div>
-      {groups.map(x => (
-        <section key={x.group} className="rGroup">
-          <h3>{x.group}<small>{x.items.length}</small></h3>
-          {x.items.map((r, k) => (
-            <a key={r.url} className={"rCard " + r.kind} style={{ ["--n" as string]: k }} href={r.url} target="_blank" rel="noopener noreferrer">
-              <span className="rKind">{r.kind === "free" ? "Free" : "Discount or help"}</span>
-              <b>{r.title}</b>
-              <span className="rBlurb">{r.blurb}</span>
-              <span className="rGo" aria-hidden="true">↗</span>
-            </a>
-          ))}
-        </section>
-      ))}
+      <div className="fo">{RIGHTS.map((x, k) => (
+        <details key={x.group} className={`foF fo${k % 5}`} open={k === 0}><summary><b>{x.group}</b><span>{x.items.length}</span></summary>
+          <ul>{x.items.map(r => <li key={r.url}><a href={r.url} target="_blank" rel="noopener noreferrer"><span><b>{r.title}</b><small>{r.blurb}</small></span><em>{r.kind === "free" ? "Free" : "Help"}</em><ArrowUpRight size={18} aria-hidden="true" /></a></li>)}</ul></details>))}</div>
+      <p className="rmFoot">Every link goes straight to the official page. We earn nothing from them.</p>
     </div>
   );
 }
 
 export function HowPaidPage() {
   return (
-    <Doc icon={HandCoins} title="How Radar4Life is paid" lede={<>Radar4Life is free to use. There are no ads from ad networks and we do not sell your data. Here is how we earn money, so you can judge our recommendations for yourself.</>} updated={UPDATED}>
+    <Doc book icon={HandCoins} title="How Radar4Life is paid" lede={<>Radar4Life is free to use. There are no ads from ad networks and we do not sell your data. Here is how we earn money, so you can judge our recommendations for yourself.</>} updated={UPDATED}>
       <Sec icon={Handshake} tone="sky" title="Affiliate links">
       <p>Some online offers link to a shop through an affiliate network. If you buy after clicking, the shop may pay us a commission. It never changes the price you pay. These offers are marked "Ad" and say "affiliate link" on the card.</p>
       <p>Radar4Life itself runs no affiliate tracking on its pages. Once you click an offer, the shop or its network may set its own cookie on their site. If we ever add affiliate tracking on our own pages, it will stay off until you choose to allow it, and you can say no and still use every offer.</p>
@@ -413,18 +381,15 @@ export function HowPaidPage() {
 export function ContactPage() {
   return (
     <>
-      <PageHome tone="contact" icon={Mail} eyebrow="Radar4Life · Contact" title="Talk to us." accent="We read it all."
-        sub="Wrong or missing? Tell us.">
-        <a className="main" href="mailto:hello@radar4life.com">Email us</a>
-        <button type="button" onClick={() => navigate("/submit")}>Add an offer</button>
-      </PageHome>
-      <Tiles wide tiles={[
-        { href: "mailto:hello@radar4life.com", photo: PIC.email2, name: "Email us", line: "hello@radar4life.com" },
-        { to: "/submit", photo: PIC.venue, name: "List your place", line: "It's free" },
-        { to: "/venues", photo: PIC.submit, name: "For venues", line: "Shops and local places" },
-        { href: "mailto:hello@radar4life.com?subject=Wrong%20offer", photo: PIC.wrong, name: "Something is wrong", line: "Or tap \"Not valid?\" on the offer" },
-        { to: "/privacy", photo: PIC.broadband, name: "Your data", line: "See, fix or delete it" },
-      ]} />
+      <header className="yrTop"><h1>Talk to us. We read it all.</h1></header>
+      <a className="pc" href="mailto:hello@radar4life.com"><Solid shape="pcCard" deep={2} step={1} edge="#c9d0d6" className="z-pc">
+        <span className="pcMsg"><b>Wrong or missing?</b>Tell us what, where and what it costs. A link helps.</span>
+        <span className="pcTo"><span className="pcStamp"><LogoMark size={36} /><b>£0</b></span><span>hello@</span><span>radar4life.com</span></span></Solid></a>
+      <a className="yrGo pcGo" href="mailto:hello@radar4life.com">Write to us</a>
+      <nav className="pcWays" aria-label="Other ways">
+        <a href="mailto:hello@radar4life.com?subject=Wrong%20offer"><b>Something is wrong</b><small>Or tap "Not valid?" on the offer</small><ArrowUpRight size={20} aria-hidden="true" /></a>
+        {[["/submit", "Add an offer", "Know something free?"], ["/venues", "List your place", "Shops and local places, free"], ["/privacy", "Your data", "See, fix or delete it"]].map(([to, t, d]) => <Go key={to} to={to} go={navigate}><b>{t}</b><small>{d}</small><ArrowUpRight size={20} aria-hidden="true" /></Go>)}
+      </nav>
       <h3 className="phHead">Follow us</h3>
       <p className="follow">{SOCIAL.map(([name, url]) => <a key={name} href={url} target="_blank" rel="me noopener noreferrer">{name}</a>)}</p>
     </>

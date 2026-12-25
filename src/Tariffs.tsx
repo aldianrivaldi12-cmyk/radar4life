@@ -62,24 +62,10 @@ export function TariffsPage() {
 
       {list.length === 0 && <p className="tfEmpty">Nothing matches. Clear the search or choose another area.</p>}
 
-      {list.map((x, i) => (
-        <article key={x.provider + x.plan} className={"tfCard" + (x.mobile ? " tfMob" : "") + (sort === "price" && list.length > 1 && x.price === low ? " tfBest" : "")} style={{ ["--n" as string]: i }}>
-          <div className="tfTop">
-            <div className="tfName">
-              <span className="tfProv">{x.mobile ? <Smartphone size={14} aria-hidden="true" /> : <Wifi size={14} aria-hidden="true" />}{x.provider}</span>
-              <b>{x.plan}</b>
-            </div>
-            <div className="tfPrice"><b>{gbp2(x.price)}</b><small>a month</small></div>
-          </div>
-          <div className="tfMeta">
-            <span><em>Speed</em>{x.speed}</span>
-            <span><em>Available</em>{x.where}</span>
-          </div>
-          {sort === "price" && list.length > 1 && x.price === low && <span className="tfBadge">Lowest price here</span>}
-          {!x.everywhere && <span className="tfLocal">Only in some areas. Check your address with the provider.</span>}
-          {x.note && <span className="tfLocal">{x.note}</span>}
-        </article>
-      ))}
+      {list.length > 0 && <div className="tt"><div className="ttHead" aria-hidden="true"><span>Plan</span><span>Speed</span><span>A month</span></div>
+        <ul>{list.map(x => { const best = sort === "price" && list.length > 1 && x.price === low; return <li key={x.provider + x.plan} className={best ? "ttLow" : ""}>
+          <span className="ttWho"><b>{x.provider}</b><small>{x.plan}</small></span><span className="ttMid">{x.mobile ? <Smartphone size={16} aria-label="Mobile" /> : <Wifi size={16} aria-label="Broadband" />}{x.speed}</span><strong>{gbp2(x.price)}</strong>
+          <small className="ttNote">{best && <em>Lowest here</em>}{x.where}{!x.everywhere && ". Only in some areas, so check your address with the provider"}{x.note ? `. ${x.note}` : ""}</small></li>; })}</ul></div>}
 
       <section className="tfSrc">
         <h3>Where this comes from</h3>

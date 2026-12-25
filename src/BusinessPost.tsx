@@ -109,7 +109,7 @@ export function BusinessPostPage() {
           <button type="button" className="mGoBtn" onClick={() => { setDone(null); setTitle(""); setConditions(""); }}>Post another offer</button>
         </section>
       ) : (
-        <form className="bpForm" onSubmit={submit}>
+        <><span className="awn" aria-hidden="true" /><form className="bpForm" onSubmit={submit}>
           <div className="bpField">
             <label>Quick start (optional)</label>
             <div className="bpSeg" role="group" aria-label="Quick start">
@@ -240,7 +240,7 @@ export function BusinessPostPage() {
             <li><b>It goes live.</b> Your offer shows as <i>Posted by the business</i>, with its end date.</li>
             <li><b>It leaves by itself.</b> Offers run for up to 30 days, then disappear.</li>
           </ol>
-        </form>
+        </form></>
       )}
     </div>
   );

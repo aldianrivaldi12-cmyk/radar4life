@@ -1,3 +1,4 @@
+import { restOutOfSight } from "./still";
 import { StrictMode } from 'react'
 // After a new release the old page may ask for a file that no longer exists. Reload once to pick up the new version instead of showing a broken screen.
 window.addEventListener("vite:preloadError", () => { try { if (sessionStorage.getItem("r4l_reload") !== "1") { sessionStorage.setItem("r4l_reload", "1"); window.location.reload(); } } catch { /* storage blocked */ } });
@@ -34,6 +35,7 @@ window.addEventListener('unhandledrejection', e => { if (STALE.test(String((e.re
 import { startBuildWatch } from './diag'
 startBuildWatch()
 
+restOutOfSight();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

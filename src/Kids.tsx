@@ -100,6 +100,7 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
   const [day, setDay] = useState(today);
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [branches, setBranches] = useState<Branches | null>(null);
+  const [known, setKnown] = useState(false); // the list is drawn once, when we know which branches are close: drawing it twice made the page jump
   const [events, setEvents] = useState<Item[]>([]);
   const [mapBusy, setMapBusy] = useState(false);
   const [more, setMore] = useState(false);
@@ -114,9 +115,10 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
 
   useEffect(() => {
     let off = false;
-    setBranches(null);
-    fetch(`/api/kids-near?lat=${lat.toFixed(2)}&lng=${lng.toFixed(2)}`).then(r => (r.ok ? (r.json() as Promise<Branches>) : null)).then(b => { if (!off && b?.near && Array.isArray(b.known)) setBranches(b); }).catch(() => { /* without it every place keeps its map search */ });
-    return () => { off = true; };
+    setBranches(null); setKnown(false);
+    const late = setTimeout(() => { if (!off) setKnown(true); }, 2500);
+    fetch(`/api/kids-near?lat=${lat.toFixed(2)}&lng=${lng.toFixed(2)}`).then(r => (r.ok ? (r.json() as Promise<Branches>) : null)).then(b => { if (!off && b?.near && Array.isArray(b.known)) setBranches(b); }).catch(() => { /* without it every place keeps its map search */ }).finally(() => { if (!off) setKnown(true); });
+    return () => { off = true; clearTimeout(late); };
   }, [lat, lng]);
 
   useEffect(() => {
@@ -179,12 +181,13 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
         </div>
       </header>
 
-      {free.length > 0 && <section aria-labelledby="kdFree">
+      {!known && <div className="kdHold" role="status" aria-label="Looking for branches near you"><i /><i /><i /></div>}
+      {known && free.length > 0 && <section aria-labelledby="kdFree">
         <h2 id="kdFree">Eat free {dayWord}</h2>
         <ul className="kdList">{free.map((d, n) => <Deal key={d.id} d={d} near={near} n={n} at={at(d)} />)}</ul>
       </section>}
 
-      {low.length > 0 && <section aria-labelledby="kdLow">
+      {known && low.length > 0 && <section aria-labelledby="kdLow">
         <h2 id="kdLow">{low.some(d => d.price === "95p") ? "Kids eat from 95p" : "Kids eat for £1"}</h2>
         <ul className="kdList">{low.map((d, n) => <Deal key={d.id} d={d} near={near} n={n} at={at(d)} />)}</ul>
       </section>}

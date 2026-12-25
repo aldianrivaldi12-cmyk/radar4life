@@ -5,7 +5,9 @@ import { WHATSAPP } from "./channel";
 import { Card } from "./Card";
 import { Stop } from "./Slip";
 import { CITIES } from "./cities";
-import { daypart, getTaste, groupRepeats, matches, score, spread } from "./smart";
+import { type Parsed, daypart, getTaste, groupRepeats, matches, relax, score, spread } from "./smart";
+import { Asked } from "./Asked";
+import { doorOnly } from "./mind";
 import { isShelf, type Hit, type SkyHour, answer, dayText, isWet, momentText, moments, nextGood, perHour, readAsk, scan, skyAt, skyText } from "./engine";
 import { holidayNote } from "./today";
 import { Deck } from "./Deck";
@@ -149,6 +151,8 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
   const then = useMemo(() => (looking ? hitCards(hits, 8) : []), [looking, hits]), thenN = useMemo(() => (looking ? groupRepeats(hits.map(h => h.item)).length : 0), [looking, hits]);
   // Everything that fits the question, whatever the hour.
   const total = useMemo(() => (ask ? groupRepeats(local.filter(i => (i.distanceMiles ?? 0) <= Math.max(radius, 10) && !isPastDated(i, tick) && matches(i, ask.parsed, tick, kindOf(i)))).length : 0), [ask, local, radius, tick]);
+  // The same question to everything that works from home or in any branch: "perfume" used to end in "no match near you" with four shops on the list.
+  const wide = useMemo(() => { if (!ask || !online) return 0; const n = (p: Parsed) => online.filter(i => i.endAt > tick && matches(i, p, tick, kindOf(i))).length; return n(ask.asked) || relax(ask.asked).map(r => n(r.p)).find(x => x > 0) || 0; }, [ask, online, tick]);
   const ideas = useMemo(() => (items && chosen ? EXAMPLES.filter(e => { const a = readAsk(e, ms, local, kindOf)!; return scan(local, { at: ms[a.step ?? 0].at, now: tick, ask: a.parsed, kindText: kindOf }).length > 0; }).slice(0, 3) : []), [items, chosen, local, ms, tick]);
   const list = useMemo(() => {
     const l = pickHomeCards(found, now);
@@ -189,7 +193,8 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
               <Search size={20} aria-hidden="true" /><input aria-label="Ask the radar" placeholder="Ask: kids tomorrow, indoors" enterKeyHint="search" value={q} onChange={e => typed(e.target.value)} />
               {q ? <button type="button" onClick={() => typed("")}>Clear</button> : null}
             </form>
-            {ask ? <p className="hoRead" role="status">{ask.labels.length > 0 && <span>{ask.labels.map(l => <i key={l}>{l}</i>)}</span>}{hits.length === 0 ? counts?.some(n => n > 0) ? `Nothing at this hour. The bars below show when.` : "No match near you. Try fewer words." : total > thenN && !dropped ? `${thenN} at this hour, ${total} in all` : `${thenN} found${dropped ? `, without “${dropped}”` : ""}`}</p>
+            {ask && <Asked p={ask.parsed} more={[hits.length > 0 && { to: `/radar?q=${encodeURIComponent(q.trim())}`, text: "All of them near you" }, wide > 0 && { to: `/online?q=${encodeURIComponent(q.trim())}`, text: `${wide} online or across the UK` }]} />}
+            {ask ? <p className="hoRead" role="status">{ask.labels.length > 0 && <span>{ask.labels.map(l => <i key={l}>{l}</i>)}</span>}{hits.length === 0 ? counts?.some(n => n > 0) ? `Nothing at this hour. The bars below show when.` : doorOnly(ask.parsed) ? "" : wide ? "Nothing near you, but there is more above." : "We have nothing for this right now." : total > thenN && !dropped ? `${thenN} at this hour, ${total} in all` : `${thenN} found${dropped ? `, without “${dropped}”` : ""}`}</p>
               : ideas.length > 0 && <p className="hoIdeas">{ideas.map(e => <button key={e} type="button" onClick={() => typed(e)}>{e}</button>)}</p>}
           </>
           ) : <>

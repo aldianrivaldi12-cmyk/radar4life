@@ -8,7 +8,7 @@ import { LogoMark } from "./LogoMark";
 import { Go } from "./Go";
 import "./rooms.css";
 import { PageHome, num, useStats } from "./PageHome";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SOCIAL } from "./social";
 import { effectiveType, deviceId, navigate } from "./lib";
 import { RIGHTS } from "./rights";
@@ -328,6 +328,9 @@ export function AboutPage() {
 export function RightsPage() {
   const [city, setCity] = useState("");
   const total = RIGHTS.reduce((n, x) => n + x.items.length, 0);
+  // "/free-help?for=health" (from a question) opens that folder and brings it into sight.
+  const want = Math.max(0, RIGHTS.findIndex(x => x.group.toLowerCase().startsWith(new URLSearchParams(location.search).get("for") ?? "food")));
+  useEffect(() => { if (want < 1) return; const t = setTimeout(() => { const el = document.getElementById(`fo-${want}`); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 96 }); }, 450); return () => clearTimeout(t); }, [want]); // after the change of page has put us at the top
   return (
     <div className="rights">
       <header className="yrTop"><h1>Free help you may be owed</h1><p>{total} official schemes, filed by kind. Rules differ across England, Scotland, Wales and Northern Ireland.</p></header>
@@ -347,7 +350,7 @@ export function RightsPage() {
       </section>
       <button type="button" className="rTariff" onClick={() => navigate("/social-tariffs")}>Compare cheaper broadband and mobile plans for people on benefits</button>
       <div className="fo">{RIGHTS.map((x, k) => (
-        <details key={x.group} className={`foF fo${k % 5}`} open={k === 0}><summary><b>{x.group}</b><span>{x.items.length}</span></summary>
+        <details key={x.group} id={`fo-${k}`} className={`foF fo${k % 5}`} open={k === want}><summary><b>{x.group}</b><span>{x.items.length}</span></summary>
           <ul>{x.items.map(r => <li key={r.url}><a href={r.url} target="_blank" rel="noopener noreferrer"><span><b>{r.title}</b><small>{r.blurb}</small></span><em>{r.kind === "free" ? "Free" : "Help"}</em><ArrowUpRight size={18} aria-hidden="true" /></a></li>)}</ul></details>))}</div>
       <p className="rmFoot">Every link goes straight to the official page. We earn nothing from them.</p>
     </div>

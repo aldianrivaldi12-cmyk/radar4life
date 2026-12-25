@@ -14,6 +14,8 @@ export const RIGHTS: { group: string; items: Right[] }[] = [
     { title: "Free period products in schools (England)", url: "https://www.gov.uk/government/publications/period-products-in-schools-and-colleges/period-product-scheme-for-schools-and-colleges-in-england", blurb: "Free period products for pupils at schools and colleges in England.", kind: "free" },
   ] },
   { group: "Money and bills", items: [
+    { title: "Free debt advice", url: "https://www.gov.uk/debt-advice", blurb: "The government's list of services that help with debt for free, by phone and online.", kind: "free" },
+    { title: "Extra help with rent", url: "https://www.gov.uk/housing-benefit/other-help-with-housing-costs", blurb: "Your council may help when Housing Benefit or Universal Credit does not cover the rent.", kind: "free" },
     { title: "Warm Home Discount", url: "https://www.gov.uk/the-warm-home-discount-scheme", blurb: "Help with electricity bills for eligible households.", kind: "discount" },
     { title: "Council Tax Reduction", url: "https://www.gov.uk/apply-council-tax-reduction", blurb: "A reduction in council tax for people on a low income.", kind: "discount" },
     { title: "Pension Credit", url: "https://www.gov.uk/pension-credit", blurb: "Extra money for pensioners on a low income.", kind: "free" },

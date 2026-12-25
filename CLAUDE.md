@@ -458,3 +458,12 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Rule of places and tickets: free for everybody who walks in = place to visit; a price or free for some only = ticket.
 - Test: first line of `scripts/test-shelf.ts`; with saved lists it prints every shelf: read it after adding a source or a chain. A wrong one goes into the test first.
 - The online list was cut at 300 with 289 on it: now 600.
+
+## What somebody means (25 December 2026, 18:27, owner: "make our website smarter from every side")
+- Measured first: of 70 everyday questions 38 found nothing ("gift for dad under £10", "musuem free", "where can kids eat free tonight"). After the work 4. Three more sets that nobody had tuned for: 53 of 81 became 22, 34 of 50 became 14, 30 of 50 became 20. What is left we really do not have (pub quiz, printer, ice skating).
+- `src/mind.ts` reads the sentence: small words fall away, a slip is put right AND SAID ("Read “musuem” as museum"), a wish such as "date night" knows what fits it (`WISHES`), and a question that a page of ours answers better gets that page as a link (`door`: petrol, toilets, prescriptions, debt, rent). `src/smart.ts` matches and orders (`nearness`: the best answer first), `src/kin.ts` knows which shops sell what, `src/Asked.tsx` shows it. Nothing is sent anywhere, no AI model, no cost.
+- **A wrong answer is worse than none.** The unseen sets showed wrong answers, not only empty ones: "warm space" gave 414 supermarket deals, "haircuts for kids" nappies, "second hand clothes" new ones, "learn english" a kids' meal, "car boot sale" Boots, "parking" a theme park. When you add a word, ask it and READ the first four answers.
+- What was let go of is said openly ("without “Kids”"). Never let go of what changes the answer: `FIRM` (second hand, vegan, wheelchair...), a special day, or the thing itself when only "for kids" is left.
+- After a change always ask questions nobody has tuned for: write 50 new ones, compare main and the branch, put every wrong answer into `scripts/test-mind.ts` first. Test: its first line; give it saved lists and it prints answers to read.
+- On Online a question shows the group with the best answer first and nothing is shuffled. A question that only a page answers shows only the link, no "0 results".
+- Two official links came in for it: GOV.UK debt advice and help with rent (`src/rights.ts`, read 25 December). `/free-help?for=money` opens that folder.

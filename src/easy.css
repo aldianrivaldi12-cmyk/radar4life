@@ -570,3 +570,9 @@ html body main .srGo{position:absolute;right:0;top:2px;width:44px;height:44px;di
 html body .oc.mz .mzTile svg{color:var(--jw)}
 html[data-theme="dark"] body .oc.mz .mzTile svg{color:#0b1626}
 .twMark.no svg{width:58%;height:58%}
+
+/* Under a question (src/Asked.tsx): a slip put right, and the page that answers it better. */
+.asked{display:flex;flex-wrap:wrap;align-items:center;gap:2px 20px;margin:10px 0 0;font-size:15px}
+.asked p{flex-basis:100%;margin:0;color:var(--muted);font-size:14.5px}
+.asked a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#07593f;font-weight:700;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+html[data-theme="dark"] .asked a{color:#7df0c6}

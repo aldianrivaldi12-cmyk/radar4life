@@ -5,7 +5,7 @@ import { openState, openUntil } from "./hours";
 import { NOTICE, feedGuess, runsToday, startedToday, ukClock } from "./today";
 import { forSome, freeForAll } from "./priceTag";
 import { type Light, seasonLift } from "./season";
-import { daypart, matches, parseQuery, relax, score, tasteTotal, type Parsed } from "./smart";
+import { daypart, isDay, matches, parseQuery, relax, score, tasteTotal, type Parsed } from "./smart";
 
 export type SkyHour = { t: number; c: number; mm: number; s?: 1 };
 export type Hit = { item: Item; score: number; sure: boolean; why: string[] };
@@ -123,20 +123,20 @@ export function nextGood(counts: number[]): number | null {
 }
 
 // ---------- the question ----------
-export type Ask = { parsed: Parsed; labels: string[]; step: number | null };
+export type Ask = { /** with the hour taken out (the dial has it) */ parsed: Parsed; /** as it was asked */ asked: Parsed; labels: string[]; step: number | null };
 /** Reads a plain sentence. The time in it turns the dial to the hour of that day with the most answers; the rest is what to look for. */
 export function readAsk(q: string, ms: Moment[], items?: Item[], kindText?: (i: Item) => string): Ask | null {
   if (!q.trim()) return null;
   const p = parseQuery(q), min = (m: Moment) => ukClock(m.at).min;
   const fits = (m: Moment) => p.when === "tonight" ? m.day === 0 && min(m) >= 1080 : p.when === "tomorrow" ? m.day === 1 && min(m) >= 600 && min(m) <= 1140
-    : p.when === "weekend" ? [0, 6].includes(ukClock(m.at).day) && min(m) >= 600 && min(m) <= 1140 : (p.when === "today" || p.openNow) && m.now;
+    : p.when === "weekend" ? [0, 6].includes(ukClock(m.at).day) && min(m) >= 600 && min(m) <= 1140 : p.when === "day" ? min(m) >= 600 && min(m) <= 1140 && isDay(p.on, m.at) : (p.when === "today" || p.openNow) && m.now;
   const at = ms.map((_, k) => k).filter(k => fits(ms[k]));
   // A weekend further than the dial reaches stays in the question itself.
   const parsed = p.when && !at.length ? p : { ...p, when: undefined, openNow: false };
   let step: number | null = at.length ? at[0] : null;
   if (items && !p.when && !p.openNow) { const n = perHour(items, ms, parsed, kindText); if (n[0] === 0) { const k = n.findIndex(x => x > 0); if (k > 0) step = k; } }
   if (items && at.length > 1) { const n = perHour(items, at.map(k => ms[k]), parsed, kindText); step = at[n.indexOf(Math.max(...n))]; }
-  return { parsed, labels: p.labels, step };
+  return { parsed, asked: p, labels: p.labels, step };
 }
 /** Looks, and when nothing fits lets go of one wish at a time, saying which. */
 export function answer(items: Item[], o: ScanOpts): { hits: Hit[]; dropped: string | null } {

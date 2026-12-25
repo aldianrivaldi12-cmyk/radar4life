@@ -12,3 +12,10 @@ assert.ok(names.includes("Hobbs") && !names.includes("HP") && !names.includes("T
 assert.ok(!street([o("eBay UK", "shopping", "Up to 70% off Christmas deals", "Up to 70% off")], now).on.some(w => w.shop === "eBay UK"), "Christmas deals leave with Christmas"); assert.equal(street([o("Sweaty Betty", "fashion", "Sweaty Betty Sale - Up To 60% Off", "Up to 60% off")], now).on.find(w => w.shop === "Sweaty Betty")!.line, "Sale");
 if (process.argv[2]) { const all = (JSON.parse(readFileSync(process.argv[2], "utf8")) as { items: Item[] }).items, r = street(all, now); console.log(r.on.length, "windows"); for (const w of r.on) console.log(w.word, w.pct ?? "-", "|", w.shop, "|", w.line, "|", w.kinds.join("+"), "|", w.proof, w.pic ? "pic" : "", w.end ? new Date(w.end * 1000).toISOString().slice(0, 10) : ""); console.log("soon", r.soon.map(w => w.shop).join(", ")); }
 console.log("street: all ok");
+import { pack } from "../src/pack.ts";
+for (const W of [288, 361, 398, 920]) {
+  const sizes = Array.from({ length: 52 }, (_, k) => (k === 0 ? 226 : k % 11 === 3 ? 176 : k < 5 ? 162 : k < 18 ? 138 : k < 42 ? 121 : 107)), { spots, height } = pack(sizes, W); let area = 0;
+  for (let i = 0; i < spots.length; i++) { const a = spots[i]; area += Math.PI * a.r * a.r; assert.ok(a.x - a.r >= -1 && a.x + a.r <= W + 1 && a.y - a.r >= -1, "inside the wall"); for (let j = 0; j < i; j++) { const b = spots[j]; assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r + 3, `stickers ${i} and ${j} do not cover each other at ${W}`); } }
+  assert.ok(area / (W * height) > 0.6, `close together at ${W}: ${(area / (W * height)).toFixed(2)}`);
+}
+console.log("stickers: all ok");

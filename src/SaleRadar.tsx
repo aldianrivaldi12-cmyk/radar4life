@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BadgeCheck, BellPlus, ExternalLink, Newspaper, Share2 } from "lucide-react";
+import { createPortal } from "react-dom";
+import { BadgeCheck, BellPlus, Bookmark, ExternalLink, Newspaper, Share2, X } from "lucide-react";
 import { Go } from "./Go";
 import { Row } from "./Row";
 import { ShopMark } from "./ShopRow";
-import { type Item, cachedOnline, fetchOnline, navigate } from "./lib";
+import { type Item, cachedOnline, fetchOnline, navigate, useSaved } from "./lib";
+import { Stickers } from "./Stickers";
 import { HOURS_26, SALES, SALES_OVER, STRIP_OVER, WAITING, saleIcs } from "./sales";
 import { type Aisle, type Win, deepest, soonest, street } from "./street";
 import { useClock } from "./SaleStrip";
 import "./sales.css";
 import "./street.css";
 
-/* A street of shop windows (25 December 2026): the shop's own sign above, its figure in the window as large as it goes. Which windows, and why: street.ts. */
+/* Sale stickers on a shop window: src/Stickers.tsx. Which shops, and in what order: street.ts. */
 const F = (t: number, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", ...o }).format(new Date(t * 1000));
 const dm = (t: number) => F(t, { day: "numeric", month: "short" });
-const SHARE = "All the winter sales on one street, biggest cuts first: https://radar4life.com/sales";
+const SHARE = "All the winter sales in one place, biggest cuts first: https://radar4life.com/sales";
 const AISLES: [Aisle | "all", string][] = [["all", "All"], ["fashion", "Fashion"], ["home", "Home"], ["kids", "Kids"], ["beauty", "Beauty"], ["tech", "Tech"]];
 function remind(id: string) {
   const s = SALES.find(x => x.id === id); if (!s) return;
@@ -22,43 +24,33 @@ function remind(id: string) {
 }
 const Fig = ({ w }: { w: Win }) => <span className="stFig">{w.word && <i>{w.word}</i>}<span><b data-len={w.gbp || w.pct == null ? "m" : undefined}>{w.pct ?? w.gbp ?? "Sale"}</b>{(w.pct != null || w.gbp) && <u>{w.pct != null && <em>%</em>}off</u>}</span></span>;
 
-/** Terracotta for the deepest cuts, then ink and white in turn like a checked floor, so no wall of one colour. */
-const tones = (l: Win[]): [Win, string][] => { let n = 0; return l.map((w, k) => [w, k === 0 || (w.pct ?? 0) >= 70 || w.word === "At least" ? "deep" : w.pic ? "ink" : ["ink", "pale", "pale", "ink"][n++ % 4]]); };
-function Window({ w, now, lead, tone }: { w: Win; now: number; lead?: boolean; tone: string }) {
-  const [bad, setBad] = useState(false), pic = !bad && w.pic, left = w.end != null ? Math.ceil((w.end - now) / 86400) : 99;
-  return <li className={`st${lead ? " lead" : ""}${pic ? " pic" : ""} ${tone}`}>
-    <a href={w.url} target="_blank" rel="noopener noreferrer">
-      <span className="stSign"><ShopMark name={w.shop} /></span>
-      <span className="stGlass">{pic && <img src={pic} alt="" loading={lead ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} />}<Fig w={w} /></span>
-      <span className="stLine">{w.line}</span>
-    </a>
-    <a className="stSrc" href={w.src} target="_blank" rel="noopener noreferrer" aria-label={w.proof === "shop" ? `Read on the page of ${w.shop}, ${dm(w.read)}` : `${w.shop}: reported by a news site, ${dm(w.read)}`}>{w.proof === "shop" ? <BadgeCheck size={15} aria-hidden="true" /> : <Newspaper size={15} aria-hidden="true" />}<span className={left <= 7 ? "soon" : ""}>{w.end != null ? `Until ${dm(w.end)}` : w.proof === "shop" ? `Seen ${dm(w.read)}` : "Reported"}</span></a>
-  </li>;
+/** What a sticker says when you press it: what is on sale, until when, where we read it, and the way to the shop. */
+function Pane({ w, now, onClose }: { w: Win; now: number; onClose: () => void }) {
+  const go = useRef<HTMLAnchorElement>(null), saved = useSaved(), mine = w.item != null && saved.ids.includes(w.item);
+  useEffect(() => { const from = document.activeElement as HTMLElement | null; go.current?.focus({ preventScroll: true }); const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; addEventListener("keydown", k); return () => { removeEventListener("keydown", k); from?.focus?.({ preventScroll: true }); }; }, [w.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return createPortal(<div className="skPane" role="dialog" aria-label={w.shop}>
+    <button type="button" className="skX" onClick={onClose} aria-label="Close"><X size={20} aria-hidden="true" /></button>
+    <span className="skName"><ShopMark name={w.shop} /></span><Fig w={w} />
+    <p><b>{w.line}</b><a href={w.src} target="_blank" rel="noopener noreferrer">{w.proof === "shop" ? <BadgeCheck size={16} aria-hidden="true" /> : <Newspaper size={16} aria-hidden="true" />}{w.proof === "shop" ? `Read on the shop's own page, ${dm(w.read)}` : `Reported by a news site, ${dm(w.read)}`}</a><span>{w.end != null ? `Until ${dm(w.end)}` : "The shop gives no end date"}</span></p>
+    {w.note && now < w.start + 4 * 86400 && <small>{w.note}</small>}
+    <div><a ref={go} className="skGo" href={w.url} target="_blank" rel="noopener noreferrer">Go to the shop<ExternalLink size={17} aria-hidden="true" /></a>{w.item != null && <button type="button" className="skKeep" aria-pressed={mine} onClick={() => saved.toggle(w.item!)}><Bookmark size={19} fill={mine ? "currentColor" : "none"} aria-hidden="true" />{mine ? "Saved" : "Save"}</button>}</div>
+  </div>, document.body);
 }
 
 export function SalesPage() {
-  const now = useClock(60_000), [items, setItems] = useState<Item[] | null>(cachedOnline), [aisle, setAisle] = useState<Aisle | "all">("all"), [ends, setEnds] = useState(false), [more, setMore] = useState(false);
+  const now = useClock(60_000), [items, setItems] = useState<Item[] | null>(cachedOnline), [aisle, setAisle] = useState<Aisle | "all">("all"), [ends, setEnds] = useState(false), [open, setOpen] = useState<Win | null>(null);
   const load = useCallback(() => { fetchOnline().then(setItems).catch(() => setItems(v => v ?? [])); }, []); useEffect(load, [load]);
   const hour = Math.floor(now / 3600), all = useMemo(() => street(items ?? [], now), [items, hour]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fits = (w: Win) => aisle === "all" || w.kinds.includes(aisle), on = all.on.filter(fits).sort(ends ? soonest : deepest), soon = all.soon.filter(fits), wait = WAITING.filter(w => aisle === "all" || (w.kinds as Aisle[]).includes(aisle)).sort((a, b) => a.day.localeCompare(b.day));
-  const box = useRef<HTMLUListElement>(null);
-  // Every figure lands once, when its window comes into sight.
-  useEffect(() => {
-    const e = box.current; if (!e || matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
-    const io = new IntersectionObserver(v => v.filter(x => x.isIntersecting).forEach((x, k) => { io.unobserve(x.target); x.target.querySelector(".stFig>span")?.animate?.([{ scale: "1" }, { scale: "1.16", offset: 0.45 }, { scale: ".97", offset: 0.75 }, { scale: "1" }], { duration: 520, delay: 90 * k, easing: "ease-out" }); }), { threshold: 0.6 });
-    for (const li of e.children) io.observe(li); return () => io.disconnect();
-  }, [aisle, ends, on.length, more]);
+  const fits = (w: Win) => aisle === "all" || w.kinds.includes(aisle), on = useMemo(() => all.on.filter(w => aisle === "all" || w.kinds.includes(aisle)).sort(ends ? soonest : deepest), [all, aisle, ends]), soon = all.soon.filter(fits), wait = WAITING.filter(w => aisle === "all" || (w.kinds as Aisle[]).includes(aisle)).sort((a, b) => a.day.localeCompare(b.day));
   if (now > SALES_OVER) return <div className="sl"><h1>The winter sales are over</h1><p className="slNote">See what is cheap today instead.</p><button type="button" className="slBtn" onClick={() => navigate("/online")}>Online offers</button></div>;
-  const top = Math.max(0, ...on.filter(w => w.proof === "shop").map(w => w.pct ?? 0)), boxing = now < Date.UTC(2026, 11, 27) / 1000, show = more ? on : on.slice(0, 21);
+  const top = Math.max(0, ...on.filter(w => w.proof === "shop").map(w => w.pct ?? 0)), boxing = now < Date.UTC(2026, 11, 27) / 1000;
   return (
     <div className="sl stPage">
-      <header className="stHead"><h1>{items === null ? "Sales on now" : <><b>{on.length}</b> {on.length === 1 ? "sale" : "sales"} on now</>}</h1><p>{top ? `Up to ${top}% off. ` : ""}{ends ? "The first to end stand first." : "The biggest cuts stand first."}</p></header>
-      <Row className="slChips" label="Type of shop">{AISLES.map(([k, l]) => <button type="button" key={k} className={k === aisle ? "on" : ""} aria-pressed={k === aisle} onClick={() => { setAisle(k); setMore(false); }}>{l}</button>)}</Row>
+      <header className="stHead"><h1>{items === null ? "Sales on now" : <><b>{on.length}</b> {on.length === 1 ? "sale" : "sales"} on now</>}</h1><p>{top ? `Up to ${top}% off. ` : ""}{ends ? "The first to end stand on top." : "Bigger sticker, bigger cut."}</p></header>
+      <Row className="slChips" label="Type of shop">{AISLES.map(([k, l]) => <button type="button" key={k} className={k === aisle ? "on" : ""} aria-pressed={k === aisle} onClick={() => { setAisle(k); }}>{l}</button>)}</Row>
       <div className="stSort" role="group" aria-label="Order"><button type="button" aria-pressed={!ends} onClick={() => setEnds(false)}>Biggest cut</button><button type="button" aria-pressed={ends} onClick={() => setEnds(true)}>Ends first</button></div>
-      {items === null ? <ul className="stStreet" aria-hidden="true">{[0, 1, 2, 3, 4].map(k => <li key={k} className={"st wait" + (k ? "" : " lead")}><span className="stSign" /><span className="stGlass" /></li>)}</ul>
-        : on.length ? <ul className="stStreet" ref={box}>{tones(show).map(([w, t], k) => <Window key={w.id} w={w} now={now} lead={k === 0} tone={t} />)}</ul>
-        : <p className="slNote">None that we have checked. Try another type.</p>}
-      {!more && on.length > 21 && <button type="button" className="slBtn wide stMore" onClick={() => setMore(true)}>The other {on.length - 21} shops</button>}
+      {items === null ? <div className="skWait" aria-hidden="true" /> : on.length ? <Stickers list={on} chosen={open?.id ?? null} onOpen={w => setOpen(o => (o?.id === w.id ? null : w))} /> : <p className="slNote">None that we have checked. Try another type.</p>}
+      {open && <Pane w={open} now={now} onClose={() => setOpen(null)} />}
 
       {soon.length > 0 && <section aria-labelledby="stSoon" className="stNext"><h2 id="stSoon">Opening next</h2>
         <ul>{soon.map(w => <li key={w.id}><span className="stSign"><ShopMark name={w.shop} /></span><span className="stDay"><b>{F(w.start, { weekday: "long" })}</b><small>{F(w.start, { day: "numeric", month: "long" })}{w.dayOnly ? "" : `, ${F(w.start, { hour: "numeric", hour12: true }).replace(/\s/g, "").toLowerCase()}`}</small></span><button type="button" onClick={() => remind(w.id)}><BellPlus size={18} aria-hidden="true" />Remind me</button></li>)}</ul></section>}

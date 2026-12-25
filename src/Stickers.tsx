@@ -53,7 +53,7 @@ export function Stickers({ list, onOpen, chosen }: { list: Win[]; onOpen: (w: Wi
       <a href={w.url} target="_blank" rel="noopener noreferrer" onClick={e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); onOpen(w); }} aria-label={`${w.shop}: ${w.word} ${w.pct != null ? `${w.pct}% off` : w.gbp ? `${w.gbp} off` : "sale"}, ${w.line}`}>
         {w.pic && <img className="skPic" src={w.pic} alt="" loading={k < 4 ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" draggable={false} />}
         <span className="skShop"><ShopMark name={w.shop} /></span>
-        <span className="skFig">{w.word && <i>{w.word}</i>}<span><b data-len={w.pct == null ? "m" : undefined}>{w.pct ?? w.gbp ?? "Sale"}</b>{w.pct != null && <em>%</em>}</span></span>
+        <span className="skFig">{(w.word || w.proof !== "shop") && <i>{w.proof === "shop" ? w.word : w.word ? `Reported ${w.word.toLowerCase()}` : "Reported"}</i>}<span><b data-len={w.pct == null ? "m" : undefined}>{w.pct ?? w.gbp ?? "Sale"}</b>{w.pct != null && <em>%</em>}</span></span>
       </a></li>; })}
   </ul>;
 }

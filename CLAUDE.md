@@ -358,3 +358,10 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Figures on the things are set in Manrope (`Fig`), not in the Poster lettering: that belongs to the guide and to the channel pictures. Buttons: ink by day, gold by night, ink on paper.
 - Things are thin (`deep` 2 to 7) and stand nearly straight. The kids ticket keeps its mint, petrol its board, the radar its scope.
 - A new thing: the form says what it does, the material never changes. Test: would it still be known in ink on white? If it needs a bright colour to be understood, the form is wrong.
+
+## The ground of the page (25 Dec 2026, 08:37, owner: "is the base grey too plain, and is that why it looks less modern?")
+- Yes: flat blue-grey (#dce4ea) looks like old office software. Now nearly white (`--ground`), with the rings of our own radar very faint in the top right corner and the light of the season behind them (`--wash`). Two fixed layers on `html`, end of `src/fine.css`; they stand still while the page moves. Dark has the same rings on ink.
+- One light for the whole site: the season's. No colour of its own per app any more (peach, beige, violet pages looked like different sites).
+- Tried and dropped: soft clouds of mint, cream and blue. That is the background every new AI site has.
+- White paper must still stand out: do not make the ground lighter than #eef3f2. A hole in a thing takes `var(--ground)`, never a typed colour.
+- To see dark, load the page in dark or press the button; switching `data-theme` by script right before a picture shows half-changed text.

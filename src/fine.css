@@ -6,8 +6,8 @@
 /* light on a thing: a breath, not a gloss */
 .soF::after{background:linear-gradient(112deg,rgba(255,255,255,.1),transparent 46%,rgba(11,22,38,.05))}.soGround{background:rgba(11,22,38,.24);filter:blur(11px);height:16px}.soBody{--calm:.72}
 .so{--bx:8deg;--by:-14deg}.z-radar{--bx:30deg;--by:-6deg}.z-tag,.z-ticket,.z-coupon,.z-leaf,.z-pump,.z-bill,.z-paper{--by:-14deg;--bx:7deg;--bz:0deg}
-/* the page: one quiet ground in every app */
-html[data-theme="light"][data-app][data-vibe]{--wash:#e4e9ec}
+
+
 /* the row of apps: ink on white, the open one in ink */
 html body .sxDock .sxIcon{background:none!important;color:var(--ink)!important;box-shadow:none!important}html[data-theme] body .sxDock a{background:transparent!important;color:var(--ink)!important;box-shadow:none!important}html[data-theme="light"] body .sxDock a[aria-current]{background:#0b1626!important;color:#fff!important}html[data-theme="dark"] body .sxDock a[aria-current]{background:#e2bd6c!important;color:#0b1626!important}html body .sxDock a[aria-current] :is(.sxIcon,b){color:inherit!important}
 
@@ -20,7 +20,7 @@ html body .sxDock .sxIcon{background:none!important;color:var(--ink)!important;b
 /* shelves: a hairline, not a plank */
 html body .tw .twTop{border-bottom:1px solid var(--line);border-image:none!important;margin-bottom:14px}.tw .twTop>img{border-radius:2px!important}
 .tw .z-hang{left:12px;bottom:-12px;width:auto;--by:-8deg;--bx:5deg}.twHang,.o-off .twObj,html body .l-price .twHang,html body .l-off .twHang{background:#0b1626;color:#fff;border-radius:2px}.twHang{width:auto;min-width:84px;max-width:132px;padding:8px 12px}.l-free .twHang{background:#006c4d}html body .soL.twHang{background:#33435a!important}
-.o-off .soF.twObj{background:radial-gradient(circle at 25px 50%,#dce4ea 0 4.5px,transparent 5.5px),#0b1626}html body .o-off .soL{background:#33435a!important}.o-free .soF.twObj{box-shadow:inset 0 0 0 5px #006c4d,inset 0 0 0 6px rgba(255,255,255,.5)}.o-code .twObj{background:#fff;border-width:1.5px}.o-price .twObj,.o-food .twObj{background:#fff;border-top:3px solid var(--gold);border-radius:2px}html body :is(.o-price,.o-food,.o-code) .soL{background:#d5dbe1!important}
+.o-off .soF.twObj{background:radial-gradient(circle at 25px 50%,var(--ground) 0 4.5px,transparent 5.5px),#0b1626}html body .o-off .soL{background:#33435a!important}.o-free .soF.twObj{box-shadow:inset 0 0 0 5px #006c4d,inset 0 0 0 6px rgba(255,255,255,.5)}.o-code .twObj{background:#fff;border-width:1.5px}.o-price .twObj,.o-food .twObj{background:#fff;border-top:3px solid var(--gold);border-radius:2px}html body :is(.o-price,.o-food,.o-code) .soL{background:#d5dbe1!important}
 /* Online and Saved: the same family */
 .sp-off .spFig{background:#0b1626}html body .sp-off .soL.spFig{background:#33435a!important}
 html body .sp-free .soF.spFig{background:#006c4d;box-shadow:inset 0 0 0 5px #006c4d,inset 0 0 0 6px rgba(255,255,255,.5)}.sp-free .soF :is(b,i){text-shadow:none}
@@ -93,3 +93,13 @@ html[data-theme="dark"] .rkPod .p1 strong{background:#e2bd6c;color:#0b1626}html[
 html[data-theme="dark"] .clBar i{color:#0b1626}html[data-theme="dark"] .clBar i small,html[data-theme="dark"] .clBar i~small.in{color:#0b1626!important}
 html[data-theme="dark"] .clBar small.in{color:#0b1626}html[data-theme] body main#main .artSec li::before{background-color:#006c4d}
 html body main#main .saver .svQ,.svClip,.svFoot{max-width:760px}.z-paper .cuF.first small{color:#0b1626}
+/* The ground (25 December 2026, 08:37, owner: "is the base grey too plain, and is that why it looks less modern?").
+   Nearly white, with the rings of our own radar very faint in one corner and the light of the season behind them. It stands still while the page moves over it. */
+html[data-theme="light"]{--ground:#eef3f2;--ring:rgba(0,82,60,.14);--fog:#eef3f2}html[data-theme="dark"]{--ground:#070e1a;--ring:rgba(150,205,190,.12)}
+html[data-theme="light"],html[data-theme="light"][data-vibe]{background:var(--ground)}html[data-theme="dark"],html[data-theme="dark"][data-vibe]{background:var(--ground)}
+html[data-theme] body,html[data-theme][data-vibe] body{background:none}
+html::before,html::after{content:"";position:fixed;z-index:-2;left:0;top:0;width:100%;height:100vh;height:100lvh;pointer-events:none}
+html::before{background:radial-gradient(118% 62% at 104% 6%,var(--wash,#cfe0dc),transparent 72%)}html[data-theme="dark"]::before{background:radial-gradient(118% 62% at 104% 6%,#11312f,transparent 74%)}
+html::after{background:repeating-radial-gradient(circle at 104% 9%,transparent 0 63px,var(--ring) 63px 64px);-webkit-mask:radial-gradient(130% 78% at 104% 9%,#000 12%,transparent 92%);mask:radial-gradient(130% 78% at 104% 9%,#000 12%,transparent 92%)}
+@media(min-width:760px){html::after{background:repeating-radial-gradient(circle at 96% 8%,transparent 0 109px,var(--ring) 109px 110px)}}
+@media print{html::before,html::after{display:none}}

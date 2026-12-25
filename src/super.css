@@ -57,7 +57,7 @@ html body .sxT.s-more{--ground:var(--soft)}.sxMini{display:grid;grid-template-co
 html body main .sxDock a{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 3px;border-radius:15px;color:var(--ink);text-decoration:none;transition:transform .28s var(--sxE)}.sxDock a:active{transform:scale(.9)}
 .sxDock a:not([aria-current]) .sxIcon{background:color-mix(in srgb,var(--c) 13%,var(--nice));color:var(--c)}html[data-theme="dark"] .sxDock a:not([aria-current]) .sxIcon{background:var(--nice);color:#dbe6f2}
 html body main .sxDock a[aria-current]{background:var(--c);color:var(--on);padding-right:15px}.sxDock a[aria-current] .sxIcon{box-shadow:none}.sxDock b{font-size:15px;font-weight:750;white-space:nowrap}
-html[data-theme="light"][data-app="online"],html[data-theme="light"][data-app="sales"]{--wash:#f0d9d1}html[data-theme="light"][data-app="fuel"],html[data-theme="light"][data-app="kids"],html[data-theme="light"][data-app="money"]{--wash:#efe2c4}html[data-theme="light"][data-app="day"],html[data-theme="light"][data-app="alerts"]{--wash:#c8e4d8}html[data-theme="light"][data-app="season"],html[data-theme="light"][data-app="game"]{--wash:#dbd7f0}html[data-theme="light"][data-app="learn"]{--wash:#cbe0e8}
+
 
 /* All apps */
 .moApps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}

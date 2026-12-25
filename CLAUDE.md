@@ -497,3 +497,10 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - The small lights are real places nearby that had no room for a sticker (`echoes` in `src/radarMap.ts`), at their true direction and distance, at most 26. Never add an invented light.
 - What stays: the gold needle rests on the one answer, the look of the scope, the pause button. Out of sight, paused or with less motion asked for: nothing runs.
 - Home header: he turned down two versions the same evening (loud colours, then muted). Three directions in one picture come next; build only the letter he picks.
+
+## Lettering (25 December 2026, 22:12, owner: "why does your lettering always look like a magazine, nearly the same on every page; I want it artistic, modern, alive, professional, not busy")
+- The pattern he is tired of: one heavy black headline, a small line under it, on every page. Do not send it again, in no typeface.
+- **The lettering does what the page is for** (petrol fills up, sales shrink, near gets nearer, kids hop). One word acts, everything around it is quiet: ink, one accent of the logo, much air. Reading text and buttons keep one calm typeface, so the site stays one family. Two pages never have the same act.
+- Home is lifestyle: real-looking people in the middle of living (leaping, running into the sea, dancing), entwined with the letters. No posing row, no empty architecture, no animals, no loud colours.
+- Turned down for Home so far: hero animals on deep colours (two versions). The set "FREE / Good things are near / Go out for £0" (22:10) was called magazine-like as well.
+- **Read this section and his memory file before any header or lettering, so that he never has to say it twice: every repeat costs him quota.** At most one picture with three directions, then build the letter he picks.

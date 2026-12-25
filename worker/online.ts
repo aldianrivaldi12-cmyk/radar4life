@@ -189,7 +189,6 @@ const ROWS: Row[] = [
   { title: "60% off your first box, 25% off the next 10", brand: "HelloFresh", kind: "deals", category: "food", label: "Up to £252 off", url: "https://www.hellofresh.co.uk/plans", checked: "2026-12-10" },
   { title: "60% off your first box plus 20% off two months", brand: "Gousto", kind: "deals", category: "food", label: "60% off 1st box", url: "https://cook.gousto.co.uk/food-box/", checked: "2026-12-10" },
   { title: "£3 trial box with 4 recipe kits", brand: "SimplyCook", kind: "deals", category: "food", label: "£3 trial box", url: "https://www.simplycook.com/landing", checked: "2026-12-10" },
-  { title: "50% off your first fruit and veg box", brand: "Oddbox", kind: "deals", category: "food", label: "50% off 1st box", url: "https://www.oddbox.co.uk/rescue-mission-50", checked: "2026-12-10" },
   { title: "30% off when you buy 2 or more standard cards (code 30OFF2)", brand: "Moonpig", kind: "coupons", category: "shopping", label: "30% off 2+ cards", url: "https://www.moonpig.com/uk/personalised-cards/all/", until: "2026-12-22", checked: "2026-12-14", days: 7 },
   { title: "Festive Sale 15% off almost everything", brand: "Papier", kind: "deals", category: "shopping", label: "15% off", url: "https://www.papier.com/promotions/", until: "2026-12-16", checked: "2026-12-10" },
   { title: "50% off sale", brand: "Not On The High Street", kind: "clearance", category: "shopping", label: "Half price", url: "https://www.notonthehighstreet.com/sale/50-off-sale", checked: "2026-12-22" },
@@ -449,6 +448,8 @@ export function localOffers(nowSec: number): Candidate[] {
 
 // Offers removed from the lists above after a re-check. The cleanup deletes any copy that is still live in the database.
 export const RETIRED = [
+  // 25 Dec 2026: the same offer stood twice (one word apart, or found again by the machine)
+  "curated:Deliveroo:Students with Plus: 20% off Bills over £15, automatic", "curated:Oddbox:50% off your first fruit and veg box",
   // 25 Dec 2026: read in a real browser, no longer on the shop's own page
   "curated:Asda:Buy 6 or more wine, save 25%", "curated:Boots:Offer code GIFTWELL", "curated:Iceland:Iceland Turkey Breast Joint 800g half price", "curated:Iceland:£5 Italian Meal Deal (delivery to 30 Dec)", "curated:Iceland:Turkey Breast Joint with bacon 1.6kg half price £11", "curated:M&S:30% off selected Superdry", "curated:Royal Albert Hall:Ten percent off carol concert group bookings", "curated:TK Maxx:Adidas Superstar Crib trainers, save 77%", "curated:Megabus:10% off student fares, show student card when travelling", "curated:Card Factory:30% off 2 personalised cards (code 2CARD30)", "curated:Cult Beauty:20% off Fleur De Force gifting picks (code FLEURCB)", "curated:Delfont Mackintosh Theatres:Under-30s £25 tickets Monday to Thursday (selected shows)", "curated:Waitrose:2 for £8 on Christmas veg sides", "curated:Zizzi:Kids eat free with Kids Pass (paid membership from £1)", "curated:Emma:Free gifts worth up to £495 with a mattress", "curated:Molton Brown:Free Festive Fragrance Bauble Duo when you spend £75",
   "curated:LNER:Save 45% booking LNER trains ahead",

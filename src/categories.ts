@@ -1,6 +1,8 @@
 // Canonical 6-category taxonomy + `family` tag (Step 2).
 // Shared between src/ and worker/ so existing D1 rows map cleanly without altering D1 schema.
 
+import { EATERY, forChildren, shelf } from "./shelf";
+
 export type Cat6 = "places" | "sessions" | "food" | "shops" | "tickets" | "money";
 
 export type Cat6Meta = {
@@ -28,7 +30,6 @@ export function isCat6(v: string): v is Cat6 {
   return (CAT6_IDS as readonly string[]).includes(v);
 }
 
-const FAMILY_RE = /\b(kids?|child(ren)?|famil(y|ies)|baby|babies|toddlers?|under[- ]?\d+s?|junior|parent|mums?|dads?)\b/i;
 const FOOD_RE = /\b(eat|meal|food|caf[eé]|restaurant|breakfast|lunch|dinner|pizza|burger|coffee|drink|taco|supermarket|grocery|bakery)\b/i;
 const TICKET_RE = /\b(ticket|cinema|film|movie|theatre|theater|opera|concert|gig|show|zoo|theme park|attraction|palace|castle|garden entry|pleasure beach|legoland|alton towers|paultons|london eye|tussauds|sea life|i360|pier)\b/i;
 const SESSION_RE = /\b(session|class|swim|gym|yoga|pilates|run(ning)?|walk|fitness|sport|club|workshop|craft|story|drop[- ]?in|volunteer|colouring|sketching|book chat|book club)\b/i;
@@ -40,36 +41,37 @@ export type CatLike = {
   type?: string;
   title?: string;
   valueLabel?: string;
+  placeName?: string;
   online?: boolean | number;
 };
 
 export function isFamilyItem(i: CatLike): boolean {
-  if (i.category === "family") return true;
-  return FAMILY_RE.test(`${i.title ?? ""} ${i.valueLabel ?? ""}`);
+  return forChildren(i);
 }
 
 export function cat6Of(i: CatLike): Cat6 {
-  const c = (i.category ?? "").toLowerCase();
+  const c = shelf(i);
   if (isCat6(c)) return c;
   const text = `${i.title ?? ""} ${i.valueLabel ?? ""}`;
   if (c === "food" || c === "supermarket") return "food";
   if (c === "shopping" || c === "fashion" || c === "beauty" || c === "home" || c === "tech" || c === "freebies") return "shops";
   if (c === "tickets") return "tickets";
-  if (c === "bills" || c === "travel" || c === "fuel" || c === "services") return "money";
+  if (c === "bills" || c === "travel" || c === "fuel") return "money";
+  if (c === "services") return "shops"; // a free car check, a haircut: a shop does it, it is no help with a bill
   if (i.source === "openactive") return "sessions";
   if (c === "community") {
     if (i.source === "osm" || PLACE_RE.test(text)) return "places";
     return "sessions";
   }
   if (c === "family") {
-    if (FOOD_RE.test(text)) return "food";
+    if (FOOD_RE.test(text) || EATERY.test(i.placeName ?? "") || /\bkids main\b/i.test(text)) return "food";
     if (TICKET_RE.test(text)) return "tickets";
     if (SESSION_RE.test(text)) return "sessions";
     if (PLACE_RE.test(text)) return "places";
     return i.online ? "shops" : "places";
   }
   if (c === "entertainment") {
-    if (i.source === "osm") return "places";
+    if (i.source === "osm" || (i.type === "free" && /\bfree (entry|admission|display)\b/i.test(text))) return "places";
     if (SESSION_RE.test(text) && !TICKET_RE.test(text)) return "sessions";
     if (TICKET_RE.test(text) || i.online) return "tickets";
     return "places";
@@ -91,7 +93,7 @@ const LEGACY_MAP: Record<string, { cat: Cat6 | "all"; family?: boolean }> = {
   bills: { cat: "money" },
   travel: { cat: "money" },
   fuel: { cat: "money" },
-  services: { cat: "money" },
+  services: { cat: "shops" },
   entertainment: { cat: "places" },
   community: { cat: "sessions" },
   family: { cat: "all", family: true },
@@ -112,9 +114,9 @@ const DB_EXPAND: Record<Cat6, string[]> = {
   places: ["places", "entertainment", "community", "family"],
   sessions: ["sessions", "community", "entertainment", "family"],
   food: ["food", "supermarket", "family"],
-  shops: ["shops", "shopping", "fashion", "beauty", "home", "tech", "freebies", "family"],
-  tickets: ["tickets", "entertainment", "family"],
-  money: ["money", "bills", "travel", "fuel", "services"],
+  shops: ["shops", "shopping", "fashion", "beauty", "home", "tech", "freebies", "family", "entertainment", "services"],
+  tickets: ["tickets", "entertainment", "family", "travel"],
+  money: ["money", "bills", "travel", "fuel"],
 };
 
 export function expandCatsForDb(cats: string[]): string[] {

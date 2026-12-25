@@ -450,3 +450,11 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Taking a row out of `ROWS` leaves the old one live: its key goes into `RETIRED`.
 - A date on the page is not always the end of the offer: "3 January" at TGI Fridays was the end of a competition. Read the sentence around it.
 - Percentages of the shop can differ from the sum (Schuh wrote "save 36%" beside £150 and £89.99): show the two prices only.
+
+## Which shelf (25 December 2026, 17:52, owner: "are we smart enough at putting things in categories?")
+- We were not: read all 289 online and 578 nearby offers of three cities and 49 stood wrong, and 113 of 1,211 sessions in the UK for children were missing under Kids.
+- `src/shelf.ts` is the one judge, by the offer itself: `shelf` (category, used in `dto` and when a machine find goes live) and `forChildren` (the Kids choice). `cat6Of` and `isFamilyItem` go through it; never write a second list of words for children or restaurants.
+- Why it went wrong: a machine find took over the category of the first offer on the same page; "under N" counted for any N (Under-30s opera under Kids); the shop's name was not read (London Eye among the free museums).
+- Rule of places and tickets: free for everybody who walks in = place to visit; a price or free for some only = ticket.
+- Test: first line of `scripts/test-shelf.ts`; with saved lists it prints every shelf: read it after adding a source or a chain. A wrong one goes into the test first.
+- The online list was cut at 300 with 289 on it: now 600.

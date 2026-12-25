@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Carrot, ExternalLink, LocateFixed, MapPin, Navigation, Share2, ToyBrick, Landmark, CalendarDays, Globe, Armchair, Banana, ChefHat, Citrus, Coffee, Croissant, Drumstick, Flame, PartyPopper, Pizza, Salad, ShoppingBasket, TreePalm, Utensils } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { CITIES } from "./cities";
+import { isFamilyItem } from "./categories";
 import { KID_DEALS, addDays, comingAfter, dayName, onDay, ukDate, weekAhead, type KidDeal } from "./kids";
 import { fetchItems, navigate, trackOut, type Item, type useLocation } from "./lib";
 import "./kids.css";
@@ -129,7 +130,7 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
     const map = fetch(`/api/kids?lat=${lat.toFixed(3)}&lng=${lng.toFixed(3)}`).then(r => r.json() as Promise<{ places: Place[]; ok: boolean }>).catch(() => ({ places: [] as Place[], ok: false }));
     void radar.then(items => {
       if (off) return;
-      setEvents(items.filter(i => i.source !== "osm" && !i.branch && !i.online && (i.type === "free" || i.type === "events") && (i.category === "family" || KID_WORDS.test(i.title))).slice(0, 6));
+      setEvents(items.filter(i => i.source !== "osm" && !i.branch && !i.online && (i.type === "free" || i.type === "events") && (isFamilyItem(i) || KID_WORDS.test(i.title))).slice(0, 6));
     });
     void Promise.all([radar, map]).then(([items, m]) => {
       if (off) return;

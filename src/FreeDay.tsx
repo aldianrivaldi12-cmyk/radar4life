@@ -1,3 +1,4 @@
+import { Scene } from "./Scene";
 // "Your £0 day": a few free things close by, printed as a shop receipt that people can share.
 // Only things that cost nothing go on the receipt. Offers that need a purchase stay on the Kids page.
 import { useEffect, useState } from "react";
@@ -107,11 +108,10 @@ export function FreeDayPage({ geo }: { geo: Geo }) {
 
   return (
     <div className="fd">
-      <header className="fdHead">
-        <h1>Your £0 day</h1>
-        <p>Free things close to each other, on one receipt.</p>
-        <button type="button" className="pill" onClick={geo.shareGps}><LocateFixed size={15} aria-hidden="true" />Use my location</button>
-      </header>
+      <Scene id="freeday" title={`A whole day out ${/^near/i.test(label) ? label.toLowerCase() : place === "near you" ? place : `around ${place}`}`} big="£0" unit="for everyone" seal={rows.length ? { big: String(rows.length), post: rows.length === 1 ? "free stop" : "free stops" } : null}>
+        <p>{rows.length > 1 ? <><b>{rows[0][1].name}</b>, {rows[1][1].name}{rows.length > 2 ? ` and ${rows.length - 2} more, close together` : ""}.</> : "Free things close to each other, on one receipt."}</p>
+      </Scene>
+      <button type="button" className="pill fdLoc" onClick={geo.shareGps}><LocateFixed size={15} aria-hidden="true" />Use my location</button>
       {lines === null && <p className="sub" role="status">Printing your receipt…</p>}
       {lines !== null && !rows.length && <p className="sub">Nothing free found within {MAX_MILES} miles yet. <a href="/map" onClick={e => { e.preventDefault(); navigate("/map"); }}>Look on the map</a></p>}
       {rows.length > 0 && (

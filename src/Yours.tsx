@@ -1,4 +1,4 @@
-import { Scene } from "./Scene";
+import { gain, Scene } from "./Scene";
 import { readShops } from "./hunt";
 import { type CSSProperties, useEffect, useState } from "react";
 import { Bell, Bookmark, BookmarkCheck, ChevronRight, Handbag, HeartHandshake, Mail, MapPin, Trash2 } from "lucide-react";
@@ -26,7 +26,7 @@ export function SavedTop({ count, pence, onSave }: { count: number; pence: numbe
       <div className="yrWorth"><span className="yrBig">{pence >= 100 ? <>£<Roll text={String(Math.floor(pence / 100))} /></> : <Roll text={String(count)} />}</span><p>{pence >= 100 ? <>could stay in your pocket, on {count} saved {count === 1 ? "offer" : "offers"}.</> : <>saved {count === 1 ? "offer" : "offers"}. We drop each one when it ends.</>}</p></div>
     </header>);
   return (
-    <><Scene id="saved" title="Start your list"><p>Tap one to keep it. It stays on this phone, and leaves when the offer ends.</p></Scene><div className="yrTop">
+    <><Scene id="saved" title="Grab it before it goes" seal={{ big: "Tap", post: "to keep" }}><p>Your list stays on this phone. Each offer leaves when it ends.</p></Scene><div className="yrTop">
       {picks.list.length > 0 && <div className="yrHand">{picks.list.slice(0, 3).map((i, k) => (
         <button key={i.id} type="button" className="yrTicket" style={{ "--k": k, "--n": Math.min(3, picks.list.length), "--c": SHOW[k].c, "--on": SHOW[k].on } as CSSProperties} aria-label={`Save: ${what(i)}`} onClick={() => { setKept(i.id); onSave(i.id); }}>
           <Solid shape="yrPaper" deep={2} step={1.4} edge={["#00402d", "#87651c", "#6d2010"][k]} className="z-hand"><span className="rmFig">{figure(i)}</span><span className="yrWhat">{what(i)}</span><small>{i.placeName.split(",")[0]}</small><Bookmark size={22} aria-hidden="true" /></Solid></button>))}</div>}
@@ -37,7 +37,7 @@ export function SavedTop({ count, pence, onSave }: { count: number; pence: numbe
 /** Alerts: how one looks, with real offers. */
 export function AlertsTop({ place }: { place: string }) {
   const picks = usePicks(3);
-  return <><Scene id="alerts" title="Hear it before it’s gone"><p>New things around {place}. One alert every 30 minutes at most, and no marketing.</p></Scene><div className="yrTop">
+  return <><Scene id="alerts" title={`Psst. New around ${place}`} {...gain(picks.list[0] && face(picks.list[0]).tag)} seal={{ pre: "hear it", big: "first" }}><p>{picks.list[0] && <><b>{picks.list[0].placeName.split(",")[0]}</b>. </>}One alert every 30 minutes at most, no marketing.</p></Scene><div className="yrTop">
     {picks.list.length > 0 && <div className="yrPhone" role="img" aria-label="What an alert looks like"><small>What an alert looks like</small>{picks.list.slice(0, 3).map((i, k) => <div key={i.id} style={{ "--k": k } as CSSProperties}><i><Bell size={18} /></i><span><b>{what(i)}</b><em>{i.placeName.split(",")[0]}</em></span></div>)}</div>}
   </div></>;
 }

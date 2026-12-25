@@ -30,7 +30,7 @@ export function TariffsPage() {
 
   return (
     <div className="tf">
-      <Scene id="tariffs" title="Social tariffs compared"><p><b>{TARIFFS.length}</b> cheaper broadband and mobile plans for people on certain benefits.</p></Scene>
+      <Scene id="tariffs" title="Social tariffs compared" big={gbp2(cheapest)} pre="From" unit="a month" seal={{ big: String(TARIFFS.length), post: "cheaper plans" }}><p>Broadband and mobile, for people on certain benefits.</p></Scene>
 
       <section className="tfIntro">
         <p>A social tariff is a normal package at a lower price, from {gbp2(cheapest)} a month. They are for people claiming Universal Credit, Pension Credit and some other benefits. Many are not advertised, so <b>ask your provider for the social tariff by name</b>.</p>

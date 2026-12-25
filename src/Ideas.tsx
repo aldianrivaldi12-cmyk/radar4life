@@ -37,7 +37,7 @@ export function IdeasPage() {
   };
   return (
     <section className="ideas">
-      <Scene id="ideas" title="You say it. We build it."><p>Suggest it, or vote. No sign-up.</p>{list && list.length > 0 && <p><b>{list.length}</b> {list.length === 1 ? "idea" : "ideas"} on the board</p>}</Scene>
+      <Scene id="ideas" title="You say it. We build it." seal={list && list.length > 0 ? { big: String(list.length), post: list.length === 1 ? "idea" : "ideas" } : { big: "No", post: "sign-up" }}><p>Suggest it, or vote.</p></Scene>
       <div className="phActions scnAct"><button type="button" className="main" onClick={() => document.getElementById("ideaTitle")?.focus()}>Share an idea</button></div>
       <h3 className="phHead">Tap one to start</h3>
       <div className="stk">{["Free days out near me", "Cheaper food shopping", "Free things for kids", "Cheaper travel"].map(name => <button key={name} type="button" onClick={() => { setF({ ...f, title: name }); document.getElementById("ideaTitle")?.focus(); }}>{name}</button>)}</div>

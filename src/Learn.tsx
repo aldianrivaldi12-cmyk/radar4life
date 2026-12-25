@@ -20,7 +20,7 @@ const Pile = ({ list, id, name }: { list: Book[]; id: string; name: string }) =>
 export function LearnPage() {
   return (
     <div className="bkPage">
-      <Scene id="learn" title="Free courses, free books"><p>Official places, nothing to pay.</p></Scene>
+      <Scene id="learn" title="Free courses, free books" big="£0" unit="to learn" seal={{ big: String(COURSES.length + BOOKS.length), post: "places" }}><p>Official places. A library card is all you need for some.</p></Scene>
       <Pile id="courses" name="Learn something" list={COURSES} />
       <Pile id="books" name="Borrow or listen" list={BOOKS} />
       <section className="bkCard" aria-labelledby="bkCard"><header><h2 id="bkCard">No library card yet?</h2><span>£0</span></header><ol><li>Find your library</li><li>Join online or at the desk</li><li>Borrow, listen, read</li></ol><a href="https://www.gov.uk/join-library" target="_blank" rel="noopener noreferrer">Join on GOV.UK</a><p>England and Wales. In Scotland and Northern Ireland, ask your local council.</p></section>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Fuel as FuelIcon, LocateFixed, Navigation } from "lucide-react";
 import { formatAgo, useNow, type useLocation } from "./lib";
 import { RollNum } from "./live";
-import { PageHead } from "./PageHead";
+import { Scene } from "./Scene";
 
 export type Station = { id: string; name: string; brand: string; postcode: string; city: string; lat: number; lng: number; pence: number; updatedAt: number | null; miles: number; motorway: boolean; supermarket: boolean };
 type Res = { enabled: boolean; loading?: boolean; label?: string; count?: number; average?: number | null; stations: Station[] };
@@ -38,6 +38,9 @@ export function tankVerdict(pence: number, average: number, milesAway: number) {
   if (gain - drive >= 0.5) return { tone: "good", text: `Saves about ${gbp(gain - drive)} a tank, drive included` };
   return { tone: "flat", text: `${gbp(gain)} cheaper a tank, but the drive eats it. Best if you're passing` };
 }
+
+// The feed writes most names in capitals; in a sentence they read better in ordinary letters.
+const tidyName = (s: Station) => (s.name === s.name.toUpperCase() ? s.name.toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()).replace(/\b(Mfg|Bp|Eg|Pfs)\b/g, w => w.toUpperCase()) : s.name);
 
 // One card for the Fuel page and the map, so a station looks the same in both places.
 export function FuelCard({ s, fuel, now, cheapest, average, best, n = 0 }: { s: Station; fuel: "e10" | "b7"; now: number; cheapest?: number; average?: number | null; best?: string; n?: number }) {
@@ -82,9 +85,16 @@ export function FuelPage({ geo }: { geo: Geo }) {
   }, [loc.lat, loc.lng, fuel, radius]);
   const list = res?.stations ?? [];
   const cheapest = list[0]?.pence;
+  // The price in the header is one that everybody can use: Costco pumps are for members.
+  const hero = list.find(s => !/costco/i.test(`${s.brand} ${s.name}`)), gain = hero && res?.average ? (res.average - hero.pence) / 2 : 0;
   return (
     <>
-      <PageHead icon={FuelIcon} tone="amber" title={`Cheapest fuel ${/^near/i.test(loc.label) ? loc.label.toLowerCase() : `near ${loc.label}`}`} sub="Official prices from the UK Fuel Finder scheme. Check at the pump." stat={cheapest !== undefined ? `${cheapest.toFixed(1)}p` : undefined} statLabel={cheapest !== undefined ? (fuel === "e10" ? "E10 petrol, cheapest" : "B7 diesel, cheapest") : undefined} />
+      <Scene id="fuel" title={`Cheapest ${fuel === "e10" ? "petrol" : "diesel"} ${/^near/i.test(loc.label) ? loc.label.toLowerCase() : loc.label === "your location" ? "near you" : `near ${loc.label}`}`} big={hero ? `${hero.pence.toFixed(1)}p` : null} unit="a litre"
+        seal={hero ? (gain >= 0.5 ? { big: `£${gain.toFixed(2)}`, post: "less a tank" } : { big: hero.miles.toFixed(1), post: hero.miles === 1 ? "mile away" : "miles away" }) : null}
+        go={hero ? { to: `https://www.google.com/maps/dir/?api=1&destination=${hero.lat},${hero.lng}`, label: "Take me there" } : null}>
+        {hero ? <p><b>{tidyName(hero)}</b>, {hero.miles} miles</p> : <p>Official pump prices, close to you.</p>}
+      </Scene>
+      <p className="scnFine">Official UK Fuel Finder prices. Check at the pump.{hero && gain >= 0.5 ? ` “Less a tank” is 50 litres against the average of ${res!.average!.toFixed(1)}p here, before the drive.` : ""}</p>
       <div className="chips" role="group" aria-label="Fuel type">
         <button className={"pill" + (fuel === "e10" ? " on" : "")} onClick={() => setFuel("e10")}>Petrol (E10)</button>
         <button className={"pill" + (fuel === "b7" ? " on" : "")} onClick={() => setFuel("b7")}>Diesel (B7)</button>

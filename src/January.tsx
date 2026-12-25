@@ -87,7 +87,7 @@ export function JanuaryPage() {
 
   return (
     <div className="jn">
-      <Scene id="january" title="January Shield"><p>Energy prices rise 26% on 1 January for a typical home.</p><p className="scnDays">{days > 0 ? <><b>{days}</b>{days > 1 ? "days left" : "day left"}</> : <b>In force now</b>}</p></Scene>
+      <Scene id="january" title="Wrap up before bills go up" big={days > 0 ? String(days) : "26%"} unit={days > 0 ? (days > 1 ? "days left" : "day left") : "more, in force now"} seal={{ big: "£100", post: "for many homes" }}><p>Energy prices rise 26% on 1 January for a typical home.</p></Scene>
 
       <section className="jnStep">
         <h3>First, tell us about your home</h3>

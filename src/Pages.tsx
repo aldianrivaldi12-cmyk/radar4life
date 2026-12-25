@@ -1,3 +1,4 @@
+import { face } from "./steals";
 import "./hunt.css";
 import { Go } from "./Go";
 import { Row } from "./Row";
@@ -13,7 +14,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Armchair, Gift, Laptop, PawPrint, Shirt, SprayCan, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
 import { Card, DensityToggle } from "./Card";
 import { PageHead } from "./PageHead";
-import { Scene } from "./Scene";
+import { gain, Scene } from "./Scene";
 import { PromoHead } from "./PromoHead";
 import { JoinBox } from "./Join";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
@@ -809,7 +810,7 @@ export function BestPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   };
   return (
     <>
-      <Scene id="best" title={`Best near ${loc.label}`}><p>Ten picks within {radius} miles{items && items.length > 10 ? <>, out of <b>{items.length}</b> live</> : ""}.</p></Scene>
+      <Scene id="best" title={`Best ${loc.label === "your location" ? "near you" : `near ${loc.label}`} right now`} {...gain(top[0] && face(top[0]).tag)} seal={top[0] ? { pre: "our", big: "No. 1" } : null}><p>{top[0] ? <><b>{top[0].placeName.split(",")[0]}</b>{top[0].distanceMiles != null ? `, ${top[0].distanceMiles.toFixed(1)} miles` : ""}</> : `Ten picks within ${radius} miles.`}</p></Scene>
       <div className="phActions scnAct">
         <button type="button" className="main" onClick={share}><Share2 size={16} aria-hidden="true" /> {shareMsg || "Share this list"}</button>
         <button type="button" onClick={() => navigate("/map")}>See the map</button>

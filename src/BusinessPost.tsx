@@ -95,7 +95,7 @@ export function BusinessPostPage() {
 
   return (
     <div className="bpWrap">
-      <Scene id="post" titleId="bpTitle" title="Post a free or cheap offer"><p>Takes about a minute. Our team checks every post within 1 working day before it goes live.</p></Scene>
+      <Scene id="post" titleId="bpTitle" title="Tell everybody near you" big="£0" unit="to post" seal={{ pre: "takes a", big: "minute" }}><p>Post a free or cheap offer. Our team checks it within 1 working day.</p></Scene>
 
       {done ? (
         <section className="bpDone" role="status">

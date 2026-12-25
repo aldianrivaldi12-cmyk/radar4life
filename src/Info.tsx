@@ -21,7 +21,7 @@ import { ArrowUpRight, BadgeCheck, Building2, CheckCircle2, Clock, Database, Gif
 function Doc({ icon: Icon, title, lede, updated, facts, plain, sign, book, scene, children }: { scene?: "about" | "venues"; plain?: boolean; sign?: boolean; book?: boolean; icon: LucideIcon; title: string; lede?: React.ReactNode; updated?: string; facts?: string[]; children: React.ReactNode }) {
   return (
     <article className={book ? "art bookLook" : sign ? "art signLook" : plain ? "art plainLook" : "art"}>
-      {scene ? <><Scene id={scene} title={title}>{lede && <p>{lede}</p>}</Scene>{facts && <ul className="artFacts">{facts.map(t => <li key={t}><CheckCircle2 size={15} aria-hidden="true" />{t}</li>)}</ul>}</> : <header className="artHero">
+      {scene ? <><Scene id={scene} title={title} {...(scene === "venues" ? { big: "£0", unit: "to list", seal: { pre: "Live on", big: "radar", post: "and map" }, go: { to: "/post", label: "Post an offer" } } : { seal: { pre: "every offer", big: "dated", post: "and checked" } })}>{lede && <p>{lede}</p>}</Scene>{facts && <ul className="artFacts">{facts.map(t => <li key={t}><CheckCircle2 size={15} aria-hidden="true" />{t}</li>)}</ul>}</> : <header className="artHero">
         <span className="artSweep" aria-hidden="true" />
         <span className="artIcon" aria-hidden="true"><Icon size={26} /></span>
         <h1>{title}</h1>
@@ -93,7 +93,7 @@ export function SubmitPage() {
   );
   return (
     <>
-      <Scene id="submit" title="Know something free? Put it on the radar."><p>Free to list. We check each one.</p></Scene>
+      <Scene id="submit" title="Saw something free? Quick, tell us!" seal={{ big: "£0", post: "to list" }}><p>We check it and put it on the radar.</p></Scene>
       <ol className="phSteps">
         {([["Send it", "1648994605501-fe0a391d2653"], ["We check", "1585336261022-680e295ce3fe"], ["It goes live", "1609162554108-6490759499ef"]] as const).map(([t, p], k) => <li key={t} style={{ backgroundImage: bg(p, 400) }}><i>{k + 1}</i><b>{t}</b></li>)}
       </ol>
@@ -154,7 +154,7 @@ export function NewsletterPage() {
   if (state === "left") return <div className="nlDone"><h2>Removed</h2><p>Your email address has been deleted from the list.</p></div>;
   return (
     <div className="nl">
-      <Scene id="newsletter" title="Free and cheap things, every Friday"><p>One short letter a week. £0, checked and dated.</p></Scene>
+      <Scene id="newsletter" title="Free things, delivered every" big="Friday" seal={{ big: "£0", post: "always" }}><p>One short letter a week, checked and dated.</p></Scene>
 
       <section className="nlIssue" aria-label="What the email looks like">
         <div className="nlIssueTop"><span className="nlKick">Friday list</span><span>Example layout</span></div>
@@ -255,7 +255,7 @@ export function TermsPage() {
 
 export function VenuesPage() {
   return (
-    <Doc sign scene="venues" icon={Store} title="Got a free or cheap offer? Get found." lede={<>Radar4Life puts your offer in front of people nearby, right when it matters. It is free to list.</>}>
+    <Doc sign scene="venues" icon={Store} title="Got a free or cheap offer? Get found." lede={<>In front of people nearby, right when it matters.</>}>
       <Sec icon={Gift} tone="mint" title="What you get">
       <ul>
         <li>Your offer shows on a live radar and map for people within walking distance.</li>
@@ -330,7 +330,7 @@ export function RightsPage() {
   useEffect(() => { if (want < 1) return; const t = setTimeout(() => { const el = document.getElementById(`fo-${want}`); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 96 }); }, 450); return () => clearTimeout(t); }, [want]); // after the change of page has put us at the top
   return (
     <div className="rights">
-      <Scene id="help" title="Free help you may be owed"><p><b>{total}</b> official schemes, filed by kind. Rules differ across England, Scotland, Wales and Northern Ireland.</p></Scene>
+      <Scene id="help" title="Free help you may be owed" big={String(total)} unit="official schemes" seal={{ big: "£0", post: "to apply" }}><p>Rules differ across England, Scotland, Wales and Northern Ireland.</p></Scene>
       <section className="rCrisis" aria-labelledby="crisisH">
         <h3 id="crisisH">Need help today?</h3>
         <p>Pick your city. These links go to food banks, Citizens Advice and your council. Cities in England run a Crisis and Resilience Fund. In Scotland and Wales the schemes have other names.</p>
@@ -381,7 +381,7 @@ export function HowPaidPage() {
 export function ContactPage() {
   return (
     <>
-      <Scene id="contact" title="Talk to us. We read it all." />
+      <Scene id="contact" title="Talk to us. We read it all." seal={{ pre: "write to", big: "hello@" }}><p>Wrong price, missing place, good idea?</p></Scene>
       <a className="pc" href="mailto:hello@radar4life.com"><Solid shape="pcCard" deep={2} step={1} edge="#c9d0d6" className="z-pc">
         <span className="pcMsg"><b>Wrong or missing?</b>Tell us what, where and what it costs. A link helps.</span>
         <span className="pcTo"><span className="pcStamp"><LogoMark size={36} /><b>£0</b></span><span>hello@</span><span>radar4life.com</span></span></Solid></a>

@@ -12,14 +12,9 @@ assert.ok(names.includes("Hobbs") && !names.includes("HP") && !names.includes("T
 assert.ok(!street([o("eBay UK", "shopping", "Up to 70% off Christmas deals", "Up to 70% off")], now).on.some(w => w.shop === "eBay UK"), "Christmas deals leave with Christmas"); assert.equal(street([o("Sweaty Betty", "fashion", "Sweaty Betty Sale - Up To 60% Off", "Up to 60% off")], now).on.find(w => w.shop === "Sweaty Betty")!.line, "Sale");
 if (process.argv[2]) { const all = (JSON.parse(readFileSync(process.argv[2], "utf8")) as { items: Item[] }).items, r = street(all, now); console.log(r.on.length, "windows"); for (const w of r.on) console.log(w.word, w.pct ?? "-", "|", w.shop, "|", w.line, "|", w.kinds.join("+"), "|", w.proof, w.end ? new Date(w.end * 1000).toISOString().slice(0, 10) : ""); console.log("soon", r.soon.map(w => w.shop).join(", ")); }
 console.log("street: all ok");
-import { pack } from "../src/pack.ts";
-import { glass, WALL, type Win } from "../src/street.ts";
-const win = (n: number, o: Partial<Win> = {}): Win => ({ id: `w${n}`, shop: `Shop ${n}`, pct: 60, gbp: null, word: "Up to", line: "Sale", kinds: [], url: "https://x", src: "https://x", read: 1, proof: "shop", start: 0, end: null, note: undefined, dayOnly: undefined, item: null, ...o }) as unknown as Win;
-const many = [win(0, { proof: "press" as Win["proof"], pct: 80 }), ...Array.from({ length: 30 }, (_, n) => win(n + 1))], g = glass(many);
-assert.equal(g.wall.length, WALL); assert.equal(g.wall.length + g.rest.length, many.length, "nothing gets lost"); assert.ok(!g.wall.some(w => w.id === "w0"), "a figure from the press never hangs on a full glass"); assert.deepEqual(glass(many.slice(0, 4)).rest, [], "few sales: all of them hang");
-for (const W of [288, 361, 398, 920]) {
-  const sizes = Array.from({ length: 52 }, (_, k) => (k === 0 ? 226 : k % 11 === 3 ? 176 : k < 5 ? 162 : k < 18 ? 138 : k < 42 ? 121 : 107)), { spots, height } = pack(sizes, W); let area = 0;
-  for (let i = 0; i < spots.length; i++) { const a = spots[i]; area += Math.PI * a.r * a.r; assert.ok(a.x - a.r >= -1 && a.x + a.r <= W + 1 && a.y - a.r >= -1, "inside the wall"); for (let j = 0; j < i; j++) { const b = spots[j]; assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r + 3, `stickers ${i} and ${j} do not cover each other at ${W}`); } }
-  assert.ok(area / (W * height) > 0.6, `close together at ${W}: ${(area / (W * height)).toFixed(2)}`);
-}
-console.log("stickers: all ok");
+import { shelves, TOP, type Win } from "../src/street.ts";
+const win = (n: number, o: Partial<Win> = {}): Win => ({ id: `w${n}`, shop: `Shop ${n}`, pct: 60, gbp: null, word: "Up to", line: "Sale", kinds: ["fashion"], url: "https://x", src: "https://x", read: 1, proof: "shop", start: 0, end: null, item: null, ...o }) as unknown as Win;
+const many = [win(0, { proof: "reported" as Win["proof"], pct: 80 }), ...Array.from({ length: 24 }, (_, n) => win(n + 1, { pct: 60 - n, kinds: n % 3 ? ["fashion"] : ["home", "fashion"] }))], sh = shelves(many, w => w.id === "w3"), ids = sh.flatMap(s => s.list.map(w => w.id));
+assert.equal(sh[0].key, "top"); assert.equal(sh[0].list.length, TOP); assert.equal(new Set(ids).size, ids.length, "no shop on two shelves"); assert.ok(!sh[0].list.some(w => w.id === "w0"), "a figure from the press is not among the biggest cuts"); assert.equal(sh[0].list[0].id, "w3", "a shop with a picture opens the shelf");
+assert.ok(sh.every(s => s.list.length >= 3), "no shelf with two things on it");
+console.log("shelves: all ok");

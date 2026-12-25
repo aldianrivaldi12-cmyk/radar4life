@@ -15,7 +15,7 @@ export const SalesPage = page(sales, m => m.SalesPage);
 const season = () => import("./SeasonPage");
 export const SeasonPage = page(season, m => m.SeasonPage);
 
-const hunt = () => import("./Hunt");
+const hunt = () => import("./HuntPage");
 export const HuntPage = page(hunt, m => m.HuntPage);
 const how = () => import("./HowPage");
 export const HowPage = page(how, m => m.HowPage);

@@ -1,6 +1,7 @@
 import type { Item } from "./lib";
 import { forSome } from "./priceTag";
 import { atPlace, isYouth } from "./where";
+import { MARKS } from "./marks";
 import { ADULT, QUIET, mayStand, pull, stale, sumsRight, codeOf } from "./steals";
 import { priceTag } from "./priceTag";
 
@@ -60,12 +61,12 @@ export function round(all: O[], a: Ask, n = ROUND): O[] {
 }
 /** How many are still to come after this round. */
 export const leftOver = (all: O[], a: Ask) => round(all, a, 999).length;
-const KNOWN = ["M&S", "Next", "IKEA", "H&M", "Boots", "Superdrug", "Argos", "Tesco", "Sainsbury's", "Asda", "Aldi", "Lidl", "Morrisons", "Waitrose", "Iceland", "The Entertainer", "Smyths Toys", "LEGO", "Primark", "Matalan", "River Island", "Mango", "COS", "Boden", "White Stuff", "Seasalt", "Dunelm", "Habitat", "John Lewis", "B&M", "TK Maxx", "Schuh", "Dr. Martens", "Footasylum", "Superdry", "Sephora UK", "Space NK", "Charlotte Tilbury", "The Body Shop", "Molton Brown", "Currys", "Decathlon", "Sports Direct", "The Works", "Waterstones", "Card Factory", "HMV", "Oliver Bonas", "Ted Baker", "Harrods"];
+const ALSO = ["Boots", "The Entertainer", "LEGOLAND Windsor", "Dunelm", "Habitat", "B&M", "White Stuff", "Seasalt", "Schuh", "Sports Direct", "The Body Shop", "Waterstones", "HMV", "Card Factory", "The Works", "Space NK", "Oliver Bonas"];
 /** Shops to choose from: only those with something on today, the well-known ones first. */
 export function shopList(all: O[], now: number): { name: string; domain: string | null; n: number }[] {
   const m = new Map<string, { name: string; domain: string | null; n: number }>();
   for (const i of all) if (mayHunt(i, now, true)) { const name = shopOf(i), s = m.get(name) ?? { name, domain: null, n: 0 }; s.n++; s.domain ??= i.brandDomain ?? null; m.set(name, s); }
-  const at = (n: string) => { const k = KNOWN.indexOf(n); return k < 0 ? 99 : k; };
+  const known = [...Object.keys(MARKS), ...ALSO], at = (n: string) => { const k = known.indexOf(n); return k < 0 ? 99 : k; };
   return [...m.values()].sort((a, b) => at(a.name) - at(b.name) || a.name.localeCompare(b.name));
 }
 /** A bag in a link: only offer numbers, nothing about the sender. */

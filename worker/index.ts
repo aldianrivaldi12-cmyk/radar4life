@@ -3,6 +3,7 @@ import { runCollectors, OSM_ADAPTERS } from "./collector";
 import { fixAreas } from "./osm";
 import { geographPhotos } from "./geograph";
 import { commonsPhotos } from "./commons";
+import { serveMark } from "./marks";
 import { BRAND_SCHEMA, backfillBrandLogos, brandDomain, serveBrand } from "./brand";
 import { boxCity, boxPage, kitPage, pickForBox, posterPage } from "./box";
 import { OUTDOOR_SCHEMA, outdoorPlaces } from "./outdoors";
@@ -799,6 +800,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       }
       if (p.startsWith("/api/img/") && req.method === "GET") return serveImage(req, env, ctx, p.slice(9));
       if (p.startsWith("/api/card/") && req.method === "GET") return serveCard(req, env, ctx, p.slice(10));
+      if (p.startsWith("/api/mark/") && req.method === "GET") return serveMark(req, ctx, p.slice(10));
       if (p.startsWith("/api/brand/") && req.method === "GET") return serveBrand(req, env, ctx, p.slice(11));
       if (p.startsWith("/api/logo/") && req.method === "GET") {
         const id = Number(p.slice(10));

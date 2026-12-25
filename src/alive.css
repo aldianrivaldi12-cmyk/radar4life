@@ -1,0 +1,13 @@
+/* Alive (25 December 2026): the line of finds, tags that hang, one ring that travels out. See src/alive.ts. */
+.nw{display:flex;align-items:center;gap:10px;min-height:44px;margin:2px 0 18px;border-block:1px solid var(--line);font-size:15px;color:var(--muted);overflow:hidden}
+.nwDot{position:relative;flex:none;width:8px;height:8px;margin:0 2px 0 4px;border-radius:50%;background:#0b7a56}html[data-theme="dark"] .nwDot{background:#2ee6a8}
+.nwDot::after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid currentColor;color:#0b7a56;animation:nwOut 2.6s cubic-bezier(.2,.6,.4,1) infinite}html[data-theme="dark"] .nwDot::after{color:#2ee6a8}@keyframes nwOut{from{transform:scale(1);opacity:.75}70%,to{transform:scale(3);opacity:0}}
+.nwLine{flex:1;min-width:0;animation:nwUp .45s cubic-bezier(.2,.8,.2,1)}@keyframes nwUp{from{transform:translateY(26px)}}
+.nwLine>*{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html body .nwLine button{display:flex;align-items:center;width:100%;min-height:42px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.nw b{color:var(--ink);font-weight:750}.nwLine button>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.nwLine small{flex:none;margin-left:8px;font-size:13.5px;color:var(--muted)}
+html body .nwNext{flex:none;display:grid;place-items:center;width:40px;height:42px;margin-right:-8px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}
+/* a price tag hangs on its hole and swings when the page is moved */
+.sp-off .soBody,.z-tag>.soBody{rotate:var(--sw,0deg)}.z-tag>.soBody{transform-origin:21px 50%}.z-book .soF{transform-origin:0 50%}.z-leaf .soF strong{transform-origin:50% 0}.z-sign>.soBody{transform-origin:50% 0}
+/* the ground: one ring leaves the radar in the corner, slowly, then a long rest */
+body::before{content:"";position:fixed;z-index:-1;left:calc(104vw - 300px);top:calc(9vh - 300px);width:600px;height:600px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--ring);pointer-events:none;opacity:0;animation:nwRing 11s cubic-bezier(.25,.5,.5,1) infinite}@media(min-width:760px){body::before{left:calc(96vw - 300px);top:calc(8vh - 300px)}}
+@keyframes nwRing{0%{transform:scale(.1);opacity:0}6%{opacity:1}55%{opacity:.8}72%,to{transform:scale(3.2);opacity:0}}
+@media(prefers-reduced-motion:reduce){body::before,.nwDot::after,.nwLine{animation:none}.sp-off .soBody,.z-tag>.soBody{rotate:none}}@media print{body::before{display:none}}

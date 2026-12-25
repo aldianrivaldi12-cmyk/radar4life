@@ -2,7 +2,7 @@
    The forms stay; the toy shop goes. White paper, ink, forest and one gold line: the colours of the logo and nothing else. No gloss, no stripes, no wood, no metal, no pastel. Loaded last. */
 @font-face{font-family:Fig;src:url(@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2) format("woff2");font-weight:200 800;font-display:swap;size-adjust:86%}
 :root{--gold:#c69a3f;--paper:#fff;--sheet:#fff;--sheetEdge:0 1px 2px rgba(11,22,38,.10),0 26px 44px -30px rgba(11,22,38,.42);--rule:rgba(11,22,38,.13)}
-.rk strong,.rkFig b,.tt li strong,.foF summary span,.twObj b,.twHang b,.spFig b,.wyFar b,.wyFig b,.thObj strong,.snMonth time b,.snTurn b,.snRows time b,.rmFig b,.saver .svBig,.saver .svTotal b,.pcStamp b,.vnBoard b,.clDays b,.biPaper b,.biPaper strong,.bkCard header span{letter-spacing:-.05em!important;font-weight:760!important;font-variant-numeric:tabular-nums}
+.rk strong,.rkFig b,.tt li strong,.foF summary span,.spFig b,.wyFar b,.wyFig b,.thObj strong,.snMonth time b,.snTurn b,.snRows time b,.rmFig b,.saver .svBig,.saver .svTotal b,.pcStamp b,.vnBoard b,.clDays b,.biPaper b,.biPaper strong,.bkCard header span{letter-spacing:-.05em!important;font-weight:760!important;font-variant-numeric:tabular-nums}
 /* light on a thing: a breath, not a gloss */
 .soF::after{background:linear-gradient(112deg,rgba(255,255,255,.1),transparent 46%,rgba(11,22,38,.05))}.soGround{background:rgba(11,22,38,.24);filter:blur(11px);height:16px}.soBody{--calm:.72}
 .so{--bx:8deg;--by:-14deg}.z-radar{--bx:30deg;--by:-6deg}.z-tag,.z-ticket,.z-coupon,.z-leaf,.z-pump,.z-bill,.z-paper{--by:-14deg;--bx:7deg;--bz:0deg}
@@ -15,10 +15,6 @@
 .tCoupon{border-width:1.5px;background:#fff}html body .soL.tCoupon{background:#d5dbe1!important}
 .z-bill .cuS>.cuS>.cuF,.z-bill .cuS>.cuS>.cuS>.cuF{background:#fff}.z-paper .cuF.first{border-top:3px solid #006c4d;background:#fff}
 .tRadar.soF>u{background:#e9c987}.tPump.soF{box-shadow:inset 0 0 0 2px #2b2f36}.tPump strong{text-shadow:none}
-/* shelves: a hairline, not a plank */
-html body .tw .twTop{border-bottom:1px solid var(--line);border-image:none!important;margin-bottom:14px}.tw .twTop>img{border-radius:2px!important}
-.tw .z-hang{left:12px;bottom:-12px;width:auto;--by:-8deg;--bx:5deg}.twHang,.o-off .twObj,html body .l-price .twHang,html body .l-off .twHang{background:#0b1626;color:#fff;border-radius:2px}.twHang{width:auto;min-width:84px;max-width:132px;padding:8px 12px}.l-free .twHang{background:#006c4d}html body .soL.twHang{background:#33435a!important}
-.o-off .soF.twObj{background:radial-gradient(circle at 25px 50%,var(--ground) 0 4.5px,transparent 5.5px),#0b1626}html body .o-off .soL{background:#33435a!important}.o-free .soF.twObj{box-shadow:inset 0 0 0 5px #006c4d,inset 0 0 0 6px rgba(255,255,255,.5)}.o-code .twObj{background:#fff;border-width:1.5px}.o-price .twObj,.o-food .twObj{background:#fff;border-top:3px solid var(--gold);border-radius:2px}html body :is(.o-price,.o-food,.o-code) .soL{background:#d5dbe1!important}
 /* Online and Saved: the same family */
 .sp-off .spFig{background:#0b1626}html body .sp-off .soL.spFig{background:#33435a!important}
 html body .sp-free .soF.spFig{background:#006c4d;box-shadow:inset 0 0 0 5px #006c4d,inset 0 0 0 6px rgba(255,255,255,.5)}.sp-free .soF :is(b,i){text-shadow:none}
@@ -80,13 +76,12 @@ html[data-theme] body main#main .stk button:nth-child(n){padding:16px 34px 14px 
 .z-bill .cuF.last{background:#fff!important}.z-paper .cuS>.cuS>.cuF{background:#e9edf0}.z-paper .cuF.last{background:#fff!important}
 /* books: a gold line on the spine, a thin shelf */
 .bk ul::after{height:3px;background:var(--gold)}.bk ul::before{background:linear-gradient(transparent,rgba(11,22,38,.05))}
-.twCode{border:1px dashed rgba(11,22,38,.5);border-radius:2px;background:#fff}
 /* one colour of button: ink by day, gold by night, ink on paper */
 html[data-theme="light"] body main#main :is(.save,.nlGo,button[type=submit],.artSec a.save),html[data-theme] body main#main :is(.slip,.bpForm,.ideaForm) button[type=submit]{background:#0b1626!important;color:#fff!important;box-shadow:none}html[data-theme="dark"] body main#main .nlGo{background:#e2bd6c;color:#0b1626}html[data-theme] body main#main .nl .nlJoin .nlGo{background:var(--gold)!important;color:#0b1626!important}
 html[data-theme] body main#main .bpForm button[type=submit]:disabled{background:#dfe4e9!important;color:#4a586b!important;opacity:1}
 html[data-theme="light"] body main#main .artSec li>svg,html[data-theme="light"] body main#main .artSec li i{color:#006c4d}
 /* by night the ink things would vanish: they turn white */
-html[data-theme="dark"] :is(.tTag.soF,.sp-off .spFig.soF,.o-off .soF.twObj,.z-hang .twHang.soF){background-color:#fff;color:#0b1626}html[data-theme="dark"] .o-off .soF.twObj{background:radial-gradient(circle at 25px 50%,#0b1626 0 4.5px,transparent 5.5px),#fff}html[data-theme="dark"] body :is(.soL.tTag,.sp-off .soL.spFig,.o-off .soL,.soL.twHang){background:#aeb9c6!important}html[data-theme="dark"] body .l-free .z-hang .twHang.soF{background:#006c4d;color:#fff}
+html[data-theme="dark"] :is(.tTag.soF,.sp-off .spFig.soF){background-color:#fff;color:#0b1626}html[data-theme="dark"] body :is(.soL.tTag,.sp-off .soL.spFig){background:#aeb9c6!important}
 html[data-theme="dark"] .rkPod .p1 strong{background:#e2bd6c;color:#0b1626}html[data-theme="dark"] .rkPod .p1 strong::before{background:#f0d9a4}html[data-theme="dark"] .awn{background:linear-gradient(transparent 36px,var(--gold) 36px 37px,transparent 37px),#1a2c45}html[data-theme="dark"] .lbox{background:#1a2c45}html[data-theme="dark"] body main#main .nf nav a:first-child{background:#006c4d;color:#fff}
 html[data-theme="dark"] .clBar i{color:#0b1626}html[data-theme="dark"] .clBar i small,html[data-theme="dark"] .clBar i~small.in{color:#0b1626!important}
 html[data-theme="dark"] .clBar small.in{color:#0b1626}html[data-theme] body main#main .artSec li::before{background-color:#006c4d}
@@ -102,8 +97,7 @@ html::after{background:repeating-radial-gradient(circle at 104% 9%,transparent 0
 @media(min-width:760px){html::after{background:repeating-radial-gradient(circle at 96% 8%,transparent 0 109px,var(--ring) 109px 110px)}}
 @media print{html::before,html::after{display:none}}
 /* Not confusing (25 December 2026, 09:03, owner: "is it not confusing and messy?"): one order on Home, every thing stands the same way, and a name on every way out. */
-.so,.z-tag,.z-ticket,.z-coupon,.z-leaf,.z-pump,.z-bill,.z-paper,.z-book,.z-obj,.sp .soBody,.sp-off .soBody{--by:-9deg;--bx:5deg;--bz:0deg}.soBody{transform:rotateX(calc(var(--bx,5deg) + var(--rx)*.28)) rotateY(calc(var(--by,-9deg) + var(--ry)*.28)) rotateZ(var(--bz,0deg))}
-.z-hang,.tw .z-hang{--by:0deg;--bx:0deg;left:0;bottom:14px}.z-hang .soBody{transform:none}.z-hang .soL,.z-hang .soGround{display:none!important}.tw .z-hang{padding:0;justify-items:start}.z-hang .soF::after{display:none}.twHang{min-width:0;padding:8px 13px 9px;justify-content:flex-start}
+.so,.z-tag,.z-ticket,.z-coupon,.z-leaf,.z-pump,.z-bill,.z-paper,.z-book,.sp .soBody,.sp-off .soBody{--by:-9deg;--bx:5deg;--bz:0deg}.soBody{transform:rotateX(calc(var(--bx,5deg) + var(--rx)*.28)) rotateY(calc(var(--by,-9deg) + var(--ry)*.28)) rotateZ(var(--bz,0deg))}
 html body .hoTop~.thBy{margin-top:44px}html body .thBy h2{margin:0 0 6px;font-size:26px;font-weight:800;letter-spacing:-.035em;color:var(--ink)}
 html body .thBy .th{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin:0}html body .thBy .thOne{text-align:center}.thBy .thOne>b{font-size:15px;letter-spacing:-.015em}.thBy .thOne>small{display:none}.thBy .thObj{position:relative;display:block;height:102px;margin-bottom:6px}.thBy .thObj>*{position:absolute;left:50%;top:50%;translate:-50% -50%}html body .thBy .thObj>.so{width:176px;scale:.6}.thBy .soGround{display:none}
 .tBook{display:grid;align-content:space-between;width:112px;height:138px;padding:16px 12px 12px 24px;box-sizing:border-box;background:linear-gradient(90deg,rgba(255,255,255,.22) 0 1.5px,transparent 0) 13px 0/100% 100% no-repeat,#006c4d;color:#fff;border-radius:2px 5px 5px 2px;text-align:left}.tBook small{font-size:15px;font-weight:700}.tBook strong{font-size:46px}html body .z-book .soBody{width:112px}

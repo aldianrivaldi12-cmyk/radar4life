@@ -1,3 +1,4 @@
+import { hop, needle } from "./alive";
 import { type CSSProperties, useState } from "react";
 import { Bookmark, Navigation2, Scissors } from "lucide-react";
 import { Go } from "./Go";
@@ -25,7 +26,7 @@ export const SLIPS: { id: SlipKind; name: string; sub: string }[] = [
   { id: "price", name: "Good prices", sub: "One thing, one low price" },
 ];
 type P = { item: Item; now: number; saved: boolean; onSave: () => void };
-const Keep = ({ saved, onSave }: { saved: boolean; onSave: () => void }) => <button type="button" className="spKeep" onClick={onSave} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={21} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>;
+const Keep = ({ saved, onSave }: { saved: boolean; onSave: () => void }) => <button type="button" className="spKeep" onClick={e => { hop(e.currentTarget.firstElementChild); onSave(); }} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={21} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>;
 const ad = (i: Item) => (i.sponsored ? "Sponsored" : i.affiliate ? "Ad" : null);
 
 export function Slip({ item: i, now, saved, onSave }: P) {
@@ -50,7 +51,7 @@ export function Stop({ item: i, now, saved, onSave, from, active, at, reason, lo
   const [bad, setBad] = useState(false), t = priceTag(i.valueLabel, i.title), h = i.online ? null : openState(i.hours, at ?? now), pic = !bad && (i.ogImageUrl || i.imageUrl), mi = i.distanceMiles, name = shortTitle(i), a = ad(i);
   return <article className={`wy k-${effectiveType(i)}${active ? " on" : ""}${loose ? " loose" : ""}`} id={`offer-${i.id}`}>
     <span className="wyFar">{mi != null ? <><b>{mi < 10 ? mi.toFixed(1) : Math.round(mi)}</b><small>{mi.toFixed(1) === "1.0" ? "mile" : "miles"}</small></> : <small>Online</small>}</span>
-    <span className="wyDot" aria-hidden="true">{mi != null && <Navigation2 size={17} style={{ rotate: `${bearingDeg(from, i)}deg` } as CSSProperties} />}</span>
+    <span className="wyDot" aria-hidden="true">{mi != null && <Navigation2 ref={needle} size={17} style={{ rotate: `${bearingDeg(from, i)}deg` } as CSSProperties} />}</span>
     <Go to={threadPath(`item:${i.id}`)} go={navigate} className="wyMain" onClick={() => bump(i.category)}>
       <b>{name}</b>{name === i.title && <span>{i.placeName}</span>}
       <small>{h && <em className={h.open ? "yes" : "no"}>{h.open ? (at ? "Open then" : "Open now") : at ? "Closed then" : "Closed now"}</em>}{timeLine(i, now)}{reason && <span>{reason}</span>}{a && <u>{a}</u>}</small>

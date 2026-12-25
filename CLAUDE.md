@@ -372,3 +372,10 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - The row of icons without names on top of every app is gone: one way back on every page ("Home" or "Back"), and "More" below holds all apps.
 - Every thing stands at the same small angle and turns only a little; a price on a photo stands straight in the lower left corner. Different angles next to each other are what looked messy.
 - By topic never shows the same thing twice: a sale day is left to the Sales tag.
+
+## Best offers stay as they are, and the site is alive (25 Dec 2026, 09:56, owner: "best offer right now stays in the same style" and "make the website feel alive")
+- **Settled:** the cards of "Best offers right now" look exactly as on the live site of 25 Dec 2026 (white rounded card, photo inside, terracotta sticker low on the photo, dashed line, 214 x 286 on the phone), with the line "Each one checked on the shop's own page." under the title. No later stylesheet may touch `.tw*`; no code tickets in that row, they make it taller. Before a restyle, compare with a render of main.
+- `src/alive.ts`: a thing moves the way the real thing moves (digits roll, tag swings, scissors cut, book opens, receipt unfolds, leaf turns). A wave when it comes into sight, then one at a time, two rounds, then rest; a finger on it stops it. `src/tilt.ts` lets hanging tags swing with the scrolling. The arrow of a stop finds its true direction once, like a compass. The bookmark hops when pressed. One faint ring leaves the corner of the ground every 11 seconds.
+- `src/Newest.tsx`: one line under the question, only real: when the radar last looked and what it found in the last 24 hours (`addedAt`). One round, then it waits; the arrow shows the next. Nothing older is called new.
+- Alive never means: invented visitors, counters or activity, urgency, things fading in while scrolling, everything moving at once. Reduced motion: nothing runs (checked: 0 animations).
+- To film it: step Playwright's clock and `document.getAnimations()` by hand, a real-time recording stutters here.

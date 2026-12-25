@@ -3,11 +3,9 @@
 :root{--sxE:cubic-bezier(.2,.9,.25,1.12)}
 
 /* Figures speak in our poster letters, on every sticker of the site */
-html body .ptTag b,html body .twFig b,html body .twFig b[data-len]{font-family:Poster,Impact,sans-serif;font-weight:900;letter-spacing:0;line-height:.9}
+html body .ptTag b{font-family:Poster,Impact,sans-serif;font-weight:900;letter-spacing:0;line-height:.9}
 html body .pt:not(.pic):not(.pin) .ptTag b{font-size:44px}html body .pt:not(.pic):not(.pin) .ptTag b[data-len="m"]{font-size:35px}html body .pt:not(.pic):not(.pin) .ptTag b[data-len="l"]{font-size:26px}
 html body .pt.pic .ptTag b{font-size:23px}html body .pt.pic .ptTag b[data-len="l"]{font-size:19px}
-html body .twFig b{font-size:80px}html body .twFig b[data-len="m"]{font-size:62px}html body .twFig b[data-len="l"]{font-size:42px}
-html body .pic .twFig b,html body .pic .twFig b[data-len]{font-size:36px}
 
 /* The app's square */
 .sxIcon{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--c);color:var(--on);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
@@ -17,7 +15,7 @@ html[data-theme="dark"] .sxIcon{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)
 .sxDeck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;grid-auto-rows:162px}
 html body .sxT{--ground:var(--nice);--t:var(--ink);--m:var(--muted);position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;padding:12px;border:1px solid var(--edge);border-radius:24px;background:var(--ground);color:var(--t);box-shadow:var(--lift);font:inherit;text-align:left;text-decoration:none;cursor:pointer;animation:sxIn .5s calc(var(--k)*45ms) var(--sxE) both;transition:transform .28s var(--sxE)}
 html body .sxT.wide{grid-column:span 2}
-.sxT:active,.tw:active,.oc:active{transform:scale(.97)}
+.sxT:active,.oc:active{transform:scale(.97)}
 .sxTop{display:flex;align-items:center;gap:9px;min-width:0}.sxTop small{font-size:14px;font-weight:700;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sxSay{position:relative;margin-top:auto;display:block;min-width:0}.sxSay b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16.5px;font-weight:750;line-height:1.2;letter-spacing:-.018em}.sxSay small{display:block;margin-top:2px;font-size:13.5px;line-height:1.3;color:var(--m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sxFig{position:absolute;right:12px;top:56px;left:12px;display:flex;align-items:baseline;gap:4px;font-family:Poster,Impact,sans-serif;font-weight:900;font-size:48px;line-height:1;color:var(--fig,var(--t))}.sxFig em{font-style:normal;font-size:.5em}.s-kids .sxFig em{font-size:.42em}.sxFig>i{font-family:"Manrope Variable",sans-serif;font-style:normal;font-size:14px;font-weight:750;line-height:1;align-self:center}
@@ -64,9 +62,6 @@ html body main .sxDock a[aria-current]{background:var(--c);color:var(--on);paddi
 html body .moIn .moApps a{flex-direction:column;align-items:center;gap:0;padding:14px 6px 12px;border-radius:20px;text-align:center;transition:transform .28s var(--sxE)}.moApps a:active{transform:scale(.94)}
 html body .moIn .moApps svg{margin:0;color:inherit}.moApps .sxIcon{width:54px;height:54px;border-radius:17px;margin-bottom:9px}
 
-/* Best offers: larger, with the picture leading */
-.twHero .tw{width:min(78vw,300px);border-radius:26px;padding:8px}.twHero .twTop{height:auto;min-height:164px;flex:1 0 164px;border-radius:19px}.twHero .pic .twFig{left:10px;bottom:10px;border-radius:14px;padding:8px 13px 6px;transform:rotate(-3deg);box-shadow:0 8px 18px rgba(11,22,38,.28)}html body .twHero .pic .twFig b,html body .twHero .pic .twFig b[data-len]{font-size:46px}html body .twHero .pic .twFig b[data-len="l"]{font-size:34px}
-.twHero .twFoot{min-height:34px;border-top:0!important;margin-top:0!important}.twHero .twWhat{min-height:0;-webkit-line-clamp:2}.twHero .twOpen{padding-bottom:0;flex:1;display:flex;flex-direction:column;align-items:stretch}.twHero .hoHead{margin-bottom:10px}
 
 /* Pages change like an app: the tile's icon travels, the page slides up behind it */
 .nav.navGlass{view-transition-name:sx-nav}.brand{view-transition-name:sx-brand}
@@ -76,10 +71,10 @@ html body .moIn .moApps svg{margin:0;color:inherit}.moApps .sxIcon{width:54px;he
 ::view-transition-group(sx-nav),::view-transition-group(sx-brand){z-index:5}
 
 /* Suggestions are things to press, so they look like it */
-html body .hoIdeas{gap:8px;margin:10px -16px 0;padding:0 16px}html body .hoIdeas button{min-height:40px;padding:0 15px;border-radius:14px;background:color-mix(in srgb,var(--nice) 72%,transparent);border:1px solid var(--edge);color:var(--ink);text-decoration:none;font-size:14.5px;font-weight:650}
+
 /* Place in the page */
 .hoTop{gap:18px}html body .hoAsk h1{font-size:clamp(29px,8vw,56px)}
 @media(max-width:759px){.hoTop .sxDeck{grid-row:3}.hoTop .rxDisc{grid-row:4;margin-top:16px}.hoTop>.hz{grid-row:4}.hoTop .rxSay{grid-row:5}.hoTop .td{grid-row:6}.hoTop .hoSoon{grid-row:7}}
-@media(min-width:760px){.sxDeck{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:172px;gap:14px}.hoTop>.sxDeck{grid-column:1/-1;grid-row:9}.sxDock{margin-inline:0;padding-left:0}.twHero .tw{width:300px}.sxT.s-money,.sxT.s-more{grid-column:span 2}.s-more .sxMini{grid-template-columns:repeat(4,40px)}.sxMini .sxIcon{width:40px;height:40px}@media(hover:hover){.sxT:hover{transform:translateY(-4px)}}}
+@media(min-width:760px){.sxDeck{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:172px;gap:14px}.hoTop>.sxDeck{grid-column:1/-1;grid-row:9}.sxDock{margin-inline:0;padding-left:0}.sxT.s-money,.sxT.s-more{grid-column:span 2}.s-more .sxMini{grid-template-columns:repeat(4,40px)}.sxMini .sxIcon{width:40px;height:40px}@media(hover:hover){.sxT:hover{transform:translateY(-4px)}}}
 @media(max-width:350px){.sxBill{width:88px;padding:8px}.sxBill span i:first-child{display:none}.sxBill span{justify-content:flex-end}.sxSay b{font-size:15px}.sxFig>em,.sxFig>i{font-size:12px!important}.sxDeck{grid-auto-rows:148px}.sxFig{font-size:42px}.sxCo{width:38px;height:38px}}
 @media(prefers-reduced-motion:reduce){.sxT,.sxWheel i,.sxBeam,.sxScope u,.sxCo,.sxBill{animation:none!important}}

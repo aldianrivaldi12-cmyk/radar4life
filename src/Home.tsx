@@ -1,5 +1,4 @@
 import { Row } from "./Row";
-import { onlineOnly } from "./where";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Globe, LocateFixed, Search, MessageCircle } from "lucide-react";
 import { WHATSAPP } from "./channel";
@@ -23,6 +22,7 @@ import { PICKS, pickHref, takeTurns } from "./choices";
 import { forSome, freeForAll, priceTag } from "./priceTag";
 import { shelves, type Shelves } from "./steals";
 import { Shelf, ShelfWait } from "./ShopWindow";
+import { Newest } from "./Newest";
 
 type Geo = ReturnType<typeof useLocation>;
 type Stats = { total: number; online: number; local: number; lastChecked?: number | null; byCategory6?: Record<string, { local: number; online: number }> };
@@ -50,8 +50,8 @@ function pickHomeCards(items: Item[], now: number): Item[] {
   return [...takeTurns(wide.filter(i => !few(i))), ...takeTurns(wide.filter(few))].slice(0, 8);
 }
 
-/** One shelf on Home, not three: the best, then what ends soon, then codes, nothing twice. The rest stands on Online. */
-const oneShelf = (s: Shelves) => { const seen = new Set<number>(); return [...s.best.slice(0, 6), ...s.last.slice(0, 4), ...s.codes.slice(0, 3)].filter(i => !seen.has(i.id) && !!seen.add(i.id)); };
+/** One shelf on Home, not three: the best as they always were, then what ends soon, nothing twice. Codes have their own topic, and their ticket would make the row taller. */
+const oneShelf = (s: Shelves) => { const seen = new Set<number>(); return [...s.best, ...s.last.slice(0, 4)].filter(i => !seen.has(i.id) && !!seen.add(i.id)); };
 
 // A shelf of swapped books is a nice find, not a headline: only real venues go on the radar.
 const VENUE = /museum|galler|librar|garden|castle|abbey|cathedral|centre|palace|\bhall\b|\bhouse\b/i;
@@ -201,7 +201,7 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
           </>}
           {error && <p className="err" role="alert">{error}</p>}
         </div>
-        <div className="twHero">{shelf ? <Shelf id="twBest" title="Best offers right now" side={{ to: "/online", text: `See all ${onlineOnly(online!).length}` }} items={oneShelf(shelf)} now={now} onOpen={setDetail} /> : !noOnline && <ShelfWait title="Best offers right now" />}</div>
+        <div className="twHero">{online && <Newest items={online} mins={mins} now={tick} onOpen={setDetail} />}{shelf ? <Shelf id="twBest" title="Best offers right now" note="Each one checked on the shop’s own page." side={{ to: "/online", text: "See all" }} items={oneShelf(shelf)} now={now} onOpen={setDetail} /> : !noOnline && <ShelfWait title="Best offers right now" />}</div>
         <div className="hoScope" ref={disc}>
           {items === null && !err ? <div className="rx rxWait" role="status" aria-label="Looking around you"><div className="rxDisc"><span className="rxFace"><span className="rxBeam" /><Dial rings={[]} /></span></div></div> : shown.current.list.length === 0 ? <div className="rx rxNone"><div className={"rxDisc s-" + scene.light}><span className="rxFace"><SceneLayer s={scene} /><Dial rings={[]} /><i className="rxWave" /></span><p>{ask ? "Nothing for this at this hour" : "Little is open at this hour"}</p></div></div> : <PriceRadar key={blipKey} items={shown.current.list} why={why} scene={scene} unsure={unsure} asked={!!ask} lat={loc.lat} lng={loc.lng} me={loc.label === "your location" ? "You" : loc.label} now={now} onOpen={setDetail} />}
           {items !== null && <TimeDial ms={ms} counts={counts} step={step} sky={sky} onStep={setTurned} />}
@@ -229,7 +229,7 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
       <Deck loc={loc} now={tick} moneyN={moneyN} code={shelf?.codes[0]} onMore={onMore} />
       {shelf && <a className="hoWa" href={WHATSAPP} target="_blank" rel="noopener noreferrer"><MessageCircle size={24} aria-hidden="true" /><span><b>Our best finds, on WhatsApp</b><small>Follow the channel with one tap. Leave any time.</small></span><ChevronRight size={18} aria-hidden="true" /></a>}
 
-      <p className="hoTrust"><b>Free means £0.</b> If you have to buy something first, the card says so. {mins != null && mins < 1440 ? `The radar last looked for news ${mins < 60 ? `${mins} min` : `${Math.round(mins / 60)} h`} ago. Each offer shows the day it was last checked itself.` : "Every card shows when we checked it."}</p>
+      <p className="hoTrust"><b>Free means £0.</b> If you have to buy something first, the card says so. Every offer shows the day it was last checked.</p>
 
       <nav className="hoCities" aria-label="Browse by city">{CITIES.map(c => <a key={c.slug} href={`/${c.slug}`}>{c.name}</a>)}</nav>
 

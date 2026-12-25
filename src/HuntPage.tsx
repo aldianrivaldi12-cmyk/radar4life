@@ -7,6 +7,7 @@ import { Slip, slipKind } from "./Slip";
 import { bump } from "./smart";
 import { codeOf, endWords, face, what } from "./steals";
 import { Go } from "./Go";
+import { ShopMark } from "./ShopRow";
 import { ROUND, WHO, type Who, bagLink, isInShop, leftOver, readBag, readShops, round, shopList, shopOf } from "./hunt";
 import "./hunt.css";
 
@@ -109,7 +110,7 @@ export function HuntPage() {
           {still > 0 ? <button type="button" className="hnMore" onClick={() => { deal(key); scrollTo({ top: 0 }); }}>{Math.min(ROUND, still)} more</button> : <p className="hnDone">That was all for this choice. The radar looks for new ones every half hour.</p>}</div>
         {note && <p className="hnNote" role="status">{note}</p>}</div>}
     {names.length > 6 && <section className="hnShops" aria-labelledby="hnShops"><h2 id="hnShops">Shops you love</h2><p>{shops.length ? `${shops.length} chosen. They come first here and in the news on Home.` : "Tap yours. They come first here and in the news on Home."}</p>
-      <ul>{(more ? names : [...names.filter(s => shops.includes(s.name)), ...names.filter(s => !shops.includes(s.name))].slice(0, 20)).map(s => <li key={s.name}><button type="button" aria-pressed={shops.includes(s.name)} onClick={() => love(s.name)}><span><Icon domain={s.domain} name={s.name} />{shops.includes(s.name) && <Check size={14} strokeWidth={3} aria-hidden="true" />}</span>{s.name}</button></li>)}</ul>
-      {!more && names.length > 20 && <button type="button" className="hnAll" onClick={() => setMore(true)}>All {names.length} shops with something on</button>}</section>}
+      <ul>{(more ? names : [...names.filter(s => shops.includes(s.name)), ...names.filter(s => !shops.includes(s.name))].slice(0, 21)).map(s => <li key={s.name}><button type="button" aria-pressed={shops.includes(s.name)} onClick={() => love(s.name)}><ShopMark name={s.name} />{shops.includes(s.name) && <Check size={14} strokeWidth={3} aria-hidden="true" />}</button></li>)}</ul>
+      {!more && names.length > 21 && <button type="button" className="hnAll" onClick={() => setMore(true)}>All {names.length} shops with something on</button>}</section>}
   </section>;
 }

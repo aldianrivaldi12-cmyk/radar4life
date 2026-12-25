@@ -1,0 +1,6 @@
+/* Shops side by side (25 December 2026): one white band from edge to edge, no boxes. The marks keep their own colours, so the band stays white at night. */
+.mkRow{margin:30px 0 0}.mkRow h2{margin:0;font-size:24px;letter-spacing:-.035em}.mkRow>p{margin:4px 0 12px;font-size:15px;line-height:1.4;color:var(--muted)}
+.mkRow ul{display:grid;grid-auto-flow:column;grid-template-rows:62px 62px;grid-auto-columns:100px;margin:0 -16px;padding:8px 10px;list-style:none;overflow-x:auto;scrollbar-width:none;background:#fff;border-block:1px solid var(--line);scroll-snap-type:x proximity;scroll-padding-left:10px}.mkRow ul::-webkit-scrollbar{display:none}
+.mkRow li{scroll-snap-align:start}html[data-theme] body main#main .mkRow a{display:grid;place-items:center;height:100%;color:#0b1626;text-decoration:none}.mkRow img{display:block;width:76px;height:36px;object-fit:contain;transition:scale .25s cubic-bezier(.3,1.6,.4,1)}.mkRow b{padding:0 6px;font-size:16px;font-weight:760;letter-spacing:-.02em;text-align:center}.mkRow a:active img{scale:.92}
+@media(hover:hover){.mkRow a:hover img{scale:1.08}}
+@media(min-width:760px){.mkRow ul{margin:0;grid-auto-columns:128px;border-inline:1px solid var(--line)}.mkRow img{width:92px;height:40px}}

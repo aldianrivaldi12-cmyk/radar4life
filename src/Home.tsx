@@ -23,6 +23,7 @@ import { forSome, freeForAll, priceTag } from "./priceTag";
 import { shelves, type Shelves } from "./steals";
 import { Shelf, ShelfWait } from "./ShopWindow";
 import { Newest } from "./Newest";
+import { ShopRow } from "./ShopRow";
 
 type Geo = ReturnType<typeof useLocation>;
 type Stats = { total: number; online: number; local: number; lastChecked?: number | null; byCategory6?: Record<string, { local: number; online: number }> };
@@ -201,7 +202,7 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
           </>}
           {error && <p className="err" role="alert">{error}</p>}
         </div>
-        <div className="twHero">{online && <Newest items={online} mins={mins} now={tick} onOpen={setDetail} />}{shelf ? <Shelf id="twBest" title="Best offers right now" note="Each one checked on the shop’s own page." side={{ to: "/online", text: "See all" }} items={oneShelf(shelf)} now={now} onOpen={setDetail} /> : !noOnline && <ShelfWait title="Best offers right now" />}</div>
+        <div className="twHero">{online && <Newest items={online} mins={mins} now={tick} onOpen={setDetail} />}{shelf ? <Shelf id="twBest" title="Best offers right now" note="Each one checked on the shop’s own page." side={{ to: "/online", text: "See all" }} items={oneShelf(shelf)} now={now} onOpen={setDetail} /> : !noOnline && <ShelfWait title="Best offers right now" />}{online && <ShopRow items={online} now={tick} />}</div>
         <div className="hoScope" ref={disc}>
           {items === null && !err ? <div className="rx rxWait" role="status" aria-label="Looking around you"><div className="rxDisc"><span className="rxFace"><span className="rxBeam" /><Dial rings={[]} /></span></div></div> : shown.current.list.length === 0 ? <div className="rx rxNone"><div className={"rxDisc s-" + scene.light}><span className="rxFace"><SceneLayer s={scene} /><Dial rings={[]} /><i className="rxWave" /></span><p>{ask ? "Nothing for this at this hour" : "Little is open at this hour"}</p></div></div> : <PriceRadar key={blipKey} items={shown.current.list} why={why} scene={scene} unsure={unsure} asked={!!ask} lat={loc.lat} lng={loc.lng} me={loc.label === "your location" ? "You" : loc.label} now={now} onOpen={setDetail} />}
           {items !== null && <TimeDial ms={ms} counts={counts} step={step} sky={sky} onStep={setTurned} />}

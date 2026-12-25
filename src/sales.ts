@@ -21,6 +21,7 @@ export const SALES: Sale[] = [
   own("habitat", "Habitat", "Up to 50% off selected homeware", ["home"], "https://www.habitat.co.uk/events/sale", "2026-12-24"),
   own("whitestuff", "White Stuff", "Women's sale up to 50% off", ["fashion"], "https://www.whitestuff.com/browse/collection/womens-sale", "2026-12-24"),
   own("mango", "Mango", "Men's sale up to 50% off", ["fashion"], "https://shop.mango.com/gb/en/c/men/sale-50-off/3b6679e9", "2026-12-24"),
+  own("wayfair", "Wayfair", "Early Boxing Day Sale, sofas from £265", ["home"], "https://www.wayfair.co.uk/", "2026-12-25"),
   own("office", "Office", "Boxing Day Sale on shoes", ["fashion"], "https://www.office.co.uk/view/category/office_catalog/807", "2026-12-24"),
   { ...own("smyths", "Smyths Toys", "PlayStation Festive Sale", ["tech"], "https://www.smythstoys.com/uk/en-gb", "2026-12-24"), end: "2027-01-04T23:59:59Z" },
   { ...own("spacenk", "Space NK", "Winter Sale", ["beauty"], "https://help.spacenk.com/hc/en-us/articles/41288557359389-25-Off-REFY-Christmas-Collection", "2026-12-24"), end: "2027-01-19T23:59:59Z" },

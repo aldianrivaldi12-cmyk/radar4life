@@ -405,7 +405,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Tests that build something themselves (`test-sessions`, `test-many-sessions`, `test-sweep-dedupe`) run with plain `node`, not through esbuild.
 
 ## The hunt (25 Dec 2026, 11:59, owner: "the go-to for shopping lovers and bargain hunters, liked by mums and young people, not boring"; branch `hunt`, waiting for his yes)
-- `/hunt`: twelve real offers hang on a rail one by one, right goes in the bag, left is skipped, then it ends. Files: `src/hunt.ts` (which twelve), `src/Hunt.tsx`, `src/hunt.css`. Test: first line of `scripts/test-hunt.ts`; give it the saved online list to read the real rounds.
+- `/hunt`: twelve real offers hang on a rail one by one, right goes in the bag, left is skipped, then it ends. Files: `src/hunt.ts` (which twelve), `src/HuntPage.tsx`, `src/hunt.css`. Test: first line of `scripts/test-hunt.ts`; give it the saved online list to read the real rounds.
 - "In the bag" is the same as Saved. Seen offers stay away for seven days, on the phone only (`r4l_hunt_seen`). Shops somebody loves (`r4l_shops`) come first here and in the news line on Home.
 - A bag is sent as a link with offer numbers only (`/hunt?bag=1,2`): nothing about the sender. Ended offers are counted openly.
 - A round is a mix: one per shop, at most six "sale up to", at most two free kids meals, food never first. Student offers only for who chose Student. No bills, no 18+, nothing stale: `mayHunt`.
@@ -413,3 +413,11 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - It took the place of Free courses among the nine things on Home (that page stays under All apps), so Home did not grow.
 - Measure pages on 393 x 660 as well: Safari's own bars leave about that much on an iPhone. There the title stands beside the way back and label and buttons fit without scrolling.
 - `font: 650 15px/1 inherit` is not valid CSS and is dropped whole: write weight, size and line height apart.
+
+## The shops side by side (25 Dec 2026, 12:12, owner: "I no longer see the brands lined up, although that looked trustworthy")
+- **Settled: a row of shops stands on Home, right under Best offers.** It fell off when Home was made shorter that morning; nobody had asked for that. Before taking anything off Home, name it to him first.
+- `src/marks.ts` (the list, its order is the order of the row), `src/ShopRow.tsx`, `src/marks.css`, `worker/marks.ts` (`/api/mark/<slug>`). Test: first line of `scripts/test-marks.ts`.
+- Real word marks from Wikimedia Commons, looked at one by one: public domain as a drawing, still the shop's trade mark. They only say whose offer it is; the line under the title says that we belong to none of them. Never "partner", never "trusted by". A shop that asks to go: delete its line.
+- Why not the shops' own icons: on 25 Dec half of the 170 stored ones did not load (Tesco, Boots, Currys, H&M, TK Maxx refuse robots), and a row of letters looks poor.
+- A shop stands there only with something on right now; without an offer of ours but with a sale it leads to `/sales`.
+- Never two files whose names differ only in capitals (`marks.ts` and `Marks.tsx`): the Worker build fails while the page build is green.

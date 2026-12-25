@@ -23,6 +23,7 @@ import { CITIES } from "../src/cities";
 import { KID_CHAINS, ukDate } from "../src/kids.ts";
 import { PER_MINUTE, handleMcp } from "./mcp";
 import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
+import { shelf } from "../src/shelf";
 import { draw, film } from "./draw";
 import { DEPTS, putAside, type Deps } from "./departments";
 import { JOBS, MACHINES, OFFICE_SCHEMA, addPushDevice, deptTick, guard, isPaused, officeFeed, officeTick, pushAdmin, removePushDevice, setJob, setPaused, stamp } from "./office";
@@ -243,7 +244,7 @@ async function liveItems(env: Env, box?: Box, ids?: number[], online = false, ty
   const mid = near ? [(box.minLat + box.maxLat) / 2, (box.minLng + box.maxLng) / 2] : [];
   const sessions = near ? env.DB.prepare(`${sql} AND i.source='openactive' ORDER BY (i.lat-?)*(i.lat-?)+(i.lng-?)*(i.lng-?)*0.36, i.start_at LIMIT 250`).bind(...args, mid[0], mid[0], mid[1], mid[1]).all<Row>() : null;
   if (near) sql += ` AND i.source!='openactive'`;
-  sql += ` ORDER BY i.end_at ASC LIMIT ${online ? 300 : 500}`;
+  sql += ` ORDER BY i.end_at ASC LIMIT ${online ? 600 : 500}`;
   const [found, timed, score] = await Promise.all([env.DB.prepare(sql).bind(...args).all<Row>(), sessions, sourceScores(env)]);
   const rows = timed ? [...found.results, ...timed.results] : found.results;
   const live = dropRepeats(rows.filter(r => r.report_count < AUTO_HIDE_REPORTS) as (Row & Parameters<typeof dropRepeats>[0][number])[]);
@@ -294,7 +295,7 @@ async function publishSubmission(env: Env, sub: Row, withLogo = true) {
 }
 
 const dto = (r: Row, lat?: number, lng?: number, score?: Record<string, number | null>) => ({
-  id: r.id, type: r.type, category: r.category, title: r.title, placeName: r.place_name, postcode: r.postcode,
+  id: r.id, type: r.type, category: shelf({ category: r.category, type: r.type, title: r.title, valueLabel: r.value_label, placeName: r.place_name, online: r.online, source: r.source }), title: r.title, placeName: r.place_name, postcode: r.postcode,
   lat: r.lat, lng: r.lng, startAt: r.start_at, endAt: r.end_at, officialEndAt: r.official_end_at ?? null, valueLabel: r.value_label, savingPence: r.saving_pence,
   source: r.source, sourceUrl: r.source_url, website: r.website ?? null, imageUrl: r.image_url || r.geo_img || null, ogImageUrl: r.og_image_url ? imgProxyPath("i", r.id, r.og_image_url) : null, logoUrl: r.logo_id ? `/api/logo/${r.logo_id}` : null, imagePage: (r.image_url ? r.image_page : r.geo_page) ?? null, brandDomain: !r.image_url && !r.og_image_url && !r.geo_img && ["curated", "manual", "awin"].includes(r.source) ? brandDomain(r.source_url, r.website) : null, imageCredit: r.image_url ? null : (r.geo_img ? r.geo_credit ?? null : null), imageLicence: r.image_url ? null : (r.geo_img ? r.geo_lic ?? null : null), hours: r.hours ?? null, checkedAt: r.checked_at, postedAt: r.source === "business" ? (r.created_at ?? null) : null, addedAt: r.created_at ?? null, humanVerified: r.source === "business" ? r.checked_at > 0 : true, sponsored: !!r.sponsored,
   online: !!r.online, affiliate: r.source === "awin", worked: r.worked ?? 0, failed: r.failed ?? 0, hot: r.hot ?? 0, cold: r.cold ?? 0, confirmed: r.confirmed ?? 0,

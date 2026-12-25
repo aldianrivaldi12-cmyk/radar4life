@@ -190,7 +190,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
     seenKeys.add(dedupe);
     const dist = !r.online && hasLoc ? miles(lat, lng, Number(r.lat), Number(r.lng)) : null;
     const pureFree = isPureFree(String(r.type), String(r.title), String(r.value_label ?? ""));
-    const cat6 = cat6Of({ category: String(r.category), source: String(r.source), type: String(r.type), online: !!r.online });
+    const what = { category: String(r.category), source: String(r.source), type: String(r.type), online: !!r.online, title: String(r.title), valueLabel: String(r.value_label ?? ""), placeName: String(r.place_name) }, cat6 = cat6Of(what);
     const officialEnd = r.official_end_at != null ? Number(r.official_end_at) : (r.source === "curated" || r.source === "manual" ? null : Number(r.end_at));
     const sourceLabel = r.source === "curated" || r.source === "manual" ? "Checked by us" : "Official feed";
     const site = r.website ? String(r.website) : (r.source_url && !/openstreetmap\.org/.test(String(r.source_url)) ? String(r.source_url) : null);
@@ -205,7 +205,7 @@ export async function getFeed(req: Request, env: Env, ctx?: ExecutionContext): P
       // No boilerplate sentence: the venue, price, date and distance are already shown on the post, and the same line on every post made the Feed look uniform.
       summary: "",
       category: cat6,
-      family: isFamilyItem({ category: String(r.category), title: String(r.title), valueLabel: String(r.value_label ?? "") }),
+      family: isFamilyItem(what),
       type: pureFree ? "free" : (String(r.type) === "free" ? "deals" : String(r.type)),
       pureFree,
       valueLabel: String(r.value_label || (pureFree ? "Free" : "Offer")),

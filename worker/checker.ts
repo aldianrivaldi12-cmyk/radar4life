@@ -3,6 +3,7 @@ import { allowedByRobots, judge, type Verdict } from "./sweep.ts";
 import { decide } from "./decide.ts";
 import { branchItemId, liveOffers, readBranchItemId } from "./chains.ts";
 import { quietPage, sniff, worthy } from "./sniff.ts";
+import { shelf } from "../src/shelf.ts";
 
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -108,7 +109,7 @@ export async function answerFind(env: Env, id: number, use: boolean, title: stri
   if (!use) { await env.DB.prepare("UPDATE finds SET status='no', at=? WHERE id=?").bind(t, id).run(); return true; }
   const name = (title.replace(/\s+/g, " ").trim() || f.line).slice(0, 140);
   const r = await env.DB.prepare(`INSERT INTO items (type,category,title,place_name,postcode,lat,lng,start_at,end_at,official_end_at,recheck_at,value_label,saving_pence,source,source_url,checked_at,sponsored,hidden,created_at,online)
-    VALUES (?,?,?,?,'-',0,0,?,?,NULL,?,?,0,'curated',?,?,0,0,?,1)`).bind(/^free/i.test(f.figure) ? "free" : /\bcode\b/i.test(name) ? "coupons" : "deals", f.category, name, f.shop, t, t + 21 * DAY, t + 14 * DAY, f.figure, f.url, t, t).run();
+    VALUES (?,?,?,?,'-',0,0,?,?,NULL,?,?,0,'curated',?,?,0,0,?,1)`).bind(/^free/i.test(f.figure) ? "free" : /\bcode\b/i.test(name) ? "coupons" : "deals", shelf({ category: f.category, title: name, valueLabel: f.figure, placeName: f.shop, online: 1, source: "curated" }), name, f.shop, t, t + 21 * DAY, t + 14 * DAY, f.figure, f.url, t, t).run();
   await env.DB.prepare("UPDATE finds SET status='used', at=?, item_id=? WHERE id=?").bind(t, r.meta.last_row_id, id).run();
   return true;
 }

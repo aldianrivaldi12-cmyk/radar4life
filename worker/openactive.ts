@@ -273,7 +273,7 @@ export async function fetchOpenActive(env: Env, nowSec: number): Promise<Candida
         extId: `${row.key}:${o.start}`,
         type: row.price > 0 ? "events" : "free",
         category: row.family ? "family" : "entertainment",
-        title: row.title,
+        title: row.title.replace(/(\s*-\s*duplicate)+\s*$/i, ""), // a publisher copied its own listing and left the word in the name
         placeName: row.place,
         postcode: row.postcode ?? undefined,
         lat: row.lat ?? undefined,

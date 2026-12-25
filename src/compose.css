@@ -1,0 +1,35 @@
+/* Post an offer (src/Compose.tsx): a place to write, not a form. */
+.cmWrap{max-width:1000px;margin:0 auto;color:var(--ink)}
+html body main#main .cmTop{margin:4px 0 16px}html body main#main .cmWrap h1{margin:0;font-family:var(--serif);font-size:34px;font-weight:780;line-height:1.05;letter-spacing:-.05em;color:var(--ink)}
+.cmTop small{display:block;margin-top:5px;font-size:16px;color:var(--muted)}
+.cmBox{--ln:rgba(11,22,38,.12);display:block;padding:16px 16px 12px;border:0;border-radius:24px;background:#fff;color:#0b1626;color-scheme:light;box-shadow:0 1px 2px rgba(11,22,38,.06),0 22px 44px -30px rgba(11,22,38,.45)}
+.cmWho,.cmPost header{display:flex;align-items:center;gap:11px}
+.cmFace{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#0f6a50;color:#fff;font-size:16px;font-weight:760;letter-spacing:-.02em}
+html[data-theme] body main#main .cmBox :is(input:not([type=checkbox]),textarea){width:100%;margin:0;border:0;border-radius:0;background:none;box-shadow:none;color:#0b1626;font-family:inherit;outline:0}
+html[data-theme] body main#main .cmBox :is(input,textarea)::placeholder{color:#68778a;opacity:1}
+html[data-theme] body main#main .cmWho input{height:44px;padding:0;font-size:17px;font-weight:720}
+html[data-theme] body main#main .cmType{display:block;min-height:0;margin:14px 0 0;padding:0;resize:none;overflow:hidden;font-size:27px;font-weight:720;line-height:1.16;letter-spacing:-.035em}
+html[data-theme] body main#main .cmMore{display:block;min-height:0;margin:8px 0 0;padding:4px 0;resize:none;overflow:hidden;font-size:17px;line-height:1.42}
+.cmIdeas{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px}
+html[data-theme] body main#main .cmIdeas button{min-height:44px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#0f6a50;font-size:16px;font-weight:680;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px;text-decoration-color:rgba(15,106,80,.4)}
+.cmChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--ln)}
+html[data-theme] body main#main .cmChip{display:inline-flex;align-items:center;gap:7px;min-height:44px;max-width:100%;padding:0 14px;border:0;border-radius:22px;background:#eef2f1;box-shadow:none;color:#26364a;font-size:15px;font-weight:660;transition:background .2s,color .2s}.cmChip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmChip svg{flex:none}
+html[data-theme] body main#main .cmChip.set{background:#dcebe3;color:#0b4a38}html[data-theme] body main#main .cmChip.need{background:#f7e2d9;color:#8a3418}html[data-theme] body main#main .cmChip.on{background:#0b1626;color:#fff}
+.cmPane{margin-top:12px;padding:4px 0 6px;animation:cmIn .28s cubic-bezier(.2,.9,.3,1) both}@keyframes cmIn{from{opacity:0;transform:translateY(-8px)}}
+.cmPane label{display:block;font-size:14px;font-weight:660;color:#46566b}.cmPane p{margin:8px 0 0!important;font-size:14.5px;line-height:1.4;color:#46566b}
+html[data-theme] body main#main .cmPane input:not([type=checkbox]){height:48px;margin-top:4px;padding:0;border-bottom:2px solid #0b1626;font-size:20px;font-weight:680}
+.cmTwo{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:12px}.cmTwo span{display:flex;align-items:center}.cmTwo i{padding-right:5px;font-style:normal;font-size:20px;font-weight:680;color:#0b1626}
+html[data-theme] body main#main .cmPane input[type=date]{font-size:17px;min-width:0;-webkit-appearance:none;appearance:none}
+.cmPick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}html[data-theme] body main#main .cmPick button{min-height:44px;padding:0 15px;border:1.5px solid rgba(11,22,38,.2);border-radius:22px;background:#fff;box-shadow:none;color:#0b1626;font-size:15.5px;font-weight:660}html[data-theme] body main#main .cmPick button[aria-pressed=true]{border-color:#0f6a50;background:#0f6a50;color:#fff}
+html body main#main .cmPane .cmTick{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-size:15.5px;color:#26364a}.cmTick input{width:22px;height:22px;accent-color:#0f6a50}
+html body main#main .cmStop{margin:12px 0 0;font-size:15px;line-height:1.4;font-weight:640;color:#8a3418}
+.cmBar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)}.cmBar small{font-size:14.5px;line-height:1.3;color:#46566b}
+html[data-theme] body main#main .cmSend{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:48px;padding:0 24px;border:0;border-radius:24px;background:#0b1626;box-shadow:none;color:#fff;font-size:16.5px;font-weight:740}html[data-theme] body main#main .cmSend.soon{background:#dfe5e6;color:#33425a}
+.cmSee{margin:30px 0 10px}html body main#main .cmSee h2{margin:0 0 10px;font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--muted)}
+.cmPost{padding:16px;border-radius:24px;background:#dbe7e0;color:#0b1626}.cmPost header span{display:grid}.cmPost header b{font-size:16.5px;font-weight:740;line-height:1.2;color:#0b1626}.cmPost header small{font-size:13.5px;color:#3c4c5f}
+html body main#main .cmPost .cmWords{margin:14px 0 0;font-size:25px;font-weight:740;line-height:1.15;letter-spacing:-.035em;color:#0b1626;overflow-wrap:anywhere;text-wrap:balance}html body main#main .cmPost .cmNote{margin:7px 0 0;font-size:15.5px;line-height:1.42;color:#33425a;overflow-wrap:anywhere}
+html body main#main .cmPost .pale{color:#5a6b78}.cmPost footer{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-top:16px}.cmPost strong{font-size:27px;font-weight:800;letter-spacing:-.045em;color:#0b4a38}.cmPost s{margin-left:8px;font-size:17px;font-weight:600;letter-spacing:-.02em;color:#46566b}.cmPost footer span{font-size:14px;color:#33425a}
+.cmDone{max-width:560px;display:grid;gap:16px;justify-items:start}.cmDone .cmPost{width:100%}.cmDone>p{display:flex;gap:9px;margin:0!important;font-size:17px;line-height:1.4}.cmDone>p svg{flex:none;margin-top:2px;color:#0f6a50}
+@media(min-width:900px){.cmWrap:not(.cmDone){display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 36px}.cmTop{grid-column:1/3}.cmSee{margin:0}html body main#main .cmWrap h1{font-size:46px}html[data-theme] body main#main .cmType{font-size:32px}}
+@media(prefers-reduced-motion:reduce){.cmPane{animation:none}}
+html[data-theme="dark"] body main#main .cmDone .cmSend{background:#e2bd6c;color:#0b1626}

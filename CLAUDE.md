@@ -517,3 +517,6 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - On lists colour carries meaning: the distance (clay nearest, plum, sky, forest farthest). Never colour for its own sake.
 - The loud grounds of the promotion headers (#ffcf33, #ffa6cd, #8ed4ff) are what he called "too prominent, less expensive" on Home: they go when the new headers come.
 - 3D words are rendered with Blender (`pip download bpy`, works here), saved as small pictures: matte, thin letters, light from above left, a soft shadow. Fat glossy letters look like a toy. No 3D library on the site.
+
+## Post an offer (25 December 2026, 22:45; LIVE since then, his "pasang post an offer" at 23:10)
+- **It is a place to write, like on social media, not a registration leaflet** (his words). `src/Compose.tsx`: name, one large line, one small line, chips for price, dates, place, topic, website and email, and the post as people will see it. The button is never dead: it says what is missing and opens it. The rules and the data sent are the same as before, a person still reads every post. No photos: they need a risk assessment first (Online Safety Act).

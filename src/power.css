@@ -1,14 +1,14 @@
 /* The header of Home (src/Power.tsx): a blockbuster without a frame. The colour fills the top of the screen, behind the bar as well, and ends in one wide arc like the edge of our radar. */
 .pwr{--edge:16px;position:relative;isolation:isolate;margin:-6px calc(var(--edge)*-1) 0;color:#fff;overflow:visible}
 .pwrSky{position:absolute;z-index:-1;left:50%;top:-330px;bottom:0;width:100vw;translate:-50% 0;overflow:hidden;background:var(--was);border-radius:0 0 50% 50%/0 0 30px 30px}
-.pwrSky i{position:absolute;inset:0;background:radial-gradient(62vmax 62vmax at 50% calc(330px + 40%),color-mix(in srgb,var(--c) 78%,#fff) 0,var(--c) 62%);animation:pwrOpen .6s cubic-bezier(.2,.8,.2,1) both}
+.pwrSky i{position:absolute;inset:0;background:radial-gradient(62vmax 62vmax at 50% calc(330px + 40%),color-mix(in srgb,var(--c) 84%,#f3e7cf) 0,var(--c) 58%);animation:pwrOpen .6s cubic-bezier(.2,.8,.2,1) both}
 .pwrStage{position:relative;container-type:inline-size;height:103vw;max-height:440px;overflow:visible}
 /* the light lies in the sky, so that it ends with the arc */
 .pwrLight{position:absolute;left:0;right:0;top:330px;bottom:0;container-type:inline-size}
 .pwrB,.pwrF{position:absolute;width:calc(var(--z)*1cqw);height:calc(var(--z)*1cqw);left:calc((100 - var(--z))*.5cqw + var(--x)*1cqw);top:calc(var(--y)*1cqw);max-width:none}
-.pwrB{mix-blend-mode:screen;animation:pwrBack .9s cubic-bezier(.12,.8,.2,1) both,pwrDrift 9s 1s ease-in-out infinite alternate}
-.pwrF{z-index:2;animation:pwrHit .72s .1s cubic-bezier(.16,1.25,.32,1) both}.pwrF img{display:block;width:100%;height:100%;filter:drop-shadow(0 18px 22px rgba(4,8,24,.34));animation:pwrPush 5s .9s ease-in-out infinite alternate}
-html body main#main .pwr :is(.pwrBig,.pwrTwo){margin:0;font-family:Poster,Impact,sans-serif;font-weight:900;color:#fff;white-space:nowrap;letter-spacing:-.015em;line-height:1}
+.pwrB{mix-blend-mode:screen;opacity:.8;filter:sepia(.55) saturate(.72);animation:pwrBack .9s cubic-bezier(.12,.8,.2,1) both,pwrDrift 9s 1s ease-in-out infinite alternate}
+.pwrF{z-index:2;animation:pwrHit .72s .1s cubic-bezier(.16,1.25,.32,1) both}.pwrF img{display:block;width:100%;height:100%;filter:saturate(.88) drop-shadow(0 18px 22px rgba(4,8,24,.34));animation:pwrPush 5s .9s ease-in-out infinite alternate}
+html body main#main .pwr :is(.pwrBig,.pwrTwo){margin:0;font-family:Poster,Impact,sans-serif;font-weight:900;color:#f8f2e4;white-space:nowrap;letter-spacing:-.015em;line-height:1}
 html body main#main .pwr .pwrBig{position:absolute;z-index:1;left:0;right:0;top:0;display:flex;justify-content:center;gap:.17em;font-size:calc(var(--s)*1.01cqw);text-shadow:0 .03em .16em rgba(4,8,24,.22)}
 html body main#main .pwr .pwrTwo{position:absolute;z-index:4;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:0 .2em;font-size:16.5cqw;text-shadow:0 .04em .3em rgba(4,8,24,.55),0 0 .06em rgba(4,8,24,.35)}
 html body main#main .pwr .pwrTwo.w-why{font-size:12.1cqw}html body main#main .pwr .pwrTwo.w-how{font-size:15.4cqw}
@@ -16,7 +16,7 @@ html body main#main .pwr .pwrTwo.w-why{font-size:12.1cqw}html body main#main .pw
 .pwrWave{position:absolute;z-index:3;left:50%;top:48%;width:30cqw;height:30cqw;margin:-15cqw;border-radius:50%;border:5px solid #fff;opacity:0;animation:pwrRing .8s .28s cubic-bezier(.1,.7,.3,1) both}
 .pwrBig .gqL{animation:.6s calc(.1s + var(--i)*.05s) cubic-bezier(.25,1.3,.45,1) both}.pwrBig .gqL i{animation:pwrWord 3.2s calc(1.3s + var(--i)*.085s) ease-in-out infinite}.pwrTwo .gqL{animation:pwrSlam .42s calc(.62s + var(--i)*.03s) cubic-bezier(.2,1.4,.4,1) both}
 .pwrTwo .gqRoll>span{animation-delay:.7s}
-.pwrTag{position:absolute;z-index:3;display:flex;align-items:baseline;gap:5px;padding:7px 12px;background:#fff;color:#0b1626;font-size:14px;line-height:1.15;font-weight:750;white-space:nowrap;clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 50%);padding-left:19px;animation:pwrTag .45s calc(.95s + var(--k,0s)) cubic-bezier(.3,1.7,.5,1) both}
+.pwrTag{position:absolute;z-index:3;display:flex;align-items:baseline;gap:5px;padding:7px 12px;background:#f8f2e4;color:#0b1626;font-size:14px;line-height:1.15;font-weight:750;white-space:nowrap;clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 50%);padding-left:19px;animation:pwrTag .45s calc(.95s + var(--k,0s)) cubic-bezier(.3,1.7,.5,1) both}
 .pwrTag b{font-family:Poster,Impact,sans-serif;font-size:24px;line-height:1;font-weight:900}.pwrTag.t0{left:4%;top:var(--t,67%);rotate:-6deg}.pwrTag.t1{--k:.14s;right:4%;top:47%;rotate:5deg}
 .pwrFoot{position:relative;z-index:4;padding:14px var(--edge) 16px}
 .pwrFacts{min-height:88px}.pwrFacts :is(ul,ol){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin:0;padding:0;list-style:none}.pwrFacts :is(ul.n4){grid-template-columns:repeat(2,minmax(0,1fr))}.pwrFacts ol{grid-template-columns:1fr;gap:0}
@@ -34,7 +34,7 @@ html body main#main .pwrX{position:absolute;z-index:6;right:10px;bottom:14px;dis
 @keyframes pwrWord{0%,40%,100%{transform:none}14%{transform:translateY(-6%) scale(.98,1.09)}}@keyframes pwrTag{from{opacity:0;scale:0}}@keyframes pwrUp{from{opacity:0;transform:translateY(14px)}}
 /* the bar above it: white name and logo for as long as the colour stands behind them */
 @media(max-width:759px){html:not(.glUnder) body:has(.pwr) .brand .brandName{color:#fff!important}html:not(.glUnder) body:has(.pwr) .brandLogo{--logoInk:#fff}html:not(.glUnder) body:has(.pwr) .brandLogo circle{stroke:#fff}
-html:not(.glUnder) body:has(.pwr) .brandLogo path{fill:#ffd66b}}
+html:not(.glUnder) body:has(.pwr) .brandLogo path{fill:#d9b566}}
 html body:has(.pwr) .holLine{position:relative;z-index:1}
 @media(max-width:350px){html body main#main .pwrFacts li>:is(a,span){font-size:12.5px;gap:5px}.pwrFacts :is(ul,ol){column-gap:7px}.pwrTag{font-size:12.5px}.pwrTag b{font-size:20px}}
 /* wide: the word runs across the window, the hero stands right, the facts left on the same colour */

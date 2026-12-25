@@ -11,7 +11,8 @@ export type SceneOf = { id: string; name: string; z?: number; y?: number; x?: nu
 const S = (id: string, name: string, more: Partial<SceneOf> = {}): SceneOf => ({ id, name, ...more });
 const OCTO = S("octopus", "gurita", { z: 112, y: -8 }), VAULT = S("vault", "brankas terbuka", { z: 122, y: -17, t: "31%" }), CAT = S("cat", "kucing berjubah", { t: "71%" }), CREW = S("crew", "seluruh kru", { z: 116, y: -15, t: "70%" }), BIKE = S("bike", "motor melompat", { x: 1 }), BOAT = S("boat", "bebek naik speedboat", { x: 3 }), CORGI = S("corgi", "corgi pelari", { t: "40%" }), RHINO = S("rhino", "badak pesta"), GOAT = S("goat", "kambing pemecah gembok"), BILL = S("bill", "tagihan dirobek", { z: 118, y: -10 }), ELE = S("elephant", "gajah menekan tombol"), PENG = S("penguin", "penguin berjetpack", { y: -20 });
 export const SCENES: Record<ChapterId, SceneOf[]> = { inside: [OCTO, VAULT, CREW, CAT], for: [BIKE, BOAT, RHINO, CORGI, PENG], why: [GOAT, BILL, CAT, RHINO, VAULT], how: [ELE, CORGI, PENG, CREW, BOAT] };
-export const INKS = ["#1546d8", "#5a24c4", "#b3125f", "#006b4a", "#c43a08"];
+/** Deep and muted, like cloth, never like a sign (owner, 25 December 2026: "the colours stand out too much, it looks less expensive"). */
+export const INKS = ["#1f4a3d", "#2a3d5c", "#5b3347", "#6b4232", "#22505a"];
 const IDS: ChapterId[] = ["inside", "for", "why", "how"], mod = (n: number, l: number) => ((n % l) + l) % l;
 function draw(week: number, last: Set<string>) {
   let best: SceneOf[] | null = null;

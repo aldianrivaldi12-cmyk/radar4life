@@ -25,7 +25,7 @@ import "./how.css";
 const ASKS = ["Kids tomorrow", "Under £5", "Museums this weekend", "Swimming", "Free outdoors"];
 // Chapter 1: every room of the site, in the words of the menu. Chapter 2: the moments people come for. Chapter 3: only what is true today.
 const ROOMS: [string, LucideIcon, string, string][] = [
-  ["/radar", Radar, "Near you", "Free and cheap things around you, nearest first"], ["/online", Globe, "Online offers", "Codes, free samples and sales"], ["/kids", Baby, "Kids eat free", "Which days, which places"],
+  ["/radar", Radar, "Near you", "Free and cheap things around you, nearest first"], ["/online", Globe, "Online offers", "Codes, sales and The hunt: twelve offers, one bag"], ["/kids", Baby, "Kids eat free", "Which days, which places"],
   ["/radar?cat=places", Landmark, "Places to visit", "Museums, galleries, gardens"], ["/radar?cat=sessions", Dumbbell, "Classes and sport", "Swims, runs, yoga, up to £5"], ["/fuel", Fuel, "Cheapest petrol", "Official prices at the pumps"],
   ["/savings", PiggyBank, "Money help", "Bills, grants and discounts"], ["/map", MapIcon, "Map", "Walks, toilets, food banks"], ["/free-day", CalendarHeart, "A day out for £0", "We plan the day for you"],
   ["/season", CalendarDays, "What’s coming up", "Christmas, sales, half term"], ["/feed", MessagesSquare, "Feed", "New finds, votes and comments"], ["/alerts", Bell, "Alerts", "Hear about new ones near you"],

@@ -643,7 +643,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         const day = new Date().toISOString().slice(0, 10);
         if (p === "/api/hit") {
           const raw = (String(b.path ?? "").slice(0, 60).replace(/\/+$/, "") || "/").replace(/^\/feed\/.*/, "/feed");
-          const known = ["/", "/learn", "/radar", "/explore", "/best", "/map", "/ideas", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", "/january", "/sales", "/money", "/free-day", "/feed", "/season", "/how-it-works", "/savings", "/free-help", "/game", "/social-tariffs", "/post", ...SEO_ROUTES, ...KIDS_ROUTES];
+          const known = ["/", "/hunt", "/learn", "/radar", "/explore", "/best", "/map", "/ideas", "/online", "/saved", "/alerts", "/me", "/submit", "/privacy", "/terms", "/venues", "/about", "/contact", "/how-we-are-paid", "/newsletter", "/insights", "/fuel", "/january", "/sales", "/money", "/free-day", "/feed", "/season", "/how-it-works", "/savings", "/free-help", "/game", "/social-tariffs", "/post", ...SEO_ROUTES, ...KIDS_ROUTES];
           await env.DB.prepare("INSERT INTO hits (day,path,n) VALUES (?,?,1) ON CONFLICT(day,path) DO UPDATE SET n=n+1").bind(day, known.includes(raw) ? raw : "other").run();
           // Which poster, box or post brought the visit (?s=qr-brighton). A daily total only.
           const from = String(b.s ?? "");

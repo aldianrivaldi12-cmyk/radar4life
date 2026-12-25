@@ -344,7 +344,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - On a day without kids offers (25 December) the ticket says "£0 meals for children", never "today".
 
 ## The whole site in things (25 Dec 2026, 00:22, owner: "have you done the whole website?")
-- Branch `rasa-3d`, waiting for his judgement. Styles in `src/everyday.css`, loaded after things.css. Each page and its thing: Best = podium (`src/Ranks.tsx`), Feed = notes pinned to a board, Coming up = ring-bound diary with day leaves, Saved = tickets in the hand and then the things themselves, Alerts = a plate of light switches, Savings = form on a clipboard with boxes to tick, Free help = folders with tabs, Social tariffs = printed timetable, January = exercise book with a checklist, How we are paid = account book, About = counter, Contact = postcard, Friday email = letter in its envelope, Add an offer = slip in a letter box, For venues = OPEN sign, Business offer = under the shop's awning, Ideas = sticky notes, no such page = signpost, legal pages = printed sheet, the shelves on Home = the same tag, stamp, coupon and label as on Online, standing on a shelf.
+- LIVE since 25 Dec 2026 (with all earlier design branches: super-app, tanpa-kotak, bentuk-sesuai-guna, rasa-3d). Styles in `src/everyday.css`, loaded after things.css. Each page and its thing: Best = podium (`src/Ranks.tsx`), Feed = notes pinned to a board, Coming up = ring-bound diary with day leaves, Saved = tickets in the hand and then the things themselves, Alerts = a plate of light switches, Savings = form on a clipboard with boxes to tick, Free help = folders with tabs, Social tariffs = printed timetable, January = exercise book with a checklist, How we are paid = account book, About = counter, Contact = postcard, Friday email = letter in its envelope, Add an offer = slip in a letter box, For venues = OPEN sign, Business offer = under the shop's awning, Ideas = sticky notes, no such page = signpost, legal pages = printed sheet, the shelves on Home = the same tag, stamp, coupon and label as on Online, standing on a shelf.
 - Left as he settled them: guide header, radar scope, petrol, kids tickets, the £0 receipt, season mood, the Office, channel posts. Also not touched: the game and the map itself.
 - A page with its own thing has no photo in the corner: the same photo corner everywhere is what made pages look alike.
 - Paper stays light in the dark theme: everything on it (buttons, boxes, prices) needs its own light colours and `color-scheme:light`. Look at dark after every change, also at what appears after answering a form.
@@ -380,7 +380,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Alive never means: invented visitors, counters or activity, urgency, things fading in while scrolling, everything moving at once. Reduced motion: nothing runs (checked: 0 animations).
 - To film it: step Playwright's clock and `document.getAnimations()` by hand, a real-time recording stutters here.
 
-## Glass for what floats (25 Dec 2026, 10:33, owner: "what if it gets the glassy iPhone style"; branch `kaca`, waiting for his judgement)
+## Glass for what floats (25 Dec 2026, 10:33, owner: "what if it gets the glassy iPhone style"; LIVE since 25 Dec 2026, 11:56, merge a1b1d35, his "Ok pasang")
 - Apple's own rule, read that day (Human Interface Guidelines, Materials): glass is for controls and navigation that float above the page, never for the content. So: bottom bar, the buttons in the top bar, the back button, sheets ("All apps", offer details), the search and finder on the map. Cards, things, the guide, the scope, petrol and Best offers stay as they are.
 - Files: `src/glass.css` (loaded last) and `src/glass.ts` (the lens that slides to the open tab, the bar that shrinks while reading, light under the finger).
 - On 18 December glass painted card text through the menu on his real iPhone, with two blurred layers on screen. Now only ONE layer blurs over a moving page: the bottom bar. The top bar has none, the page fades out under it. Never add a second one.
@@ -388,11 +388,14 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Labels on the bar over the darkest things: 6.1 or better, measured in pixels on four pages, light and dark. Less transparency or more contrast asked for: solid panes.
 - While pages change (`html.sxGo`) the bar is solid for a third of a second: blur inside a view transition paints a square behind it.
 - "All apps" and the other panes are nearly closed now (.92 to .95), only the bottom bar is really glassy.
-- NOT seen on a real iPhone. Before it goes live he looks at the test address first (branch `uji-iphone`, see below).
+- He had the test address on his iPhone before he said "Ok pasang", but reported nothing about it in words. If text shows through the bar on his phone: give `.nav.navGlass.gl` the solid ground of `html.sxGo` on iOS and leave the rest.
 
 ## A test address for his iPhone (found 25 Dec 2026)
 - Every branch build failed for one reason only: Cloudflare's `npx wrangler preview` wants a `previews` block in wrangler.jsonc. It says nothing about the branch itself; main builds were fine.
-- Branch `uji-iphone` (local until he says yes): a tiny Worker that serves the new pages, reads the public list from radar4life.com, stores nothing, has no database, no keys, no Office, and tells search engines to stay away. Never merge it.
+- Switched on with his yes on 25 Dec 2026, 11:32: https://uji-iphone-radar4life.radar4life-team.workers.dev/ . Branch `uji-iphone`: a tiny Worker (`worker/uji.ts`) that serves the new pages, reads the public list from radar4life.com, stores nothing, has no database, no keys, no Office (404), and tells search engines to stay away. Never merge it. To renew: merge the design branch into it and push; it is ready in a minute.
+- It needs `global_fetch_strictly_public`: without it a Worker that asks its own domain gets 522 and every list is empty (seen on the first try). Open the lists after a push, not only the page.
+- Seen there in his Chrome (computer width): offers with photos, no broken picture, the map with streets and pins under the glass search.
+- The design is live; the address stays for the next design, unless he wants it gone.
 
 ## The full check (25 Dec 2026, 11:04, owner: "have you corrected and checked everything?")
 - All 81 addresses (78 of the sitemap, Saved, Account, an address that does not exist), light and dark on 393, light on 320, dark on 1280: no page wider than the screen, no script error, one h1 each, contrast and letter size measured by script. All 40 test files, the press test and `wrangler deploy --dry-run`.
@@ -400,3 +403,13 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - **A pane must be readable when the blur fails.** An `opacity` animation around a pane switches the blur off without a word (it did in the filter sheet). Test it: switch every `backdrop-filter` off and look. `--glS` stays at .92 or more.
 - False alarms of the script, looked at: dates on the sale bars, "Leeds" on the scope, the petrol boards (11px, settled), h1 of the guide and the map (there for readers, not visible).
 - Tests that build something themselves (`test-sessions`, `test-many-sessions`, `test-sweep-dedupe`) run with plain `node`, not through esbuild.
+
+## The hunt (25 Dec 2026, 11:59, owner: "the go-to for shopping lovers and bargain hunters, liked by mums and young people, not boring"; branch `hunt`, waiting for his yes)
+- `/hunt`: twelve real offers hang on a rail one by one, right goes in the bag, left is skipped, then it ends. Files: `src/hunt.ts` (which twelve), `src/Hunt.tsx`, `src/hunt.css`. Test: first line of `scripts/test-hunt.ts`; give it the saved online list to read the real rounds.
+- "In the bag" is the same as Saved. Seen offers stay away for seven days, on the phone only (`r4l_hunt_seen`). Shops somebody loves (`r4l_shops`) come first here and in the news line on Home.
+- A bag is sent as a link with offer numbers only (`/hunt?bag=1,2`): nothing about the sender. Ended offers are counted openly.
+- A round is a mix: one per shop, at most six "sale up to", at most two free kids meals, food never first. Student offers only for who chose Student. No bills, no 18+, nothing stale: `mayHunt`.
+- Never add: streaks, prizes, a clock, "others are looking", a reason to come back that is not a new offer.
+- It took the place of Free courses among the nine things on Home (that page stays under All apps), so Home did not grow.
+- Measure pages on 393 x 660 as well: Safari's own bars leave about that much on an iPhone. There the title stands beside the way back and label and buttons fit without scrolling.
+- `font: 650 15px/1 inherit` is not valid CSS and is dropped whole: write weight, size and line height apart.

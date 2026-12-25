@@ -1,9 +1,9 @@
 /* The floating glass (25 December 2026). Only what floats: bottom bar, top bar buttons, sheets, the tools on the map. The page stays paper.
    One blurred layer at a time over a moving page: two of them painted text through the menu on a real iPhone (18 December 2026). */
-html[data-theme="light"]{--gl:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.46));--glS:linear-gradient(180deg,rgba(248,251,250,.86),rgba(242,247,245,.8));--glB:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.72));--glInk:#0b1626;--glOn:#00573f;
+html[data-theme="light"]{--gl:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.46));--glS:linear-gradient(180deg,rgba(248,251,250,.95),rgba(242,247,245,.92));--glB:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.72));--glInk:#0b1626;--glOn:#00573f;
  --glE:inset 0 1px .5px #fff,inset 0 0 0 .75px rgba(255,255,255,.75),inset 0 -1px 1.5px rgba(11,22,38,.09),0 0 0 .5px rgba(11,22,38,.09),0 14px 34px -10px rgba(11,22,38,.34),0 2px 6px rgba(11,22,38,.06);
  --glP:inset 0 1px .5px #fff,inset 0 -1px 1.5px rgba(11,22,38,.08),0 0 0 .5px rgba(11,22,38,.1),0 5px 14px -5px rgba(11,22,38,.26)}
-html[data-theme="dark"]{--gl:linear-gradient(180deg,rgba(34,52,78,.7),rgba(12,24,42,.74));--glS:linear-gradient(180deg,rgba(24,40,64,.88),rgba(12,24,42,.88));--glB:linear-gradient(180deg,rgba(52,72,102,.95),rgba(28,45,70,.9));--glInk:#eef3f9;--glOn:#7df0c6;
+html[data-theme="dark"]{--gl:linear-gradient(180deg,rgba(34,52,78,.7),rgba(12,24,42,.74));--glS:linear-gradient(180deg,rgba(24,40,64,.95),rgba(12,24,42,.95));--glB:linear-gradient(180deg,rgba(52,72,102,.95),rgba(28,45,70,.9));--glInk:#eef3f9;--glOn:#7df0c6;
  --glE:inset 0 1px .5px rgba(255,255,255,.42),inset 0 0 0 .75px rgba(255,255,255,.13),inset 0 -1px 1.5px rgba(0,0,0,.4),0 0 0 .5px rgba(0,0,0,.5),0 16px 36px -10px rgba(0,0,0,.75);
  --glP:inset 0 1px .5px rgba(255,255,255,.34),inset 0 0 0 .75px rgba(255,255,255,.09),0 0 0 .5px rgba(0,0,0,.4),0 5px 14px -5px rgba(0,0,0,.6)}
 /* the bar */
@@ -25,7 +25,7 @@ html[data-theme].sxGo body .wrap .nav.navGlass.gl{background:color-mix(in srgb,v
 @media(min-width:760px){html[data-theme] body .wrap .brand.brand{border:0;border-radius:30px;background:var(--gl)!important;-webkit-backdrop-filter:blur(18px) saturate(190%)!important;backdrop-filter:blur(18px) saturate(190%)!important;box-shadow:var(--glE)}}
 html body .brand :is(button,a):active,html body .backBar .backBtn:active{scale:1.06}html body .brand :is(button,a),html body .backBar .backBtn{transition:scale .3s cubic-bezier(.3,1.5,.4,1)}
 html[data-theme] body main .backBar .backBtn{border:0;background:var(--gl);box-shadow:var(--glP);color:var(--glInk)}
-/* sheets: a pane that floats, with the page still to be guessed behind it */
+/* sheets: a pane that floats. Nearly closed, so that it can be read even where the blur fails (it did in the filter sheet: an animation of opacity around it switches blur off) */
 .moBack,.hsBack{background:rgba(8,18,32,.26)!important}html[data-theme="dark"] :is(.moBack,.hsBack){background:rgba(0,0,0,.5)!important}
 @media(max-width:759px){html body .moIn,html body .hsSheet{width:auto;margin:0 8px calc(8px + env(safe-area-inset-bottom,0px));border-radius:36px!important}html body .moIn{flex:1}}
 html[data-theme] body .moIn,html[data-theme] body .hsSheet{background:var(--glS)!important;-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:var(--glE)}
@@ -41,3 +41,16 @@ html[data-theme="dark"] body main :is(.exTop,.exLocate){--gl:linear-gradient(180
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){html[data-theme="light"]{--gl:#fff;--glS:#f7faf9}html[data-theme="dark"]{--gl:#14243c;--glS:#14243c}}
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){html[data-theme="light"]{--gl:#fff;--glS:#f7faf9}html[data-theme="dark"]{--gl:#14243c;--glS:#14243c}}
 @media(prefers-reduced-motion:reduce){html body .nav.navGlass.gl{scale:1!important;transition:none}}
+/* found while checking every page (25 December 2026, 11:04) */
+/* "Location & filters": by night its ground was see-through (on the live site too), so two texts stood on top of each other */
+html[data-theme] body .sheetBg{animation:none;background:rgba(8,18,32,.3);-webkit-backdrop-filter:none;backdrop-filter:none}html[data-theme="dark"] body .sheetBg{background:rgba(0,0,0,.5)}
+html[data-theme] body .sheetBg .sheet{background:var(--glS)!important;-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:var(--glE);color:var(--glInk)}
+@media(max-width:819px){html[data-theme] body .sheetBg .sheet{width:auto;flex:1;margin:0 8px calc(8px + env(safe-area-inset-bottom,0px));border-radius:36px}}
+html[data-theme="light"] body .sheet .sheetAct{background:#f3f8f6}html[data-theme="dark"] body .sheet .sheetAct{background:#0f1d33}
+html[data-theme="dark"] body .sheet .pill.on,html[data-theme="dark"] body .sheet .sheetAct .save.wide{background:#e2bd6c!important;color:#0b1626!important;border-color:#e2bd6c!important;box-shadow:none}
+html[data-theme] body:has(.sheetBg) .wrap .nav.navGlass.gl{translate:-50% 130px}
+/* white paper keeps its dark words by night */
+html[data-theme="dark"] body main#main .fxPost .fxWhen.t-on{color:#0b6349}html[data-theme="dark"] body main#main .fxPost .fxWhen.t-soon{color:#9a3412}html[data-theme="dark"] body main#main .plainLook .artPlain a:not(#x){color:#00573f}
+html[data-theme="dark"] body .sheet select{background:#1c2d47;color:#eef3f9;border-color:rgba(255,255,255,.2);color-scheme:dark}
+html body .sheet .chips{flex-wrap:wrap;overflow:visible;-webkit-mask:none;mask:none}
+html body main#main .nlChips li{font-size:12.5px}

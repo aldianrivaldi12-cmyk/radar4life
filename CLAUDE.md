@@ -387,8 +387,16 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - Bending of light at the edge (SVG filter in backdrop-filter) works in Chrome only, not in Safari (WebKit bug 245510). Do not promise it on iPhone.
 - Labels on the bar over the darkest things: 6.1 or better, measured in pixels on four pages, light and dark. Less transparency or more contrast asked for: solid panes.
 - While pages change (`html.sxGo`) the bar is solid for a third of a second: blur inside a view transition paints a square behind it.
+- "All apps" and the other panes are nearly closed now (.92 to .95), only the bottom bar is really glassy.
 - NOT seen on a real iPhone. Before it goes live he looks at the test address first (branch `uji-iphone`, see below).
 
 ## A test address for his iPhone (found 25 Dec 2026)
 - Every branch build failed for one reason only: Cloudflare's `npx wrangler preview` wants a `previews` block in wrangler.jsonc. It says nothing about the branch itself; main builds were fine.
 - Branch `uji-iphone` (local until he says yes): a tiny Worker that serves the new pages, reads the public list from radar4life.com, stores nothing, has no database, no keys, no Office, and tells search engines to stay away. Never merge it.
+
+## The full check (25 Dec 2026, 11:04, owner: "have you corrected and checked everything?")
+- All 81 addresses (78 of the sitemap, Saved, Account, an address that does not exist), light and dark on 393, light on 320, dark on 1280: no page wider than the screen, no script error, one h1 each, contrast and letter size measured by script. All 40 test files, the press test and `wrangler deploy --dry-run`.
+- Found and put right on branch `kaca`: "Location & filters" was see-through by night (`--card` has no body in dark; it is so on the live site too) and its sort box was white on white; "Any time" chips cut off at the edge there; pale words on white paper by night (Feed "On until", links on Privacy); the row of shop kinds on `/sales` had no arrow.
+- **A pane must be readable when the blur fails.** An `opacity` animation around a pane switches the blur off without a word (it did in the filter sheet). Test it: switch every `backdrop-filter` off and look. `--glS` stays at .92 or more.
+- False alarms of the script, looked at: dates on the sale bars, "Leeds" on the scope, the petrol boards (11px, settled), h1 of the guide and the map (there for readers, not visible).
+- Tests that build something themselves (`test-sessions`, `test-many-sessions`, `test-sweep-dedupe`) run with plain `node`, not through esbuild.

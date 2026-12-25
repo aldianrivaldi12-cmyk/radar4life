@@ -349,8 +349,13 @@ html body .kdWeek button:focus-visible{outline:2px solid var(--f-j);outline-offs
 .rxMe{color:#f1f5f9}
 html body .rxTag.on>span{background:#e2bd6c;color:#0b1626}html body .rxTag.on i{color:#2c2410}html body .rxTag.on{--dot:#0b1626}
 .rxTag.soft:not(.on)>span{background:#dfe7ee}
-.rxSweep{position:absolute;inset:8px;border-radius:50%;background:conic-gradient(from 0deg,rgba(116,230,189,0) 0 70%,rgba(116,230,189,.42) 100%);opacity:0;animation:rxScan 1.05s cubic-bezier(.45,.1,.3,1) both}
-@keyframes rxScan{0%{opacity:1;transform:rotate(-40deg)}80%{opacity:.8}100%{opacity:0;transform:rotate(330deg)}}
+/* The arm turns for as long as the radar is seen (25 December 2026, owner: "the radar just stands there, make it live"). Clock and answers: PriceRadar.tsx. */
+.rxArm{position:absolute;inset:8px;border-radius:50%;opacity:0;background:conic-gradient(from 0deg,rgba(116,230,189,0) 0 62%,rgba(116,230,189,.1) 80%,rgba(116,230,189,.5) 100%);will-change:transform}
+.rxArm::after{content:"";position:absolute;left:50%;top:0;width:2px;height:50%;margin-left:-2px;background:linear-gradient(0deg,rgba(190,255,228,.25),#c9ffe9);box-shadow:0 0 9px 1px rgba(116,230,189,.75)}
+.rxEcho{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#a5f3d3;box-shadow:0 0 7px 1px rgba(116,230,189,.8);opacity:.3}
+.rxPing{position:absolute;inset:0;border-radius:20px;border:2px solid #a5f3d3;opacity:0;pointer-events:none}
+.rxTag.on .rxPing{border-color:#f0cf86}
+.rxTag>span{position:relative}
 .rxStop{color:#5b6a7e}
 .rxTxt .rxWhy{display:flex;flex-wrap:nowrap;gap:6px;overflow:hidden}
 .rxWhy i{flex:none;font-style:normal;font-size:13px;font-weight:650;line-height:1;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--forest) 10%,var(--nice));color:#07593f}
@@ -394,7 +399,7 @@ html[data-theme="dark"] .hoRead i{background:#e2bd6c;color:#0b1626}
 .hoIdeas{display:flex;gap:18px;margin:4px 0 0;overflow-x:auto;scrollbar-width:none}
 .hoIdeas button{flex:none;min-height:44px;padding:0;border:0;background:none;color:#07593f;font:inherit;font-size:14.5px;font-weight:650;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer}
 html[data-theme="dark"] .hoIdeas button{color:#7df0c6}
-@media(prefers-reduced-motion:reduce){.rxSweep{animation:none}.tdBars i{transition:none}}
+@media(prefers-reduced-motion:reduce){.tdBars i{transition:none}}
 .rxIn{height:104px}
 .rxTxt b{-webkit-line-clamp:1}
 .rxTxt .rxWhy{align-items:center;flex-wrap:wrap;gap:4px 8px;height:24px;margin-top:3px}

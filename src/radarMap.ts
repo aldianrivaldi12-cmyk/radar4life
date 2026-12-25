@@ -48,3 +48,19 @@ export function planRadar(items: Item[], lat: number, lng: number, size: number,
   }
   return { ...best, blips: [...best.blips].sort((a, b) => a.deg - b.deg) };
 }
+
+export type Echo = { id: number; deg: number; x: number; y: number };
+/** The rest of what is near: places without room for a sticker, as lights at their true direction and distance. Never an invented one, never under a sticker or on the middle. */
+export function echoes(items: Item[], blips: Blip[], lat: number, lng: number, reach: number, size: number, max = 26): Echo[] {
+  const half = size / 2, out: Echo[] = [];
+  for (const i of items) {
+    if (out.length >= max) break;
+    const mi = i.distanceMiles; if (mi == null || mi > reach || blips.some(b => b.item === i)) continue;
+    const deg = bearingDeg({ lat, lng }, i), r = reachOf(mi, reach), x = Math.sin(deg * rad) * r, y = -Math.cos(deg * rad) * r;
+    if (Math.abs(x * half) < 34 && y * half > -14 && y * half < 34) continue;
+    if (blips.some(b => Math.abs(b.x - x) * half < b.w / 2 + 6 && Math.abs(b.y - y) * half < H / 2 + 5)) continue;
+    if (out.some(e => Math.hypot(e.x - x, e.y - y) * half < 9)) continue;
+    out.push({ id: i.id, deg, x, y });
+  }
+  return out;
+}

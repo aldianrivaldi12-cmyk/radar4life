@@ -1,3 +1,4 @@
+import { Scene } from "./Scene";
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Carrot, ExternalLink, LocateFixed, MapPin, Navigation, Share2, ToyBrick, Landmark, CalendarDays, Globe, Armchair, Banana, ChefHat, Citrus, Coffee, Croissant, Drumstick, Flame, PartyPopper, Pizza, Salad, ShoppingBasket, TreePalm, Utensils } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -156,8 +157,10 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
   const all = KID_DEALS.filter(d => onDay(d, day)), names = (l: KidDeal[]) => [...new Set(l.map(d => d.place))].join(", "), away = names(all.filter(d => far(d) && !d.few)), few = names(all.filter(d => far(d) && d.few));
   const todays = all.filter(d => !far(d)).sort((a, b) => (at(a)?.miles ?? 99) - (at(b)?.miles ?? 99));
   const free = todays.filter(d => d.price === "Free"), low = todays.filter(d => d.price !== "Free");
-  const count = (l: KidDeal[]) => new Set(l.map(d => d.place)).size;
   const week = weekAhead(today, far);
+  const next = week.days.find(d => d.iso > day && d.free.length > 0);
+  // Only what is known: before the branches are in, no number of places.
+  const heads = !known ? null : free.length ? [...new Set(free.map(d => d.place))] : todays.length === 0 ? next?.free ?? null : null;
   const soon = comingAfter(day);
   const dayWord = day === today ? "today" : `on ${dayName(day, { weekday: "long" })}`;
   const share = async () => {
@@ -170,17 +173,17 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
 
   return (
     <div className="kd">
-      <header className="kdHero">
-        <p className="kdKick">{dayName(day, { weekday: "long", day: "numeric", month: "long" })}</p>
-        <h1>{todays.length === 0 ? "Free for kids" : "Kids eat free"} {city ? `in ${city.name} ` : ""}{dayWord}</h1>
-        <p className="kdLede">{todays.length === 0 ? "Most places are closed on Christmas Day, supermarket cafés included. Pick another day." : <>{count(free)} places feed children free and {count(low)} from {low.some(d => d.price === "95p") ? "95p" : "£1"}, plus free days out near you.</>}</p>
+      <Scene id="kids" title={todays.length === 0 && next ? `Kids eat free ${city ? `in ${city.name} ` : ""}again ${next.name === dayName(addDays(today, 1), { weekday: "long" }) && day === today ? "tomorrow" : `on ${next.name}`}` : <>Kids eat free {city ? `in ${city.name} ` : ""}{dayWord}</>} big="£0" unit="a meal" seal={heads ? { big: String(heads.length), post: heads.length === 1 ? "place" : "places" } : null}>
+        {heads && heads.length > 0 ? <p><b>{heads[0]}</b>{heads[1] ? `, ${heads[1]}` : ""}{heads.length > 2 ? ` and ${heads.length - 2} more` : ""}. Most ask for an adult meal.</p> : <p>Checked chains, with their days and rules.</p>}
+      </Scene>
+      <div className="kdHero kdPick">
         <div className="kdDays" role="group" aria-label="Pick a day">
           {[0, 1, 2, 3, 4, 5, 6].map(n => { const d = addDays(today, n); return (
             <button key={d} type="button" className={d === day ? "on" : ""} aria-pressed={d === day} onClick={() => setDay(d)}>
               <small>{n === 0 ? "Today" : dayName(d, { weekday: "short" })}</small><b>{dayName(d, { day: "numeric" })}</b>
             </button>); })}
         </div>
-      </header>
+      </div>
 
       {!known && <div className="kdHold" role="status" aria-label="Looking for branches near you"><i /><i /><i /></div>}
       {known && free.length > 0 && <section aria-labelledby="kdFree">

@@ -15,7 +15,7 @@ html body main#main .prHead p{margin:9px 0 0;color:inherit;font-size:16px;font-w
 }
 @media(prefers-reduced-motion:reduce){.prHead img{animation:none}}
 /* On a phone the picture starts behind the way back, so the offers do not move down for it. */
-@media(max-width:699px){html body main .prHead{margin-top:-52px;height:234px;z-index:0}html body .backBar:has(+.prHead){position:relative;z-index:1;width:max-content}html body main .prHead img{object-position:72% 50%}html body main .prHead div{width:50%}}
+@media(max-width:699px){html body main .prHead{margin-top:-52px;height:234px;z-index:0}html body main .prHead img{object-position:72% 50%}html body main .prHead div{width:50%}}
 @media(max-width:350px){html body main .prHead{height:222px}}
 /* The name must be readable on every ground (4.5 or more). */
 .prHead::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}

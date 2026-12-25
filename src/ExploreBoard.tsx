@@ -1,3 +1,4 @@
+import { gain, Scene } from "./Scene";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Shuffle } from "lucide-react";
 import { CAT6_LIST, type Cat6, cat6Of } from "./categories";
@@ -6,7 +7,7 @@ import { type Item, cachedOnline, fetchOnline, formatCheckedDate, loadStats, nav
 import { useOffers } from "./Pages";
 import { TagText } from "./PriceTile";
 import { forSome, priceTag } from "./priceTag";
-import { face, pull, what } from "./steals";
+import { ADULT, QUIET, face, pull, what } from "./steals";
 import { threadPath } from "./talk";
 import "./rooms.css";
 
@@ -33,11 +34,13 @@ export function ExploreBoard({ geo }: { geo: ReturnType<typeof useLocation> }) {
   useEffect(() => { void loadStats().then(d => { if (d) setS(d as Stats); }); fetchOnline().then(setOnline).catch(() => setOnline([])); }, []);
   const all = useMemo(() => { const now = Date.now() / 1000; return [...(online ?? []), ...(items ?? []).filter(i => !i.online)].filter(i => i.endAt > now + 3600 && now - i.checkedAt < FRESH && !forSome(i) && !!priceTag(i.valueLabel, i.title) && !/\b(cocktails?|wine|beer|18\+|book ?swap|little (free )?library)\b/i.test(i.title)); }, [online, items]);
   const best = useMemo(() => { const m = new Map<Cat6, Item>(); for (const i of [...all].sort((a, b) => Number(!!picOf(b)) - Number(!!picOf(a)) || pull(b) - pull(a))) { const c = cat6Of(i); if (!m.has(c)) m.set(c, i); } return m; }, [all]);
+  const star = useMemo(() => [...all].filter(i => !["money", "food"].includes(cat6Of(i)) && !ADULT.test(i.title) && !QUIET.test(i.title) && !!gain(face(i).tag).big).sort((a, b) => pull(b) - pull(a))[0], [all]);
   const draw = () => { const pool = all.filter(i => cat6Of(i) !== "money" && !last.current.includes(i.id)); const i = pool[Math.floor(Math.random() * pool.length)]; if (!i) return; last.current = [...last.current, i.id].slice(-12); setDrawn(i); };
   const place = loc.label === "your location" ? "near you" : `around ${loc.label}`;
   return (
     <div className="rm">
-      <header className="rmHead opHead"><h1>Look around</h1><p>Six rooms, each with something real in the window.</p>
+      <Scene id="explore" title={star ? "Look what is on right now" : "Look around"} {...gain(star && face(star).tag)} seal={all.length > 20 ? { big: String(all.length), post: "offers" } : null} go={star ? { to: threadPath(`item:${star.id}`), label: "Show me" } : null}><p>{star ? <><b>{star.placeName.split(",")[0]}</b>: {what(star)}</> : "Six rooms, each with something real in the window."}</p></Scene>
+      <header className="rmHead opHead">
         <form role="search" onSubmit={e => { e.preventDefault(); navigate(q.trim() ? `/radar?q=${encodeURIComponent(q.trim())}` : "/radar"); }}><Search size={20} aria-hidden="true" /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search all of it" aria-label="Search the radar" enterKeyHint="search" /></form>
       </header>
       <section className="bnDraw" aria-label="Surprise me">

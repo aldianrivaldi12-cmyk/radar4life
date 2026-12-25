@@ -1,3 +1,4 @@
+import { face } from "./steals";
 import "./hunt.css";
 import { Go } from "./Go";
 import { Row } from "./Row";
@@ -8,11 +9,12 @@ import { forSome } from "./priceTag";
 import { Ranks } from "./Ranks";
 import { SLIPS, Slip, type SlipKind, Stop, slipKind } from "./Slip";
 import { AlertsTop, SavedTop } from "./Yours";
-import { PageHome } from "./PageHome";
+
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Armchair, Gift, Laptop, PawPrint, Shirt, SprayCan, Trophy, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
+import { Armchair, Gift, Laptop, PawPrint, Shirt, SprayCan, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
 import { Card, DensityToggle } from "./Card";
 import { PageHead } from "./PageHead";
+import { gain, Scene } from "./Scene";
 import { PromoHead } from "./PromoHead";
 import { JoinBox } from "./Join";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
@@ -808,12 +810,11 @@ export function BestPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   };
   return (
     <>
-      <PageHome tone="best" icon={Trophy} eyebrow="Radar4Life · Top 10" title="Best near" accent={`${loc.label}.`}
-        sub={`Ten picks within ${radius} miles.`}
-        stats={items ? [[top.length, "picks"], [items.length, "live to choose from"]] : []}>
+      <Scene id="best" title={`Best ${loc.label === "your location" ? "near you" : `near ${loc.label}`} right now`} {...gain(top[0] && face(top[0]).tag)} seal={top[0] ? { pre: "our", big: "No. 1" } : null}><p>{top[0] ? <><b>{top[0].placeName.split(",")[0]}</b>{top[0].distanceMiles != null ? `, ${top[0].distanceMiles.toFixed(1)} miles` : ""}</> : `Ten picks within ${radius} miles.`}</p></Scene>
+      <div className="phActions scnAct">
         <button type="button" className="main" onClick={share}><Share2 size={16} aria-hidden="true" /> {shareMsg || "Share this list"}</button>
         <button type="button" onClick={() => navigate("/map")}>See the map</button>
-      </PageHome>
+      </div>
       {err && <p className="err">{err}</p>}
       {items === null && !err && <p className="sub">Scanning…</p>}
       <Ranks list={top} now={now} saved={saved.ids} onSave={id => saved.toggle(id)} />

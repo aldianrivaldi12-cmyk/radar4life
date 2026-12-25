@@ -1,3 +1,4 @@
+import { Scene } from "./Scene";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarPlus, Apple, Baby, Bus, Calculator, Check, Dumbbell, Flame, GraduationCap, HeartPulse, House, PiggyBank, Snowflake, TrainFront, Utensils, Wifi, Zap, BookOpen, Sparkles, ExternalLink } from "lucide-react";
 import { navigate } from "./lib";
@@ -96,12 +97,8 @@ export function SaverPage() {
   const set = <K extends keyof Ans>(k: K, v: Ans[K]) => setA(p => ({ ...p, [k]: v }));
   return (
     <div className="saver">
-      <section className="rHero">
-        <div className="hGridBg" aria-hidden="true" />
-        <span className="rKick">Savings Finder</span>
-        <h1>What could you be saving?</h1>
-        <p>Answer a few taps. We list the official help, discounts and cards that fit you. Your answers stay on this device.</p>
-      </section>
+      <Scene id="savings" title="What is hiding in your sofa?" big="£150" unit="off electricity" seal={{ big: "£0", post: "to check" }}><p>The Warm Home Discount, if you get certain benefits. What else fits you?</p></Scene>
+      <p className="scnFine">Answer a few taps and we list the official help. Your answers stay on this device.</p>
       {old && !touched(a) && <div className="svOld" role="status"><p><b>You answered this before on this device.</b></p><div><button type="button" className="save" onClick={() => { setA(old); setOld(null); }}>Use my last answers</button><button type="button" className="ghost" onClick={forget}>Forget them</button></div></div>}
 
       <button type="button" className="ghost svParents" onClick={() => shareHelp(0, 0, "parents")}>Send to a parent or grandparent</button>

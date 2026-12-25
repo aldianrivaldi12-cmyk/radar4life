@@ -1,3 +1,4 @@
+import { Scene } from "./Scene";
 import { type ReactNode, useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Roll } from "./Deck";
@@ -17,7 +18,7 @@ export function MoneyBoard({ geo }: { geo: ReturnType<typeof useLocation> }) {
   const schemes = RIGHTS.reduce((n, g) => n + g.items.length, 0), cheap = Math.min(...TARIFFS.filter(t => !t.mobile).map(t => t.price)), jan = ukClock(now / 1000).date <= "2027-03-31";
   return (
     <div className="bi">
-      <h1>What could come off your bills</h1>
+      <Scene id="money" title="Shorten your bills" big={jan ? "£100" : `£${cheap % 1 ? cheap.toFixed(2) : cheap}`} pre={jan ? undefined : "Broadband from"} unit={jan ? "towards energy" : "a month"} seal={{ big: String(schemes), post: "schemes" }}><p>{jan ? "For most homes in council tax bands A to D." : "If you get certain benefits."}</p></Scene>
       <section className="biPaper" ref={stand} aria-label="Money help">
         <header><b>Worth checking</b><span>{new Date(now).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric" })}</span></header>
         <ul>

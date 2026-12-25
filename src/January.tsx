@@ -1,6 +1,7 @@
+import { Scene } from "./Scene";
 import { useEffect, useState } from "react";
-import { CalendarPlus, Check, ExternalLink, Share2, ShieldCheck } from "lucide-react";
-import { PageHead } from "./PageHead";
+import { CalendarPlus, Check, ExternalLink, Share2 } from "lucide-react";
+
 import { downloadIcs } from "./ics";
 import { navigate } from "./lib";
 
@@ -86,8 +87,7 @@ export function JanuaryPage() {
 
   return (
     <div className="jn">
-      <PageHead icon={ShieldCheck} title="January Shield" sub="Energy prices rise 26% on 1 January for a typical home."
-        stat={days > 0 ? days : "Now"} statLabel={days > 1 ? "days left" : days === 1 ? "day left" : "in force"} />
+      <Scene id="january" title="Wrap up before bills go up" big={days > 0 ? String(days) : "26%"} unit={days > 0 ? (days > 1 ? "days left" : "day left") : "more, in force now"} seal={{ big: "£100", post: "for many homes" }}><p>Energy prices rise 26% on 1 January for a typical home.</p></Scene>
 
       <section className="jnStep">
         <h3>First, tell us about your home</h3>

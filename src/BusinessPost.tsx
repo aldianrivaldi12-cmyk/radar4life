@@ -1,5 +1,6 @@
+import { Scene } from "./Scene";
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ShieldCheck, Store } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ShieldCheck } from "lucide-react";
 import { CAT6_LIST, type Cat6 } from "./categories";
 
 type PriceType = "free" | "fixed" | "discount" | "from";
@@ -94,11 +95,7 @@ export function BusinessPostPage() {
 
   return (
     <div className="bpWrap">
-      <section className="mExpHero" aria-labelledby="bpTitle">
-        <span className="mLive"><Store size={13} aria-hidden="true" /> Free to post</span>
-        <h1 id="bpTitle">Post a free or cheap offer</h1>
-        <p className="mExpSub">Takes about a minute. Our team checks every post within 1 working day before it goes live.</p>
-      </section>
+      <Scene id="post" titleId="bpTitle" title="Tell everybody near you" big="£0" unit="to post" seal={{ pre: "takes a", big: "minute" }}><p>Post a free or cheap offer. Our team checks it within 1 working day.</p></Scene>
 
       {done ? (
         <section className="bpDone" role="status">

@@ -306,7 +306,7 @@ html body main#main .onWay button.on,html body main#main .onWay button:active:no
 html body main#main .onWay button.on{border-color:#006c4d;background:#eaf5f0;box-shadow:inset 0 0 0 1px #006c4d,0 1px 0 #006c4d}
 html body main#main .onWay button:focus-visible{outline:3px solid #c69a3f;outline-offset:3px}
 html body main#main .onWay button:disabled{opacity:.55;box-shadow:none;cursor:default}
-.woPic{grid-row:1/3;display:grid;place-items:center;align-self:center;width:50px;height:54px;color:#006c4d}.woPic>*{max-width:100%;max-height:100%}
+.woPic{grid-row:1/3;display:grid;place-items:center;align-self:center;width:50px;height:54px;color:#006c4d}.woPic{position:relative}.woPic>img{display:block;width:100%;height:100%;object-fit:contain}.woMove{position:absolute;inset:0;visibility:hidden}.woPic.live .woMove{visibility:visible}.woPic.live>img{visibility:hidden}.woMove svg{overflow:visible}.wo-tag{scale:1.16}.wo-shop{scale:1.06}
 html body main#main .onWay button>b{align-self:end;font-size:15.5px;font-weight:740;line-height:1.12;letter-spacing:-.02em}
 html body main#main .onWay button>small{grid-column:2;grid-row:2;align-self:start;min-height:17px;font-size:13px;line-height:17px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;color:#4a5a6d}
 .woMark{grid-column:3;grid-row:1/3;align-self:center;display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;border:2px solid #77869a;border-radius:50%;background:#fff;color:#fff}.on>.woMark{border-color:#006c4d;background:#006c4d}

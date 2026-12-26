@@ -1,0 +1,7 @@
+The four animations in this folder and their still pictures in public/lottie come from lottiefiles.com, downloaded 26 December 2026.
+  tag.json   "tag label" by PD Dsign              https://lottiefiles.com/free-animation/tag-label-LNWIIoQrK5
+  cut.json   "Discount Coupon" by manju           https://lottiefiles.com/free-animation/discount-coupon-hiKOXTtJkn
+  gift.json  "Gift premium animation" by Tahir    https://lottiefiles.com/free-animation/gift-premium-animation-Pg7cXYxP39
+  shop.json  "Store - @HITIT" by Derk (daehee)    https://lottiefiles.com/free-animation/store-at-hitit-SLMRy3ofFw
+Lottie Simple License (FL 9.13.21), https://lottiefiles.com/page/license. Changed by Radar4Life (colours, some parts left out, shorter); the changed files stay under the same licence.
+Player: lottie-web 5.13.0, MIT, Airbnb.

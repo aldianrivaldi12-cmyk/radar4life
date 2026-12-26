@@ -474,6 +474,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - `inChoice` in Pages.tsx is the one rule for the list, the number on the button and the two sides. Student offers stand only under Students.
 - In an aisle its name is the title, without photo, example links or hunt link, so the first offer stands on the first screen. "Home" alone was confusing below the button "Home".
 - `Row.tsx` brings the chosen one into sight by itself, wherever that row is used.
+- The Worker still sent `?cat=fashion|home|beauty|tech` on to "shops" (old addresses), so every link to those aisles opened the wrong list until 26 December 2026; pressing them on the page worked, which is why nobody saw it. `movedCat` decides now. **After building an address, open it as a link on the live site too, not only by pressing.**
 - Test: first line of `scripts/test-aisles.ts`; give it the saved online list and read every aisle after adding a shop.
 
 ## The header of every category on Online (25 December 2026, 21:35 and 21:47, owner: "no frame, show how great it is and perhaps the brands, a picture that tells a story, more promotion, NO animals" and "can the lettering not be modelled too?")

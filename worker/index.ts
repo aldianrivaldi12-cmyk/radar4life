@@ -22,7 +22,8 @@ import { SPORT_SCHEMA, sportTile } from "./sport";
 import { CITIES } from "../src/cities";
 import { KID_CHAINS, ukDate } from "../src/kids.ts";
 import { PER_MINUTE, handleMcp } from "./mcp";
-import { cat6Of, expandCatsForDb, resolveLegacyCat } from "../src/categories";
+import { cat6Of, expandCatsForDb } from "../src/categories";
+import { movedCat } from "../src/aisles";
 import { shelf } from "../src/shelf";
 import { draw, film } from "./draw";
 import { DEPTS, putAside, type Deps } from "./departments";
@@ -356,8 +357,8 @@ async function pages(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/radar" || path === "/online" || path === "/map")) {
       const rawCat = u.searchParams.get("cat");
       if (rawCat) {
-        const res = resolveLegacyCat(rawCat);
-        if (res.redirected) {
+        const res = movedCat(path, rawCat);
+        if (res) {
           const next = new URL(u.toString());
           if (res.cat === "all") next.searchParams.delete("cat"); else next.searchParams.set("cat", res.cat);
           if (res.family) next.searchParams.set("tag", "family");

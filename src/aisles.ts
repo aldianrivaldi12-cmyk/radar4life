@@ -3,13 +3,15 @@
   "Shops & deals" held 124 offers in one heap: who wanted a coat walked past pans and laptops. The offer itself decides, by its own words first and the shop second.
   A sale of a whole department store stands in every aisle it really has, and only there. What fits nowhere goes to "Pets & more", never into a wrong aisle.
 */
-import { cat6Of, type CatLike } from "./categories";
+import { cat6Of, resolveLegacyCat, type CatLike } from "./categories";
 
 export type Aisle = "fashion" | "home" | "beauty" | "tech" | "gifts" | "more";
 export const AISLES: readonly { id: Aisle; label: string }[] = [
   { id: "fashion", label: "Fashion" }, { id: "home", label: "Home & garden" }, { id: "beauty", label: "Beauty & health" }, { id: "tech", label: "Tech" }, { id: "gifts", label: "Gifts & toys" }, { id: "more", label: "Pets & more" },
 ];
 export const isAisle = (v: string): v is Aisle => AISLES.some(a => a.id === v);
+/** Where an old ?cat= address moved to, or null when it stays. On Online "fashion", "home", "beauty" and "tech" are aisles again: sending them on opened "Shops & deals" for everybody who came by link (seen live 26 December 2026). */
+export const movedCat = (path: string, raw: string) => { if (path === "/online" && isAisle(raw)) return null; const r = resolveLegacyCat(raw); return r.redirected ? r : null; };
 
 /** The thing an offer names. It beats the shop: "15% off any indoor furniture" is home, whoever sells it. */
 const THING: readonly [RegExp, Aisle[]][] = [

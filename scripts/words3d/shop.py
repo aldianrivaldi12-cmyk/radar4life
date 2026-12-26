@@ -1,5 +1,6 @@
+# The raised words of Shop offers (style B, chosen by the owner 26 December 2026): round tubes like a shop sign, three colours. Comfortaa 700 (OFL), overlaps removed first.
+# python3 shop.py [name], then soft_clean.py sh 'public/words/{k}.webp'; put the heights in LOOK.h (src/PromoHead.tsx). Colours as in HUES (src/ways.ts).
 import sys; A=sys.argv[1:]; sys.argv=['s.py']; src=open('/home/claude/radar4life/scripts/words3d/soft.py').read(); exec(src.split("if 'test' in J")[0])
-base=src
 def go2(n,t,col,font,pre,ext=.24,bev=.045,back=None,W=1080,sm=22,rot=(-9,11,0),off=0,sp=1.05):
     S=new(W,520,sm); pl=[o for o in bpy.data.objects if o.type=='MESH'][0]; L=[o for o in bpy.data.objects if o.type=='LIGHT'][0]; L.data.size=3; L.data.energy=1000; L.location=(-6,9,9); L.rotation_euler=(Vector((0,0,0))-L.location).to_track_quat('-Z','Y').to_euler()
     S.world.node_tree.nodes['Background'].inputs[1].default_value=.62
@@ -12,8 +13,7 @@ def go2(n,t,col,font,pre,ext=.24,bev=.045,back=None,W=1080,sm=22,rot=(-9,11,0),o
     if back: b2=mk(.10,.03,.05,back); b2.scale=(k,)*3; b2.location=o.location-N*((ext+bev+.13)*k); d=(ext+bev+.26)*k
     pl.rotation_euler=o.rotation_euler; pl.location=o.location-N*(d+.05)
     cam=S.camera; cam.data.type='ORTHO'; cam.data.sensor_fit='HORIZONTAL'; cam.data.ortho_scale=11.4; S.render.resolution_y=int(W*((y1-y0)*k+1.9)/11.4); out(f'{pre}-{n}'); pl.hide_render=True; out(f'{pre}L-{n}')
-T={'all':'high street','fashion':'Unbox','beauty':'good stuff'}
-RASP='#d31c46'
-if 'a' in A: [go2(n,t,RASP,'mpl','sa') for n,t in T.items()]
-if 'b' in A: [go2(n,t,c,'com','sb',ext=0,bev=.12,off=-.045,sp=1.08) for (n,t),c in zip(T.items(),('#3a52e0','#8a3fd6','#d92c74'))]
-if 'c' in A: [go2(n,t,c,'out','sc',ext=.12,bev=.04,back=b) for (n,t),(c,b) in zip(T.items(),(('#2450dc','#86a8ff'),('#d2265a','#ff96b0'),('#078a80','#6fd3c6')))]
+INDIGO,VIOLET,RASP='#3a52e0','#8a3fd6','#d92c74'
+O={'all':('high street',INDIGO),'fashion':('Unbox',VIOLET),'home':('A new room',INDIGO),'beauty':('good stuff',RASP),'tech':('better price',INDIGO),'gifts':('less spent',RASP),'more':('savings',VIOLET),'food':('Dress up',RASP),'tickets':('family away',INDIGO),'sessions':('big dive',RASP),'places':('out there',VIOLET),'money':('cut to fit',INDIGO),'students':('pay less',VIOLET)}
+for n,(t,c) in O.items():
+    if not A or n in A: go2(n,t,c,'com','sh',ext=0,bev=.12,off=-.045,sp=1.08)

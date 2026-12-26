@@ -41,3 +41,6 @@ html[data-theme] body main :is(.bkCard header,.nlJoin) .say{color:#fff}
 html[data-theme="dark"] body main :is(.lpHead,.nlIssue,.jnStep,.bookLook .artBody,.plainLook .artBody,.cmSheet,.howSec>header) .say{color:var(--say)}
 @media(max-width:759px){html body main#main .scn-fuel .scnLine p{max-width:9.6em}}
 @media(max-width:350px){html body main#main .fxHead .pgWord{max-width:132px}html body main .scn-kids .scnSeal,html body main .scn-freeday .scnSeal{top:calc(var(--pt) + 74px);width:78px;height:78px}html[data-theme] body main#main .lpX{right:-4px}html[data-theme] body main#main .lpGo{padding:0 13px}.lpDo{gap:6px 12px}}
+html body main#main .inBig .yrBig,html body main#main .inBig .yrBig *{font-size:min(17vw,150px)!important}
+@media(max-width:350px){html body main .scn:is(.scn-learn,.scn-explore) .scnSeal{width:78px;height:78px;top:calc(var(--pt) + 84px)}html body main#main .scn-learn .scnLine p{max-width:9em}html body main .scn-newsletter .scnSeal{width:74px;height:74px;top:calc(var(--pt) + 190px)}html[data-theme] body main#main .lpHead .lpX{bottom:auto;top:4px;right:4px}}
+@media(max-width:350px){html body main .scn.scn-learn .scnSeal{top:calc(var(--pt) + 124px)}}

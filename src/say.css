@@ -30,12 +30,12 @@ html body main#main .stHead .pgWord+h1 b{font-family:inherit;font-weight:inherit
 /* The round mark never lies on a word */
 @media(max-width:759px){html body main .scn:is(.scn-kids,.scn-freeday,.scn-explore,.scn-learn) .scnSeal{top:calc(var(--pt) + 122px)}html body main .scn-january .scnSeal{top:calc(var(--pt) + 128px);right:14px;top:calc(var(--pt) + 112px)}html body main#main .scn-january .scnLine p{max-width:9.6em}html body main .scn-fuel .scnSeal{top:calc(var(--pt) + 206px)}html body main .scn-saved .scnSeal{left:20px;top:auto;bottom:70px}html body main .scn-ideas .scnSeal{top:auto;bottom:60px}html body main .scn-submit .scnSeal{bottom:44px}html body main#main .scn:is(.scn-kids,.scn-freeday,.scn-explore,.scn-learn) .scnTxt :is(.scnLine p,h1){max-width:13.5em}}
 /* The live figures stand up like the words above them: the same colour, light from above left, the side seen on the left and below. */
-html body main .scn{--w:#8f4a78;--s:#5f2d4f}
-html body main :is(.scn-kids,.scn-contact,.scn-submit,.scn-post,.scn-ideas){--w:#bb5236;--s:#7f3420}
-html body main :is(.scn-fuel,.scn-explore,.scn-january,.scn-savings,.scn-tariffs){--w:#33799f;--s:#1f526f}
-html body main :is(.scn-freeday,.scn-about,.scn-money,.scn-help){--w:#26805f;--s:#15543e}
-html body main :is(.scn-venues,.scn-newsletter,.scn-saved){--w:#2b7d7d;--s:#175252}
-html body main .scn-best{--w:#b87817;--s:#7f510d}
+html body main .scn{--w:#bb3384;--s:#7a1d55}
+html body main :is(.scn-kids,.scn-contact,.scn-submit,.scn-post,.scn-ideas){--w:#dd4718;--s:#922c0c}
+html body main :is(.scn-fuel,.scn-explore,.scn-january,.scn-savings,.scn-tariffs){--w:#0f78b9;--s:#094d79}
+html body main :is(.scn-freeday,.scn-about,.scn-money,.scn-help){--w:#04895b;--s:#03593b}
+html body main :is(.scn-venues,.scn-newsletter,.scn-saved){--w:#058585;--s:#035757}
+html body main .scn-best{--w:#d27f00;--s:#8d5400}
 html body main#main .scn .scnBig b{color:var(--w);text-shadow:-.5px .5px var(--s),-1px 1px var(--s),-1.5px 1.5px var(--s),-2px 2px var(--s),-2.5px 2.5px var(--s),-3px 3px var(--s),-5px 8px 9px rgba(16,24,40,.26)}
 html body .fxHead{min-height:176px}html body main#main .fxHead .pgWord{max-width:200px;max-height:72px}@media(min-width:760px){html body .fxHead{min-height:296px}html body main#main .fxHead .pgWord{max-width:320px;max-height:110px}}
 html body .inBig .yrBig{font-size:min(20vw,150px)}

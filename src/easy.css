@@ -295,27 +295,27 @@ html body .foot{margin-top:40px;padding:26px 20px 22px;border-radius:26px;backgr
 html body .foot nav>b,html body .foot .follow b{font-family:var(--serif);font-size:15px;letter-spacing:-.02em;color:var(--ink)}
 
 /* Online or in shops: one switch above the categories */
-/* How you pay less: the four things people know from a shop, on a white band of their own, so nobody takes them for the row of shop names above (owner, 26 December 2026). One choice at a time. */
-html body main#main .onWay{position:relative;margin:18px 0 20px;padding:18px 0 16px;scroll-margin-top:84px;isolation:isolate}
-html body main#main .onWay::before{content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:#fff;border-top:3px solid #c69a3f;box-shadow:0 14px 26px -20px rgba(11,22,38,.35)}
-html[data-theme="dark"] body main#main .onWay::before{background:#122036;border-top-color:#e2bd6c}
+/* How you pay less: four options on a white band of their own (owner, 26 December 2026: they must look like buttons to choose from; he picked shape B, two by two). An edge, a round mark for chosen or not, and the chosen one green with a tick. */
+html body main#main .onWay{position:relative;margin:18px 0 20px;padding:18px 0 18px;scroll-margin-top:84px;isolation:isolate}
+html body main#main .onWay::before{content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:#fff;border-top:1px solid rgba(11,22,38,.1);box-shadow:0 14px 26px -20px rgba(11,22,38,.35)}
+html[data-theme="dark"] body main#main .onWay::before{background:#122036;border-top-color:rgba(255,255,255,.14)}
 html body main#main .onWay h2{margin:0 0 14px;font-size:23px;line-height:1.15}html body main#main .onWay h2 .say{color:var(--ink)}
-html body main#main .onWay>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:680px}
-html body main#main .onWay button{display:grid;grid-template-rows:62px 38px;justify-items:center;align-items:center;gap:8px;min-width:0;padding:4px 0 2px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:inherit;text-align:center;cursor:pointer;transition:transform .18s}
-html body main#main .onWay button>b{display:grid;place-items:center;min-height:38px;padding:3px 7px;border-radius:9px;font-size:14.5px;font-weight:740;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
-html body main#main .onWay button.on>b{background:#0b1626;color:#fff}html[data-theme="dark"] body main#main .onWay button.on>b{background:#e2bd6c;color:#0b1626}
-html body main#main .onWay button.on .woThing{translate:0 -3px;scale:1.07}.onWay button:active{transform:scale(.96)}
-.woThing{width:78px;height:58px;--by:-12deg;--bx:9deg;--bz:-2deg;transition:translate .18s,scale .18s}
-.onWay :is(.woTag,.woCut,.woFree,.woShelf){display:flex;align-items:center;justify-content:center;gap:5px;width:78px;height:54px;box-sizing:border-box;color:#0b1626;background:#fff}
-.onWay strong{font:800 23px/1 "Manrope Variable",sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
-.onWay .woTag{padding-left:13px;background:#0b1626;color:#fff;clip-path:polygon(18px 0,100% 0,100% 100%,18px 100%,0 68%,0 32%);-webkit-mask:radial-gradient(circle 4.5px at 12px 50%,transparent 96%,#000);mask:radial-gradient(circle 4.5px at 12px 50%,transparent 96%,#000)}html body .onWay .soL.woTag{background:#3a4a62}
-.onWay .woCut{border:1.5px dashed #0b1626}html body .onWay .soL.woCut{border-style:solid;border-color:#c3ccd5;background:#d5dbe1}
-.onWay .woFree{width:58px;height:58px;margin:0 10px;border-radius:50%;background:#006c4d;color:#fff;box-shadow:inset 0 0 0 3px #006c4d,inset 0 0 0 4.5px rgba(255,255,255,.75)}html body .onWay .soL.woFree{background:#00402d;box-shadow:none}
-.onWay .woShelf{border:1px solid #c3ccd5;border-top:6px solid #c69a3f}html body .onWay .soL.woShelf{background:#c3ccd5}
-html[data-theme="dark"] .onWay .woTag.soF{background:#fff;color:#0b1626}html[data-theme="dark"] body .onWay .soL.woTag{background:#aeb9c6}
-@media(max-width:350px){html body main#main .onWay button>b{font-size:13.5px;padding-inline:4px}html body main#main .onWay .woThing{scale:.82}html body main#main .onWay button.on .woThing{scale:.87}}
-@media(min-width:760px){html body main#main .onWay{padding:24px 0 20px}html body main#main .onWay>div{max-width:920px}html body main#main .onWay h2{font-size:27px}html body main#main .onWay button{grid-template-rows:84px 38px}html body main#main .onWay .woThing{scale:1.35}html body main#main .onWay button.on .woThing{scale:1.44}html body main#main .onWay button>b{font-size:16.5px;padding-inline:12px}}
-@media(prefers-reduced-motion:reduce){html body main#main .onWay button,.woThing{transition:none}}
+html body main#main .onWay>div{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:680px}
+html body main#main .onWay button{display:grid;grid-template-columns:50px minmax(0,1fr) 22px;grid-template-rows:auto auto;column-gap:9px;row-gap:3px;align-content:center;min-height:78px;min-width:0;padding:9px 11px 9px 10px;border:1.5px solid #8593a3;border-radius:16px;background:#fff;box-shadow:0 3px 0 #cfd8df,0 10px 16px -10px rgba(11,22,38,.35);color:#0b1626;font:inherit;text-align:left;cursor:pointer;transition:transform .15s,box-shadow .15s,background-color .15s}
+html body main#main .onWay button.on,html body main#main .onWay button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #cfd8df}
+html body main#main .onWay button.on{border-color:#006c4d;background:#eaf5f0;box-shadow:inset 0 0 0 1px #006c4d,0 1px 0 #006c4d}
+html body main#main .onWay button:focus-visible{outline:3px solid #c69a3f;outline-offset:3px}
+html body main#main .onWay button:disabled{opacity:.55;box-shadow:none;cursor:default}
+.woPic{grid-row:1/3;display:grid;place-items:center;align-self:center;width:50px;height:54px;color:#006c4d}.woPic>*{max-width:100%;max-height:100%}
+html body main#main .onWay button>b{align-self:end;font-size:15.5px;font-weight:740;line-height:1.12;letter-spacing:-.02em}
+html body main#main .onWay button>small{grid-column:2;grid-row:2;align-self:start;min-height:17px;font-size:13px;line-height:17px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;color:#4a5a6d}
+.woMark{grid-column:3;grid-row:1/3;align-self:center;display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;border:2px solid #77869a;border-radius:50%;background:#fff;color:#fff}.on>.woMark{border-color:#006c4d;background:#006c4d}
+html[data-theme="dark"] body main#main .onWay button{border-color:#7185a0;background:#1b2c47;box-shadow:0 3px 0 #0a1424;color:#fff}html[data-theme="dark"] body main#main .onWay button>small{color:#c0ccda}html[data-theme="dark"] body main#main .onWay .woPic{color:#7fd3b4}html[data-theme="dark"] body main#main .onWay .woMark{border-color:#a9b7c8;background:none}
+html[data-theme="dark"] body main#main .onWay button.on{border-color:#7fd3b4;background:#0f3d33;box-shadow:inset 0 0 0 1px #7fd3b4}html[data-theme="dark"] body main#main .onWay .on>.woMark{border-color:#7fd3b4;background:#7fd3b4;color:#0b1626}
+@media(max-width:350px){html body main#main .onWay button{grid-template-columns:38px minmax(0,1fr) 20px;column-gap:6px;padding-inline:7px}html body main#main .onWay button>b{font-size:14px}html body main#main .onWay button>small{font-size:12px}.woPic{width:38px}.woMark{width:20px;height:20px}}
+@media(min-width:760px){html body main#main .onWay{padding:24px 0 24px}html body main#main .onWay>div{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:none}html body main#main .onWay h2{font-size:27px}}
+@media(min-width:760px) and (max-width:1000px){html body main#main .onWay>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){html body main#main .onWay button{transition:none}}
 html body main#main .onSales{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;margin:0 0 12px;padding:4px 0;border-block:1px solid var(--line);color:var(--ink);font-size:16px;line-height:1.35;text-decoration:none}.onSales svg{flex:none}
 /* Online: the same choices and quiet suggestions */
 html body main#main .onCats button{min-height:44px;padding:0 15px;border-radius:12px;border:1px solid var(--edge);background:var(--nice);color:var(--ink);box-shadow:none;font-size:15px;font-weight:650}

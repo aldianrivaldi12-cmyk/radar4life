@@ -59,7 +59,7 @@ function body(path: string, city: City | null, items: SeoItem[]) {
     : "<p>Open the radar to see what is live near you right now.</p>";
   const others = CITIES.filter(c => c.slug !== city?.slug).map(c => `<a href="/${c.slug}${topic ? "/" + topic : ""}">${esc(c.name)}</a>`).join(" · ");
   const more = city ? TOPICS.filter(t => t !== topic).map(t => `<a href="/${city.slug}/${t}">${esc(TOPIC_TEXT[t].h1(city.name))}</a>`).join(" · ") : "";
-  return `<section id="seo-content"><h1>${esc(h1)}</h1><p>${esc(intro)}</p>${list}${more ? `<p>${more}</p>` : ""}<p>Other cities: ${others}</p><p><a href="/online">Online offers</a> · <a href="/how-we-are-paid">How we are paid</a> · <a href="/about">About</a></p></section>`;
+  return `<section id="seo-content"><h1>${esc(h1)}</h1><p>${esc(intro)}</p>${list}${more ? `<p>${more}</p>` : ""}<p>Other cities: ${others}</p><p><a href="/online">Shop offers</a> · <a href="/how-we-are-paid">How we are paid</a> · <a href="/about">About</a></p></section>`;
 }
 
 export function withSeo(res: Response, path: string, items: SeoItem[]): Response {

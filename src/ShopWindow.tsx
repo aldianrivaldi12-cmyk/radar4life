@@ -40,7 +40,7 @@ export function ShopsRow({ shops, total }: { shops: Shelves["shops"]; total: num
   if (shops.length < 6) return null;
   return <section className="twShelf" aria-labelledby="twShops"><div className="hoHead"><h2 id="twShops"><Say>Shops with offers on</Say></h2></div>
     <ul className="twShops">{shops.map(s => <li key={s.name}><Go to={`/online?q=${encodeURIComponent(s.name)}`} go={navigate}><Mark domain={s.domain} /><b>{s.name}</b><small>{s.n === 1 ? "1 offer" : `${s.n} offers`}</small></Go></li>)}</ul>
-    <Go to="/online" go={navigate} className="hoAll">See all {total} online offers<ChevronRight size={18} aria-hidden="true" /></Go></section>;
+    <Go to="/online" go={navigate} className="hoAll">See all {total} shop offers<ChevronRight size={18} aria-hidden="true" /></Go></section>;
 }
 /** The shelf while its offers load: the same height, so nothing jumps. */
 export const ShelfWait = ({ title }: { title: string }) => <section className="twShelf" aria-hidden="true"><div className="hoHead"><h2><Say>{title}</Say></h2></div><ul className="twRow">{[0, 1, 2, 3, 4].map(k => <li key={k} className="tw wait"><span className="twTop" /></li>)}</ul></section>;

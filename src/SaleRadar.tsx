@@ -58,7 +58,7 @@ export function SalesPage() {
   const hour = Math.floor(now / 3600), all = useMemo(() => street(items ?? [], now), [items, hour]); // eslint-disable-line react-hooks/exhaustive-deps
   const ends = aisle === "ends", on = useMemo(() => all.on.filter(w => aisle === "all" || (aisle === "ends" ? w.end != null : w.kinds.includes(aisle))).sort(aisle === "ends" ? soonest : deepest), [all, aisle]), rows = useMemo(() => shelves(all.on, w => !!picOf(w)), [all]);
   const soon = all.soon.filter(w => aisle === "all" || ends || w.kinds.includes(aisle as Aisle)), wait = [...WAITING].sort((a, b) => a.day.localeCompare(b.day));
-  if (now > SALES_OVER) return <div className="sl"><h1><Say>The winter sales are over</Say></h1><p className="slNote">See what is cheap today instead.</p><button type="button" className="slBtn" onClick={() => navigate("/online")}>Online offers</button></div>;
+  if (now > SALES_OVER) return <div className="sl"><h1><Say>The winter sales are over</Say></h1><p className="slNote">See what is cheap today instead.</p><button type="button" className="slBtn" onClick={() => navigate("/online")}>Shop offers</button></div>;
   const pick = (k: Pick) => { setAisle(k); setOpen(null); if (scrollY > 200) scrollTo({ top: 0 }); };
   const press = (w: Win) => setOpen(o => (o?.id === w.id ? null : w)), top = Math.max(0, ...on.filter(w => w.proof === "shop").map(w => w.pct ?? 0)), boxing = now < Date.UTC(2026, 11, 27) / 1000;
   return (

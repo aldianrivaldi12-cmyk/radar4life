@@ -51,7 +51,7 @@ function ThemeButton() {
 
 // Four places to go and one menu (Feed in the middle, 22 Dec 2026: it is one of the site's main reasons to come back). Everything else lives in "More" and in the footer.
 const TABS = [["/", House, "Home"], ["/radar", List, "Near you"], ["/feed", MessagesSquare, "Feed"], ["/map", MapIcon, "Map"]] as const;
-const DESK = [["/", "Home"], ["/radar", "Near you"], ["/feed", "Feed"], ["/map", "Map"], ["/online", "Online"], ["/fuel", "Petrol"], ["/savings", "Money help"]] as const;
+const DESK = [["/", "Home"], ["/radar", "Near you"], ["/feed", "Feed"], ["/map", "Map"], ["/online", "Shop offers"], ["/fuel", "Petrol"], ["/savings", "Money help"]] as const;
 
 const TITLES: Record<string, string> = {
   "/": "Radar4Life — Free and cheap near you, every offer dated",
@@ -60,7 +60,7 @@ const TITLES: Record<string, string> = {
   "/feed": "Feed: free and cheap finds near you | Radar4Life",
   "/how-it-works": "Guide: what Radar4Life is and how to use it | Radar4Life",
   "/season": "What’s coming up: Christmas, sales, half term and more | Radar4Life",
-  "/online": "Online offers & codes | Radar4Life",
+  "/online": "Shop offers: sales, codes and free things | Radar4Life",
   "/explore": "Explore 6 categories | Radar4Life",
   "/savings": "Savings Finder & Money help | Radar4Life",
   "/money": "Money help | Radar4Life",
@@ -209,7 +209,7 @@ export default function App() {
         : (path === "/radar" || city !== null) ? <RadarPage key={path} geo={geo} />
         : (
           <section className="nf" aria-labelledby="nfTitle"><h1 id="nfTitle"><Say>Wrong turning</Say></h1><p>There is no page at <code>{path}</code>. These go somewhere.</p>
-            <nav aria-label="Ways on">{[["/", "Home"], ["/radar", "Near you"], ["/online", "Online offers"], ["/map", "Map"]].map(([to, t]) => <Go key={to} to={to} go={go}>{t}</Go>)}</nav></section>
+            <nav aria-label="Ways on">{[["/", "Home"], ["/radar", "Near you"], ["/online", "Shop offers"], ["/map", "Map"]].map(([to, t]) => <Go key={to} to={to} go={go}>{t}</Go>)}</nav></section>
         )}</Suspense>
       </main>
       <NextDoors path={path} />
@@ -221,7 +221,7 @@ export default function App() {
           <Go to="/money" go={go}>All money guides</Go>
           <Go to="/social-tariffs" go={go}>Social tariffs</Go>
           <Go to="/free-help" go={go}>Free help</Go>
-          <Go to="/sales" go={go}>Winter sales</Go>
+          <Go to="/online" go={go}>Shop offers</Go>
           <Go to="/january" go={go}>January Shield</Go>
           <Go to="/hunt" go={go}>The hunt</Go>
           <Go to="/learn" go={go}>Learn and borrow</Go>

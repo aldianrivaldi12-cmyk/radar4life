@@ -1,4 +1,4 @@
-/* The lettering of every title (src/Say.tsx) and the 3D word that opens a page (src/Word.tsx). One colour a part, written once here. */
+/* The titles inside the pages (src/Say.tsx) and the 3D word that opens a page (src/Word.tsx). One colour a part, written once here. */
 @font-face{font-family:Say;src:url(./fonts/say.woff2) format("woff2");font-weight:800;font-stretch:50% 150%;font-display:swap}
 :root{--say:#16263f}
 html:is([data-room=kids],[data-room=contact],[data-room=submit],[data-room=post]){--say:#9c4327}
@@ -11,13 +11,13 @@ html:is([data-room=radar],[data-room=money],[data-room=free-day],[data-room=free
 .nyGroup:nth-of-type(3n+2){--say:#2f6680}.nyGroup:nth-of-type(3n){--say:#9c4327}
 .svShelf:nth-of-type(4n+2){--say:#9c4327}.svShelf:nth-of-type(4n+3){--say:#0f6a50}.svShelf:nth-of-type(4n+4){--say:#2f6680}
 .kd:nth-of-type(even){--say:#2f6680}
-html body .say{font-family:Say,"Manrope Variable",sans-serif;font-weight:800;font-stretch:88%;letter-spacing:-.012em;line-height:1;color:var(--say)}
+/* titles inside a page: straight, one size, one weight */
+html body main .say{font-family:"Manrope Variable",sans-serif;font-weight:750;letter-spacing:-.032em;line-height:1.14;color:var(--say)}
 html[data-theme="dark"] body .say{color:color-mix(in oklab,var(--say) 38%,#fff)}
+/* the header on Home: the word that carries the sentence acts */
+html body main .say.sayHead{font-family:Say,"Manrope Variable",sans-serif;font-weight:800;font-stretch:88%;letter-spacing:-.012em;line-height:1}
 s-word{display:inline-block;white-space:nowrap}s-letter{position:relative;display:inline-block;line-height:1}
-/* the word that acts comes into its own once, when you get there */
-.say.go .a-wide s-letter{animation:syWide .7s calc(var(--j)*35ms) cubic-bezier(.2,.9,.2,1) both}.say.go .a-cut s-letter{animation:syCut .6s calc(var(--j)*50ms) cubic-bezier(.3,.8,.3,1) both}.say.go .a-grow s-letter{animation:syGrow .7s calc(var(--j)*50ms) cubic-bezier(.2,1.2,.4,1) both}.say.go .a-hop s-letter{animation:syHop .6s calc(var(--j)*70ms) cubic-bezier(.3,.7,.4,1) both}.say.go .a-slim s-letter{animation:sySlim .7s calc(var(--j)*30ms) cubic-bezier(.3,.8,.3,1) both}.say.go .a-lift s-letter{animation:syLift .6s calc(var(--j)*50ms) cubic-bezier(.2,1.2,.4,1) both}
-@keyframes syWide{from{transform:scaleX(.62)}}@keyframes syCut{from{transform:scale(1.3)}}@keyframes syGrow{from{transform:scale(.72)}}@keyframes syHop{45%{transform:translateY(-.32em)}}@keyframes sySlim{from{transform:scaleX(1.3)}}@keyframes syLift{from{transform:translateY(.24em)}}
-@media(prefers-reduced-motion:reduce){.say.go s-letter,.pgWord{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.pgWord{animation:none!important}}
 /* the counts beside a title stay quiet */
 html body main h2:has(>.say)>span{font-family:"Manrope Variable",sans-serif}
 

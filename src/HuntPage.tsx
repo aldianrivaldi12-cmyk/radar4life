@@ -85,7 +85,7 @@ export function HuntPage() {
       <a className="hnGo" href="/hunt">Fill your own bag</a></section>;
   }
   return <section className="hn">
-    <header><h1><Say act="hop">The hunt</Say></h1><span className="hnBag" ref={bag} role="status" aria-label={`${inBag.length} in your bag`}><b>{inBag.length}</b></span><p role="status">{over ? "Your bag" : run?.past.length ? `${run.at + 1} of ${run.list.length}` : <><span className="hnTip">Right for the bag, left to skip</span><span className="hnOne">{run?.list.length ? `1 of ${run.list.length}` : "One moment"}</span></>}</p></header>
+    <header><h1><Say>The hunt</Say></h1><span className="hnBag" ref={bag} role="status" aria-label={`${inBag.length} in your bag`}><b>{inBag.length}</b></span><p role="status">{over ? "Your bag" : run?.past.length ? `${run.at + 1} of ${run.list.length}` : <><span className="hnTip">Right for the bag, left to skip</span><span className="hnOne">{run?.list.length ? `1 of ${run.list.length}` : "One moment"}</span></>}</p></header>
     <Row className="hnWho" label="Who are you shopping for?">
       {WHO.map(w => <button key={w.id} type="button" className={who.includes(w.id) ? "on" : ""} aria-pressed={who.includes(w.id)} onClick={() => pick(w.id)}>{w.label}</button>)}
       <button type="button" className={big ? "on" : ""} aria-pressed={big} onClick={() => { setBig(!big); keep("r4l_hunt_big", !big); }}>Half price or better</button>

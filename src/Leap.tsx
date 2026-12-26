@@ -36,7 +36,7 @@ export function Leap({ onClose }: { onClose: () => void }) {
         <span className="lpO lpFront" style={pics[at].low ? { clipPath: `inset(${pics[at].low}% 0 0 0)` } : undefined}><img src="/leap/ring-front.webp" alt="" width={1000} height={1000} decoding="async" /></span>
       </div>
       <div className="lpTxt">
-        <div className="lpParts" onPointerDown={() => setSelf(false)}>{PARTS.map((p, k) => <div key={p.id} className={"lpPart" + (k === at ? " on" : "")} inert={k !== at}><h2><span className="srOnly">Go </span><Say act={p.act} still>{p.ends}</Say></h2>{p.body}</div>)}</div>
+        <div className="lpParts" onPointerDown={() => setSelf(false)}>{PARTS.map((p, k) => <div key={p.id} className={"lpPart" + (k === at ? " on" : "")} inert={k !== at}><h2><span className="srOnly">Go </span><Say head={p.act}>{p.ends}</Say></h2>{p.body}</div>)}</div>
         <div className="lpTabs" role="group" aria-label="The guide">{PARTS.map((p, k) => <button key={p.id} type="button" aria-pressed={k === at} className={k < at ? "past" : k === at ? (auto ? "run" : "past") : ""} onClick={() => { setSelf(false); setAt(k); }}><i aria-hidden="true" />{p.tab}</button>)}</div>
         <div className="lpDo"><Go to="/radar" go={navigate} className="lpGo">Find it near me<ArrowRight size={18} aria-hidden="true" /></Go><Go to="/how-it-works" go={navigate} className="lpHow">Full guide</Go></div>
       </div>

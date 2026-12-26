@@ -43,4 +43,4 @@ export function ShopsRow({ shops, total }: { shops: Shelves["shops"]; total: num
     <Go to="/online" go={navigate} className="hoAll">See all {total} online offers<ChevronRight size={18} aria-hidden="true" /></Go></section>;
 }
 /** The shelf while its offers load: the same height, so nothing jumps. */
-export const ShelfWait = ({ title }: { title: string }) => <section className="twShelf" aria-hidden="true"><div className="hoHead"><h2><Say still>{title}</Say></h2></div><ul className="twRow">{[0, 1, 2, 3, 4].map(k => <li key={k} className="tw wait"><span className="twTop" /></li>)}</ul></section>;
+export const ShelfWait = ({ title }: { title: string }) => <section className="twShelf" aria-hidden="true"><div className="hoHead"><h2><Say>{title}</Say></h2></div><ul className="twRow">{[0, 1, 2, 3, 4].map(k => <li key={k} className="tw wait"><span className="twTop" /></li>)}</ul></section>;

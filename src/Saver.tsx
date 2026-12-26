@@ -126,7 +126,7 @@ export function SaverPage() {
           {likely.length > 0 && <><h3 className="svH"><Say>Likely for you</Say><small>{likely.length}</small></h3>{likely.map((x, i) => <Card key={x.id} m={x} n={i} top={x.id === topId} done={done.includes(x.id)} toggle={() => toggle(x.id)} />)}</>}
           {maybe.length > 0 && <><h3 className="svH"><Say>Worth checking</Say><small>{maybe.length}</small></h3>{maybe.map((x, i) => <Card key={x.id} m={x} n={i} done={done.includes(x.id)} toggle={() => toggle(x.id)} />)}</>}
           {daysOut(a).length > 0 && <>
-            <h3 className="svH"><Say act="grow">£1 days out</Say><small>{daysOut(a).length}</small></h3>
+            <h3 className="svH"><Say>£1 days out</Say><small>{daysOut(a).length}</small></h3>
             {daysOut(a).map((d, i) => (
               <a key={d.id} className="svCard sure" style={{ ["--n" as string]: i }} href={d.url} target="_blank" rel="noopener noreferrer">
                 <b>{d.title}</b>

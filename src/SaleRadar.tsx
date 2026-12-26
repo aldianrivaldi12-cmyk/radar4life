@@ -1,5 +1,5 @@
 import { Say } from "./Say";
-import { Word } from "./Word";
+import { Scene } from "./Scene";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BadgeCheck, BellPlus, Bookmark, ChevronDown, ExternalLink, Newspaper, Share2, X } from "lucide-react";
@@ -63,7 +63,7 @@ export function SalesPage() {
   const press = (w: Win) => setOpen(o => (o?.id === w.id ? null : w)), top = Math.max(0, ...on.filter(w => w.proof === "shop").map(w => w.pct ?? 0)), boxing = now < Date.UTC(2026, 11, 27) / 1000;
   return (
     <div className="sl stPage">
-      <header className="stHead"><Word id="sales" /><h1>{items === null ? "Sales on now" : <><b>{on.length}</b> {ends ? "with an end date" : on.length === 1 ? "sale on now" : "sales on now"}</>}</h1><p>{ends ? "The first to end stand on top." : top ? `Up to ${top}% off, read on the shops’ own pages.` : "The biggest cuts stand first."}</p></header>
+      <Scene id="sales" title={items === null ? "Sales on now" : <>{on.length} {ends ? "with an end date" : on.length === 1 ? "sale on now" : "sales on now"}</>} {...(top && !ends ? { pre: "Up to", big: `${top}%`, unit: "off" } : {})}><p>{ends ? "The first to end stand on top." : top ? "Read on the shops’ own pages." : "The biggest cuts stand first."}</p></Scene>
       <Row className="slChips" label="Type of shop">{AISLES.map(([k, l]) => <button type="button" key={k} className={k === aisle ? "on" : ""} aria-pressed={k === aisle} onClick={() => pick(k)}>{l}</button>)}</Row>
       {items === null ? <div className="skWait" aria-hidden="true" /> : aisle === "all" ? rows.map(r => <section className="svShelf" key={r.key} aria-labelledby={"sv-" + r.key}><h2 id={"sv-" + r.key}><Say>{r.title}</Say>{r.key !== "top" && r.all > r.list.length && <button type="button" onClick={() => pick(r.key as Aisle)}>See all {r.all}</button>}</h2><ul>{r.list.map((w, k) => <Card key={w.id} w={w} eager={r.key === "top" && k < 2} onOpen={press} />)}</ul></section>) : on.length ? <ul className="svAll">{on.map(w => <Card key={w.id} w={w} ends={ends} onOpen={press} />)}</ul> : <p className="slNote">None that we have checked. Try another type.</p>}
       {open && <Pane w={open} now={now} onClose={() => setOpen(null)} />}

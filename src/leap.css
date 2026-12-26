@@ -33,3 +33,6 @@ html[data-theme] body main#main .lpX{position:absolute;right:8px;bottom:2px;widt
 @media(min-width:760px){html body main .lpHead{margin:0 0 26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;min-height:430px}.lpStage{grid-column:2;grid-row:1;width:min(100%,520px);justify-self:center}.lpTxt{grid-column:1;grid-row:1;padding:0}html body main#main .lpHead h2{font-size:clamp(46px,5.2vw,74px);line-height:.96}html body main#main .lpTxt p{font-size:20px;margin-top:14px}.lpTabs{margin-top:22px;max-width:470px}.lpDo{margin-top:20px}html[data-theme] body main#main .lpX{right:0;top:18px;bottom:auto}}
 @media(prefers-reduced-motion:reduce){.lpStage *,.lpPart h2,.lpTabs i{animation:none!important}}
 html[data-theme="dark"] .lpSky{bottom:-46px;-webkit-mask-image:linear-gradient(#000 calc(100% - 60px),transparent);mask-image:linear-gradient(#000 calc(100% - 60px),transparent)}html[data-theme="dark"] body main .lpHead{margin-bottom:58px}
+/* The line that finishes "go", raised like the letter above it (26 December 2026) */
+html body main#main .lpWord{display:block;width:calc(100% + 34px);max-width:410px;height:auto;margin:0 0 -4px -26px}
+@media(min-width:760px){html body main#main .lpWord{max-width:600px;margin-left:-26px}}

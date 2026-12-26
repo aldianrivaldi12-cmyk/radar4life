@@ -7,7 +7,7 @@ html[data-theme="dark"] .scnSky{background:repeating-radial-gradient(circle at v
 .scnTxt{position:relative;z-index:1;min-width:0}
 html body main#main .scn h1{margin:0;color:inherit;font-size:20px;line-height:1.16;letter-spacing:-.026em;font-weight:760;text-wrap:balance;max-width:15em}
 html body main#main .scn .scnBig{margin:3px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 9px;color:inherit;font-size:19px;font-weight:720;line-height:1;letter-spacing:-.03em;max-width:none}
-html body main#main .scn .scnBig b{font:800 min(15.5vw,64px)/.96 Say,"Manrope Variable",sans-serif;letter-spacing:-.03em;margin-left:-.02em;animation:scnPop .5s cubic-bezier(.2,1.3,.4,1) both;transform-origin:0 90%}
+html body main#main .scn .scnBig b{font:800 min(15.5vw,64px)/.96 Raise,"Manrope Variable",sans-serif;letter-spacing:-.045em;margin-left:0;animation:scnPop .5s cubic-bezier(.2,1.3,.4,1) both;transform-origin:0 90%}
 html body main#main .scn .scnBig i{width:100%;font-style:normal;font-size:17px;margin:4px 0 3px}
 html body main#main .scn .scnLine p{margin:7px 0 0;color:inherit;font-size:16.5px;line-height:1.36;font-weight:580;max-width:21em}html body main#main .scn .scnLine p b{font-weight:800}
 html[data-theme] body main#main .scn .scnGo{display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-top:12px;padding:0 20px;border-radius:99px;background:#0b1626;color:#fff;font-size:16px;font-weight:720;text-decoration:none}
@@ -15,7 +15,7 @@ html[data-theme] body main#main .scn .scnGo{display:inline-flex;align-items:cent
 /* The seal: ink on every colour, turned a little, stamped once */
 .scnSeal{position:absolute;z-index:2;width:92px;height:92px;margin:0!important;display:grid;place-items:center;text-align:center;color:#fff!important;rotate:-9deg;animation:scnStamp .45s .45s cubic-bezier(.2,1.5,.4,1) both}
 .scnSeal::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:#16263f}
-.scnSeal>span{display:grid;gap:1px;justify-items:center}.scnSeal b{font:800 min(27px,calc(96px/var(--len)))/1 Say,"Manrope Variable",sans-serif;letter-spacing:-.02em}.scnSeal small{max-width:80px;font-size:12.5px;font-weight:700;line-height:1.1;letter-spacing:-.01em}
+.scnSeal>span{display:grid;gap:1px;justify-items:center}.scnSeal b{font:800 min(27px,calc(96px/var(--len)))/1 Raise,"Manrope Variable",sans-serif;letter-spacing:-.02em}.scnSeal small{max-width:80px;font-size:12.5px;font-weight:700;line-height:1.1;letter-spacing:-.01em}
 @keyframes scnPop{from{scale:.72;opacity:0}}@keyframes scnStamp{from{scale:1.7;opacity:0}}
 @keyframes scnDrive{from{translate:-70% 0}}@keyframes scnRise{from{translate:0 26%;opacity:0}}@keyframes scnSwing{0%{rotate:-5deg}35%{rotate:3.4deg}65%{rotate:-1.8deg}to{rotate:0deg}}@keyframes scnLeap{from{translate:-46% 16%;rotate:-9deg}}
 .scnPic img{animation:scnRise .6s cubic-bezier(.16,.9,.3,1) both}

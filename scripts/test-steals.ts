@@ -1,11 +1,14 @@
 // Run: npx esbuild scripts/test-steals.ts --bundle --platform=node --format=esm --resolve-extensions=.ts,.tsx,.js --outfile=/tmp/tst.mjs && node /tmp/tst.mjs [online.json local.json]
 import { readFileSync } from "node:fs";
 import type { Item } from "../src/lib";
-import { codeOf, endWords, face, mayStand, pull, shelves, wasNow } from "../src/steals";
+import { codeOf, codesOf, endWords, face, mayStand, pull, shelves, wasNow } from "../src/steals";
 let bad = 0; const is = (n: string, a: unknown, b: unknown) => { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log("FAIL", n, JSON.stringify(a), "expected", JSON.stringify(b)); } };
 const o = (valueLabel: string, title: string, more = {}) => ({ id: 1, type: "deals", category: "shopping", source: "curated", placeName: "Shop", startAt: 0, endAt: 1.9e9, checkedAt: 1.7979e9, officialEndAt: null, online: true, valueLabel, title, ...more }) as unknown as Item;
 const now = Date.parse("2026-12-22T23:30:00Z") / 1000;
 is("code in title", codeOf(o("30% off 2+ cards", "30% off when you buy 2 or more standard cards (code 30OFF2)")), "30OFF2");
+// The number on the coupon on Home is the number of codes everybody can use now (26 December 2026).
+is("codes for everybody", codesOf([o("20% off", "20% off your first order (code WELCOME20)"), o("10% off", "Students with Plus: 10% off (code STUDENT10)"), o("20% off", "20% off (code OLD20)", { endAt: 1 }), o("50% off", "Sale up to 50% off")], now).length, 1);
+{ const deck = readFileSync("src/Deck.tsx", "utf8"); is("the coupon opens the codes", deck.includes('to="/online?show=codes"'), true); is("the tag takes its figure from the Sales page", deck.includes("split("), false); }
 is("code as label", codeOf(o("FLIX10", "10 percent off FlixBus coach trips")), "FLIX10");
 is("code word", codeOf(o("Code GIFTWELL", "Offer code GIFTWELL")), "GIFTWELL");
 is("lower case code", codeOf(o("£20 off", "£20 off first online shop over £60 (code new20)")), "new20");

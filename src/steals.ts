@@ -1,6 +1,7 @@
 import type { Item } from "./lib";
 import { officialEnd, withYear } from "./ends";
 import { cat6Of } from "./categories";
+import { isYouth } from "./where";
 import { forSome, priceTag, type Tag } from "./priceTag";
 
 // Which offers stand in the shop window on Home, and what is written on them.
@@ -17,6 +18,8 @@ export function codeOf(i: Pick<Item, "title" | "valueLabel">): string | null {
   const from = (s: string) => { for (const m of s.matchAll(/\bcode:?\s+([A-Za-z0-9]{4,20})\b/gi)) if (!NOT_CODES.test(m[1]) && (/\d/.test(m[1]) || m[1] === m[1].toUpperCase())) return m[1]; return null; };
   return from(i.title) ?? from(i.valueLabel) ?? /^[A-Z]{3,}\d+$/.exec(i.valueLabel.trim())?.[0] ?? /,\s*([A-Z0-9]{5,20})$/.exec(i.valueLabel)?.[1] ?? null;
 }
+/** The voucher codes everybody can use now: the number on Home and the list behind it. */
+export const codesOf = (l: Item[], now: number) => l.filter(i => i.endAt > now && codeOf(i) != null && !isYouth(i));
 /** "£6.50, was £14.99": both prices as the shop states them. */
 export function wasNow(i: Pick<Item, "title" | "valueLabel">): { now: string; was: string } | null {
   const m = /([£]\d[\d,.]*\d|£\d)[^£]{0,8}\bwas (£\d[\d,.]*\d|£\d)/i.exec(i.valueLabel) ?? /([£]\d[\d,.]*\d|£\d)\s*\(was (£\d[\d,.]*\d|£\d)\)/i.exec(i.title);

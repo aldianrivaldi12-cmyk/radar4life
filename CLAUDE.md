@@ -451,6 +451,11 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - A date on the page is not always the end of the offer: "3 January" at TGI Fridays was the end of a competition. Read the sentence around it.
 - Percentages of the shop can differ from the sum (Schuh wrote "save 36%" beside £150 and £89.99): show the two prices only.
 
+## Codes and Sales on Home (26 December 2026, 08:12, owner with a red circle around both: "I am confused by code and sale")
+- He was right three times. The coupon showed one shop's code without the shop ("50% off reeds, AROMA") and opened the whole Online page; the tag said "up to 80%", a figure from a newspaper, while the Sales page said 70%; without a pump price the petrol board showed one stray dot.
+- Now each says what it is on itself: "Voucher codes" (Type at checkout, how many) opens the codes alone at `/online?show=codes`; "Shop sales" (up to N% off) takes its figure from the same place as the Sales page (`street`, proof "shop"). **A thing on Home and the page behind it must say the same number, and the thing must lead exactly to what it shows.**
+- 08:12 as well: he keeps the letters that are on the site now ("I will just use the present one"). The branch `huruf-lama-cerah` stays unmerged; do not bring the colours up again.
+
 ## Which shelf (25 December 2026, 17:52, owner: "are we smart enough at putting things in categories?")
 - We were not: read all 289 online and 578 nearby offers of three cities and 49 stood wrong, and 113 of 1,211 sessions in the UK for children were missing under Kids.
 - `src/shelf.ts` is the one judge, by the offer itself: `shelf` (category, used in `dto` and when a machine find goes live) and `forChildren` (the Kids choice). `cat6Of` and `isFamilyItem` go through it; never write a second list of words for children or restaurants.

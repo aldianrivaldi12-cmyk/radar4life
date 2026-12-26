@@ -58,3 +58,7 @@ html body .cardGrid:has(>.wy),html body :has(>.wy){grid-template-columns:minmax(
 html[data-theme] body main#main .wyGo{grid-column:3;grid-row:2;justify-self:start;display:inline-flex;align-items:center;min-height:42px;font-size:15px;font-weight:750;color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.wyEnd{grid-column:4;grid-row:1}@media(min-width:760px){.wy .spKeep{grid-column:5;grid-row:1}}@media(max-width:350px){.wyEnd{grid-row:2}html[data-theme] body main#main .wyGo{grid-row:3}}
 @media(max-width:350px){.wyEnd{grid-column:3}}
 @media(max-width:374px){.sp-code .spDo{flex-wrap:wrap;gap:4px 18px}html body .spCode{flex:1 0 100%}}
+
+/* Codes and sales say what they are on themselves (26 December 2026, owner: "I am confused by codes and sales"). */
+html body .thBy .z-tag strong em{margin-left:4px;font-size:20px;font-style:normal;font-weight:700;letter-spacing:-.02em}html body .thBy .z-coupon small{font-size:19px;font-weight:650;letter-spacing:-.02em;white-space:nowrap}html body .thBy .z-coupon strong{font:760 34px/1 Fig,"Manrope Variable",sans-serif;letter-spacing:-.04em;white-space:nowrap}
+html body .thBy .z-pump strong em{font:650 24px/1.2 var(--mono);text-align:center;letter-spacing:0}

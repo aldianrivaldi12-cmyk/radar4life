@@ -1,6 +1,6 @@
 import { Word } from "./Word";
 import { Say } from "./Say";
-import { face } from "./steals";
+import { codeOf, face } from "./steals";
 import "./hunt.css";
 import { Go } from "./Go";
 import { Row } from "./Row";
@@ -532,18 +532,21 @@ export function OnlinePage() {
   // Student and youth offers need proof of age or study, so they sit in their own tab and stay out of the main list unless you search for them.
   const searching = f.q.trim() !== "";
   // Two sides: what you order or claim from home, and national offers you use in a shop, restaurant or attraction. A search looks at both.
+  /** The coupon on Home opens the codes alone: /online?show=codes */
+  const [codesOnly, setCodesOnly] = useState(() => new URLSearchParams(window.location.search).get("show") === "codes");
   const [side, setSide] = useState<"online" | "shops" | null>(() => { const w = new URLSearchParams(window.location.search).get("in"); return w === "shops" || w === "online" ? w : null; });
   const sides = useMemo(() => { const of = (i: Item) => inChoice(i, cat) && (!familyOnly || isFamilyItem(i)), l = (items ?? []).filter(of), shops = l.filter(atPlace).length; return { shops, online: l.length - shops }; }, [items, cat, familyOnly]);
   const at = sides.online === 0 && sides.shops > 0 ? "shops" : sides.shops === 0 && sides.online > 0 ? "online" : side ?? "online"; // never an empty side while the other one has offers
   // The tab has its own name in the browser and its own address, so it can be shared and found again.
   useEffect(() => { document.title = at === "shops" ? "Offers in shops across the UK | Radar4Life" : "Online offers & codes | Radar4Life"; if (!side) return; const u = new URL(window.location.href); if (side === "shops") u.searchParams.set("in", "shops"); else u.searchParams.delete("in"); window.history.replaceState(window.history.state, "", u); }, [at, side]);
   const base = useMemo(() => (items ?? []).filter(i => {
+    if (codesOnly && !searching) return codeOf(i) != null && !isYouth(i);
     if (!searching && atPlace(i) !== (at === "shops")) return false;
     if (familyOnly && !isFamilyItem(i)) return false;
     return cat === "all" && searching ? true : inChoice(i, cat);
-  }), [items, cat, searching, familyOnly, at]);
+  }), [items, cat, searching, familyOnly, at, codesOnly]);
   // The choice has its own address: it can be sent to a friend, and "Back" from an offer returns to the same aisle.
-  const choose = (c: string) => { setCat(c); const u = new URL(window.location.href); if (c === "all") u.searchParams.delete("cat"); else u.searchParams.set("cat", c); window.history.replaceState(window.history.state, "", u); };
+  const choose = (c: string) => { setCat(c); setCodesOnly(false); const u = new URL(window.location.href); u.searchParams.delete("show"); if (c === "all") u.searchParams.delete("cat"); else u.searchParams.set("cat", c); window.history.replaceState(window.history.state, "", u); };
   // How many live online offers each tile holds, so empty categories can be hidden.
   const counts = useMemo(() => {
     if (!items) return null;
@@ -562,16 +565,16 @@ export function OnlinePage() {
   return (
     <>
       {searching ? <PageHead plain icon={Globe} title="Offers across the UK" tone="sky" sub="Online and in shops, all UK." stat={items && !page ? list.length : undefined} statLabel={items && !page ? "live" : undefined} />
-        : <PromoHead id={cat} title={aisle ? aisleName(cat) : at === "shops" ? "In shops and places" : "Online offers"} items={items ? list : null} now={now} onShop={f.setQ} />}
+        : <PromoHead id={cat} title={codesOnly ? "Voucher codes" : aisle ? aisleName(cat) : at === "shops" ? "In shops and places" : "Online offers"} items={items ? list : null} now={now} onShop={f.setQ} />}
       <div className="onSide" role="group" aria-label="Where you use it">
-        {([["online", "Online"], ["shops", "In shops and places"]] as const).map(([k, l]) => <button key={k} type="button" className={at === k && !searching ? "on" : ""} aria-pressed={at === k && !searching} disabled={!!items && !searching && sides[k] === 0} onClick={() => { if (searching) f.setQ(""); setSide(k); }}>{l}{items && <small>{sides[k]}</small>}</button>)}
+        {([["online", "Online"], ["shops", "In shops and places"]] as const).map(([k, l]) => <button key={k} type="button" className={at === k && !searching && !codesOnly ? "on" : ""} aria-pressed={at === k && !searching && !codesOnly} disabled={!!items && !searching && sides[k] === 0} onClick={() => { if (searching) f.setQ(""); setCodesOnly(false); setSide(k); }}>{l}{items && <small>{sides[k]}</small>}</button>)}
       </div>
       <Row className="onCats" label="Online offer categories">
         {(ONLINE_CATS.includes(cat) ? ONLINE_CATS : ["all", cat, ...ONLINE_CATS.slice(1)]).filter(c => counts === null || c === "all" || c === cat || (counts[c] ?? 0) > 0).map(c => {
           const t = TOPICS.find(x => x.key === c);
           const Icon = c === "all" ? Globe : isAisle(c) ? AISLE_ICON[c] : t ? t.Icon : CAT_STYLE[c as keyof typeof CAT_STYLE]?.Icon ?? Tag;
           return (
-            <button key={c} type="button" className={"onCat" + (c === cat ? " on" : "")} data-tone={CAT_TONE[c] ?? "sky"} aria-pressed={c === cat} onClick={() => { if (searching) f.setQ(""); choose(c); }}>
+            <button key={c} type="button" className={"onCat" + (c === cat && !codesOnly ? " on" : "")} data-tone={CAT_TONE[c] ?? "sky"} aria-pressed={c === cat && !codesOnly} onClick={() => { if (searching) f.setQ(""); choose(c); }}>
               <span className="onIco"><Icon size={18} aria-hidden="true" /></span>
               <b>{aisleName(c)}</b>
               {counts && <em>{counts[c] ?? 0}</em>}
@@ -586,8 +589,9 @@ export function OnlinePage() {
           </button>
         )}
       </Row>
-      {(familyOnly || searching) && (
+      {(familyOnly || searching || codesOnly) && (
         <div className="activeFilters" role="region" aria-label="Active online filters">
+          {codesOnly && !searching && <button type="button" className="afChip" onClick={() => choose("all")}><span>Voucher codes</span><X size={14} aria-hidden="true" /></button>}
           {cat !== "all" && (
             <button type="button" className="afChip" onClick={() => choose("all")}><span>{aisleName(cat)}</span><X size={14} aria-hidden="true" /></button>
           )}
@@ -611,7 +615,7 @@ export function OnlinePage() {
           <ul>{searching && <li><Go to={`/radar?q=${encodeURIComponent(f.q.trim())}`} go={navigate}>Look near you for “{f.q.trim().slice(0, 40)}”</Go></li>}<li><Go to="/sales" go={navigate}>The sales on now, shop by shop</Go></li><li><Go to="/hunt" go={navigate}>Twelve good offers, one by one</Go></li></ul>
         </div>
       )}
-      {(searching ? [...SLIPS].sort((a, b) => lead(a.id) - lead(b.id)) : SLIPS).map(g => { const l = list.filter(i => slipKind(i) === g.id), full = open.includes(g.id) || searching; if (!l.length) return null; return (
+      {(searching ? [...SLIPS].sort((a, b) => lead(a.id) - lead(b.id)) : SLIPS).map(g => { const l = list.filter(i => slipKind(i) === g.id), full = open.includes(g.id) || searching || codesOnly; if (!l.length) return null; return (
         <section key={g.id} className={`spSet s-${g.id}`} aria-labelledby={`sp-${g.id}`}>
           <header><h2 id={`sp-${g.id}`}><Say>{g.name}</Say></h2><p>{g.sub}</p></header>
           <div className="spList">{l.slice(0, full ? shown : 5).map(i => <Slip key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />)}</div>

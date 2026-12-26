@@ -525,7 +525,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 ## Post an offer (25 December 2026, 22:45; LIVE since then, his "pasang post an offer" at 23:10)
 - **It is a place to write, like on social media, not a registration leaflet** (his words). `src/Compose.tsx`: name, one large line, one small line, chips for price, dates, place, topic, website and email, and the post as people will see it. The button is never dead: it says what is missing and opens it. The rules and the data sent are the same as before, a person still reads every post. No photos: they need a risk assessment first (Online Safety Act).
 
-## Every title on the site (25 December 2026, 23:14, owner: "what about the lettering of ALL titles on the website, you forgot again")
+## Every title on the site (LIVE since 26 December 2026, his "ya pasang" at 00:05, with the header of Home; 25 December 2026, 23:14, owner: "what about the lettering of ALL titles on the website, you forgot again")
 - I had promised it at 22:36 and built only Online, Home and Post. When he asks for something on the whole site: first list every place (the script counted 45 kinds of page), then build all, then report which.
 - `src/Say.tsx`, `src/say.css`: `<Say>` is a title inside a page, `<Say head>` the lettering of the header on Home (typeface Anybody, OFL). One colour a part through `--say` (clay, plum, sky, forest, ink), never two in one title.
 - `src/Word.tsx`, `public/words/p-*.webp`: the 3D word that opens 23 pages, made with `scripts/words3d/pages.py` and `pages_clean.py`; under it the real title as text, the gain, the picture. Grounds of `src/scene.css` are pale since then; the loud yellow, pink and blue are gone. By night these headers stay pale, so that the word can be read.

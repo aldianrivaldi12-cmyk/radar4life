@@ -9,11 +9,13 @@ import { PICKS, takeTurns } from "./choices";
 import { CAT_STYLE } from "./catStyle";
 import { forSome } from "./priceTag";
 import { Ranks } from "./Ranks";
-import { SLIPS, Slip, type SlipKind, Stop, slipKind } from "./Slip";
+import { Slip, Stop } from "./Slip";
+import { WAYS, type Way, slipKind, wayOf } from "./ways";
+import { street } from "./street";
 import { AlertsTop, SavedTop } from "./Yours";
 
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Armchair, Gift, Laptop, PawPrint, Shirt, SprayCan, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
+import { Armchair, Gift, Laptop, PawPrint, Shirt, SprayCan, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X, Scissors, Store, ChevronRight } from "lucide-react";
 import { Card, DensityToggle } from "./Card";
 import { PageHead } from "./PageHead";
 import { gain, Scene } from "./Scene";
@@ -531,12 +533,22 @@ export function OnlinePage() {
   const f = useFilter(items, true);
   // Student and youth offers need proof of age or study, so they sit in their own tab and stay out of the main list unless you search for them.
   const searching = f.q.trim() !== "";
+  /** How you pay less: one choice in one row. "In store" is what you use at a till, a table or a gate. */
+  const [way, setWay] = useState<Way | null>(() => { const w = new URLSearchParams(window.location.search).get("show"); return WAYS.some(x => x.id === w) ? w as Way : null; });
   // Two sides: what you order or claim from home, and national offers you use in a shop, restaurant or attraction. A search looks at both.
   const [side, setSide] = useState<"online" | "shops" | null>(() => { const w = new URLSearchParams(window.location.search).get("in"); return w === "shops" || w === "online" ? w : null; });
   const sides = useMemo(() => { const of = (i: Item) => inChoice(i, cat) && (!familyOnly || isFamilyItem(i)), l = (items ?? []).filter(of), shops = l.filter(atPlace).length; return { shops, online: l.length - shops }; }, [items, cat, familyOnly]);
   const at = sides.online === 0 && sides.shops > 0 ? "shops" : sides.shops === 0 && sides.online > 0 ? "online" : side ?? "online"; // never an empty side while the other one has offers
-  // The tab has its own name in the browser and its own address, so it can be shared and found again.
-  useEffect(() => { document.title = at === "shops" ? "Offers in shops across the UK | Radar4Life" : "Online offers & codes | Radar4Life"; if (!side) return; const u = new URL(window.location.href); if (side === "shops") u.searchParams.set("in", "shops"); else u.searchParams.delete("in"); window.history.replaceState(window.history.state, "", u); }, [at, side]);
+  const pickWay = (w: Way | "shops") => {
+    if (f.q) f.setQ("");
+    const off = w === "shops" ? at === "shops" : at === "online" && way === w, u = new URL(window.location.href);
+    u.searchParams.delete("in"); u.searchParams.delete("show"); if (!off) u.searchParams.set(w === "shops" ? "in" : "show", w); window.history.replaceState(window.history.state, "", u);
+    setWay(off || w === "shops" ? null : w); setSide(!off && w === "shops" ? "shops" : "online");
+  };
+  useEffect(() => { document.title = at === "shops" ? "Offers in shops across the UK | Radar4Life" : "Online offers & codes | Radar4Life"; }, [at]);
+  /** How many stand behind each button, in the kind that is chosen. */
+  const ways = useMemo(() => { const n: Record<Way, number> = { off: 0, code: 0, free: 0 }; for (const i of items ?? []) if (!atPlace(i) && inChoice(i, cat) && (!familyOnly || isFamilyItem(i))) n[wayOf(i)]++; return n; }, [items, cat, familyOnly]);
+  const hour = Math.floor(now / 3600), sale = useMemo(() => { const on = street(items ?? [], now).on; return { n: on.length, top: Math.max(0, ...on.filter(w => w.proof === "shop").map(w => w.pct ?? 0)) }; }, [items, hour]); // eslint-disable-line react-hooks/exhaustive-deps
   const base = useMemo(() => (items ?? []).filter(i => {
     if (!searching && atPlace(i) !== (at === "shops")) return false;
     if (familyOnly && !isFamilyItem(i)) return false;
@@ -552,19 +564,19 @@ export function OnlinePage() {
     c.family = here.filter(i => isFamilyItem(i) && inChoice(i, cat)).length;
     return c;
   }, [items, cat, at]);
-  const [open, setOpen] = useState<SlipKind[]>([]);
+  const [allShops, setAllShops] = useState<Way[]>([]);
   const [shown, setShown] = useState(40);
-  useEffect(() => { setShown(40); setOpen([]); }, [at, cat, familyOnly, f.q, f.kind, f.sort]);
+  useEffect(() => { setShown(40); setAllShops([]); }, [at, way, cat, familyOnly, f.q, f.kind, f.sort]);
   const list = useMemo(() => { const l = f.apply(base); if (f.sort !== "best" || searching) return l; /* a question: the nearest answer first, never shuffled */ const old = (i: Item) => now - i.checkedAt > LONG_AGO, all = [...interleave(l.filter(i => !old(i))), ...interleave(l.filter(old))]; return isAisle(cat) ? all.sort((a, b) => Number(aislesOf(a)[0] !== cat) - Number(aislesOf(b)[0] !== cat)) : all; /* among the gifts toys come before a jeweller's whole sale */ }, [base, f.q, f.sort, f.kind, f.openOnly, searching, cat]); // eslint-disable-line react-hooks/exhaustive-deps
   // The group that holds the best answer stands first: "free food" opened with money off.
-  const lead = (k: SlipKind) => { const n = list.findIndex(i => slipKind(i) === k); return n < 0 ? 999 : n; };
+  const lead = (k: Way) => { const n = list.findIndex(i => wayOf(i) === k); return n < 0 ? 999 : n; };
   const page = searching && doorOnly(f.parsed), aisle = !searching && cat !== "all"; // in an aisle its name stands on top and the offers begin at once
   return (
     <>
       {searching ? <PageHead plain icon={Globe} title="Offers across the UK" tone="sky" sub="Online and in shops, all UK." stat={items && !page ? list.length : undefined} statLabel={items && !page ? "live" : undefined} />
-        : <PromoHead id={cat} title={aisle ? aisleName(cat) : at === "shops" ? "In shops and places" : "Online offers"} items={items ? list : null} now={now} onShop={f.setQ} />}
-      <div className="onSide" role="group" aria-label="Where you use it">
-        {([["online", "Online"], ["shops", "In shops and places"]] as const).map(([k, l]) => <button key={k} type="button" className={at === k && !searching ? "on" : ""} aria-pressed={at === k && !searching} disabled={!!items && !searching && sides[k] === 0} onClick={() => { if (searching) f.setQ(""); setSide(k); }}>{l}{items && <small>{sides[k]}</small>}</button>)}
+        : <PromoHead id={cat} title={aisle ? aisleName(cat) : at === "online" && way ? WAYS.find(w => w.id === way)!.name : at === "shops" ? "In shops and places" : "Online offers"} items={items ? (at === "online" && way ? list.filter(i => wayOf(i) === way) : list) : null} now={now} onShop={f.setQ} />}
+      <div className="onWay" role="group" aria-label="How you pay less">
+        {([["off", "Already cheaper", Tag, ways.off], ["code", "Use a code", Scissors, ways.code], ["free", "Free", Gift, ways.free], ["shops", "In store", Store, sides.shops]] as const).map(([k, l, I, n]) => { const on = !searching && (k === "shops" ? at === "shops" : at === "online" && way === k); return <button key={k} type="button" className={on ? "on" : ""} aria-pressed={on} disabled={!!items && !searching && n === 0} onClick={() => pickWay(k)}><I size={21} aria-hidden="true" /><b>{l}</b>{items && <small>{n}</small>}</button>; })}
       </div>
       <Row className="onCats" label="Online offer categories">
         {(ONLINE_CATS.includes(cat) ? ONLINE_CATS : ["all", cat, ...ONLINE_CATS.slice(1)]).filter(c => counts === null || c === "all" || c === cat || (counts[c] ?? 0) > 0).map(c => {
@@ -611,11 +623,12 @@ export function OnlinePage() {
           <ul>{searching && <li><Go to={`/radar?q=${encodeURIComponent(f.q.trim())}`} go={navigate}>Look near you for “{f.q.trim().slice(0, 40)}”</Go></li>}<li><Go to="/sales" go={navigate}>The sales on now, shop by shop</Go></li><li><Go to="/hunt" go={navigate}>Twelve good offers, one by one</Go></li></ul>
         </div>
       )}
-      {(searching ? [...SLIPS].sort((a, b) => lead(a.id) - lead(b.id)) : SLIPS).map(g => { const l = list.filter(i => slipKind(i) === g.id), full = open.includes(g.id) || searching; if (!l.length) return null; return (
+      {(searching ? [...WAYS].sort((a, b) => lead(a.id) - lead(b.id)) : at === "online" && way ? WAYS.filter(g => g.id === way) : WAYS).map(g => { const l = list.filter(i => wayOf(i) === g.id).sort((a, b) => (searching ? 0 : Number(slipKind(a) === "price") - Number(slipKind(b) === "price"))) /* tags first, then price labels: one look at a time */, full = searching || (at === "online" ? way === g.id : allShops.includes(g.id)); if (!l.length) return null; return (
         <section key={g.id} className={`spSet s-${g.id}`} aria-labelledby={`sp-${g.id}`}>
-          <header><h2 id={`sp-${g.id}`}><Say>{g.name}</Say></h2><p>{g.sub}</p></header>
+          <header><h2 id={`sp-${g.id}`}><Say>{g.name}</Say></h2><p>{at === "shops" && !searching && g.id !== "free" ? (g.id === "code" ? "Show it at the till." : "No code needed. Pay less at the till.") : g.sub}</p></header>
+          {g.id === "off" && !searching && !aisle && at === "online" && sale.n > 3 && <Go to="/sales" go={navigate} className="onSales"><span><b>{sale.n} shops</b> have a sale on now{sale.top > 0 && <>, up to <b>{sale.top}%</b> off</>}</span><ChevronRight size={20} aria-hidden="true" /></Go>}
           <div className="spList">{l.slice(0, full ? shown : 5).map(i => <Slip key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />)}</div>
-          {!full && l.length > 5 && <button type="button" className="spAll" onClick={() => setOpen(o => [...o, g.id])}>All {l.length}</button>}
+          {!full && l.length > 5 && <button type="button" className="spAll" onClick={() => { if (at === "online") { pickWay(g.id); requestAnimationFrame(() => document.querySelector(".onWay")?.scrollIntoView({ block: "start" })); } else setAllShops(v => [...v, g.id]); }}>All {l.length}</button>}
           {full && l.length > shown && <button type="button" className="spAll" onClick={() => setShown(n => n + 40)}>Show more ({l.length - shown} left)</button>}
         </section>); })}
       {items !== null && <TrustLine />}

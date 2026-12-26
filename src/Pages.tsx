@@ -13,7 +13,7 @@ import { SLIPS, Slip, type SlipKind, Stop, slipKind } from "./Slip";
 import { AlertsTop, SavedTop } from "./Yours";
 
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Armchair, Gift, Laptop, PawPrint, Shirt, SprayCan, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
+import { ArrowRight, Armchair, Gift, Laptop, PawPrint, Shirt, SprayCan, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X } from "lucide-react";
 import { Card, DensityToggle } from "./Card";
 import { PageHead } from "./PageHead";
 import { gain, Scene } from "./Scene";
@@ -565,7 +565,9 @@ export function OnlinePage() {
   return (
     <>
       {searching ? <PageHead plain icon={Globe} title="Offers across the UK" tone="sky" sub="Online and in shops, all UK." stat={items && !page ? list.length : undefined} statLabel={items && !page ? "live" : undefined} />
-        : <PromoHead id={cat} title={codesOnly ? "Voucher codes" : aisle ? aisleName(cat) : at === "shops" ? "In shops and places" : "Online offers"} items={items ? list : null} now={now} onShop={f.setQ} />}
+        : <PromoHead id={codesOnly ? "codes" : cat} title={codesOnly ? "Voucher codes" : aisle ? aisleName(cat) : at === "shops" ? "In shops and places" : "Online offers"} items={items ? list : null} now={now} onShop={f.setQ} />}
+      {/* Behind the coupon stand codes and nothing else (owner, 26 December 2026: "inside codes there are sales as well, that is confusing"). */}
+      {(!codesOnly || searching) && <>
       <div className="onSide" role="group" aria-label="Where you use it">
         {([["online", "Online"], ["shops", "In shops and places"]] as const).map(([k, l]) => <button key={k} type="button" className={at === k && !searching && !codesOnly ? "on" : ""} aria-pressed={at === k && !searching && !codesOnly} disabled={!!items && !searching && sides[k] === 0} onClick={() => { if (searching) f.setQ(""); setCodesOnly(false); setSide(k); }}>{l}{items && <small>{sides[k]}</small>}</button>)}
       </div>
@@ -589,9 +591,9 @@ export function OnlinePage() {
           </button>
         )}
       </Row>
-      {(familyOnly || searching || codesOnly) && (
+      </>}
+      {(familyOnly || searching) && (
         <div className="activeFilters" role="region" aria-label="Active online filters">
-          {codesOnly && !searching && <button type="button" className="afChip" onClick={() => choose("all")}><span>Voucher codes</span><X size={14} aria-hidden="true" /></button>}
           {cat !== "all" && (
             <button type="button" className="afChip" onClick={() => choose("all")}><span>{aisleName(cat)}</span><X size={14} aria-hidden="true" /></button>
           )}
@@ -604,8 +606,8 @@ export function OnlinePage() {
           <button type="button" className="afClear" onClick={() => { choose("all"); setFamilyOnly(false); f.reset(); }}>Clear all</button>
         </div>
       )}
-      <SmartSearch f={f} examples={at === "shops" ? ["kids eat free", "2 for 1", "Nectar", "under £5"] : ["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} tips={!aisle} key={at} />
-      {!searching && !aisle && <Go className="onHunt" to="/hunt" go={navigate}>Rather one by one? Go on the hunt</Go>}
+      {(!codesOnly || searching) && <SmartSearch f={f} examples={at === "shops" ? ["kids eat free", "2 for 1", "Nectar", "under £5"] : ["student discounts", "free samples", "coupon codes", "under £5", "travel deals"]} tips={!aisle} key={at} />}
+      {!searching && !aisle && !codesOnly && <Go className="onHunt" to="/hunt" go={navigate}>Rather one by one? Go on the hunt</Go>}
       {err && <p className="err">{err}</p>}
       {items === null && !err && <Skeleton />}
       {items !== null && list.length === 0 && !page && (
@@ -617,11 +619,12 @@ export function OnlinePage() {
       )}
       {(searching ? [...SLIPS].sort((a, b) => lead(a.id) - lead(b.id)) : SLIPS).map(g => { const l = list.filter(i => slipKind(i) === g.id), full = open.includes(g.id) || searching || codesOnly; if (!l.length) return null; return (
         <section key={g.id} className={`spSet s-${g.id}`} aria-labelledby={`sp-${g.id}`}>
-          <header><h2 id={`sp-${g.id}`}><Say>{g.name}</Say></h2><p>{g.sub}</p></header>
+          <header className={codesOnly && !searching ? "srOnly" : undefined}><h2 id={`sp-${g.id}`}><Say>{g.name}</Say></h2><p>{g.sub}</p></header>
           <div className="spList">{l.slice(0, full ? shown : 5).map(i => <Slip key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />)}</div>
           {!full && l.length > 5 && <button type="button" className="spAll" onClick={() => setOpen(o => [...o, g.id])}>All {l.length}</button>}
           {full && l.length > shown && <button type="button" className="spAll" onClick={() => setShown(n => n + 40)}>Show more ({l.length - shown} left)</button>}
         </section>); })}
+      {codesOnly && !searching && items !== null && <ul className="cdOut"><li><Go to="/sales" go={navigate}>Shop sales, no code needed<ArrowRight size={19} aria-hidden="true" /></Go></li><li><a href="/online" onClick={e => { e.preventDefault(); choose("all"); scrollTo({ top: 0 }); }}>All online offers<ArrowRight size={19} aria-hidden="true" /></a></li></ul>}
       {items !== null && <TrustLine />}
     </>
   );

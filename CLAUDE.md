@@ -454,6 +454,7 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 ## Codes and Sales on Home (26 December 2026, 08:12, owner with a red circle around both: "I am confused by code and sale")
 - He was right three times. The coupon showed one shop's code without the shop ("50% off reeds, AROMA") and opened the whole Online page; the tag said "up to 80%", a figure from a newspaper, while the Sales page said 70%; without a pump price the petrol board showed one stray dot.
 - Now each says what it is on itself: "Voucher codes" (Type at checkout, how many) opens the codes alone at `/online?show=codes`; "Shop sales" (up to N% off) takes its figure from the same place as the Sales page (`street`, proof "shop"). **A thing on Home and the page behind it must say the same number, and the thing must lead exactly to what it shows.**
+- 08:17: "when you go into codes there are sales in it too, that is confusing". Behind the coupon stand codes and nothing else: no tabs, no kinds, no search, no other offer; below them two ways out ("Shop sales, no code needed", "All online offers"). The same holds for every thing on Home: open it and look whether anything of another thing stands inside.
 - 08:12 as well: he keeps the letters that are on the site now ("I will just use the present one"). The branch `huruf-lama-cerah` stays unmerged; do not bring the colours up again.
 
 ## Which shelf (25 December 2026, 17:52, owner: "are we smart enough at putting things in categories?")

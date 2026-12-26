@@ -10,6 +10,7 @@ import { CAT_STYLE } from "./catStyle";
 import { forSome } from "./priceTag";
 import { Ranks } from "./Ranks";
 import { Slip, Stop } from "./Slip";
+import { Solid } from "./Solid";
 import { WAYS, type Way, slipKind, wayOf } from "./ways";
 import { street } from "./street";
 import { AlertsTop, SavedTop } from "./Yours";
@@ -575,9 +576,10 @@ export function OnlinePage() {
     <>
       {searching ? <PageHead plain icon={Globe} title="Offers across the UK" tone="sky" sub="Online and in shops, all UK." stat={items && !page ? list.length : undefined} statLabel={items && !page ? "live" : undefined} />
         : <PromoHead id={cat} title={aisle ? aisleName(cat) : at === "online" && way ? WAYS.find(w => w.id === way)!.name : at === "shops" ? "In shops and places" : "Online offers"} items={items ? (at === "online" && way ? list.filter(i => wayOf(i) === way) : list) : null} now={now} onShop={f.setQ} />}
-      <div className="onWay" role="group" aria-label="How you pay less">
-        {([["off", "Already cheaper", Tag, ways.off], ["code", "Use a code", Scissors, ways.code], ["free", "Free", Gift, ways.free], ["shops", "In store", Store, sides.shops]] as const).map(([k, l, I, n]) => { const on = !searching && (k === "shops" ? at === "shops" : at === "online" && way === k); return <button key={k} type="button" className={on ? "on" : ""} aria-pressed={on} disabled={!!items && !searching && n === 0} onClick={() => pickWay(k)}><I size={21} aria-hidden="true" /><b>{l}</b>{items && <small>{n}</small>}</button>; })}
-      </div>
+      <section className="onWay" aria-labelledby="onWay"><h2 id="onWay"><Say>How do you want to save?</Say></h2><div role="group" aria-labelledby="onWay">
+        {([["off", "Already cheaper", "woTag", ways.off], ["code", "Use a code", "woCut", ways.code], ["free", "Free", "woFree", ways.free], ["shops", "In store", "woShelf", sides.shops]] as const).map(([k, l, shape, n]) => { const on = !searching && (k === "shops" ? at === "shops" : at === "online" && way === k); return <button key={k} type="button" className={on ? "on" : ""} aria-pressed={on} disabled={!!items && !searching && n === 0} onClick={() => pickWay(k)}>
+          <Solid shape={shape} deep={3} step={1.3} edge="#d5dbe1" className="woThing">{k === "code" && <Scissors size={16} aria-hidden="true" />}{items ? <strong>{n}</strong> : <strong aria-hidden="true">·</strong>}{k === "shops" && <Store size={15} aria-hidden="true" />}</Solid><b>{l}</b></button>; })}
+      </div></section>
       <Row className="onCats" label="Online offer categories">
         {(ONLINE_CATS.includes(cat) ? ONLINE_CATS : ["all", cat, ...ONLINE_CATS.slice(1)]).filter(c => counts === null || c === "all" || c === cat || (counts[c] ?? 0) > 0).map(c => {
           const t = TOPICS.find(x => x.key === c);

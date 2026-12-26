@@ -460,6 +460,8 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 
 - **LIVE since 26 December 2026 (his "pasang yang lainnya", 10:06). The header of Shop offers and the colours of its categories stay exactly as they were live before: he looked at three letterings, three bright colours and three calm ones between 08:35 and 10:06 and said "not needed, leave the colours as they are live now". Closed: do not offer other letters or colours for these headers again.**
 
+- 10:21, owner: "the four buttons should be more special, so that nobody misses them, they look almost the same as the brands". Line icons under a row of word marks read as more word marks. Now a white band from edge to edge with a gold line, the question "How do you want to save?", and the four things of a shop with the real number on them: ink swing tag, dashed coupon, green stamp, shelf label (`wo*` in easy.css). The chosen one stands higher, its name on ink. What must be pressed never looks like what stands beside it.
+
 ## Which shelf (25 December 2026, 17:52, owner: "are we smart enough at putting things in categories?")
 - We were not: read all 289 online and 578 nearby offers of three cities and 49 stood wrong, and 113 of 1,211 sessions in the UK for children were missing under Kids.
 - `src/shelf.ts` is the one judge, by the offer itself: `shelf` (category, used in `dto` and when a machine find goes live) and `forChildren` (the Kids choice). `cat6Of` and `isFamilyItem` go through it; never write a second list of words for children or restaurants.

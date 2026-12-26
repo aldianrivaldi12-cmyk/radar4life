@@ -295,11 +295,27 @@ html body .foot{margin-top:40px;padding:26px 20px 22px;border-radius:26px;backgr
 html body .foot nav>b,html body .foot .follow b{font-family:var(--serif);font-size:15px;letter-spacing:-.02em;color:var(--ink)}
 
 /* Online or in shops: one switch above the categories */
-/* How you pay less: four buttons in one row, one choice at a time */
-html body main#main .onWay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:620px;margin:0 0 12px;scroll-margin-top:84px}
-html body main#main .onWay button{display:grid;grid-template-rows:24px 34px auto;justify-items:center;align-items:center;align-content:start;min-height:92px;padding:10px 3px 9px;border:0;border-bottom:3px solid var(--line);border-radius:0;background:none;box-shadow:none;color:var(--ink);font:inherit;text-align:center;cursor:pointer}
-html body main#main .onWay b{font-size:14.5px;font-weight:720;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}html body main#main .onWay small{font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
-html body main#main .onWay button.on{border-bottom-color:#006c4d;color:#006c4d}html body main#main .onWay button.on small{color:inherit}html[data-theme="dark"] body main#main .onWay button.on{border-bottom-color:#e2bd6c;color:#e2bd6c}
+/* How you pay less: the four things people know from a shop, on a white band of their own, so nobody takes them for the row of shop names above (owner, 26 December 2026). One choice at a time. */
+html body main#main .onWay{position:relative;margin:18px 0 20px;padding:18px 0 16px;scroll-margin-top:84px;isolation:isolate}
+html body main#main .onWay::before{content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:#fff;border-top:3px solid #c69a3f;box-shadow:0 14px 26px -20px rgba(11,22,38,.35)}
+html[data-theme="dark"] body main#main .onWay::before{background:#122036;border-top-color:#e2bd6c}
+html body main#main .onWay h2{margin:0 0 14px;font-size:23px;line-height:1.15}html body main#main .onWay h2 .say{color:var(--ink)}
+html body main#main .onWay>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:680px}
+html body main#main .onWay button{display:grid;grid-template-rows:62px 38px;justify-items:center;align-items:center;gap:8px;min-width:0;padding:4px 0 2px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:inherit;text-align:center;cursor:pointer;transition:transform .18s}
+html body main#main .onWay button>b{display:grid;place-items:center;min-height:38px;padding:3px 7px;border-radius:9px;font-size:14.5px;font-weight:740;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
+html body main#main .onWay button.on>b{background:#0b1626;color:#fff}html[data-theme="dark"] body main#main .onWay button.on>b{background:#e2bd6c;color:#0b1626}
+html body main#main .onWay button.on .woThing{translate:0 -3px;scale:1.07}.onWay button:active{transform:scale(.96)}
+.woThing{width:78px;height:58px;--by:-12deg;--bx:9deg;--bz:-2deg;transition:translate .18s,scale .18s}
+.onWay :is(.woTag,.woCut,.woFree,.woShelf){display:flex;align-items:center;justify-content:center;gap:5px;width:78px;height:54px;box-sizing:border-box;color:#0b1626;background:#fff}
+.onWay strong{font:800 23px/1 "Manrope Variable",sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.onWay .woTag{padding-left:13px;background:#0b1626;color:#fff;clip-path:polygon(18px 0,100% 0,100% 100%,18px 100%,0 68%,0 32%);-webkit-mask:radial-gradient(circle 4.5px at 12px 50%,transparent 96%,#000);mask:radial-gradient(circle 4.5px at 12px 50%,transparent 96%,#000)}html body .onWay .soL.woTag{background:#3a4a62}
+.onWay .woCut{border:1.5px dashed #0b1626}html body .onWay .soL.woCut{border-style:solid;border-color:#c3ccd5;background:#d5dbe1}
+.onWay .woFree{width:58px;height:58px;margin:0 10px;border-radius:50%;background:#006c4d;color:#fff;box-shadow:inset 0 0 0 3px #006c4d,inset 0 0 0 4.5px rgba(255,255,255,.75)}html body .onWay .soL.woFree{background:#00402d;box-shadow:none}
+.onWay .woShelf{border:1px solid #c3ccd5;border-top:6px solid #c69a3f}html body .onWay .soL.woShelf{background:#c3ccd5}
+html[data-theme="dark"] .onWay .woTag.soF{background:#fff;color:#0b1626}html[data-theme="dark"] body .onWay .soL.woTag{background:#aeb9c6}
+@media(max-width:350px){html body main#main .onWay button>b{font-size:13.5px;padding-inline:4px}html body main#main .onWay .woThing{scale:.82}html body main#main .onWay button.on .woThing{scale:.87}}
+@media(min-width:760px){html body main#main .onWay{padding:24px 0 20px}html body main#main .onWay>div{max-width:920px}html body main#main .onWay h2{font-size:27px}html body main#main .onWay button{grid-template-rows:84px 38px}html body main#main .onWay .woThing{scale:1.35}html body main#main .onWay button.on .woThing{scale:1.44}html body main#main .onWay button>b{font-size:16.5px;padding-inline:12px}}
+@media(prefers-reduced-motion:reduce){html body main#main .onWay button,.woThing{transition:none}}
 html body main#main .onSales{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;margin:0 0 12px;padding:4px 0;border-block:1px solid var(--line);color:var(--ink);font-size:16px;line-height:1.35;text-decoration:none}.onSales svg{flex:none}
 /* Online: the same choices and quiet suggestions */
 html body main#main .onCats button{min-height:44px;padding:0 15px;border-radius:12px;border:1px solid var(--edge);background:var(--nice);color:var(--ink);box-shadow:none;font-size:15px;font-weight:650}

@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Go } from "./Go";
 import { type Item, navigate } from "./lib";
@@ -21,6 +22,6 @@ export function ShopRow({ items, now }: { items: Item[]; now: number }) {
     io.observe(e); return () => io.disconnect();
   }, [shops.length]);
   if (shops.length < 8) return null;
-  return <section className="mkRow" aria-labelledby="mkRow"><h2 id="mkRow">Shops with offers on</h2><p>From their own pages. They are not our partners.</p>
+  return <section className="mkRow" aria-labelledby="mkRow"><h2 id="mkRow"><Say>Shops with offers on</Say></h2><p>From their own pages. They are not our partners.</p>
     <ul ref={box}>{shops.map(s => <li key={s.name}><Go to={s.to} go={navigate} aria-label={`${s.name}, ${s.line}`}><ShopMark name={s.name} /></Go></li>)}</ul></section>;
 }

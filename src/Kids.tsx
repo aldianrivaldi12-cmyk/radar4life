@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { Scene } from "./Scene";
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Carrot, ExternalLink, LocateFixed, MapPin, Navigation, Share2, ToyBrick, Landmark, CalendarDays, Globe, Armchair, Banana, ChefHat, Citrus, Coffee, Croissant, Drumstick, Flame, PartyPopper, Pizza, Salad, ShoppingBasket, TreePalm, Utensils } from "lucide-react";
@@ -82,10 +83,10 @@ function Friday({ city }: { city: string }) {
       setState("done");
     } catch (er) { setErr(er instanceof Error ? er.message : "Something went wrong"); setState("idle"); }
   };
-  if (state === "done") return <div className="kdJoin"><h2>You are on the list</h2><p>We have not started sending yet. We will email you when the Friday email starts, and you can stop any time.</p></div>;
+  if (state === "done") return <div className="kdJoin"><h2><Say>You are on the list</Say></h2><p>We have not started sending yet. We will email you when the Friday email starts, and you can stop any time.</p></div>;
   return (
     <form className="kdJoin" onSubmit={join}>
-      <h2>Free family ideas, every Friday</h2>
+      <h2><Say>Free family ideas, every Friday</Say></h2>
       <p>One short email for the weekend. We are building the list now and have not started sending yet.</p>
       <label className="kdSr" htmlFor="kdEmail">Your email</label>
       <input id="kdEmail" type="email" required autoComplete="email" placeholder="Your email" value={email} onChange={e => setEmail(e.target.value)} />
@@ -187,19 +188,19 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
 
       {!known && <div className="kdHold" role="status" aria-label="Looking for branches near you"><i /><i /><i /></div>}
       {known && free.length > 0 && <section aria-labelledby="kdFree">
-        <h2 id="kdFree">Eat free {dayWord}</h2>
+        <h2 id="kdFree"><Say>Eat free {dayWord}</Say></h2>
         <ul className="kdList">{free.map((d, n) => <Deal key={d.id} d={d} near={near} n={n} at={at(d)} />)}</ul>
       </section>}
 
       {known && low.length > 0 && <section aria-labelledby="kdLow">
-        <h2 id="kdLow">{low.some(d => d.price === "95p") ? "Kids eat from 95p" : "Kids eat for £1"}</h2>
+        <h2 id="kdLow"><Say>{low.some(d => d.price === "95p") ? "Kids eat from 95p" : "Kids eat for £1"}</Say></h2>
         <ul className="kdList">{low.map((d, n) => <Deal key={d.id} d={d} near={near} n={n} at={at(d)} />)}</ul>
       </section>}
 
       {(away || few) && <p className="kdAway">{away && `More than 15 miles away: ${away}. `}{few && `In a few cities only: ${few}.`}</p>}
 
       <section aria-labelledby="kdWeek">
-        <h2 id="kdWeek">Kids eat free {city ? `in ${city.name} ` : ""}by day of the week</h2>
+        <h2 id="kdWeek"><Say>Kids eat free {city ? `in ${city.name} ` : ""}by day of the week</Say></h2>
         <p className="kdDaily"><b>Every day</b> Free at {week.daily.free.join(", ")}.{week.daily.low.length > 0 && ` £1 or less at ${week.daily.low.join(", ")}.`}</p>
         <ul className="kdWeek">{week.days.map(w => (
           <li key={w.iso}><button type="button" aria-pressed={w.iso === day} onClick={() => { setDay(w.iso); window.scrollTo({ top: 0, behavior: "smooth" }); }}><b>{w.name}</b><span>{w.text}</span></button></li>))}
@@ -207,7 +208,7 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
       </section>
 
       <section aria-labelledby="kdPlaces">
-        <h2 id="kdPlaces">Free places near {city ? city.name : label}</h2>
+        <h2 id="kdPlaces"><Say>Free places near {city ? city.name : label}</Say></h2>
         <div className="kdWhere">
           <button type="button" className="pill" onClick={geo.shareGps} disabled={geo.busy}><LocateFixed size={14} aria-hidden="true" /> Use my location</button>
           <label className="kdSr" htmlFor="kdCity">City</label>
@@ -235,7 +236,7 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
       </section>
 
       {events.length > 0 && <section aria-labelledby="kdEvents">
-        <h2 id="kdEvents">Family sessions coming up</h2>
+        <h2 id="kdEvents"><Say>Family sessions coming up</Say></h2>
         <ul className="kdList">{events.map(e => (
           <li className="kdDeal" key={e.id}>
             <span className="kdIcon k-rose"><CalendarDays size={22} aria-hidden="true" /></span>
@@ -246,7 +247,7 @@ export function KidsPage({ geo, citySlug }: { geo: Geo; citySlug: string | null 
       </section>}
 
       {soon.length > 0 && <section aria-labelledby="kdSoon">
-        <h2 id="kdSoon">Starting in the holidays</h2>
+        <h2 id="kdSoon"><Say>Starting in the holidays</Say></h2>
         <ul className="kdSoon">{soon.map(d => <li key={d.id}><b>{d.place}</b>: {d.deal}. {dayName(d.from!, { day: "numeric", month: "long" })} to {dayName(d.to!, { day: "numeric", month: "long" })}.</li>)}</ul>
       </section>}
 

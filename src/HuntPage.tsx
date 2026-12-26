@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { type CSSProperties, type PointerEvent as PE, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ExternalLink, Plus, Send, Undo2, X } from "lucide-react";
 import { type Item, cachedOnline, fetchOnline, formatCheckedDate, navigate, shareLink, trackOut, useNow, useSaved } from "./lib";
@@ -78,20 +79,20 @@ export function HuntPage() {
 
   if (gift.length) {
     const found = gift.map(id => all?.find(i => i.id === id && i.endAt > now)).filter((i): i is Item => !!i), gone = gift.length - found.length;
-    return <section className="hn hnGift"><header><h1>A bag for you</h1><p>{all === null ? (err ? "" : "Opening it.") : found.length === 0 ? "Everything in this bag has ended." : `${found.length} ${found.length === 1 ? "offer" : "offers"} somebody picked${gone ? `. ${gone} more ${gone === 1 ? "has" : "have"} ended` : ""}.`}</p></header>
+    return <section className="hn hnGift"><header><h1><Say>A bag for you</Say></h1><p>{all === null ? (err ? "" : "Opening it.") : found.length === 0 ? "Everything in this bag has ended." : `${found.length} ${found.length === 1 ? "offer" : "offers"} somebody picked${gone ? `. ${gone} more ${gone === 1 ? "has" : "have"} ended` : ""}.`}</p></header>
       {err && all === null && <p className="hnNote" role="alert">The offers did not load. <button type="button" onClick={load}>Try again</button></p>}
       <div className="hnList">{found.map(line)}</div>
       <a className="hnGo" href="/hunt">Fill your own bag</a></section>;
   }
   return <section className="hn">
-    <header><h1>The hunt</h1><span className="hnBag" ref={bag} role="status" aria-label={`${inBag.length} in your bag`}><b>{inBag.length}</b></span><p role="status">{over ? "Your bag" : run?.past.length ? `${run.at + 1} of ${run.list.length}` : <><span className="hnTip">Right for the bag, left to skip</span><span className="hnOne">{run?.list.length ? `1 of ${run.list.length}` : "One moment"}</span></>}</p></header>
+    <header><h1><Say>The hunt</Say></h1><span className="hnBag" ref={bag} role="status" aria-label={`${inBag.length} in your bag`}><b>{inBag.length}</b></span><p role="status">{over ? "Your bag" : run?.past.length ? `${run.at + 1} of ${run.list.length}` : <><span className="hnTip">Right for the bag, left to skip</span><span className="hnOne">{run?.list.length ? `1 of ${run.list.length}` : "One moment"}</span></>}</p></header>
     <Row className="hnWho" label="Who are you shopping for?">
       {WHO.map(w => <button key={w.id} type="button" className={who.includes(w.id) ? "on" : ""} aria-pressed={who.includes(w.id)} onClick={() => pick(w.id)}>{w.label}</button>)}
       <button type="button" className={big ? "on" : ""} aria-pressed={big} onClick={() => { setBig(!big); keep("r4l_hunt_big", !big); }}>Half price or better</button>
     </Row>
     {err && all === null ? <p className="hnNote" role="alert">The offers did not load. <button type="button" onClick={load}>Try again</button></p>
       : !run ? <div className="hnRail" aria-hidden="true"><div className="hnHang hnNow wait"><article className="hnTag" /></div></div>
-      : run.list.length === 0 ? <div className="hnEnd"><h2>You have seen them all</h2><p>The radar looks for new ones every half hour. Another choice above may bring some now.</p><Go className="hnGo" to="/online" go={navigate}>See the whole list</Go></div>
+      : run.list.length === 0 ? <div className="hnEnd"><h2><Say>You have seen them all</Say></h2><p>The radar looks for new ones every half hour. Another choice above may bring some now.</p><Go className="hnGo" to="/online" go={navigate}>See the whole list</Go></div>
       : !over && cur ? <>
         <div className="hnRail" ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           {[...next].reverse().map((i, k) => <div key={i.id} className="hnHang" aria-hidden="true" style={{ "--n": next.length - k } as CSSProperties}><Label item={i} now={now} /></div>)}
@@ -109,7 +110,7 @@ export function HuntPage() {
         <div className="hnAfter">{inBag.length > 0 && <button type="button" className="hnGo" onClick={() => void send(inBag)}><Send size={19} aria-hidden="true" />Send this bag to a friend</button>}
           {still > 0 ? <button type="button" className="hnMore" onClick={() => { deal(key); scrollTo({ top: 0 }); }}>{Math.min(ROUND, still)} more</button> : <p className="hnDone">That was all for this choice. The radar looks for new ones every half hour.</p>}</div>
         {note && <p className="hnNote" role="status">{note}</p>}</div>}
-    {names.length > 6 && <section className="hnShops" aria-labelledby="hnShops"><h2 id="hnShops">Shops you love</h2><p>{shops.length ? `${shops.length} chosen. They come first here and in the news on Home.` : "Tap yours. They come first here and in the news on Home."}</p>
+    {names.length > 6 && <section className="hnShops" aria-labelledby="hnShops"><h2 id="hnShops"><Say>Shops you love</Say></h2><p>{shops.length ? `${shops.length} chosen. They come first here and in the news on Home.` : "Tap yours. They come first here and in the news on Home."}</p>
       <ul>{(more ? names : [...names.filter(s => shops.includes(s.name)), ...names.filter(s => !shops.includes(s.name))].slice(0, 21)).map(s => <li key={s.name}><button type="button" aria-pressed={shops.includes(s.name)} onClick={() => love(s.name)}><ShopMark name={s.name} />{shops.includes(s.name) && <Check size={14} strokeWidth={3} aria-hidden="true" />}</button></li>)}</ul>
       {!more && names.length > 21 && <button type="button" className="hnAll" onClick={() => setMore(true)}>All {names.length} shops with something on</button>}</section>}
   </section>;

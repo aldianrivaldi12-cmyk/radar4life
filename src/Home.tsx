@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { Row } from "./Row";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Globe, LocateFixed, Search, MessageCircle } from "lucide-react";
@@ -13,7 +14,7 @@ import { holidayNote } from "./today";
 import { Deck } from "./Deck";
 import { dayLine, lightAt, vibeFor } from "./season";
 import { Horizon } from "./Horizon";
-import { Guide } from "./Guide";
+import { Leap } from "./Leap";
 import { TimeDial } from "./TimeDial";
 import { kindOf } from "./topics";
 import { useOffers } from "./Pages";
@@ -89,7 +90,6 @@ function useSky(lat: number, lng: number): SkyHour[] | null {
 }
 const EXAMPLES = ["Kids tomorrow", "Indoors", "Museums this weekend", "Under £5 tonight", "Swimming", "Cinema", "Free outdoors", "Food tonight"];
 
-const NONE: Item[] = [];
 export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
   const { loc, shareGps, lookupPostcode, setPlace, busy, error } = geo;
   const now = useNow();
@@ -181,11 +181,11 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
 
   return (
     <div className="ho">
-      {intro && <Guide items={items ?? NONE} onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
+      {intro && <Leap onClose={() => { setIntro(false); try { localStorage.setItem("r4l_guide", "off"); } catch { /* private mode */ } }} />}
       <section className="hoTop">
         <Horizon vibe={scene.lights} fall={scene.fall} />
         <div className="hoAsk">
-          <h1>{chosen ? <>Free and cheap {here} {ms[step].day === 0 ? "today" : ms[step].day === 1 ? "tomorrow" : `on ${dayText(ms[step])}`}</> : <>Find what’s free and cheap near you</>}</h1>
+          <h1><Say>{chosen ? <>Free and cheap {here} {ms[step].day === 0 ? "today" : ms[step].day === 1 ? "tomorrow" : `on ${dayText(ms[step])}`}</> : <>Find what’s free and cheap near you</>}</Say></h1>
           {chosen && <p className="hoDay">{dayLine(tick, loc.lat, loc.lng)}</p>}
           {chosen ? (
 <>
@@ -219,7 +219,7 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
 
 
       <section aria-labelledby="hoNear">
-        <div className="hoHead"><h2 id="hoNear">{!looking ? `Today ${here}` : ask ? `Best match, ${momentText(m).toLowerCase()}` : `Near you, ${momentText(m).replace(/^(Today|Tomorrow|Tonight|Now)/, w => w.toLowerCase())}`}</h2>{items !== null && <span>{looking ? `${thenN} to choose from${skyAt(sky, m.at) ? `, ${skyText(skyAt(sky, m.at))}` : ""}` : `${near.length} within ${radius} miles`}</span>}</div>
+        <div className="hoHead"><h2 id="hoNear"><Say>{!looking ? `Today ${here}` : ask ? `Best match, ${momentText(m).toLowerCase()}` : `Near you, ${momentText(m).replace(/^(Today|Tomorrow|Tonight|Now)/, w => w.toLowerCase())}`}</Say></h2>{items !== null && <span>{looking ? `${thenN} to choose from${skyAt(sky, m.at) ? `, ${skyText(skyAt(sky, m.at))}` : ""}` : `${near.length} within ${radius} miles`}</span>}</div>
         {items === null && err && <div className="hrEmpty" role="alert"><p className="mNote">The offers did not load. Check your connection and try again.</p><button type="button" className="mQuickBtn" onClick={retry}>Try again</button></div>}
         {!m.now && holidayNote(m.at) && <p className="mNote">{holidayNote(m.at)!.day}. {holidayNote(m.at)!.text.replace("today", "that day")}</p>}
         {items !== null && near.length > 0 && !looking && <Row className="pk" label="What are you looking for?">

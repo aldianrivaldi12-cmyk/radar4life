@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { Horizon } from "./Horizon";
 import { vibeFor } from "./season";
 import { NextDoors } from "./PageHome";
@@ -148,6 +149,8 @@ export default function App() {
   const vibe = vibeFor(Date.now() / 1000);
   useEffect(() => { document.documentElement.dataset.vibe = vibe; }, [vibe]);
   const app = appFor(path);
+  const room = path.split("/")[1] || "home";
+  useEffect(() => { document.documentElement.dataset.room = room; }, [room]);
   useEffect(() => { if (app) document.documentElement.dataset.app = app.id; else delete document.documentElement.dataset.app; }, [app]);
   const [radius] = useRadius();
   const [locOpen, setLocOpen] = useState(false);
@@ -205,7 +208,7 @@ export default function App() {
         : path === "/insights" ? <InsightsPage />
         : (path === "/radar" || city !== null) ? <RadarPage key={path} geo={geo} />
         : (
-          <section className="nf" aria-labelledby="nfTitle"><h1 id="nfTitle">Wrong turning</h1><p>There is no page at <code>{path}</code>. These go somewhere.</p>
+          <section className="nf" aria-labelledby="nfTitle"><h1 id="nfTitle"><Say>Wrong turning</Say></h1><p>There is no page at <code>{path}</code>. These go somewhere.</p>
             <nav aria-label="Ways on">{[["/", "Home"], ["/radar", "Near you"], ["/online", "Online offers"], ["/map", "Map"]].map(([to, t]) => <Go key={to} to={to} go={go}>{t}</Go>)}</nav></section>
         )}</Suspense>
       </main>
@@ -253,7 +256,7 @@ export default function App() {
         </div>
       </footer>
       <p className="credit">Shop names and marks belong to the shops. Drawings of the marks: <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>.</p>
-      <p className="credit">The pictures on top of the online categories and of our other pages were made with AI. They show no real people and no products on offer.</p>
+      <p className="credit">The pictures on top of Home, of the online categories and of our other pages were made with AI. They show no real people and no products on offer.</p>
       <p className="credit">Weather: <a href="https://api.met.no/" target="_blank" rel="noopener noreferrer">MET Norway</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>), rounded by us. Free and cheap session data: <a href="https://openactive.opensessions.io/" target="_blank" rel="noopener noreferrer">Open Sessions</a> (London Sport), <a href="https://www.goodgym.org/api/openactive/" target="_blank" rel="noopener noreferrer">GoodGym</a>, <a href="https://data.everyoneactive.com/OpenActive/" target="_blank" rel="noopener noreferrer">Everyone Active</a>, <a href="https://placesleisure.gs-signature.cloud/OpenActive/" target="_blank" rel="noopener noreferrer">Places Leisure</a>, <a href="https://better-admin.org.uk/api/openactive/better" target="_blank" rel="noopener noreferrer">Better</a>, <button type="button" className="linkBtn" onClick={() => navigate("/about")}>and 25 more UK leisure operators</button>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Free places: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL). Public toilets: <a href="https://www.toiletmap.org.uk" target="_blank" rel="noopener noreferrer">Toilet Map</a> (CC BY 4.0). Food banks: <a href="https://www.givefood.org.uk" target="_blank" rel="noopener noreferrer">Give Food</a> (CC BY 4.0). Hero photo: <a href="https://unsplash.com/@tanyabarrow" target="_blank" rel="noopener noreferrer">@tanyabarrow</a>. People in the guide and in our channel pictures are models, photographed by <a href="https://unsplash.com/@ahmed_nasiru" target="_blank" rel="noopener noreferrer">Ahmed Nasiru</a>, <a href="https://unsplash.com/@lookphoto" target="_blank" rel="noopener noreferrer">Look Studio</a>, <a href="https://unsplash.com/@bangunstockproductions" target="_blank" rel="noopener noreferrer">Bangun Stock Production</a>, <a href="https://unsplash.com/@seyce" target="_blank" rel="noopener noreferrer">Maiye Jeremiah</a>, <a href="https://unsplash.com/@maximilliany" target="_blank" rel="noopener noreferrer">Maximillian Younossi</a> and <a href="https://unsplash.com/@fadkheraofficial" target="_blank" rel="noopener noreferrer">Fadkhera Official</a>. Dogs and things in those pictures: <a href="https://unsplash.com/@jhungvisuals" target="_blank" rel="noopener noreferrer">Joycelyn Hung</a>, <a href="https://unsplash.com/@fattycorgi" target="_blank" rel="noopener noreferrer">fatty corgi</a>, <a href="https://unsplash.com/@shekatherine" target="_blank" rel="noopener noreferrer">Ekaterina Shevchenko</a>, <a href="https://unsplash.com/@nuvaproductions" target="_blank" rel="noopener noreferrer">Javier Miranda</a>, <a href="https://unsplash.com/@personal_graphic" target="_blank" rel="noopener noreferrer">personalgraphic.com</a> and <a href="https://unsplash.com/@nathanspowers" target="_blank" rel="noopener noreferrer">Nathan Powers</a>, all on <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></p>
       {more && <MoreSheet go={go} path={path} onClose={closeMore} />}
       <nav className="nav nav6 navGlass gl" aria-label="Main" ref={bar}>

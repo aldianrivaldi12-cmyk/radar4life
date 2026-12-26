@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { Scene } from "./Scene";
 import { useEffect, useState } from "react";
 import { CalendarPlus, Check, ExternalLink, Share2 } from "lucide-react";
@@ -90,7 +91,7 @@ export function JanuaryPage() {
       <Scene id="january" title="Wrap up before bills go up" big={days > 0 ? String(days) : "26%"} unit={days > 0 ? (days > 1 ? "days left" : "day left") : "more, in force now"} seal={{ big: "£100", post: "for many homes" }}><p>Energy prices rise 26% on 1 January for a typical home.</p></Scene>
 
       <section className="jnStep">
-        <h3>First, tell us about your home</h3>
+        <h3><Say>First, tell us about your home</Say></h3>
         <Choice<Nation> label="Where do you live?" value={a.nation} onPick={nation => set({ nation })} options={[["eng", "England"], ["sco", "Scotland"], ["wal", "Wales"], ["ni", "N. Ireland"]]} />
         {gb && <Choice<Pay> label="How do you pay for energy?" value={a.pay} onPick={pay => set({ pay })} options={[["dd", "Direct Debit"], ["pp", "Prepayment"], ["sc", "When billed"], ["fix", "Fixed tariff"]]} />}
         {gb && (a.pay === "dd" || a.pay === "sc") && <Choice<boolean> label="Do you have a working smart meter?" value={a.smart} onPick={smart => set({ smart })} options={[[false, "No"], [true, "Yes"]]} />}
@@ -98,7 +99,7 @@ export function JanuaryPage() {
       </section>
 
       {!gb ? <section className="jnStep"><p>This price rise is for England, Scotland and Wales. Northern Ireland has its own energy prices, so these checks do not apply to you.</p></section> : <>
-        <div className="jnCount" aria-live="polite"><h3>Your checklist</h3><span>{todo === 0 ? "All done" : `${todo} to do`}</span></div>
+        <div className="jnCount" aria-live="polite"><h3><Say>Your checklist</Say></h3><span>{todo === 0 ? "All done" : `${todo} to do`}</span></div>
         {skipped && <p className="jnSkip">{skipped}</p>}
         {steps.map((s, i) => { const done = a.done.includes(s.id); return (
           <section key={s.id} className={"jnStep" + (done ? " done" : "")}>
@@ -107,7 +108,7 @@ export function JanuaryPage() {
             <button type="button" className="jnTick" aria-pressed={done} onClick={() => tick(s.id)}>{done ? "Done. Tap to open again" : "Mark as done"}</button>
           </section>); })}
         <section className="jnStep">
-          <h3>Cannot pay? Get help</h3>
+          <h3><Say>Cannot pay? Get help</Say></h3>
           <p>Tell your supplier early and ask for a payment plan you can afford.</p>
           <Out href="https://www.citizensadvice.org.uk/consumer/energy/energy-supply/get-help-paying-your-bills/">Citizens Advice: help with energy bills</Out>
           {a.nation === "eng" && <Out href="https://www.gov.uk/find-local-council">Emergency help from your council</Out>}
@@ -118,7 +119,7 @@ export function JanuaryPage() {
       </>}
 
       <section className="jnShare">
-        <h3>Know someone who needs this?</h3>
+        <h3><Say>Know someone who needs this?</Say></h3>
         <a className="jnBtn solid" href={"https://wa.me/?text=" + encodeURIComponent(SHARE)} target="_blank" rel="noopener noreferrer"><Share2 size={18} aria-hidden="true" />Share on WhatsApp</a>
       </section>
 

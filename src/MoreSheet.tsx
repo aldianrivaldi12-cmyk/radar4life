@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { useEffect } from "react";
 import { CircleHelp, Lightbulb, Mail, Plus, Store, X, type LucideIcon } from "lucide-react";
 import { Go } from "./Go";
@@ -18,7 +19,7 @@ export function MoreSheet({ go, path, onClose }: { go: (p: string) => void; path
     <div className="mo" role="dialog" aria-modal="true" aria-label="All apps">
       <button type="button" className="moBack" aria-label="Close" tabIndex={-1} onClick={onClose} />
       <div className="moIn">
-        <div className="moHead"><h2>All apps</h2><button type="button" aria-label="Close" onClick={onClose} autoFocus><X size={20} aria-hidden="true" /></button></div>
+        <div className="moHead"><h2><Say>All apps</Say></h2><button type="button" aria-label="Close" onClick={onClose} autoFocus><X size={20} aria-hidden="true" /></button></div>
         <div className="moApps">{appsNow().map(a => (
           <Go key={a.id} to={a.to} go={p => { onClose(); go(p); }} className={appFor(path) === a ? "on" : ""}><AppIcon app={a} size={26} /><b>{a.name}</b><small>{a.line}</small></Go>
         ))}</div>

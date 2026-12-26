@@ -1,3 +1,5 @@
+import { Word } from "./Word";
+import { Say } from "./Say";
 import { Row } from "./Row";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarPlus, ChevronRight } from "lucide-react";
@@ -43,13 +45,13 @@ export function SeasonPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
   return (
     <div className="fx sn">
       <header className="snHead"><Horizon key={vibe} vibe={vibe} />
-        <h1>What’s coming up</h1>
+        <Word id="season" /><h1>What’s coming up</h1>
         {first && <><p className="snBig"><strong>{dayWords(daysTo(first, tick))}</strong><span>{daysTo(first, tick) > 1 ? "to " : ""}{first.name.replace(/ \(expected\)$/, "")}</span></p>
         <p className="snSun">{fmt(first.start, { weekday: "long", day: "numeric", month: "long" })}. {first.line}.</p>
         <div className="snDo"><button type="button" onClick={() => save(first)}><CalendarPlus size={18} aria-hidden="true" />Add to calendar</button>{first.to && <Go to={first.to} go={navigate}>{first.to === "/sales" ? "See the sales" : first.to === "/kids" ? "Kids eat free" : "What to do"}<ChevronRight size={18} aria-hidden="true" /></Go>}</div></>}
       </header>
       <div className="snTurn" role="group" aria-label="Turn to a day">{days.map(m => <button key={m.id} type="button" aria-pressed={m === face} className={m === face ? "on" : ""} onClick={e => { setTurn(m.id); setPick(""); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); }}><b>{fmt(m.start, { day: "numeric" })}</b><small>{fmt(m.start, { month: "short" })}</small><span>{m.name.replace(/ \(expected\)$/, "").replace(/ bank holiday$/, "")}</span></button>)}</div>
-      <section aria-labelledby="snNear"><h2 id="snNear">What’s on {here}</h2>
+      <section aria-labelledby="snNear"><h2 id="snNear"><Say>What’s on {here}</Say></h2>
         {items === null && !err && <div className="fxWait" role="status" aria-label="Loading"><i /></div>}
         {items === null && err && <div className="hrEmpty" role="alert"><p className="mNote">This did not load. Check your connection and try again.</p><button type="button" className="mQuickBtn" onClick={retry}>Try again</button></div>}
         {items !== null && !tabs.length && <p className="mNote">Nothing with a date near you yet. The dates below are for the whole UK.</p>}
@@ -58,7 +60,7 @@ export function SeasonPage({ geo }: { geo: ReturnType<typeof useLocation> }) {
           <li key={i.id}><Go to={threadPath(`item:${i.id}`)} go={navigate}><time dateTime={d}><small>{tab!.id === "runs" ? "Until" : d === today ? "Today" : fmt(d, { weekday: "short" })}</small><b>{fmt(d, { day: "numeric" })}</b><small>{fmt(d, { month: "short" })}</small></time><span><b>{shortTitle(i)}</b><small>{i.placeName.split(",")[0]}{i.distanceMiles != null ? `, ${i.distanceMiles.toFixed(1)} mi` : ""}</small><small>{whenLine(i, tick)?.text}</small></span>{t && <span className={"fxPrice k-" + effectiveType(i)}><TagText t={t} /></span>}</Go></li>); })}</ul>}
         {rows.length > 6 && !all && <button type="button" className="snMore" onClick={() => setAll(true)}>Show all {Math.min(60, rows.length)}</button>}
       </section>
-      <section aria-labelledby="snDates"><h2 id="snDates">Dates for your calendar</h2>
+      <section aria-labelledby="snDates"><h2 id="snDates"><Say>Dates for your calendar</Say></h2>
         {months.map(k => <div className="snMonth" key={k}><h3>{fmt(k + "-01", { month: "long", year: "numeric" })}</h3><ul>{later.filter(m => m.start.startsWith(k)).map(m => { const n = countFor(m, list, tick), body = <><b>{m.name}</b><small>{fmt(m.start, { weekday: "long" })}. {n ? `${n} near you.` : `${m.line}.`}</small></>; return (
           <li key={m.id}><time dateTime={m.start}><b>{fmt(m.start, { day: "numeric" })}</b><small>{dayWords(daysTo(m, tick))}</small></time>{m.to ? <Go to={m.to} go={navigate}><span>{body}</span><ChevronRight size={18} aria-hidden="true" /></Go> : <span>{body}</span>}<button type="button" aria-label={`Add ${m.name} to my calendar`} onClick={() => save(m)}><CalendarPlus size={20} aria-hidden="true" /></button></li>); })}</ul></div>)}
       </section>

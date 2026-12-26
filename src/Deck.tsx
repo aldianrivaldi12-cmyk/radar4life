@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { Scissors } from "lucide-react";
 import { Go } from "./Go";
@@ -36,7 +37,7 @@ export function Deck({ loc, now, moneyN, code, onMore }: { code?: Item; loc: { l
   const sale = split(now), top = now < STRIP_OVER ? Math.max(0, ...sale.live.map(x => Number(/(\d+)%/.exec(x.what)?.[1] ?? 0))) : 0;
   const next = comingUp(now).find(m => daysTo(m, now) > 0 && !/sale/i.test(m.name)), days = next ? daysTo(next, now) : 0;
   return (
-    <section className="thBy" aria-labelledby="thBy"><h2 id="thBy">By topic</h2><div className="th" ref={wake}>
+    <section className="thBy" aria-labelledby="thBy"><h2 id="thBy"><Say>By topic</Say></h2><div className="th" ref={wake}>
       <Thing to="/hunt" name="The hunt" line="Twelve offers, one bag"><Solid shape="tHunt" deep={4} step={1.6} edge="#3a4a61" className="z-hunt"><strong>12</strong><small>offers</small></Solid></Thing>
       <Thing to="/fuel" name="Petrol" line={pump ? `${pumpName(pump)}${pump.miles != null ? `, ${pump.miles.toFixed(1)} miles` : ""}` : "Official prices"}><Solid shape="tPump" deep={7} step={2} edge="#2b2f36" className="z-pump"><small>E10 PETROL</small><strong>{pump ? <Roll text={pump.pence.toFixed(1)} /> : "---.-"}</strong><small>PENCE / LITRE</small></Solid></Thing>
       <Thing to="/kids" name="Kids eat free" line={kids.length > 2 ? "Today, across the UK" : "Which days, which places"}><Solid shape="tTicket" deep={2} step={1.5} edge="#6fae92" className="z-ticket"><strong>{kids.length > 2 ? <Roll text={String(kids.length)} /> : "£0"}</strong><span>{kids.length > 2 ? <>places<br />feed kids<br />free</> : <>meals<br />for<br />children</>}</span></Solid></Thing>

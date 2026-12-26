@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { type Item, navigate } from "./lib";
 import { Go } from "./Go";
 import { comingUp, countFor, dayWords, daysTo } from "./season";
@@ -8,7 +9,7 @@ export function ComingUp({ items, now, onAsk }: { items: Item[]; now: number; on
   if (!list.length) return null;
   return (
     <section className="cu" aria-labelledby="cuTitle">
-      <div className="cuHead"><h2 id="cuTitle">Coming up</h2><Go to="/season" go={navigate}>All dates</Go></div>
+      <div className="cuHead"><h2 id="cuTitle"><Say>Coming up</Say></h2><Go to="/season" go={navigate}>All dates</Go></div>
       <ul>{list.map(m => {
         const n = countFor(m, items, now), d = daysTo(m, now);
         const line = n ? `${n} near you` : m.line;

@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 // A page's own "front door": people who land on it from search or a shared link see what it is,
 // real numbers, what to do first and where to go next.
 import { useEffect, useState } from "react";
@@ -23,7 +24,7 @@ export function PageHome({ tone, icon: Icon, eyebrow, title, accent, sub, stats,
   return (
     <header className={"ph ph-" + tone} style={{ ["--pic" as string]: bg(PIC[tone as keyof typeof PIC], 1200) }}>
       <span className="phEyebrow"><Icon size={14} aria-hidden="true" /> {eyebrow}</span>
-      <h1>{title} {accent && <em>{accent}</em>}</h1>
+      <h1><Say>{accent ? `${title} ${accent}` : title}</Say></h1>
       {sub && <p>{sub}</p>}
       {shown.length > 0 && <div className="phStats">{shown.map(([v, l]) => <span key={l}><b>{v}</b>{l}</span>)}</div>}
       {children && <div className="phActions">{children}</div>}
@@ -58,7 +59,7 @@ export function NextDoors({ path }: { path: string }) {
   if (!keys) return null;
   return (
     <section className="next" aria-label="Where to go next">
-      <h3>Where next?</h3>
+      <h3><Say>Where next?</Say></h3>
       <Tiles wide tiles={keys.map(k => ({ to: DOORS[k][0], name: DOORS[k][1], line: DOORS[k][2], photo: PIC[k as keyof typeof PIC] ?? PIC.radar }))} />
     </section>
   );

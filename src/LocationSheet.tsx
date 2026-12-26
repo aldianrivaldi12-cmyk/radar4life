@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { useEffect, useRef, useState } from "react";
 import { LocateFixed, X } from "lucide-react";
 import { CITIES } from "./cities";
@@ -37,7 +38,7 @@ export function LocationSheet({ geo, onClose }: { geo: Geo; onClose: () => void 
         <button type="button" className="locX" onClick={onClose} aria-label="Close"><X size={18} aria-hidden="true" /></button>
         <section className="locHero">
           <span className="muKick">Location · yours to change</span>
-          <h2>Where should the radar look?</h2>
+          <h2><Say>Where should the radar look?</Say></h2>
           <p>Now showing <b>{geo.loc.label} · within {radius} mi</b>. Distances always say where they are measured from.</p>
         </section>
         <form onSubmit={submit}>

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { navigate } from "./lib";
+import { Word } from "./Word";
 import "./scene.css";
 
 /** What an offer's own label gives for the large figure: nothing when it is too long to stand alone. */
@@ -18,6 +19,7 @@ export function Scene({ id, title, titleId, big, pre, unit, seal, go, children }
     <header className={`scn scn-${id}${big ? " hasBig" : ""}`}>
       <span className="scnSky" aria-hidden="true" />
       <div className="scnTxt">
+        {id !== "post" && <Word id={id} />}
         <h1 id={titleId}>{title}</h1>
         {big && <p className="scnBig" key={big}>{pre && <i>{pre}</i>}<b style={{ "--len": big.length } as CSSProperties}>{big}</b>{unit && <span>{unit}</span>}</p>}
         {children && <div className="scnLine">{children}</div>}

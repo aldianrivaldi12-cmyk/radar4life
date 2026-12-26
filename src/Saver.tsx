@@ -1,3 +1,4 @@
+import { Say } from "./Say";
 import { Scene } from "./Scene";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarPlus, Apple, Baby, Bus, Calculator, Check, Dumbbell, Flame, GraduationCap, HeartPulse, House, PiggyBank, Snowflake, TrainFront, Utensils, Wifi, Zap, BookOpen, Sparkles, ExternalLink } from "lucide-react";
@@ -122,10 +123,10 @@ export function SaverPage() {
             <span className="svTick">{doneN === 0 ? `${m.length} things to check. Tick each one as you claim it.` : `${doneN} of ${m.length} done${claimed > 0 ? ` · ${gbp(claimed)} claimed` : ""}`}</span>
           </section>
           {hints.length > 0 && <aside className="svHints"><b><Sparkles size={14} aria-hidden="true" /> Not sure? A few taps could reveal more</b>{hints.map(h => <span key={h.q}>Answer <em>{h.q}</em> to check up to {h.n} more.</span>)}</aside>}
-          {likely.length > 0 && <><h3 className="svH">Likely for you<small>{likely.length}</small></h3>{likely.map((x, i) => <Card key={x.id} m={x} n={i} top={x.id === topId} done={done.includes(x.id)} toggle={() => toggle(x.id)} />)}</>}
-          {maybe.length > 0 && <><h3 className="svH">Worth checking<small>{maybe.length}</small></h3>{maybe.map((x, i) => <Card key={x.id} m={x} n={i} done={done.includes(x.id)} toggle={() => toggle(x.id)} />)}</>}
+          {likely.length > 0 && <><h3 className="svH"><Say>Likely for you</Say><small>{likely.length}</small></h3>{likely.map((x, i) => <Card key={x.id} m={x} n={i} top={x.id === topId} done={done.includes(x.id)} toggle={() => toggle(x.id)} />)}</>}
+          {maybe.length > 0 && <><h3 className="svH"><Say>Worth checking</Say><small>{maybe.length}</small></h3>{maybe.map((x, i) => <Card key={x.id} m={x} n={i} done={done.includes(x.id)} toggle={() => toggle(x.id)} />)}</>}
           {daysOut(a).length > 0 && <>
-            <h3 className="svH">£1 days out<small>{daysOut(a).length}</small></h3>
+            <h3 className="svH"><Say>£1 days out</Say><small>{daysOut(a).length}</small></h3>
             {daysOut(a).map((d, i) => (
               <a key={d.id} className="svCard sure" style={{ ["--n" as string]: i }} href={d.url} target="_blank" rel="noopener noreferrer">
                 <b>{d.title}</b>

@@ -451,6 +451,15 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - A date on the page is not always the end of the offer: "3 January" at TGI Fridays was the end of a competition. Read the sentence around it.
 - Percentages of the shop can differ from the sum (Schuh wrote "save 36%" beside £150 and £89.99): show the two prices only.
 
+## One door for shop offers (26 December 2026, 08:12 to 08:22, owner: "I am confused by code and sale", then "inside codes there are sales too", then "one, as it is live now, is simpler, but we must really arrange it so that people understand")
+- Home has ONE thing for it, "Shop offers" (up to N% off), to `/online`. Codes and Sales are no longer two things there; Free courses came back in the free place.
+- `/online` is arranged by what the visitor has to DO: "Already cheaper" (no code needed), "Use a code" (copy, paste at the checkout), "Free" (nothing to pay), "In store" (use it at the till). Four buttons in one row, one choice at a time (`WAYS`, `wayOf` in `src/ways.ts`, `pickWay` in Pages.tsx, addresses `?show=off|code|free` and `?in=shops`); without a choice the three groups stand below each other, five each. The buttons took the place of the two tabs: never a third row.
+- The sales page hangs under "Already cheaper" as one line, with the same figure as on Home: read on a shop's own page, never from a newspaper (Home said 80%, the Sales page 70%).
+- A name says what to do, not what kind of marketing it is. Without a pump price the petrol board says "Prices near you", not one dot.
+- 08:12 as well: he keeps the header letters that are on the site now. `huruf-lama-cerah` stays unmerged; do not bring the colours up again.
+
+- **LIVE since 26 December 2026 (his "pasang yang lainnya", 10:06). The header of Shop offers and the colours of its categories stay exactly as they were live before: he looked at three letterings, three bright colours and three calm ones between 08:35 and 10:06 and said "not needed, leave the colours as they are live now". Closed: do not offer other letters or colours for these headers again.**
+
 ## Which shelf (25 December 2026, 17:52, owner: "are we smart enough at putting things in categories?")
 - We were not: read all 289 online and 578 nearby offers of three cities and 49 stood wrong, and 113 of 1,211 sessions in the UK for children were missing under Kids.
 - `src/shelf.ts` is the one judge, by the offer itself: `shelf` (category, used in `dto` and when a machine find goes live) and `forChildren` (the Kids choice). `cat6Of` and `isFamilyItem` go through it; never write a second list of words for children or restaurants.

@@ -3,7 +3,7 @@ import { type CSSProperties, useState } from "react";
 import { Bookmark, Navigation2, Scissors } from "lucide-react";
 import { Go } from "./Go";
 import { openState } from "./hours";
-import { type Item, effectiveType, isFreeWithSpend, navigate, trackOut } from "./lib";
+import { type Item, effectiveType, navigate, trackOut } from "./lib";
 import { TagText } from "./PriceTile";
 import { priceTag, shortTitle } from "./priceTag";
 import { bearingDeg } from "./radar";
@@ -12,19 +12,12 @@ import { Solid } from "./Solid";
 import { codeOf, face, what } from "./steals";
 import { threadPath } from "./talk";
 import { timeLine } from "./timeLine";
+import { slipKind } from "./ways";
 
 /*
   An offer looks like the thing it is (24 December 2026, owner: "nearly all in the same style, not easy to tell apart by what each is for").
   A code is a coupon you cut out, money off is a swing tag, a price is a shelf label, a free thing is a round stamp, a place near you is a stop on the way.
 */
-export type SlipKind = "code" | "off" | "free" | "price";
-export const slipKind = (i: Item): SlipKind => codeOf(i) ? "code" : effectiveType(i) === "free" && !isFreeWithSpend(i) ? "free" : /%|½|⅓|\boff\b|half price|\d for \d|save/i.test(`${i.valueLabel}`) || isFreeWithSpend(i) || !/[£\d]p?/.test(i.valueLabel) ? "off" : "price";
-export const SLIPS: { id: SlipKind; name: string; sub: string }[] = [
-  { id: "off", name: "Money off", sub: "Follow the link and pay less" },
-  { id: "code", name: "Codes to copy", sub: "Paste one at the checkout" },
-  { id: "free", name: "Free to claim", sub: "Nothing to pay, some have rules" },
-  { id: "price", name: "Good prices", sub: "One thing, one low price" },
-];
 type P = { item: Item; now: number; saved: boolean; onSave: () => void };
 const Keep = ({ saved, onSave }: { saved: boolean; onSave: () => void }) => <button type="button" className="spKeep" onClick={e => { hop(e.currentTarget.firstElementChild); onSave(); }} aria-label={saved ? "Remove from saved" : "Save this offer"} aria-pressed={saved}><Bookmark size={21} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>;
 const ad = (i: Item) => (i.sponsored ? "Sponsored" : i.affiliate ? "Ad" : null);

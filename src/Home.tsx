@@ -24,6 +24,7 @@ import { Dial, PriceRadar, SceneLayer, type Scene } from "./PriceRadar";
 import { PICKS, pickHref, takeTurns } from "./choices";
 import { forSome, freeForAll, priceTag } from "./priceTag";
 import { shelves, type Shelves } from "./steals";
+import { street } from "./street";
 import { Shelf, ShelfWait } from "./ShopWindow";
 import { Newest } from "./Newest";
 import { ShopRow } from "./ShopRow";
@@ -125,6 +126,7 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
   useEffect(() => { if (rest === step) return; const t = setTimeout(() => setRest(step), 200); return () => clearTimeout(t); }, [step, rest]);
   const m = ms[Math.min(rest, ms.length - 1)], live = ms[step];
   const local = useMemo(() => (items ?? []).filter(i => !i.online), [items]);
+  const saleTop = useMemo(() => Math.max(0, ...(online ? street(online, tick).on : []).filter(w => w.proof === "shop").map(w => w.pct ?? 0)), [online, tick]);
   const shelf = useMemo(() => (online ? shelves(online, local, tick) : null), [online, local, tick]);
   const typed = (v: string) => { setQ(v); if (!v.trim()) setTurned(0); };
   const lastQ = useRef("");
@@ -232,7 +234,7 @@ export function HomePage({ geo, onMore }: { geo: Geo; onMore: () => void }) {
         {looking ? ask && hits.length > 0 && <Go to={`/radar?q=${encodeURIComponent(q.trim())}`} go={navigate} className="hoAll">Open the full list<ChevronRight size={18} aria-hidden="true" /></Go> : found.length > 0 && <Go to={pickHref(choice.id)} go={navigate} className="hoAll">See all {found.length}<ChevronRight size={18} aria-hidden="true" /></Go>}
       </section>
 
-      <Deck loc={loc} now={tick} moneyN={moneyN} code={shelf?.codes[0]} onMore={onMore} />
+      <Deck loc={loc} now={tick} moneyN={moneyN} saleTop={saleTop} onMore={onMore} />
       {shelf && <a className="hoWa" href={WHATSAPP} target="_blank" rel="noopener noreferrer"><MessageCircle size={24} aria-hidden="true" /><span><b>Our best finds, on WhatsApp</b><small>Follow the channel with one tap. Leave any time.</small></span><ChevronRight size={18} aria-hidden="true" /></a>}
 
       <p className="hoTrust"><b>Free means £0.</b> If you have to buy something first, the card says so. Every offer shows the day it was last checked.</p>

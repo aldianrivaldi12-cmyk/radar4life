@@ -4,7 +4,7 @@ html body main .prHead{position:relative;isolation:isolate;margin:-52px -16px 14
 .prTxt{position:relative;z-index:1;padding:0 16px}
 html body main#main .prHead h1{margin:0;color:inherit;font-size:16.5px;line-height:1.2;letter-spacing:-.015em;font-weight:760}
 .prHead h1 span{font-weight:560;opacity:.78;font-variant-numeric:tabular-nums}
-/* the lettering of the campaign: the large word is a raised 3D picture (scripts/words3d/shop.py), the small lines are the typeface of the other headers */
+/* the lettering of the campaign: the large word is a raised 3D picture (scripts/words3d/soft.py), the small lines are the same typeface */
 html body main#main .prHead .prSays{margin:7px 0 0;max-width:none;color:inherit;font-family:Raise,"Manrope Variable",sans-serif;font-size:22px;font-weight:640;line-height:1.1;letter-spacing:-.035em}
 .prSays b{display:block}.prSays i{display:block;font-style:normal;white-space:nowrap;animation:prSay .7s cubic-bezier(.2,.8,.2,1) both}.prSays b.prW{margin:0 -16px -8px -24px;line-height:0}.prW img{display:block;width:100%;height:auto;max-width:500px;transform-origin:0 100%}
 /* each word comes in once, the way it means it */
@@ -37,10 +37,3 @@ html[data-theme="dark"] .prShops img{filter:grayscale(1) invert(1) contrast(1.2)
   .prShops{grid-area:2/1/3/3;display:flex;align-items:center;gap:18px;margin-top:-26px}html body main#main .prShops p{margin:0;white-space:nowrap;font-size:14px}.prShops ul{padding:0}.prShops img{height:28px;max-width:92px}
 }
 @media(prefers-reduced-motion:reduce){.prPic img,.prSays i,.prW img{animation:none!important}}
-
-/* Three colours for all of Shop offers (HUES in ways.ts): the word, the pressed button and the titles below it share one. */
-[data-hue=indigo]{--hue:#3a4fd8;--hueN:#a9b5ff}[data-hue=violet]{--hue:#7d38c4;--hueN:#d0a8ff}[data-hue=berry]{--hue:#c9266a;--hueN:#ff9cc4}
-html body main .spSet[data-hue]{--say:var(--hue)}
-html body main#main .onCats .onCat[data-hue] .onIco{color:var(--hue)}html[data-theme="dark"] body main#main .onCats .onCat[data-hue] .onIco{color:var(--hueN)}
-html[data-theme] body main#main .onCats .onCat[data-hue].on{background:var(--hue);border-color:var(--hue);color:#fff}html[data-theme] body main#main .onCats .onCat[data-hue].on :is(.onIco,b,em){color:#fff;opacity:1}
-html body main#main .onWay[data-hue] button.on{border-bottom-color:var(--hue);color:var(--hue)}html[data-theme="dark"] body main#main .onWay[data-hue] button.on{border-bottom-color:var(--hueN);color:var(--hueN)}

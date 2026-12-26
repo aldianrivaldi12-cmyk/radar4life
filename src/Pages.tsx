@@ -10,7 +10,7 @@ import { CAT_STYLE } from "./catStyle";
 import { forSome } from "./priceTag";
 import { Ranks } from "./Ranks";
 import { Slip, Stop } from "./Slip";
-import { WAYS, hueOf, type Way, slipKind, wayOf } from "./ways";
+import { WAYS, type Way, slipKind, wayOf } from "./ways";
 import { street } from "./street";
 import { AlertsTop, SavedTop } from "./Yours";
 
@@ -22,7 +22,7 @@ import { gain, Scene } from "./Scene";
 import { PromoHead } from "./PromoHead";
 import { JoinBox } from "./Join";
 const Scope = lazy(() => import("./Scope").then(m => ({ default: m.Scope })));
-import { kindOf, TOPICS } from "./topics";
+import { kindOf, TOPICS, CAT_TONE } from "./topics";
 import { CAT6_IDS, CAT6_MAP, cat6Of, isCat6, isFamilyItem, resolveLegacyCat } from "./categories";
 import { Asked } from "./Asked";
 import { doorOnly } from "./mind";
@@ -575,7 +575,7 @@ export function OnlinePage() {
     <>
       {searching ? <PageHead plain icon={Globe} title="Offers across the UK" tone="sky" sub="Online and in shops, all UK." stat={items && !page ? list.length : undefined} statLabel={items && !page ? "live" : undefined} />
         : <PromoHead id={cat} title={aisle ? aisleName(cat) : at === "online" && way ? WAYS.find(w => w.id === way)!.name : at === "shops" ? "In shops and places" : "Online offers"} items={items ? (at === "online" && way ? list.filter(i => wayOf(i) === way) : list) : null} now={now} onShop={f.setQ} />}
-      <div className="onWay" data-hue={hueOf(cat)} role="group" aria-label="How you pay less">
+      <div className="onWay" role="group" aria-label="How you pay less">
         {([["off", "Already cheaper", Tag, ways.off], ["code", "Use a code", Scissors, ways.code], ["free", "Free", Gift, ways.free], ["shops", "In store", Store, sides.shops]] as const).map(([k, l, I, n]) => { const on = !searching && (k === "shops" ? at === "shops" : at === "online" && way === k); return <button key={k} type="button" className={on ? "on" : ""} aria-pressed={on} disabled={!!items && !searching && n === 0} onClick={() => pickWay(k)}><I size={21} aria-hidden="true" /><b>{l}</b>{items && <small>{n}</small>}</button>; })}
       </div>
       <Row className="onCats" label="Online offer categories">
@@ -583,7 +583,7 @@ export function OnlinePage() {
           const t = TOPICS.find(x => x.key === c);
           const Icon = c === "all" ? Globe : isAisle(c) ? AISLE_ICON[c] : t ? t.Icon : CAT_STYLE[c as keyof typeof CAT_STYLE]?.Icon ?? Tag;
           return (
-            <button key={c} type="button" className={"onCat" + (c === cat ? " on" : "")} data-hue={hueOf(c)} aria-pressed={c === cat} onClick={() => { if (searching) f.setQ(""); choose(c); }}>
+            <button key={c} type="button" className={"onCat" + (c === cat ? " on" : "")} data-tone={CAT_TONE[c] ?? "sky"} aria-pressed={c === cat} onClick={() => { if (searching) f.setQ(""); choose(c); }}>
               <span className="onIco"><Icon size={18} aria-hidden="true" /></span>
               <b>{aisleName(c)}</b>
               {counts && <em>{counts[c] ?? 0}</em>}
@@ -591,7 +591,7 @@ export function OnlinePage() {
           );
         })}
         {(counts === null || (counts.family ?? 0) > 0 || familyOnly) && (
-          <button type="button" className={"onCat" + (familyOnly ? " on" : "")} data-hue="violet" aria-pressed={familyOnly} onClick={() => setFamilyOnly(v => !v)}>
+          <button type="button" className={"onCat" + (familyOnly ? " on" : "")} data-tone="sun" aria-pressed={familyOnly} onClick={() => setFamilyOnly(v => !v)}>
             <span className="onIco"><Tag size={18} aria-hidden="true" /></span>
             <b>Family tag</b>
             {counts && <em>{counts.family ?? 0}</em>}
@@ -624,7 +624,7 @@ export function OnlinePage() {
         </div>
       )}
       {(searching ? [...WAYS].sort((a, b) => lead(a.id) - lead(b.id)) : at === "online" && way ? WAYS.filter(g => g.id === way) : WAYS).map(g => { const l = list.filter(i => wayOf(i) === g.id).sort((a, b) => (searching ? 0 : Number(slipKind(a) === "price") - Number(slipKind(b) === "price"))) /* tags first, then price labels: one look at a time */, full = searching || (at === "online" ? way === g.id : allShops.includes(g.id)); if (!l.length) return null; return (
-        <section key={g.id} className={`spSet s-${g.id}`} data-hue={hueOf(cat)} aria-labelledby={`sp-${g.id}`}>
+        <section key={g.id} className={`spSet s-${g.id}`} aria-labelledby={`sp-${g.id}`}>
           <header><h2 id={`sp-${g.id}`}><Say>{g.name}</Say></h2><p>{at === "shops" && !searching && g.id !== "free" ? (g.id === "code" ? "Show it at the till." : "No code needed. Pay less at the till.") : g.sub}</p></header>
           {g.id === "off" && !searching && !aisle && at === "online" && sale.n > 3 && <Go to="/sales" go={navigate} className="onSales"><span><b>{sale.n} shops</b> have a sale on now{sale.top > 0 && <>, up to <b>{sale.top}%</b> off</>}</span><ChevronRight size={20} aria-hidden="true" /></Go>}
           <div className="spList">{l.slice(0, full ? shown : 5).map(i => <Slip key={i.id} item={i} now={now} saved={saved.ids.includes(i.id)} onSave={() => saved.toggle(i.id)} />)}</div>

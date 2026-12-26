@@ -1,7 +1,7 @@
 // Run: npx esbuild scripts/test-steals.ts --bundle --platform=node --format=esm --resolve-extensions=.ts,.tsx,.js --outfile=/tmp/tst.mjs && node /tmp/tst.mjs [online.json local.json]
 import { readFileSync } from "node:fs";
 import type { Item } from "../src/lib";
-import { HUES, WAYS, wayOf } from "../src/ways";
+import { WAYS, wayOf } from "../src/ways";
 import { codeOf, endWords, face, mayStand, pull, shelves, wasNow } from "../src/steals";
 let bad = 0; const is = (n: string, a: unknown, b: unknown) => { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log("FAIL", n, JSON.stringify(a), "expected", JSON.stringify(b)); } };
 const o = (valueLabel: string, title: string, more = {}) => ({ id: 1, type: "deals", category: "shopping", source: "curated", placeName: "Shop", startAt: 0, endAt: 1.9e9, checkedAt: 1.7979e9, officialEndAt: null, online: true, valueLabel, title, ...more }) as unknown as Item;
@@ -9,7 +9,6 @@ const now = Date.parse("2026-12-22T23:30:00Z") / 1000;
 is("code in title", codeOf(o("30% off 2+ cards", "30% off when you buy 2 or more standard cards (code 30OFF2)")), "30OFF2");
 // One page, three ways to pay less, each offer in exactly one (26 December 2026).
 is("a code", wayOf(o("20% off", "20% off your first order (code WELCOME20)")), "code"); is("a sale", wayOf(o("Up to 50% off", "Winter sale up to 50% off")), "off"); is("a price", wayOf(o("£3 trial box", "£3 trial box with 4 recipe kits")), "off"); is("free", wayOf(o("Free", "Free swatches", { type: "free" })), "free"); is("ways", WAYS.length, 3);
-{ const l = Object.keys(HUES), py = readFileSync("scripts/words3d/shop.py", "utf8"), name = { indigo: "INDIGO", violet: "VIOLET", berry: "RASP" }; is("three colours, never two alike in a row", l.filter((k, n) => n && HUES[k] === HUES[l[n - 1]]).join(), ""); is("the word has the colour of its button", l.filter(k => !new RegExp(`'${k}':\\('[^']+',${name[HUES[k]]}\\)`).test(py)).join(), ""); }
 { const deck = readFileSync("src/Deck.tsx", "utf8"); is("one door on Home", (deck.match(/to="\/(online|sales)/g) ?? []).length, 1); is("no figure from the news", deck.includes("split("), false); }
 is("code as label", codeOf(o("FLIX10", "10 percent off FlixBus coach trips")), "FLIX10");
 is("code word", codeOf(o("Code GIFTWELL", "Offer code GIFTWELL")), "GIFTWELL");

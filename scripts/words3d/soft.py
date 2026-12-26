@@ -1,5 +1,5 @@
 # The raised letters of every header (style B, chosen by the owner 26 December 2026: "B, but no dark colours, the depth cannot be seen on them").
-# Straight equal letters (Plus Jakarta Sans 800, OFL), a soft edge, one clear middle tone a word. python3 soft.py test | pages | home
+# Straight equal letters (Plus Jakarta Sans 800, OFL), a soft edge, one clear middle tone a word. python3 soft.py test | pages | online | home
 import sys; J=sys.argv[1:]; sys.argv=['r.py']; exec(open('/tmp/bl/r.py').read().split("J=sys.argv")[0])
 from mathutils import Vector
 CORAL,GREEN,BLUE,ORCHID,AMBER,TEAL='#ec5226','#04a06a','#1085cb','#c23c8c','#f29a0c','#069c9c'
@@ -19,9 +19,9 @@ def go(n,t,col,W=1080,sm=26,pre='so',rot=(-9,11,0)):
 if 'test' in J:
     for n,t,c in (('coral','Kids',CORAL),('green','Bills',GREEN),('blue','Petrol',BLUE),('orchid','Sales',ORCHID),('amber','Top',AMBER),('teal','Near',TEAL)): go(n,t,c,600,16,'te')
 P={'kids':('Kids',CORAL),'sales':('Sales',ORCHID),'fuel':('Petrol',BLUE),'near':('Near',GREEN),'freeday':('£0 day',GREEN),'explore':('Look here',BLUE),'january':('Brrr',BLUE),'learn':('Learn',ORCHID),'venues':('Be seen',TEAL),'about':('Hello',GREEN),'contact':('Say hi',CORAL),'newsletter':('Ding dong',TEAL),'saved':('Keep it',TEAL),'best':('Top',AMBER),'savings':('Hidden',BLUE),'money':('Bills',GREEN),'tariffs':('Broadband',BLUE),'alerts':('Psst',ORCHID),'ideas':('What if',CORAL),'help':('Hand up',GREEN),'submit':('Spot it',CORAL),'feed':('Fresh',BLUE),'season':('Soon',ORCHID)}
-# the words of Shop offers have letters of their own: shop.py
+O={'all':('high street',GREEN),'fashion':('Unbox',ORCHID),'home':('A new room',TEAL),'beauty':('good stuff',TEAL),'tech':('better price',BLUE),'gifts':('less spent',CORAL),'more':('savings',AMBER),'food':('Dress up',CORAL),'tickets':('family away',BLUE),'sessions':('big dive',TEAL),'places':('out there',GREEN),'money':('cut to fit',GREEN),'students':('pay less',ORCHID)}
 H={'g':('g',GREEN),'what':('somewhere free.',GREEN),'inside':('for what you like.',GREEN),'why':('without a worry.',GREEN),'how':('in three steps.',GREEN)}
-for key,D,pre in (('home',H,'lh'),('pages',P,'pp')):
+for key,D,pre in (('home',H,'lh'),('pages',P,'pp'),('online',O,'oo')):
     if key in J:
         for n,(t,c) in D.items():
             if len(J)<2 or n in J[1:]: go(n,t,c,760 if n=='g' else 1080,22,pre)

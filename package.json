@@ -21,6 +21,7 @@
     "@sentry/cloudflare": "^11.22.0",
     "@sentry/react": "^11.22.0",
     "leaflet": "^1.9.4",
+    "lottie-web": "^5.13.0",
     "lucide-react": "^1.85.0",
     "maplibre-gl": "^6.21.0",
     "react": "^19.3.1",

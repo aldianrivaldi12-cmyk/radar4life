@@ -12,10 +12,11 @@ import { Ranks } from "./Ranks";
 import { Slip, Stop } from "./Slip";
 import { WAYS, type Way, slipKind, wayOf } from "./ways";
 import { street } from "./street";
+import { WayPic } from "./WayPic";
 import { AlertsTop, SavedTop } from "./Yours";
 
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Armchair, Gift, Laptop, PawPrint, Shirt, SprayCan, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X, Ticket, Check, Store, ChevronRight } from "lucide-react";
+import { Armchair, Gift, Laptop, PawPrint, Shirt, SprayCan, Globe, MapPin, Sparkles, ShieldCheck, Share2, SlidersHorizontal, Tag, X, Check, ChevronRight } from "lucide-react";
 import { Card, DensityToggle } from "./Card";
 import { PageHead } from "./PageHead";
 import { gain, Scene } from "./Scene";
@@ -576,8 +577,8 @@ export function OnlinePage() {
       {searching ? <PageHead plain icon={Globe} title="Offers across the UK" tone="sky" sub="Online and in shops, all UK." stat={items && !page ? list.length : undefined} statLabel={items && !page ? "live" : undefined} />
         : <PromoHead id={cat} title={aisle ? aisleName(cat) : at === "online" && way ? WAYS.find(w => w.id === way)!.name : at === "shops" ? "In store" : "Shop offers"} items={items ? (at === "online" && way ? list.filter(i => wayOf(i) === way) : list) : null} now={now} onShop={f.setQ} />}
       <section className="onWay" aria-labelledby="onWay"><h2 id="onWay"><Say>How do you want to save?</Say></h2><div role="group" aria-labelledby="onWay">
-        {([["off", "Already cheaper", Tag, ways.off], ["code", "Use a code", Ticket, ways.code], ["free", "Free", Gift, ways.free], ["shops", "In store", Store, sides.shops]] as const).map(([k, l, Pic, n]) => { const on = !searching && (k === "shops" ? at === "shops" : at === "online" && way === k); return <button key={k} type="button" className={on ? "on" : ""} aria-pressed={on} disabled={!!items && !searching && n === 0} onClick={() => pickWay(k)}>
-<span className="woPic" aria-hidden="true"><Pic size={30} strokeWidth={1.7} /></span><b>{l}</b><small>{items ? `${n} ${n === 1 ? "offer" : "offers"}` : ""}</small><i className="woMark" aria-hidden="true">{on && <Check size={15} strokeWidth={3} />}</i></button>; })}
+        {([["off", "Already cheaper", "tag", ways.off], ["code", "Use a code", "cut", ways.code], ["free", "Free", "gift", ways.free], ["shops", "In store", "shop", sides.shops]] as const).map(([k, l, pic, n], turn) => { const on = !searching && (k === "shops" ? at === "shops" : at === "online" && way === k); return <button key={k} type="button" className={on ? "on" : ""} aria-pressed={on} disabled={!!items && !searching && n === 0} onClick={() => pickWay(k)}>
+<WayPic pic={pic} on={on} turn={turn} /><b>{l}</b><small>{items ? `${n} ${n === 1 ? "offer" : "offers"}` : ""}</small><i className="woMark" aria-hidden="true">{on && <Check size={15} strokeWidth={3} />}</i></button>; })}
       </div></section>
       <Row className="onCats" label="Kinds of shop offers">
         {(ONLINE_CATS.includes(cat) ? ONLINE_CATS : ["all", cat, ...ONLINE_CATS.slice(1)]).filter(c => counts === null || c === "all" || c === cat || (counts[c] ?? 0) > 0).map(c => {

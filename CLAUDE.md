@@ -458,6 +458,8 @@ UK-wide radar for free, cheap, coupons, deals, clearance and events near you and
 - A name says what to do, not what kind of marketing it is. Without a pump price the petrol board says "Prices near you", not one dot.
 - 08:12 as well: he keeps the header letters that are on the site now. `huruf-lama-cerah` stays unmerged; do not bring the colours up again.
 
+- 08:35: he said yes to this arrangement and asked for more: the header lettering INSIDE Shop offers and the colours of its categories more professional, fun, not messy, and **the lettering of Shop offers must differ in style AND colour from the headers of the other pages**, so that the two can be told apart. The other pages keep their letters. Three directions sent (A rounded, one shop red; B round tube letters like a shop sign, indigo, violet, raspberry; C two layers): build only the letter he picks, for all thirteen words and the row of categories (`shop3.py` holds the three).
+
 ## Which shelf (25 December 2026, 17:52, owner: "are we smart enough at putting things in categories?")
 - We were not: read all 289 online and 578 nearby offers of three cities and 49 stood wrong, and 113 of 1,211 sessions in the UK for children were missing under Kids.
 - `src/shelf.ts` is the one judge, by the offer itself: `shelf` (category, used in `dto` and when a machine find goes live) and `forChildren` (the Kids choice). `cat6Of` and `isFamilyItem` go through it; never write a second list of words for children or restaurants.

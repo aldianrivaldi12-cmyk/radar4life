@@ -201,7 +201,7 @@ export async function host(env: Env, _d: Deps): Promise<Report> {
 }
 
 /* ---------- Engineer: does the site answer, how fast, and what keeps failing ---------- */
-export const PROBES: [string, string][] = [["Halaman depan", "/"], ["Daftar penawaran", "/api/items?lat=53.8&lng=-1.55&radius=10"], ["Online", "/online"], ["Peta", "/map"], ["Kids", "/kids/leeds"]];
+export const PROBES: [string, string][] = [["Halaman depan", "/"], ["Daftar penawaran", "/api/items?lat=53.8&lng=-1.55&radius=10"], ["Shop offers", "/online"], ["Peta", "/map"], ["Kids", "/kids/leeds"]];
 const SOURCES: Record<string, string> = { fuel: "Harga BBM", osm: "Peta", openactive: "Olahraga dan kegiatan", curated: "Penawaran cek tangan" };
 /** Doors only the owner may open. Asked without a token, each of them must refuse. */
 export const DOORS = ["/api/admin/check", "/api/admin/items", "/api/admin/submissions", "/api/admin/sources", "/api/admin/business-posts"];

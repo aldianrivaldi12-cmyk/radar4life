@@ -85,7 +85,7 @@ const DEPARTMENTS: Dept[] = [
 const DEPT_OWN = new Set(["engineer", "designer", "guide", "analyst", "planner", "partner", "clerk", "host"]);
 const span = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} j ${Math.floor((s % 3600) / 60)} m` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 const SOURCE: Record<string, string> = { osm: "Tempat gratis (peta)", openactive: "Olahraga dan kegiatan", curated: "Penawaran yang dicek tangan", manual: "Ditambah sendiri", chains: "Toko dan restoran besar", fuel: "Harga BBM" };
-const PATHS: Record<string, string> = { "/": "Halaman depan", other: "Halaman lain", "/radar": "Near you", "/online": "Online", "/map": "Peta", "/explore": "Explore", "/feed": "Feed", "/kids": "Kids", "/fuel": "BBM", "/money": "Uang", "/season": "Musim" };
+const PATHS: Record<string, string> = { "/": "Halaman depan", other: "Halaman lain", "/radar": "Near you", "/online": "Shop offers", "/map": "Peta", "/explore": "Explore", "/feed": "Feed", "/kids": "Kids", "/fuel": "BBM", "/money": "Uang", "/season": "Musim" };
 const OUTS: Record<string, string> = { "kids-nearest": "Makan anak terdekat", "radar-go": "Tombol Take me there", chain: "Toko dan restoran besar" };
 const CHANNEL: Record<string, string> = { "social-instagram": "Instagram", "social-tiktok": "TikTok", "social-facebook": "Facebook", "social-pinterest": "Pinterest", "social-whatsapp": "WhatsApp", "social-telegram": "Telegram", google: "Google", bing: "Bing", direct: "Langsung", other: "Lainnya", newsletter: "Email" };
 const nice = (s: string, map: Record<string, string>) => map[s] ?? s.replace(/^social-/, "").replace(/-/g, " ").replace(/^./, c => c.toUpperCase());

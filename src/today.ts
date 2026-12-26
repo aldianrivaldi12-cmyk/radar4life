@@ -69,7 +69,7 @@ const shutBoxing = (i: { source?: string; online?: boolean }, now: number) => !i
 /** One honest line for the days when opening hours are not the usual ones, or null. */
 export function holidayNote(now: number): { day: string; text: string } | null {
   const N: Record<string, [string, string]> = {
-    "12-24": ["Christmas Eve", "Many places close early today."], "12-25": ["Christmas Day", "Most places are closed today. Online offers still work."],
+    "12-24": ["Christmas Eve", "Many places close early today."], "12-25": ["Christmas Day", "Most places are closed today. Shop offers still work online."],
     "12-26": ["Boxing Day", "Shorter hours today, and some places stay closed."], "12-28": ["Bank holiday", "Opening hours may differ today."],
     "12-31": ["New Year's Eve", "Many places close early today."], "01-01": ["New Year's Day", "Many places are closed today."],
   };

@@ -601,3 +601,7 @@ html[data-theme="dark"] .asked a{color:#7df0c6}
 html body main .onWay button:disabled{opacity:.5;cursor:default}
 html body main#main[data-look] header.pHead.pPlain{padding-right:0;min-height:0;margin-bottom:12px}
 html body main#main[data-look] header.pHead.pPlain::before{display:none!important}
+/* "Shop offers" is a longer name than "Online": on a tablet the links stand a little closer, so the last button stays inside the bar */
+@media(max-width:1160px){html body .brand .brandTopNav a{padding-inline:7px!important}html[data-theme] .brandTopNav .goL[href="/fuel"]{display:none}}
+/* An upright iPad (768) had the menu of a computer in a column of a phone, and the menu ran out of its bar */
+@media(min-width:760px) and (max-width:819px){html body .wrap{max-width:none}html body .brand .brandName{display:none}}

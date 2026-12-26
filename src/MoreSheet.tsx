@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { CircleHelp, Lightbulb, Mail, Plus, Store, X, type LucideIcon } from "lucide-react";
 import { Go } from "./Go";
 import { AppIcon } from "./AppDock";
-import { appFor, appsNow } from "./apps";
+import { APPS, appFor } from "./apps";
 
 type Row = [string, LucideIcon, string, string];
 const REST: Row[] = [["/how-it-works", CircleHelp, "Guide", "What it is, how to use it"], ["/submit", Plus, "Add a find", "Seen it free? Send it in"], ["/newsletter", Mail, "Weekly email", "The best, every Friday"], ["/ideas", Lightbulb, "Ideas", "Tell us what to build"], ["/post", Store, "Post your offer", "Free for businesses"]];
@@ -20,7 +20,7 @@ export function MoreSheet({ go, path, onClose }: { go: (p: string) => void; path
       <button type="button" className="moBack" aria-label="Close" tabIndex={-1} onClick={onClose} />
       <div className="moIn">
         <div className="moHead"><h2><Say>All apps</Say></h2><button type="button" aria-label="Close" onClick={onClose} autoFocus><X size={20} aria-hidden="true" /></button></div>
-        <div className="moApps">{appsNow().map(a => (
+        <div className="moApps">{APPS.map(a => (
           <Go key={a.id} to={a.to} go={p => { onClose(); go(p); }} className={appFor(path) === a ? "on" : ""}><AppIcon app={a} size={26} /><b>{a.name}</b><small>{a.line}</small></Go>
         ))}</div>
         <section><h3>Join in</h3><div>

@@ -18,7 +18,7 @@ export const CAT6_LIST: readonly Cat6Meta[] = [
   { id: "places", label: "Free places & days out", short: "Places & days out", blurb: "Museums, galleries, parks, libraries and free stops", tone: "lilac", to: "/radar?cat=places" },
   { id: "sessions", label: "Free & cheap sessions", short: "Sessions", blurb: "Sport, community groups, classes and workshops", tone: "violet", to: "/radar?cat=sessions" },
   { id: "food", label: "Food & drink offers", short: "Food & drink", blurb: "Supermarket deals, kids eat free, cafés and surplus food", tone: "amber", to: "/radar?cat=food" },
-  { id: "shops", label: "Shops & online deals", short: "Shops & deals", blurb: "Sales, voucher codes, samples, fashion, home and tech", tone: "sand", to: "/online?cat=shops" },
+  { id: "shops", label: "Shop offers", short: "Shop offers", blurb: "Sales, voucher codes, samples, fashion, home and tech", tone: "sand", to: "/online?cat=shops" },
   { id: "tickets", label: "Tickets & attractions", short: "Tickets & days out", blurb: "Cinema, theatre, gigs and cheaper attraction entry", tone: "teal", to: "/radar?cat=tickets" },
   { id: "money", label: "Money help", short: "Money help", blurb: "Bills, social tariffs, travel, fuel and official entitlements", tone: "sky", to: "/savings" },
 ] as const;
